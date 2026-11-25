@@ -1,6 +1,8 @@
 LUA_FILES := $(shell git ls-files '*.lua')
 PY_TOOLS := $(patsubst %/pyproject.toml,%,$(wildcard tools/*/pyproject.toml))
-MISSIONS := $(abspath $(wildcard missions/*/src))
+# Only missions with a mission file; Operation Overwatch has scripts only until
+# the Afghanistan terrain export exists
+MISSIONS := $(abspath $(patsubst %/mission,%,$(wildcard missions/*/src/mission)))
 LUA_TEST_DIRS := $(wildcard missions/*/tests)
 PY_TEST_TOOLS := $(patsubst %/tests,%,$(wildcard tools/*/tests))
 LUA ?= luajit
