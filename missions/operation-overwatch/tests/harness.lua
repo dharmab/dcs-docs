@@ -21,7 +21,9 @@ Harness.scripts = {
     "TerrainData",
     "EnemyForce",
     "Sites",
+    "Ground",
     "Firefight",
+    "Scenarios",
     "Tasking",
     "OperationOverwatch",
 }
@@ -110,6 +112,8 @@ end
 -- options.noArea: leave the area of operations, FARPs, and site grid unset
 -- options.realTerrain: keep the generated area of operations, site grid, and
 -- FARPs from TerrainData.lua and the config
+-- options.allScenarios: keep the config's scenario weights (default firefight
+-- only)
 function Harness.load(options)
     options = options or {}
     resetGlobals()
@@ -130,6 +134,10 @@ function Harness.load(options)
         config.areaOfOperations = Harness.testArea
         config.farps = Harness.testFarps
         config.siteGrid = Harness.testGrid
+    end
+    -- Check In makes firefights unless a test asks for the full mix
+    if not options.allScenarios then
+        config.scenarioWeights = { firefight = 1 }
     end
     return env
 end

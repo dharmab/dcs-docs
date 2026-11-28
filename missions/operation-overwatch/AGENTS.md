@@ -33,11 +33,13 @@ Load order:
 
 1. `Logging.lua`, `Units.lua`, `Spatial.lua` (copied unchanged from Operation Infinity)
 2. `TerrainData.lua` - generated area of operations and site mask
-3. `EnemyForce.lua` - rolls the insurgent force from weighted pools
+3. `EnemyForce.lua` - rolls the insurgent force from weighted pools, adjusted per scenario
 4. `Sites.lua` - picks tasking locations and nearby points
-5. `Firefight.lua` - spawns the friendly patrol, enemy groups, and MQ-9 JTAC
-6. `Tasking.lua` - tasking lifecycle, success and abandonment, JTAC calls, laser
-7. `OperationOverwatch.lua` - config, events, per-flight F10 menus
+5. `Ground.lua` - shared spawning: ground groups, friendlies, enemy force, statics, MQ-9 JTAC, routes, FireAtPoint
+6. `Firefight.lua` - the troops-in-contact scene, and the friendly and enemy positions other scenarios reuse
+7. `Scenarios.lua` - every tasking type behind one interface (header comment): spawn, brief, marks, and update hooks
+8. `Tasking.lua` - tasking lifecycle, scenario pick, success, failure, and abandonment, JTAC calls, laser
+9. `OperationOverwatch.lua` - config, events, per-flight F10 menus
 
 When adding a script, update `Harness.scripts` in `tests/harness.lua`, the load trigger (`trigrules` and `trig.actions`) in `mission`, `mapResource`, and both lists in `pack_mission.py`. `tests/script_list_test.lua` fails if any of them disagree. `tests/mission_test.lua` checks that the mission's FARPs, helicopter templates, and JTAC presets match the config.
 
@@ -45,7 +47,7 @@ Style follows Operation Infinity: `array[#array + 1] = value`, named constants f
 
 ## Tests
 
-`luajit tests/run.lua tests/*_test.lua` from this directory, or `make test`. `tests/dcs_mock.lua` is Operation Infinity's mock with flat open land, no airbases or roads, and a fake coordinate projection. Pass `scenery`, a list of map points, to place scenery objects for `world.searchObjects`. `harness.load()` replaces the area of operations, FARPs, and site grid with placeholders around the origin (`Harness.testArea`, `Harness.testFarps`, `Harness.testGrid`). Pass `realTerrain = true` to keep the generated data, or `noArea = true` to leave them unset. `harness.takeOff()` adds an airborne player and fires `S_EVENT_TAKEOFF`.
+`luajit tests/run.lua tests/*_test.lua` from this directory, or `make test`. `tests/dcs_mock.lua` is Operation Infinity's mock with flat open land, no airbases, and a fake coordinate projection. Every point is on a road unless `noRoads` is passed. Pass `scenery`, a list of map points, to place scenery objects for `world.searchObjects`. Units only move when a test calls `env.moveUnit`. `harness.load()` limits Check In to firefights; pass `allScenarios = true` to keep the config's scenario weights. `harness.load()` replaces the area of operations, FARPs, and site grid with placeholders around the origin (`Harness.testArea`, `Harness.testFarps`, `Harness.testGrid`). Pass `realTerrain = true` to keep the generated data, or `noArea = true` to leave them unset. `harness.takeOff()` adds an airborne player and fires `S_EVENT_TAKEOFF`.
 
 ## Design Decisions
 
@@ -56,7 +58,10 @@ Style follows Operation Infinity: `array[#array + 1] = value`, named constants f
 - The enemy is 400-900 m from the friendlies. Afghanistan engagements were long range and troops often could not see the shooters, so the brief gives an estimated count and range and smoke marks the approximate position.
 - Every ground group is invisible to AI, so the two sides cannot kill each other while FireAtPoint runs. Friendlies are also immortal. Players see and attack the enemy normally.
 - AI sensors cannot see invisible groups, so the MQ-9's `FAC_EngageGroup` task may never find its target. The script lasers the first living key unit from the MQ-9 itself (`Spot.createLaser`, code `laserCode`) and pops smoke on each check-in brief.
-- Success is checked every 5 s by polling unit life, not by events.
+- Success is checked every 5 s by polling unit life, not by events. Scenarios with their own rules return success or failure from `update`. Show of Force samples aircraft every second and judges a pass on the step that contains the closest approach to the point.
+- Check In picks a scenario by `scenarioWeights`, among those that suit the flight's category. IED Emplacers is rotary only. A scenario that does not fit its site (Convoy Ambush and IED Emplacers need a road within 3 km and 2 km) falls back to a firefight.
+- Cache Destruction, Squirters, IED Emplacers, and the Mortar Team clock wait for an assigned flight on station (10 km; the mortar 20 km, IED 8 km), since fixed-wing transits can take 20 minutes.
+- Groups a scenario drives (convoy, withdrawing patrol, dispersing crowd, displacing mortar team, squirters, fleeing emplacers) get a `Mission` task. FireAtPoint updates are dropped for those groups, because a new FireAtPoint would cancel the route.
 - JTACs are on UHF AM 256.1-256.7, not the FM JTAC block in `docs/recipes/comm-plan.md`, so every player aircraft can tune them (the M-2000C has no FM radio). Do not change the recipe for this mission.
 
 ## Untested in DCS
@@ -74,6 +79,12 @@ Nothing has run on a server yet. Check these first:
 - `world.searchObjects(Object.Category.SCENERY, ...)` finds the Afghanistan compounds (buildings and walls) and is fast enough for the per-unit clearance checks. Whether it also returns trees, which would count as compounds. Whether units 4 m and 10 m from an object stand outside it, since the search may test object centers rather than outlines.
 - Radio presets: the OH-58D's M and C channel mapping, the AH-64D's and CH-47F's presets, and the UH-1H's UHF presets apply to the spawned aircraft. The CH-47F fits `Q01-H` and faces the taxiway.
 - Whether RPG and DShK FireAtPoint at 400-900 m keeps firing; RPG-7 range is short of the far end.
+- Convoy Ambush: `land.getClosestPointOnRoads` finds roads in the green zones, the `On Road` route reaches the destination within 15 minutes, the IED smoke (`effectSmokeBig` preset 1) shows on the lead vehicle, and the convoy can drive with its lead vehicle in the column.
+- Show of Force: the pass radius (500 m) and heights (1000 ft fixed-wing, 300 ft rotary) feel right, and the crowd drives off. Whether guns firing raises `S_EVENT_SHOOTING_START` for every player type.
+- Cache Destruction: the `FARP Ammo Dump Coating` static spawns as a red target, reports zero life when destroyed, can be lasered, and the secondaries look right. The patrol walks 500 m within the 5-minute timeout.
+- Mortar Team: the 2B11 and B8M1 technicals fire a 4-round FireAtPoint salvo at 2-3.5 km, and move and fire again after displacing.
+- Squirters: the vehicles drive off road to the village at about 9 m/s.
+- IED Emplacers: the dismounts and vehicle move away after hostile intent.
 
 ## To Do
 
@@ -81,4 +92,4 @@ Nothing has run on a server yet. Check these first:
 
 ## Not Implemented
 
-Scenario types other than Firefight, tasking modifiers, light vehicles driving away when the enemy breaks, failure on friendly loss (hits only draw a cease-fire call), FARP and structure decoration (tents, HESCO, hangars), and CH-47 transport taskings.
+Raid Support, the Convoy Ambush variant where the ambush starts after check-in, the Show of Force flare bonus, tasking modifiers, light vehicles driving away when the enemy breaks, failure on friendly loss (hits only draw a cease-fire call), FARP and structure decoration (tents, HESCO, hangars), and CH-47 transport taskings.

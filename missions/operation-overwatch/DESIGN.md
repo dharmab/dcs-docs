@@ -131,7 +131,7 @@ The enemy force does not scale with the number of flights. A tasking also ends, 
 
 ### Scenario Types
 
-The first version has one scenario type: troops in contact (firefight). The others are candidates for later versions. The scenarios favor drama over realism: enemies are more numerous and more exposed than real insurgents were, and timelines are compressed.
+Every scenario below except Raid Support is implemented in `Scenarios.lua`. Check In picks one by weight (`scenarioWeights`), favoring the firefight. The scenarios favor drama over realism: enemies are more numerous and more exposed than real insurgents were, and timelines are compressed.
 
 "Rotary" and "Fixed" mark which flights a scenario suits.
 
@@ -143,27 +143,27 @@ The enemy is 400-900 m from the friendlies, spread over about 150 m. Afghanistan
 
 #### Troops in Contact: Convoy Ambush
 
-Rotary, Fixed. A friendly convoy is stopped on a road after an IED disables the lead vehicle. The enemy is on high ground or in compounds along the road (`docs/recipes/convoy-route.md`). After the tasking succeeds, the convoy resumes its route, and the tasking ends when the convoy reaches its destination. Variant: the ambush starts after check-in, and the flight is already overhead escorting the convoy.
+Rotary, Fixed. A friendly convoy is stopped on a road after an IED disables the lead vehicle. The enemy is on high ground or in compounds along the road (`docs/recipes/convoy-route.md`). After the tasking succeeds, the convoy resumes its route, and the tasking ends when the convoy reaches its destination. The convoy is an MRAP, two M939s, a HEMTT fuel truck, and an escort, stopped on the road nearest the site with smoke and fire on the lead vehicle. The enemy is 300-700 m from the road, and the destination is a road point 3-5 km away. The tasking also ends 15 minutes after the convoy moves off, in case it stalls. Not implemented: the variant where the ambush starts after check-in, and the flight is already overhead escorting the convoy.
 
 #### Show of Force
 
-Rotary, Fixed. A crowd or a group of fighting-age males is massing near a friendly patrol, and the JTAC wants them to disperse without anyone firing. The JTAC names a point, a run-in heading, and a maximum height. The pass counts when an aircraft crosses within a set distance of the point, below the height, and within 30° of the heading. On a good pass the enemy group drives or walks away and the tasking succeeds. A pass that is too high or from the wrong direction draws "negative effect, make another pass." Releasing weapons fails the tasking. Flares on the pass are a crowd-pleaser and could count as a bonus.
+Rotary, Fixed. A crowd or a group of fighting-age males is massing near a friendly patrol, and the JTAC wants them to disperse without anyone firing. The JTAC names a point, a run-in heading, and a maximum height. The pass counts when an aircraft crosses within a set distance of the point, below the height, and within 30° of the heading. On a good pass the enemy group drives or walks away and the tasking succeeds. A pass that is too high or from the wrong direction draws "negative effect, make another pass." Releasing weapons fails the tasking. Flares on the pass are a crowd-pleaser and could count as a bonus (not implemented). The crowd is 200-400 m from the patrol, and the run-in heading is within 30° of the bearing from the patrol to the crowd. A pass counts within 500 m of the point, below 1000 ft for fixed-wing flights or 300 ft for helicopters. Killing any of the crowd also fails the tasking.
 
 #### Cache Destruction
 
-Rotary, Fixed. Friendlies have found a weapons cache in a compound and cannot carry it out. The JTAC holds the flight until the friendly element withdraws past a safe distance, then clears the attack. Destroying the cache static triggers a chain of secondary explosions with `trigger.action.explosion`. An attack before the clearance, or one that hits the friendlies, fails the tasking.
+Rotary, Fixed. Friendlies have found a weapons cache in a compound and cannot carry it out. The JTAC holds the flight until the friendly element withdraws past a safe distance, then clears the attack. Destroying the cache static triggers a chain of secondary explosions with `trigger.action.explosion`. An attack before the clearance, or one that hits the friendlies, fails the tasking. The cache is a `FARP Ammo Dump Coating` static. The friendlies withdraw when a flight is within 10 km, and the JTAC clears the attack when they are 500 m from the cache or 5 minutes after they start.
 
 #### Mortar or Rocket Team
 
-Fixed, Rotary. A FOB is under indirect fire. Counter-battery radar gives the point of origin as a grid, and the JTAC gives an area, not a precise target. The flight searches for the team, which fires a salvo every few minutes and packs up to move if not found in time. Mortar impacts on the FOB give the scenario a clock.
+Fixed, Rotary. A FOB is under indirect fire. Counter-battery radar gives the point of origin as a grid, and the JTAC gives an area, not a precise target. The flight searches for the team, which fires a salvo every few minutes and packs up to move if not found in time. Mortar impacts on the FOB give the scenario a clock. The team is 2-3.5 km from the FOB. Salvos start when a flight is within 20 km and come every 3 minutes. Each gives a point of origin within 200 m of the team. The team displaces 0.8-1.5 km after every third salvo, and the tasking fails after the eighth.
 
 #### Squirters
 
-Rotary, Fixed. Insurgents break contact from a fight in technicals and light vehicles. The JTAC keeps eyes on with the Reaper and calls the vehicles' movement. The flight must strike them before they reach a village, where the JTAC calls them "off limits" and the tasking fails.
+Rotary, Fixed. Insurgents break contact from a fight in technicals and light vehicles. The JTAC keeps eyes on with the Reaper and calls the vehicles' movement. The flight must strike them before they reach a village, where the JTAC calls them "off limits" and the tasking fails. The village is the densest compound 3-5 km from the vehicles. They break when a flight is within 10 km, since a fixed-wing flight may be 20 minutes out at Check In.
 
 #### IED Emplacers
 
-Rotary. Two or three men are digging in on a route that a convoy will use within the hour. The JTAC can't clear the attack until the men show hostile intent, such as uncoiling wire or retrieving a weapon. The rules are tight, so this scenario fits the slower, sensor-heavy OH-58D and AH-64D.
+Rotary. Two or three men are digging in on a route that a convoy will use within the hour. The JTAC can't clear the attack until the men show hostile intent, such as uncoiling wire or retrieving a weapon. The rules are tight, so this scenario fits the slower, sensor-heavy OH-58D and AH-64D. Hostile intent comes 1-3 minutes after a flight is within 8 km. The men then flee, and the tasking fails if they are not destroyed within 10 minutes. There is no smoke.
 
 #### Raid Support
 
