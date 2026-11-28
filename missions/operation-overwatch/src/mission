@@ -149,13 +149,21 @@ mission = {
                 },
                 [7] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_Firefight",
+                    ["file"] = "ResKey_Ground",
                 },
                 [8] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_Tasking",
+                    ["file"] = "ResKey_Firefight",
                 },
                 [9] = {
+                    ["predicate"] = "a_do_script_file",
+                    ["file"] = "ResKey_Scenarios",
+                },
+                [10] = {
+                    ["predicate"] = "a_do_script_file",
+                    ["file"] = "ResKey_Tasking",
+                },
+                [11] = {
                     ["predicate"] = "a_do_script_file",
                     ["file"] = "ResKey_OperationOverwatch",
                 },
@@ -164,7 +172,7 @@ mission = {
     },
     ["trig"] = {
         ["actions"] = {
-            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Units\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_EnemyForce\")); a_do_script_file(getValueResourceByKey(\"ResKey_Sites\")); a_do_script_file(getValueResourceByKey(\"ResKey_Firefight\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasking\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationOverwatch\"));",
+            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Units\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_EnemyForce\")); a_do_script_file(getValueResourceByKey(\"ResKey_Sites\")); a_do_script_file(getValueResourceByKey(\"ResKey_Ground\")); a_do_script_file(getValueResourceByKey(\"ResKey_Firefight\")); a_do_script_file(getValueResourceByKey(\"ResKey_Scenarios\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasking\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationOverwatch\"));",
         },
         ["events"] = {},
         ["custom"] = {},

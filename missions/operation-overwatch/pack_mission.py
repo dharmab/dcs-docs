@@ -51,7 +51,9 @@ def validate_src_directory(src_dir: Path) -> list[str]:
         src_dir / "l10n" / "DEFAULT" / "TerrainData.lua",
         src_dir / "l10n" / "DEFAULT" / "EnemyForce.lua",
         src_dir / "l10n" / "DEFAULT" / "Sites.lua",
+        src_dir / "l10n" / "DEFAULT" / "Ground.lua",
         src_dir / "l10n" / "DEFAULT" / "Firefight.lua",
+        src_dir / "l10n" / "DEFAULT" / "Scenarios.lua",
         src_dir / "l10n" / "DEFAULT" / "Tasking.lua",
         src_dir / "l10n" / "DEFAULT" / "OperationOverwatch.lua",
     ]
@@ -99,7 +101,9 @@ def pack_mission(output_path: Path | None = None) -> Path:
         "TerrainData.lua",
         "EnemyForce.lua",
         "Sites.lua",
+        "Ground.lua",
         "Firefight.lua",
+        "Scenarios.lua",
         "Tasking.lua",
         "OperationOverwatch.lua",
     ]

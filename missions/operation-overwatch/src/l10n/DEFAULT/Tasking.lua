@@ -1,7 +1,7 @@
 -- =============================================================================
 -- TASKING
--- CAS tasking lifecycle: check-in, join, success, abandonment, and the
--- JTAC's radio calls.
+-- CAS tasking lifecycle: check-in, join, success, failure, abandonment, and
+-- the JTAC's radio calls. Each tasking runs a scenario from Scenarios.lua.
 --
 -- A flight is a player group. Flights are keyed by group name.
 -- =============================================================================
@@ -17,19 +17,19 @@ Tasking = {}
 local log = Logging:create("Tasking")
 
 local UPDATE_INTERVAL_SECONDS = 5
+-- Show of Force samples aircraft positions this often to catch fast passes
+local FAST_UPDATE_INTERVAL_SECONDS = 1
 local FIRE_UPDATE_INTERVAL_SECONDS = 60
 local BRIEF_DISPLAY_SECONDS = 60
 local CALL_DISPLAY_SECONDS = 20
 local LASER_HEIGHT_METERS = 1
--- The JTAC rounds the friendlies' range estimate
-local ESTIMATE_ROUNDING_METERS = 100
 -- The laser leaves from below the MQ-9
 local LASER_LOCAL_POSITION = { x = 0, y = -1, z = 0 }
 
 Tasking.Status = { ACTIVE = "active", ENDED = "ended" }
-Tasking.EndReason = { SUCCESS = "success", ABANDONED = "abandoned" }
+Tasking.EndReason = { SUCCESS = "success", FAILED = "failed", ABANDONED = "abandoned" }
 
-Tasking.scenarioNames = { firefight = "Troops in Contact" }
+local DEFAULT_SCENARIO = "firefight"
 
 Tasking.state = {
     nextId = 1,
@@ -52,14 +52,24 @@ end
 -- Helpers
 -- -----------------------------------------------------------------------------
 
+-- A unit or static object by name, or nil
+local function objectByName(name)
+    return Unit.getByName(name) or StaticObject.getByName(name)
+end
+
+-- TODO(dcs): check that a destroyed static reports no life
 local function unitIsAlive(name)
-    local unit = Unit.getByName(name)
-    if not unit then
+    local object = objectByName(name)
+    if not object then
         return false
     end
-    local unitExists = unit:isExist()
-    local unitHasLife = unit:getLife() > 0
-    return unitExists and unitHasLife
+    local objectExists = object:isExist()
+    local objectHasLife = object:getLife() > 0
+    return objectExists and objectHasLife
+end
+
+function Tasking:objectIsAlive(name)
+    return unitIsAlive(name)
 end
 
 local function countAlive(names)
@@ -146,10 +156,42 @@ function Tasking:freeSlot()
     return candidates[math.random(#candidates)]
 end
 
+function Tasking:scenarioOf(tasking)
+    return Scenarios[tasking.scenario or DEFAULT_SCENARIO]
+end
+
 -- "Axeman: Troops in Contact, 41R QQ 12345 67890"
 function Tasking:describe(tasking)
-    local scenarioName = self.scenarioNames[tasking.scenario]
-    return tasking.slot.callsign .. ": " .. scenarioName .. ", " .. self:formatGrid(tasking.spawned.friendlyCenter)
+    local spawned = tasking.spawned
+    local point = spawned.gridPoint or spawned.friendlyCenter
+    return tasking.slot.callsign .. ": " .. self:scenarioOf(tasking).name .. ", " .. self:formatGrid(point)
+end
+
+-- Living units of the flights assigned to a tasking
+function Tasking:assignedUnits(tasking)
+    local units = {}
+    for groupName in pairs(tasking.flights) do
+        local group = Group.getByName(groupName)
+        if group and group:isExist() then
+            for _, unit in ipairs(group:getUnits() or {}) do
+                if unit:isExist() then
+                    units[#units + 1] = unit
+                end
+            end
+        end
+    end
+    return units
+end
+
+-- True when an assigned flight has a unit within distance of a map point
+function Tasking:flightWithin(tasking, point, distance)
+    for _, unit in ipairs(self:assignedUnits(tasking)) do
+        local p = unit:getPoint()
+        if Spatial:getDistance2D({ x = p.x, y = p.z }, point) <= distance then
+            return true
+        end
+    end
+    return false
 end
 
 function Tasking:assignedFlightCount(tasking)
@@ -179,6 +221,8 @@ function Tasking:keyUnitDescription(tasking)
     local labels = {
         [EnemyForce.Role.TECHNICAL] = "technical",
         [EnemyForce.Role.ZU23] = "ZU-23",
+        [EnemyForce.Role.LIGHT_VEHICLE] = "vehicle",
+        [EnemyForce.Role.INDIRECT_FIRE] = "mortar",
     }
     local parts = {}
     for _, role in ipairs(order) do
@@ -190,43 +234,7 @@ function Tasking:keyUnitDescription(tasking)
 end
 
 function Tasking:briefText(tasking)
-    local spawned = tasking.spawned
-    local slot = tasking.slot
-    local distance = Spatial:getDistance2D(spawned.friendlyCenter, spawned.enemyCenter)
-    local bearing = Sites:bearingDegrees(spawned.friendlyCenter, spawned.enemyCenter)
-    local riflemen = EnemyForce:countRole(tasking.force, EnemyForce.Role.RIFLEMAN)
-        + EnemyForce:countRole(tasking.force, EnemyForce.Role.RPG)
-
-    local lines = {
-        string.format("%s, %.2f %s. Troops in contact.", slot.callsign, slot.frequency, slot.modulationName),
-        "Friendlies: "
-            .. self:formatGrid(spawned.friendlyCenter)
-            .. (spawned.friendlyInCompound and ", holding a compound" or ", in the fields")
-            .. ", marked by green smoke.",
-        -- Friendlies cannot see the shooters at these ranges, so the count and
-        -- the mark are estimates
-        string.format(
-            "Friendlies taking fire from an estimated %d dismounts %s, %03d true, %d meters. "
-                .. "Friendlies cannot see the shooters. Red smoke marks the approximate enemy position.",
-            riflemen,
-            spawned.enemyInCompound and "in compounds" or "in the fields",
-            bearing,
-            math.floor(distance / ESTIMATE_ROUNDING_METERS + 0.5) * ESTIMATE_ROUNDING_METERS
-        ),
-    }
-    local keyUnits = self:keyUnitDescription(tasking)
-    if #keyUnits > 0 then
-        lines[#lines + 1] = "Priority targets: "
-            .. table.concat(keyUnits, ", ")
-            .. ". Laser on priority targets, code "
-            .. OperationOverwatch.config.laserCode
-            .. "."
-    end
-    if tasking.samWarning then
-        lines[#lines + 1] = "Reports of a SAM team in the area."
-    end
-    lines[#lines + 1] = "Cleared hot on the enemy position. Do not engage within 100 meters of friendlies."
-    return table.concat(lines, "\n")
+    return self:scenarioOf(tasking):brief(tasking)
 end
 
 -- -----------------------------------------------------------------------------
@@ -234,19 +242,33 @@ end
 -- -----------------------------------------------------------------------------
 
 function Tasking:popSmoke(tasking)
-    local spawned = tasking.spawned
-    trigger.action.smoke(toVec3(spawned.friendlyCenter), trigger.smokeColor.Green)
-    trigger.action.smoke(toVec3(spawned.enemyCenter), trigger.smokeColor.Red)
+    local scenario = self:scenarioOf(tasking)
+    local marks
+    if scenario.marks then
+        marks = scenario:marks(tasking)
+    else
+        local spawned = tasking.spawned
+        marks = {
+            { point = spawned.friendlyCenter, color = trigger.smokeColor.Green },
+            { point = spawned.enemyCenter, color = trigger.smokeColor.Red },
+        }
+    end
+    for _, mark in ipairs(marks) do
+        trigger.action.smoke(toVec3(mark.point), mark.color)
+    end
 end
 
--- Keep the laser on the first living key unit
+-- Keep the laser on the first living key unit, unless the scenario has it off
 function Tasking:updateLaser(tasking)
-    local jtac = tasking.spawned.jtacUnitName and Unit.getByName(tasking.spawned.jtacUnitName)
+    local spawned = tasking.spawned
+    local jtac = spawned.jtacUnitName and Unit.getByName(spawned.jtacUnitName)
     local target
-    for _, name in ipairs(tasking.spawned.keyUnitNames) do
-        if unitIsAlive(name) then
-            target = Unit.getByName(name)
-            break
+    if not spawned.laserOff then
+        for _, name in ipairs(spawned.keyUnitNames) do
+            if unitIsAlive(name) then
+                target = objectByName(name)
+                break
+            end
         end
     end
 
@@ -325,10 +347,76 @@ end
 -- Creating and ending taskings
 -- -----------------------------------------------------------------------------
 
+-- A scenario key for a flight category, by config.scenarioWeights
+function Tasking:pickScenario(flightCategory)
+    local weights = OperationOverwatch.config.scenarioWeights
+    local candidates = {}
+    local total = 0
+    for _, key in ipairs(Scenarios.order) do
+        local scenario = Scenarios[key]
+        local weight = weights[key] or 0
+        if weight > 0 and scenario.categories[flightCategory] then
+            candidates[#candidates + 1] = { key = key, weight = weight }
+            total = total + weight
+        end
+    end
+    if total == 0 then
+        return DEFAULT_SCENARIO
+    end
+    local pick = math.random() * total
+    for _, candidate in ipairs(candidates) do
+        pick = pick - candidate.weight
+        if pick <= 0 then
+            return candidate.key
+        end
+    end
+    return candidates[#candidates].key
+end
+
+local function newTasking(id, slotIndex, scenarioKey, flightCategory, center)
+    local config = OperationOverwatch.config
+    local force = EnemyForce:roll(flightCategory, scenarioKey)
+    local warningChance = force.hasManpads and config.samWarningChance.withManpads
+        or config.samWarningChance.withoutManpads
+    return {
+        id = id,
+        slotIndex = slotIndex,
+        slot = config.jtacSlots[slotIndex],
+        scenario = scenarioKey,
+        flightCategory = flightCategory,
+        status = Tasking.Status.ACTIVE,
+        createdAt = timer.getTime(),
+        center = center,
+        force = force,
+        samWarning = math.random() < warningChance,
+        manpadsLaunched = false,
+        flights = {},
+        lastFlightLeftAt = nil,
+        -- Scenario state
+        progress = {},
+    }
+end
+
+-- Remove whatever a failed scenario spawn left behind. Its groups are named
+-- after the tasking ID.
+local function destroyPartial(id)
+    local prefix = "OW-T" .. id .. "-"
+    for _, side in ipairs({ coalition.side.RED, coalition.side.BLUE }) do
+        for _, group in ipairs(coalition.getGroups(side) or {}) do
+            local name = group:getName()
+            if name:sub(1, #prefix) == prefix then
+                group:destroy()
+            end
+        end
+    end
+end
+
 -- origin: map point { x, y } of the flight checking in, used for rotary
 -- taskings; may be nil
-function Tasking:create(flightCategory, origin)
-    local config = OperationOverwatch.config
+-- scenarioKey: a Scenarios key; default a weighted pick for the category.
+-- When the site does not suit the scenario (no road for a convoy), the
+-- tasking falls back to a firefight.
+function Tasking:create(flightCategory, origin, scenarioKey)
     local slotIndex = self:freeSlot()
     if not slotIndex then
         return nil, "full"
@@ -339,27 +427,16 @@ function Tasking:create(flightCategory, origin)
         return nil, "nosite"
     end
 
-    local force = EnemyForce:roll(flightCategory)
-    local warningChance = force.hasManpads and config.samWarningChance.withManpads
-        or config.samWarningChance.withoutManpads
-
-    local tasking = {
-        id = self.state.nextId,
-        slotIndex = slotIndex,
-        slot = config.jtacSlots[slotIndex],
-        scenario = "firefight",
-        flightCategory = flightCategory,
-        status = self.Status.ACTIVE,
-        createdAt = timer.getTime(),
-        center = center,
-        force = force,
-        samWarning = math.random() < warningChance,
-        manpadsLaunched = false,
-        flights = {},
-        lastFlightLeftAt = nil,
-    }
-
-    local spawned = Firefight:spawn(tasking)
+    scenarioKey = scenarioKey or self:pickScenario(flightCategory)
+    local id = self.state.nextId
+    local tasking = newTasking(id, slotIndex, scenarioKey, flightCategory, center)
+    local spawned = self:scenarioOf(tasking):spawn(tasking)
+    if not spawned and scenarioKey ~= DEFAULT_SCENARIO then
+        log("Tasking " .. id .. ": " .. scenarioKey .. " does not fit the site, falling back to a firefight")
+        destroyPartial(id)
+        tasking = newTasking(id, slotIndex, DEFAULT_SCENARIO, flightCategory, center)
+        spawned = self:scenarioOf(tasking):spawn(tasking)
+    end
     if not spawned then
         return nil, "nosite"
     end
@@ -370,22 +447,54 @@ function Tasking:create(flightCategory, origin)
     self.state.taskings[tasking.id] = tasking
     self.state.slots[slotIndex] = tasking.id
     self.state.lastSlotIndex = slotIndex
-    log("Created tasking " .. tasking.id .. " in slot " .. slotIndex .. " for " .. flightCategory)
+    log(
+        string.format(
+            "Created %s tasking %d in slot %d for %s",
+            tasking.scenario,
+            tasking.id,
+            slotIndex,
+            flightCategory
+        )
+    )
     self:updateLaser(tasking)
     onTaskingsChanged()
     return tasking
 end
 
-function Tasking:destroyGroups(tasking)
-    for _, name in ipairs(tasking.spawned.groupNames) do
-        local group = Group.getByName(name)
-        if group and group:isExist() then
-            group:destroy()
-        end
+local function destroyGroup(name)
+    local group = Group.getByName(name)
+    if group and group:isExist() then
+        group:destroy()
     end
 end
 
-function Tasking:finish(tasking, reason)
+function Tasking:destroyGroups(tasking)
+    local spawned = tasking.spawned
+    for _, name in ipairs(spawned.groupNames) do
+        destroyGroup(name)
+    end
+    for _, name in ipairs(spawned.staticNames or {}) do
+        local static = StaticObject.getByName(name)
+        if static and static:isExist() then
+            static:destroy()
+        end
+    end
+    for _, name in ipairs(spawned.effectNames or {}) do
+        trigger.action.effectSmokeStop(name)
+    end
+end
+
+-- Remove groups after the removal delay, so players see the result
+function Tasking:removeGroupsLater(names)
+    timer.scheduleFunction(function()
+        for _, name in ipairs(names) do
+            destroyGroup(name)
+        end
+    end, nil, timer.getTime() + OperationOverwatch.config.removalDelaySeconds)
+end
+
+-- text: the JTAC's closing call, after the callsign; a default for success
+function Tasking:finish(tasking, reason, text)
     if tasking.status ~= self.Status.ACTIVE then
         return
     end
@@ -404,12 +513,13 @@ function Tasking:finish(tasking, reason)
         jtac:destroy()
     end
 
-    if reason == self.EndReason.SUCCESS then
-        self:messageAssigned(
-            tasking,
-            tasking.slot.callsign .. ": Good effects. Enemy is broken and withdrawing. Tasking complete.",
-            CALL_DISPLAY_SECONDS
-        )
+    if reason == self.EndReason.SUCCESS and not text then
+        text = "Good effects. Enemy is broken and withdrawing. Tasking complete."
+    end
+    if text then
+        self:messageAssigned(tasking, tasking.slot.callsign .. ": " .. text, CALL_DISPLAY_SECONDS)
+    end
+    if reason ~= self.EndReason.ABANDONED then
         -- Leave the scene up briefly so players see the result
         timer.scheduleFunction(function()
             Tasking:destroyGroups(tasking)
@@ -457,18 +567,42 @@ function Tasking:isAbandoned(tasking)
     return idleSeconds >= OperationOverwatch.config.abandonedTimeoutSeconds
 end
 
+-- Finish the tasking when a scenario hook returned an outcome. Returns true
+-- when it ended.
+function Tasking:applyOutcome(tasking, outcome, text)
+    if not outcome then
+        return false
+    end
+    log("Tasking " .. tasking.id .. " outcome: " .. outcome)
+    self:finish(tasking, outcome, text)
+    return true
+end
+
+-- The scenario's outcome and closing call, or the default success rule
+function Tasking:evaluate(tasking, now)
+    local scenario = self:scenarioOf(tasking)
+    if scenario.update then
+        return scenario:update(tasking, now)
+    end
+    if self:isSuccessful(tasking) then
+        return self.EndReason.SUCCESS, nil
+    end
+    return nil, nil
+end
+
 function Tasking:update()
     local now = timer.getTime()
     local fireUpdateIsDue = now - self.state.lastFireUpdate >= FIRE_UPDATE_INTERVAL_SECONDS
     for _, tasking in ipairs(self:activeList()) do
-        if self:isSuccessful(tasking) then
-            self:finish(tasking, self.EndReason.SUCCESS)
+        local outcome, text = self:evaluate(tasking, now)
+        if self:applyOutcome(tasking, outcome, text) then
+            -- Ended
         elseif self:isAbandoned(tasking) then
             self:finish(tasking, self.EndReason.ABANDONED)
         else
             self:updateLaser(tasking)
             if fireUpdateIsDue then
-                Firefight:updateFireTargets(tasking.spawned)
+                Ground.updateFireTargets(tasking.spawned)
             end
         end
     end
@@ -477,14 +611,29 @@ function Tasking:update()
     end
 end
 
-function Tasking:start()
+function Tasking:fastUpdate()
+    local now = timer.getTime()
+    for _, tasking in ipairs(self:activeList()) do
+        local scenario = self:scenarioOf(tasking)
+        if scenario.fastUpdate then
+            self:applyOutcome(tasking, scenario:fastUpdate(tasking, now))
+        end
+    end
+end
+
+local function schedule(method, interval)
     timer.scheduleFunction(function(_, time)
-        local ok, err = pcall(Tasking.update, Tasking)
+        local ok, err = pcall(method, Tasking)
         if not ok then
             env.error("[Tasking] update failed: " .. tostring(err))
         end
-        return time + UPDATE_INTERVAL_SECONDS
-    end, nil, timer.getTime() + UPDATE_INTERVAL_SECONDS)
+        return time + interval
+    end, nil, timer.getTime() + interval)
+end
+
+function Tasking:start()
+    schedule(Tasking.update, UPDATE_INTERVAL_SECONDS)
+    schedule(Tasking.fastUpdate, FAST_UPDATE_INTERVAL_SECONDS)
 end
 
 -- -----------------------------------------------------------------------------
@@ -523,6 +672,10 @@ function Tasking:onShot(shooterName)
             )
             self:messageAssigned(tasking, text, CALL_DISPLAY_SECONDS)
             log("Tasking " .. tasking.id .. ": MANPADS launch, now a key unit")
+            local scenario = self:scenarioOf(tasking)
+            if scenario.onManpadsLaunch then
+                scenario:onManpadsLaunch(tasking)
+            end
             return
         end
     end
@@ -540,6 +693,23 @@ function Tasking:onFriendlyHit(targetName, initiatorIsPlayer)
             CALL_DISPLAY_SECONDS
         )
         log("Tasking " .. tasking.id .. ": player hit friendly unit " .. targetName)
+        local scenario = self:scenarioOf(tasking)
+        if scenario.onFriendlyHit then
+            self:applyOutcome(tasking, scenario:onFriendlyHit(tasking))
+        end
+    end
+end
+
+-- A player in groupName fired a weapon or started shooting
+function Tasking:onPlayerShot(groupName)
+    local flight = self.state.flights[groupName]
+    local tasking = flight and flight.taskingId and self.state.taskings[flight.taskingId]
+    if not (tasking and tasking.status == self.Status.ACTIVE) then
+        return
+    end
+    local scenario = self:scenarioOf(tasking)
+    if scenario.onPlayerShot then
+        self:applyOutcome(tasking, scenario:onPlayerShot(tasking))
     end
 end
 

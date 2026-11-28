@@ -43,6 +43,19 @@ OperationOverwatch.config = {
     -- guarantee.
     samWarningChance = { withManpads = 0.5, withoutManpads = 0.2 },
 
+    -- Relative chance of each scenario at Check In (Scenarios.lua). Each
+    -- scenario lists the flight categories it suits; IED Emplacers is rotary
+    -- only. A scenario that does not fit its site falls back to a firefight.
+    scenarioWeights = {
+        firefight = 3,
+        convoy = 1,
+        showOfForce = 1,
+        cache = 1,
+        mortar = 1,
+        squirters = 1,
+        iedEmplacers = 1,
+    },
+
     -- Helicopter types that get CAS taskings. Other helicopters (CH-47F) get
     -- no Check In menu.
     rotaryCasTypes = {
@@ -275,8 +288,11 @@ function OperationOverwatch:onEvent(event)
         if unit then
             self:onFlightEnded(unit)
         end
-    elseif id == E.S_EVENT_SHOT then
-        if event.initiator then
+    elseif id == E.S_EVENT_SHOT or id == E.S_EVENT_SHOOTING_START then
+        local unit = playerUnit(event.initiator)
+        if unit then
+            Tasking:onPlayerShot(unit:getGroup():getName())
+        elseif id == E.S_EVENT_SHOT and event.initiator then
             Tasking:onShot(event.initiator:getName())
         end
     elseif id == E.S_EVENT_HIT then

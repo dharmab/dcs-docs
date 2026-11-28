@@ -6,7 +6,8 @@
 -- Enum values come from docs/scripting/reference. Behavior is simplified:
 -- flat terrain, no AI, units only move when a test moves them.
 -- Copied from Operation Infinity. The terrain is flat open land with no
--- airbases or roads, and coordinates are a fake linear projection. Tests of
+-- airbases, and coordinates are a fake linear projection. Every point is on
+-- a road unless options.noRoads is set. Tests of
 -- site selection on real terrain read the generated TerrainData.lua instead.
 -- =============================================================================
 
@@ -51,6 +52,7 @@ end
 -- Install a fresh mock environment into _G and return its state table.
 -- options.surfaceAt: function(x, z) returning the surface type (default LAND)
 -- options.scenery: array of map points { x, y } of scenery objects (default none)
+-- options.noRoads: the road functions find no road
 function Mock.install(options)
     options = options or {}
 
@@ -78,6 +80,10 @@ function Mock.install(options)
         end,
         wind = options.wind or { x = 0, z = 0 },
         scenery = options.scenery or {},
+        noRoads = options.noRoads or false,
+        statics = {}, -- Static name -> record
+        effects = {}, -- Effect name -> true while burning
+        explosions = {},
         nextObjectId = AUTO_ID_START,
     }
 
@@ -438,6 +444,13 @@ function Mock.install(options)
         env.unitsByName[name].life = life
     end
 
+    -- Move a unit to map point (x, y); scenario tests stand in for AI driving
+    function env.moveUnit(name, x, y)
+        local unitRecord = assert(env.unitsByName[name], "no unit named " .. name)
+        unitRecord.x = x
+        unitRecord.z = y
+    end
+
     -- Groups created by scripts (not loaded from the mission file)
     function env.spawnedGroups()
         local result = {}
@@ -584,8 +597,47 @@ function Mock.install(options)
         end
         return result
     end
-    coalition.addStaticObject = function()
-        return nil
+    coalition.addStaticObject = function(countryId, data)
+        local record = {
+            name = data.name,
+            type = data.type,
+            countryId = countryId,
+            x = data.x,
+            z = data.y,
+            life = DEFAULT_LIFE,
+            alive = true,
+        }
+        local static = { record = record }
+        function static:getName()
+            return record.name
+        end
+        function static:isExist()
+            return record.alive
+        end
+        function static:getLife()
+            return record.life
+        end
+        function static:getPoint()
+            return { x = record.x, y = TERRAIN_HEIGHT, z = record.z }
+        end
+        function static:destroy()
+            record.alive = false
+            env.statics[record.name] = nil
+        end
+        record.object = static
+        env.statics[data.name] = record
+        return static
+    end
+    namespace(env, "StaticObject", {
+        getByName = function(name)
+            return env.statics[name] and env.statics[name].object
+        end,
+    })
+
+    -- Destroyed statics stay in the world with no life
+    function env.killStatic(name)
+        local record = assert(env.statics[name], "no static named " .. name)
+        record.life = 0
     end
 
     Group.getByName = function(name)
@@ -613,6 +665,18 @@ function Mock.install(options)
         isVisible = function()
             return true
         end,
+        getClosestPointOnRoads = function(_, x, y)
+            if env.noRoads then
+                return nil
+            end
+            return x, y
+        end,
+        findPathOnRoads = function(_, x1, y1, x2, y2)
+            if env.noRoads then
+                return nil
+            end
+            return { { x = x1, y = y1 }, { x = x2, y = y2 } }
+        end,
     })
 
     namespace(env, "world", {
@@ -627,6 +691,7 @@ function Mock.install(options)
             S_EVENT_PILOT_DEAD = 9,
             S_EVENT_BIRTH = 15,
             S_EVENT_PLAYER_LEAVE_UNIT = 21,
+            S_EVENT_SHOOTING_START = 23,
             S_EVENT_UNIT_LOST = 30,
         },
         VolumeType = { SEGMENT = 0, BOX = 1, SPHERE = 2, PYRAMID = 3 },
@@ -830,7 +895,15 @@ function Mock.install(options)
             smoke = function(position, color)
                 env.smokes[#env.smokes + 1] = { position = position, color = color }
             end,
-            explosion = function() end,
+            explosion = function(position, power)
+                env.explosions[#env.explosions + 1] = { position = position, power = power }
+            end,
+            effectSmokeBig = function(_, _, _, name)
+                env.effects[name] = true
+            end,
+            effectSmokeStop = function(name)
+                env.effects[name] = nil
+            end,
             setUserFlag = function(flag, value)
                 env.flags[flag] = value
             end,
