@@ -47,7 +47,7 @@ OperationOverwatch.config = {
     -- no Check In menu.
     rotaryCasTypes = {
         ["AH-64D_BLK_II"] = true,
-        ["OH-58D"] = true,
+        ["OH58D"] = true,
         -- Stands in for the USMC UH-1N and UH-1Y
         ["UH-1H"] = true,
     },

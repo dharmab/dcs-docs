@@ -4,21 +4,22 @@ CAS mission on the Afghanistan terrain. Tunables live in `OperationOverwatch.con
 
 ## Status
 
-The mission file is hand-written and has not been opened in DCS. Pack it with `uv run pack_mission.py`. Values that need a DCS install are marked `TODO(dcs)` (`grep -rn "TODO(dcs)" src`):
+The mission file is hand-written and has not been opened in the Mission Editor. Pack it with `uv run pack_mission.py`. Values that need a check in game are marked `TODO(dcs)` (`grep -rn "TODO(dcs)" src`).
 
-- A parking stand for the CH-47F template at Kandahar. It still uses stand `1`, which is the M-2000C template's. No ME label is known for any Kandahar helicopter stand.
-- The AV-8B radio layout, and radio presets for the helicopters, which have none.
-- FARP heights. The helicopter templates use `alt = 0` `RADIO`. The 1 km elevation export is too coarse to give the ground height.
+The FARP helicopter templates use `alt = 0` `RADIO`. DCS puts a helicopter spawned on a FARP on the ground, so the template needs no ground height.
 
 Values taken from the DCS install:
 
 - Kandahar is airdrome `7` (`airfield7` in `Mods/terrains/Afghanistan/beacons.lua`). Camp Bastion is airdrome `10` (`airfield10`, `Camp_Bastion`), Camp Bastion Heliport `13` (`airfield13`, `Camp_Bastion_Heli`), and Kandahar Heliport `15` (`airfield15`, `Kandahar_Heli`), all in `radio.lua`. `warehouses` lists these four airbases and FARP Pasab, all blue. Camp Bastion and Kandahar Heliport have no Dynamic Spawn but unlimited fuel and munitions.
 - Camp Bastion Heliport template stands, from the installed `IA-Afgham-AH64D-*` missions, which park AH-64Ds there: AH-64D stand `16` `TRJ04-H`, OH-58D stand `24` `TRJ03-H`, `alt = 886`. The UH-1H uses stand `33` `TRJ02-H`, from `IA-Afgham-F18C-Cold Start.miz` and `IA-Afgham-A10C-Cold Start.miz`, which park an AH-64D there. None of the three stands has been checked for fit. UH-1H `wsType` `{ 1, 2, 6, 166 }`, loadout CLSIDs (`XM158_M151`, `M134_SIDE_L`, `M134_SIDE_R`), and the `US NAVY` livery come from installed missions. The Mission Editor also writes every other Afghanistan airport.
+- The CH-47F template uses Kandahar stand `99` `Q01-H`, `alt = 1004`, heading 52.6°. The label, position, and heading come from `Mods/terrains/Afghanistan/AirfieldsTaxiways/Kandahar.rn5` (format in `bastion-layout.md`), and the `term_index` and `alt` from `kandahar-parking.csv`. Kandahar's helicopter stands are the `L01-H`-`L15-H` block, which has CH-47D and Mi-8 statics, and the free `Q01-H`-`Q07-H` row.
+- The Kiowa module's type is `OH58D` (`Name` in `CoreMods/aircraft/OH-58D/OH58D.lua`), warehouse `wsType` `{ 1, 2, 6, 336 }`. `OH-58D` is the older AI-only Kiowa (`Scripts/Database/db_countries.lua`, `wsType` `{ 1, 2, 6, 168 }`). The decoration statics use the AI type.
+- Radio layouts come from each type's `panelRadio` in `CoreMods/aircraft`. The AV-8B has two 26-channel V/UHF radios (30-400 MHz) and a third, `V/UHF RCS Presets`, that the template leaves at its defaults. The AH-64D has ARC-186 VHF AM, ARC-164 UHF, and two ARC-201D FM radios, 10 channels each. The OH-58D has UHF AM and VHF AM radios, whose mission index 1 is the manual (M) channel and 2-20 are cockpit channels 1-19, and two VHF FM radios, whose index 1 is cue (C), 2 is M, and 3-21 are channels 1-19. The CH-47F has an ARC-186 (VHF FM and AM, 20 channels), an ARC-164 UHF (20), and an ARC-201D FM (10). The UH-1H has no `panelRadio` in the install; ME-saved missions give it one 20-channel UHF radio. Channels the comm card does not fill keep the `panelRadio` defaults, as the Mission Editor writes them.
 - `country.id.INSURGENTS` is `17`. `Scripts/Database/db_countries.lua` numbers countries in order from 0 and skips 14.
 - `wsType` values come from the most common value in the ME-saved `.miz` files that ship with the install. The fourth number can change when modules are added, so values in old saves vary.
 - Fixed-wing template stands, by `term_index` (`kandahar-parking.csv`) and ME label: A-10C `297` J01, AV-8B `203` J03, F-16C `28` W01, F/A-18C `16` W02, F-15E `174` S04, F-14B(U) `258` T02, M-2000C `1` Y01 (a `Term_Type` 72 stand). Each label pair comes from an installed Afghanistan mission and matches the runway side given in `kandahar-layout.md`. Position and `alt` are the stand's from the CSV. None of the stands has a decoration static, but whether each one is big enough for its type has not been checked.
 
-Mission contents: dynamic spawn templates at Kandahar for every fixed-wing type and the CH-47F, plus AH-64D, OH-58D, and UH-1H templates at FARP Pasab and Camp Bastion Heliport, the FARP Pasab static with fuel and ammo trucks, 535 decoration statics (aircraft, vehicles, and ground support equipment) at Kandahar and Kandahar Heliport, 255 at Camp Bastion and Camp Bastion Heliport, 22 at the FARP Pasab flight line, the Texaco and Arco tankers, the Overlord AWACS, and the script load trigger. Main radio presets follow the comm card in `dictionary`.
+Mission contents: dynamic spawn templates at Kandahar for every fixed-wing type and the CH-47F, plus AH-64D, OH-58D, and UH-1H templates at FARP Pasab and Camp Bastion Heliport, the FARP Pasab static with fuel and ammo trucks, 535 decoration statics (aircraft, vehicles, and ground support equipment) at Kandahar and Kandahar Heliport, 255 at Camp Bastion and Camp Bastion Heliport, 22 at the FARP Pasab flight line, the Texaco and Arco tankers, the Overlord AWACS, and the script load trigger. Radio presets on every template follow the comm card in `dictionary`.
 
 `TerrainData.lua` is generated; do not edit it. It contains the area of operations polygon (Kandahar and Helmand provinces) and a 200 m mask of tasking sites, built from `docs/data/terrains/Afghanistan/`. Regenerate with `uv run python generate_terrain_data.py` after a terrain re-export or a change to the site rules. The generator's docstring and constants define a site.
 
@@ -71,6 +72,7 @@ Nothing has run on a server yet. Check these first:
 - Camp Bastion, Kandahar Heliport, and Camp Bastion Heliport show blue on the F10 map, and helicopters can rearm and refuel at all three.
 - Camp Bastion Heliport: the AH-64D, OH-58D, and UH-1H spawn there. The UH-1H also spawns at FARP Pasab, gets rotary CAS taskings, and its livery and loadout prefill the spawn dialog.
 - `world.searchObjects(Object.Category.SCENERY, ...)` finds the Afghanistan compounds (buildings and walls) and is fast enough for the per-unit clearance checks. Whether it also returns trees, which would count as compounds. Whether units 4 m and 10 m from an object stand outside it, since the search may test object centers rather than outlines.
+- Radio presets: the OH-58D's M and C channel mapping, the AH-64D's and CH-47F's presets, and the UH-1H's UHF presets apply to the spawned aircraft. The CH-47F fits `Q01-H` and faces the taxiway.
 - Whether RPG and DShK FireAtPoint at 400-900 m keeps firing; RPG-7 range is short of the far end.
 
 ## To Do
@@ -79,4 +81,4 @@ Nothing has run on a server yet. Check these first:
 
 ## Not Implemented
 
-Scenario types other than Firefight, tasking modifiers, light vehicles driving away when the enemy breaks, failure on friendly loss (hits only draw a cease-fire call), FARP and structure decoration (tents, HESCO, hangars), helicopter radio presets, and CH-47 transport taskings.
+Scenario types other than Firefight, tasking modifiers, light vehicles driving away when the enemy breaks, failure on friendly loss (hits only draw a cease-fire call), FARP and structure decoration (tents, HESCO, hangars), and CH-47 transport taskings.
