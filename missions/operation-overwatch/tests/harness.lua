@@ -135,8 +135,11 @@ function Harness.load(options)
 end
 
 -- Add an airborne player and fire its takeoff event. Returns the unit record.
+-- playerOptions.x and playerOptions.z place the player (default the origin).
 function Harness.takeOff(env, name, playerOptions)
-    local player = env.addPlayer(name, 0, 0, playerOptions)
+    local x = playerOptions and playerOptions.x or 0
+    local z = playerOptions and playerOptions.z or 0
+    local player = env.addPlayer(name, x, z, playerOptions)
     player.inAir = true
     env.fireEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = player.object })
     return player

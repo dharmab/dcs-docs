@@ -247,8 +247,8 @@ mission = {
     ["coalition"] = {
         ["blue"] = {
             ["bullseye"] = {
-                ["x"] = -258074,
-                ["y"] = -42538,
+                ["x"] = -270792,
+                ["y"] = -29841,
             },
             ["nav_points"] = {},
             ["country"] = {

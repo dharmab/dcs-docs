@@ -51,7 +51,14 @@ OperationOverwatch.config = {
         -- Stands in for the USMC UH-1N and UH-1Y
         ["UH-1H"] = true,
     },
+    -- Rotary taskings are placed around the helicopter at Check In, between
+    -- these distances. When the helicopter has no site in range, they are
+    -- placed around the FARP nearest it instead, still no closer than the
+    -- minimum. The minimum keeps the helicopter outside every threat ring at
+    -- Check In: an Igla (5.2 km) can sit 2.9 km from the tasking center, so
+    -- threats reach 8.1 km (4.4 nm); a ZU-23 (2.5 km) reaches 3.4 km.
     rotaryTaskingRadius = 20 * METERS_PER_NAUTICAL_MILE,
+    rotaryTaskingMinDistance = 5 * METERS_PER_NAUTICAL_MILE,
 
     -- Polygon of map points { x, y } covering Kandahar and Helmand provinces,
     -- and the tasking site mask. Both are generated in TerrainData.lua.
@@ -67,7 +74,8 @@ OperationOverwatch.config = {
         { name = "FARP Pasab", position = { x = -262271.9, y = -68797.5 } },
         { name = "Camp Bastion Heliport", airdromeId = 13, position = { x = -234452, y = -185246 } },
     },
-    -- On Highway 1 halfway between Kandahar Airfield and Camp Bastion
+    -- On Highway 1 halfway between Kandahar Airfield and Camp Bastion; briefed
+    -- as bullseye 279/43 magnetic from the Kandahar TACAN
     checkInPoint = { x = -257475, y = -108266 },
 }
 
@@ -98,6 +106,21 @@ local function message(groupId, text)
     trigger.action.outTextForGroup(groupId, text, MESSAGE_SECONDS)
 end
 
+-- Map point { x, y } of the group's first living unit, or nil
+function OperationOverwatch:flightPosition(groupName)
+    local group = Group.getByName(groupName)
+    if not group then
+        return nil
+    end
+    for _, unit in ipairs(group:getUnits() or {}) do
+        if unit:isExist() then
+            local point = unit:getPoint()
+            return { x = point.x, y = point.z }
+        end
+    end
+    return nil
+end
+
 function OperationOverwatch:checkIn(groupName)
     local flight = Tasking.state.flights[groupName]
     if not flight then
@@ -108,7 +131,7 @@ function OperationOverwatch:checkIn(groupName)
         message(flight.groupId, "All " .. maxTaskings .. " JTACs are working taskings. Use Join Tasking.")
         return
     end
-    local tasking, reason = Tasking:create(flight.category)
+    local tasking, reason = Tasking:create(flight.category, self:flightPosition(groupName))
     if not tasking then
         log("Check In by " .. groupName .. " failed: " .. tostring(reason))
         message(flight.groupId, "No tasking available. Try again.")
