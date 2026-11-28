@@ -72,9 +72,10 @@ h.test("the FARP fallback keeps the minimum distance from the flight", function(
     local farp = { name = "Close FARP", position = { x = 1000, y = 0 } }
     h.load()
     OperationOverwatch.config.farps = { farp }
-    Sites.isSite = function(_, point)
+    -- rawset, so lua-language-server does not see a second definition
+    rawset(Sites, "isSite", function(_, point)
         return Spatial:getDistance2D(point, farp.position) < 3000
-    end
+    end)
     h.eq(Sites:pickTaskingCenter("rotary", origin), nil)
 end)
 

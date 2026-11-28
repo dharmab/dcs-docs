@@ -653,8 +653,11 @@ function Scenarios.cache:spawn(tasking)
         return nil
     end
     local awayFromEnemy = Ground.facing(enemyCenter, friendlyCenter)
-    local withdrawPoint = Sites:offset(friendlyCenter, awayFromEnemy, CACHE_WITHDRAW_DISTANCE_METERS)
-    if not Sites:isValidPoint(withdrawPoint) then
+    -- Straight away from the enemy, or any valid point at that distance
+    local awayPoint = Sites:offset(friendlyCenter, awayFromEnemy, CACHE_WITHDRAW_DISTANCE_METERS)
+    ---@type table?
+    local withdrawPoint = awayPoint
+    if not Sites:isValidPoint(awayPoint) then
         local distance = CACHE_WITHDRAW_DISTANCE_METERS
         withdrawPoint = Sites:pickPointNear(friendlyCenter, distance, distance)
     end
