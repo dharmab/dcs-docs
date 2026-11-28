@@ -25,13 +25,57 @@ h.test("fixed-wing sites are inside the area of operations", function()
     end
 end)
 
-h.test("rotary sites are within the radius of a FARP", function()
+h.test("rotary sites without an origin are within the radius of a FARP", function()
     for seed = 1, 50 do
         h.load({ seed = seed })
         local site = Sites:pickTaskingCenter("rotary")
         local distance = Spatial:getDistance2D(site, h.testFarps[1].position)
         h.ok(distance <= OperationOverwatch.config.rotaryTaskingRadius, "seed " .. seed)
     end
+end)
+
+h.test("rotary sites are in the ring around the flight", function()
+    local origin = { x = 20000, y = -15000 }
+    for seed = 1, 50 do
+        h.load({ seed = seed })
+        local config = OperationOverwatch.config
+        local site = Sites:pickTaskingCenter("rotary", origin)
+        h.ok(site, "site for seed " .. seed)
+        local distance = Spatial:getDistance2D(site, origin)
+        h.ok(distance >= config.rotaryTaskingMinDistance, "too close, seed " .. seed .. ": " .. distance)
+        h.ok(distance <= config.rotaryTaskingRadius, "too far, seed " .. seed .. ": " .. distance)
+    end
+end)
+
+h.test("rotary sites fall back to the FARP nearest the flight", function()
+    -- Far outside the test area, so no site is within range of the flight
+    local origin = { x = 0, y = 200000 }
+    local farps = {
+        { name = "Near FARP", position = { x = 0, y = 30000 } },
+        { name = "Far FARP", position = { x = 0, y = -30000 } },
+    }
+    for seed = 1, 50 do
+        h.load({ seed = seed })
+        local config = OperationOverwatch.config
+        config.farps = farps
+        local site = Sites:pickTaskingCenter("rotary", origin)
+        h.ok(site, "site for seed " .. seed)
+        local distance = Spatial:getDistance2D(site, farps[1].position)
+        h.ok(distance <= config.rotaryTaskingRadius, "seed " .. seed .. ": " .. distance)
+    end
+end)
+
+h.test("the FARP fallback keeps the minimum distance from the flight", function()
+    -- The only sites are within 3 km of a FARP 1 km from the flight, all
+    -- inside the minimum distance
+    local origin = { x = 0, y = 0 }
+    local farp = { name = "Close FARP", position = { x = 1000, y = 0 } }
+    h.load()
+    OperationOverwatch.config.farps = { farp }
+    Sites.isSite = function(_, point)
+        return Spatial:getDistance2D(point, farp.position) < 3000
+    end
+    h.eq(Sites:pickTaskingCenter("rotary", origin), nil)
 end)
 
 h.test("no site without an area of operations", function()

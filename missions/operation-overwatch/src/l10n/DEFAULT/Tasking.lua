@@ -325,14 +325,16 @@ end
 -- Creating and ending taskings
 -- -----------------------------------------------------------------------------
 
-function Tasking:create(flightCategory)
+-- origin: map point { x, y } of the flight checking in, used for rotary
+-- taskings; may be nil
+function Tasking:create(flightCategory, origin)
     local config = OperationOverwatch.config
     local slotIndex = self:freeSlot()
     if not slotIndex then
         return nil, "full"
     end
 
-    local center = Sites:pickTaskingCenter(flightCategory)
+    local center = Sites:pickTaskingCenter(flightCategory, origin)
     if not center then
         return nil, "nosite"
     end

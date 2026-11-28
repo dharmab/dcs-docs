@@ -243,9 +243,37 @@ function Sites:pickCompoundNear(origin, minDistance, maxDistance, radius)
     return best
 end
 
-local function rotaryCandidate(config)
-    local farp = config.farps[math.random(#config.farps)]
-    local candidate = Spatial:randomPointInRadius(farp.position, config.rotaryTaskingRadius)
+-- A uniformly random point in the ring between minDistance and maxDistance
+-- from center
+local function randomPointInRing(center, minDistance, maxDistance)
+    local bearing = math.random() * 2 * math.pi
+    local minSquared = minDistance * minDistance
+    local distance = math.sqrt(minSquared + math.random() * (maxDistance * maxDistance - minSquared))
+    return Sites:offset(center, bearing, distance)
+end
+
+local function nearestFarp(config, origin)
+    local nearest, nearestDistance = nil, math.huge
+    for _, farp in ipairs(config.farps) do
+        local distance = Spatial:getDistance2D(origin, farp.position)
+        if distance < nearestDistance then
+            nearest, nearestDistance = farp, distance
+        end
+    end
+    return nearest
+end
+
+-- A site around center, at least minDistance from origin, or nil
+local function rotaryCandidate(config, center, origin)
+    local candidate
+    if center == origin then
+        candidate = randomPointInRing(center, config.rotaryTaskingMinDistance, config.rotaryTaskingRadius)
+    else
+        candidate = Spatial:randomPointInRadius(center, config.rotaryTaskingRadius)
+        if Spatial:getDistance2D(candidate, origin) < config.rotaryTaskingMinDistance then
+            return nil
+        end
+    end
     if Sites:isSite(candidate) then
         return candidate
     end
@@ -254,8 +282,11 @@ end
 
 -- Pick the friendly element's position for a new tasking.
 -- flightCategory: "fixed" or "rotary"
+-- origin: map point { x, y } of the flight checking in. Rotary sites are
+-- placed around it, or around the FARP nearest it when it has no site in
+-- range. Without an origin, rotary sites are placed around a random FARP.
 -- Returns a map point { x, y }, or nil when no valid site was found.
-function Sites:pickTaskingCenter(flightCategory)
+function Sites:pickTaskingCenter(flightCategory, origin)
     local config = OperationOverwatch.config
     if not config.areaOfOperations then
         log("No area of operations configured")
@@ -271,11 +302,23 @@ function Sites:pickTaskingCenter(flightCategory)
         return nil
     end
 
-    local attempts = isRotary and ROTARY_ATTEMPTS or MAX_ATTEMPTS
+    -- Rotary searches: around the flight, then around its nearest FARP
+    local rotaryCenters = {}
+    if isRotary then
+        if origin then
+            rotaryCenters[1] = origin
+            rotaryCenters[2] = nearestFarp(config, origin).position
+        else
+            rotaryCenters[1] = config.farps[math.random(#config.farps)].position
+        end
+    end
+
+    local attempts = isRotary and ROTARY_ATTEMPTS * #rotaryCenters or MAX_ATTEMPTS
     for attempt = 1, attempts do
         local candidate
         if isRotary then
-            candidate = rotaryCandidate(config)
+            local center = rotaryCenters[math.ceil(attempt / ROTARY_ATTEMPTS)]
+            candidate = rotaryCandidate(config, center, origin or center)
         else
             candidate = self:randomSite()
         end

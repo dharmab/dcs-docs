@@ -231,12 +231,18 @@ h.test("a player hitting a friendly draws a cease fire call", function()
     h.ok(hasMessage(env, "CEASE FIRE"), "cease fire")
 end)
 
-h.test("rotary flights get taskings near a FARP", function()
-    local env = h.load()
-    local tasking = checkIn(env, "Apache", { type = "AH-64D_BLK_II", category = HELICOPTER })
-    h.eq(tasking.flightCategory, "rotary")
-    local distance = Spatial:getDistance2D(tasking.center, h.testFarps[1].position)
-    h.ok(distance <= OperationOverwatch.config.rotaryTaskingRadius, "distance " .. distance)
+h.test("rotary flights get taskings around the helicopter, not under it", function()
+    for seed = 1, 20 do
+        local env = h.load({ seed = seed })
+        local config = OperationOverwatch.config
+        -- 40 km from the FARP, beyond the rotary radius of it
+        local x, z = 25000, -30000
+        local tasking = checkIn(env, "Apache", { type = "AH-64D_BLK_II", category = HELICOPTER, x = x, z = z })
+        h.eq(tasking.flightCategory, "rotary")
+        local distance = Spatial:getDistance2D(tasking.center, { x = x, y = z })
+        h.ok(distance >= config.rotaryTaskingMinDistance, "too close, seed " .. seed .. ": " .. distance)
+        h.ok(distance <= config.rotaryTaskingRadius, "too far, seed " .. seed .. ": " .. distance)
+    end
 end)
 
 h.test("Check In without a configured area reports no tasking", function()

@@ -108,7 +108,7 @@ Two helicopter bases with fuel, ammo, and ground crew:
 5. The players attack. The tasking succeeds when every key unit is destroyed or 70% of the enemy force is destroyed. Key units are the ones the JTAC names in the brief, such as technicals and ZU-23s. The JTAC then calls the enemy broken, and the remaining enemy units are removed.
 6. Players RTB or request another tasking.
 
-There is one check-in point, shared by all aircraft, on Highway 1 halfway between Kandahar Airfield and Camp Bastion (`x = -257475`, `z = -108266`). It is a briefed starting point, not a requirement.
+There is one check-in point, shared by all aircraft, on Highway 1 halfway between Kandahar Airfield and Camp Bastion (`x = -257475`, `z = -108266`). It is a briefed starting point, not a requirement. The briefing gives it as bullseye 279/43 (magnetic; 281 true), with the blue bullseye on the Kandahar TACAN (KAF 75X, `x = -270792`, `y = -29841`). The magnetic bearing uses the WMM-2010 model that DCS ships in `Data/MagVar/COF/2010`, which gives 2.2° E variation in the area for September 2010.
 
 ### Tasking Placement
 
@@ -118,7 +118,7 @@ A tasking site is open ground or farmland with at least a quarter farmland withi
 
 Each side of a firefight fights from a compound or from the fields. The enemy takes the densest compound among a dozen points 400-900 m from the patrol, or open ground when none has buildings. Half the time the patrol holds a compound within 250 m of the site. Units in a compound stand within 20 m of its buildings and walls. Every unit keeps clear of scenery objects, 4 m for dismounts and 10 m for vehicles, so none spawns inside a building. The brief says where each side is.
 
-Helicopter taskings (AH-64D, OH-58D, UH-1H) are placed within 20 nm of a FARP, so rotary-wing flights get transits suited to their speed and range.
+Helicopter taskings (AH-64D, OH-58D, UH-1H) are placed 5-20 nm from the helicopter at Check In, so rotary-wing flights get transits suited to their speed and range wherever they are. The 5 nm minimum keeps the helicopter outside the threat rings at Check In, so the enemy does not spawn under it. When there is no site in that ring, such as over the open desert, the tasking goes within 20 nm of the FARP nearest the helicopter, still at least 5 nm from it.
 
 ### Multiplayer
 
