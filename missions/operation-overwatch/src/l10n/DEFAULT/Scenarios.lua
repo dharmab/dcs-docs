@@ -507,10 +507,7 @@ function Scenarios.showOfForce:judgePass(tasking, from, to)
     end
     if headingDifference(heading, progress.runInHeading) > PASS_HEADING_TOLERANCE_DEGREES then
         return false,
-            string.format(
-                "Negative effect, wrong direction. Run in on %03d, make another pass.",
-                progress.runInHeading
-            )
+            string.format("Negative effect, wrong direction. Run in on %03d, make another pass.", progress.runInHeading)
     end
     return true
 end
@@ -899,7 +896,10 @@ function Scenarios.mortar:brief(tasking)
     local progress = tasking.progress
     local lines = {
         header(tasking, "Troops in contact, indirect fire."),
-        "FOB at " .. Tasking:formatGrid(spawned.friendlyCenter) .. " is taking " .. weaponName(tasking)
+        "FOB at "
+            .. Tasking:formatGrid(spawned.friendlyCenter)
+            .. " is taking "
+            .. weaponName(tasking)
             .. " fire, marked by green smoke.",
     }
     if progress.poo then
