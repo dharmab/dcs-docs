@@ -91,10 +91,20 @@ h.test("every rotary CAS type has a template at every FARP", function()
     end
 end)
 
-h.test("every fixed-wing template presets every JTAC frequency", function()
+h.test("every fixed-wing and CAS helicopter template presets every JTAC frequency", function()
     h.load({ realTerrain = true })
     local mission = loadMission()
-    for _, group in ipairs(blueCountry(mission).plane.group) do
+    local country = blueCountry(mission)
+    local groups = {}
+    for _, group in ipairs(country.plane.group) do
+        groups[#groups + 1] = group
+    end
+    for _, group in ipairs(country.helicopter.group) do
+        if OperationOverwatch.config.rotaryCasTypes[group.units[1].type] then
+            groups[#groups + 1] = group
+        end
+    end
+    for _, group in ipairs(groups) do
         local unit = group.units[1]
         if group.dynSpawnTemplate then
             h.ok(unit.Radio, group.name .. " has no radio presets")
