@@ -1,0 +1,39 @@
+mission = {
+    ["theatre"] = "Caucasus",
+    ["version"] = 23,
+    ["currentKey"] = 0,
+    ["maxDictId"] = 0,
+    ["start_time"] = 28800,
+    ["date"] = {
+        ["Year"] = 2026,
+        ["Month"] = 6,
+        ["Day"] = 1,
+    },
+    ["sortie"] = "DictKey_sortie",
+    ["descriptionText"] = "DictKey_descriptionText",
+    ["descriptionBlueTask"] = "DictKey_descriptionBlueTask",
+    ["descriptionRedTask"] = "DictKey_descriptionRedTask",
+    ["map"] = {
+        ["centerX"] = 0,
+        ["centerY"] = 0,
+        ["zoom"] = 1,
+    },
+    ["coalitions"] = {
+        ["blue"] = {},
+        ["red"] = {},
+    },
+    ["weather"] = {},
+    ["forcedOptions"] = {},
+    ["groundControl"] = {},
+    ["coalition"] = {
+        ["blue"] = {
+            ["country"] = {},
+        },
+        ["red"] = {
+            ["country"] = {},
+        },
+    },
+    ["goals"] = {},
+    ["result"] = {},
+    ["trig"] = {},
+}

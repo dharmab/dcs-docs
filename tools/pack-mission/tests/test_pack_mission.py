@@ -6,9 +6,12 @@ import sys
 import zipfile
 from pathlib import Path
 
+import check_mission
 import pytest
 
 import pack_mission as pm
+
+MINIMAL_MISSION = Path(__file__).parent / "minimal-mission"
 
 
 def make_src(root: Path) -> Path:
@@ -53,3 +56,14 @@ def test_rejects_output_without_miz_suffix(
     output = tmp_path / "Test.zip"
     assert run_main(monkeypatch, str(src), str(output)) == 2
     assert not output.exists()
+
+
+def test_packed_minimal_mission_passes_mission_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = tmp_path / "Minimal.miz"
+    assert run_main(monkeypatch, str(MINIMAL_MISSION), str(output)) == 0
+    extracted = tmp_path / "extracted"
+    with zipfile.ZipFile(output) as miz:
+        miz.extractall(extracted)
+    assert check_mission.run_checks(extracted) == 0
