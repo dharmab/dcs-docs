@@ -78,7 +78,7 @@ mission = {
     ["forcedOptions"] = {
         ["userMarks"] = true,
         ["externalViews"] = true,
-        ["optionsView"] = "optview_allies",
+        ["optionsView"] = "optview_onlyallies",
         ["civTraffic"] = "",
     },
     ["groundControl"] = {

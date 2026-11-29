@@ -211,11 +211,25 @@ Mission-enforced difficulty settings that override player preferences.
 | `geffect`             | string  | G-force effects ("realistic", etc.) |
 | `externalViews`       | boolean | Allow external camera views         |
 | `userMarks`           | boolean | Allow player map markers            |
-| `optionsView`         | string  | View options ("optview_all", etc.)  |
+| `optionsView`         | string  | F10 map view mode (see below)       |
 | `civTraffic`          | string  | Civilian traffic density            |
 | `accidental_failures` | boolean | Random system failures              |
 | `wakeTurbulence`      | boolean | Wake turbulence effects             |
 | `unrestrictedSATNAV`  | boolean | GPS always available                |
+
+### forcedOptions.optionsView
+
+| Value                | Mode name    | F10 map shows                                                |
+| -------------------- | ------------ | ------------------------------------------------------------ |
+| `optview_onlymap`    | Map Only     | No units                                                     |
+| `optview_myaircraft` | My Aircraft  | Only the player's own aircraft                               |
+| `optview_allies`     | Fog of War   | Friendly units, plus enemy units the coalition has detected  |
+| `optview_onlyallies` | Allies Only  | Friendly units only                                          |
+| `optview_all`        | All          | Every unit                                                   |
+
+The value names are misleading: `optview_allies` is Fog of War, not Allies Only.[^optionsview] Under Fog of War, enemy radars that are always on, such as EWRs and SAM search radars, show up as soon as a friendly sensor detects them. To hide all enemy units, use `optview_onlyallies`.
+
+[^optionsview]: `MissionEditor/modules/Options/optionsDb.lua` maps each value to a label key, and `MissionEditor/modules/me_extendedF10ViewOptions.lua` gives the display names: `allies` is "FOG OF WAR" and `alliesOnly` is "ALLIES ONLY".
 
 ---
 
