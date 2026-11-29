@@ -4,7 +4,7 @@ CAS mission on the Afghanistan terrain. Tunables live in `OperationOverwatch.con
 
 ## Status
 
-The mission file is hand-written and has not been opened in the Mission Editor. Pack it with `uv run pack_mission.py`. Values that need a check in game are marked `TODO(dcs)` (`grep -rn "TODO(dcs)" src`).
+The mission file is hand-written and has not been opened in the Mission Editor. Pack it with `uv run --directory ../../tools/pack-mission pack-mission "$PWD/src" "$PWD/Operation Overwatch.miz"` from this directory. Values that need a check in game are marked `TODO(dcs)` (`grep -rn "TODO(dcs)" src`).
 
 The FARP helicopter templates use `alt = 0` `RADIO`. DCS puts a helicopter spawned on a FARP on the ground, so the template needs no ground height.
 
@@ -41,7 +41,7 @@ Load order:
 8. `Tasking.lua` - tasking lifecycle, scenario pick, success, failure, and abandonment, JTAC calls, laser
 9. `OperationOverwatch.lua` - config, events, per-flight F10 menus
 
-When adding a script, update `Harness.scripts` in `tests/harness.lua`, the load trigger (`trigrules` and `trig.actions`) in `mission`, `mapResource`, and both lists in `pack_mission.py`. `tests/script_list_test.lua` fails if any of them disagree. `tests/mission_test.lua` checks that the mission's FARPs, helicopter templates, and JTAC presets match the config.
+When adding a script, update `Harness.scripts` in `tests/harness.lua`, the load trigger (`trigrules` and `trig.actions`) in `mission`, and `mapResource`. `tests/script_list_test.lua` fails if any of them disagree. `tests/mission_test.lua` checks that the mission's FARPs, helicopter templates, and JTAC presets match the config.
 
 Style follows Operation Infinity: `array[#array + 1] = value`, named constants for magic numbers, verbose logging.
 
