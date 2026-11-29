@@ -3852,7 +3852,7 @@ mission = {
                                 },
                             },
                             -- Kandahar decoration: static aircraft and vehicles on stands. Positions come from
-                            -- kandahar-parking.csv; headings are estimates. See kandahar-layout.md.
+                            -- airbase:getParking(); headings are estimates.
                             -- Kandahar stand 170
                             [2] = {
                                 ["groupId"] = 301,
@@ -15585,7 +15585,7 @@ mission = {
                                 },
                             },
                             -- Camp Bastion decoration: static aircraft and ground equipment on stands. Positions
-                            -- and headings come from bastion-parking.csv. See bastion-layout.md.
+                            -- and headings come from the AirfieldsTaxiways .rn5 stand matrices.
                             -- Camp Bastion stand A01
                             [333] = {
                                 ["groupId"] = 1001,
@@ -22646,7 +22646,7 @@ mission = {
                                 },
                             },
                             -- Camp Bastion decoration: static aircraft and ground equipment on stands. Positions
-                            -- and headings come from bastion-parking.csv. See bastion-layout.md.
+                            -- and headings come from the AirfieldsTaxiways .rn5 stand matrices.
                             -- Camp Bastion stand B03
                             [79] = {
                                 ["groupId"] = 1012,
