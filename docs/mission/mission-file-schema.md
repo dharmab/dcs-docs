@@ -69,16 +69,16 @@ The bullseye reference point for the coalition, used for BRAA (Bearing, Range, A
 
 Named navigation waypoints available to units in this coalition.
 
-| Field         | Type   | Description                          |
-| ------------- | ------ | ------------------------------------ |
-| `type`        | string | Waypoint type (e.g., "Default")      |
-| `comment`     | string | Description or label                 |
-| `callsignStr` | string | Display name for the waypoint        |
-| `id`          | number | Unique waypoint ID                   |
-| `properties`  | table  | Navigation properties; see [Waypoint Navigation Properties](#waypoint-navigation-properties) |
-| `x`           | number | X coordinate                         |
-| `y`           | number | Y coordinate                         |
-| `callsign`    | number | Numeric callsign (unsure of purpose) | <!-- TODO: QA - Verify the purpose of the numeric callsign field in nav_points --> |
+| Field         | Type   | Description                                                       |
+| ------------- | ------ | ----------------------------------------------------------------- |
+| `type`        | string | Waypoint type (e.g., "Default")                                   |
+| `comment`     | string | Description or label                                              |
+| `callsignStr` | string | Display name for the waypoint                                     |
+| `id`          | number | Unique waypoint ID                                                |
+| `properties`  | table  | [Waypoint navigation properties](#waypoint-navigation-properties) |
+| `x`           | number | X coordinate                                                      |
+| `y`           | number | Y coordinate                                                      |
+| `callsign`    | number | Numeric callsign (unsure of purpose)                              | <!-- TODO: QA - Verify the purpose of the numeric callsign field in nav_points --> |
 
 ### coalition.[side].country
 
@@ -94,7 +94,7 @@ Array of countries within the coalition. Each country contains groups organized 
 | `ship`       | table  | `{ group = { ... } }`: array of [ship groups](#ship-group)                     |
 | `static`     | table  | `{ group = { ... } }`: array of [static object groups](#static-object-group)   |
 
-Each category table has a single `group` key holding the array of groups. A category with no groups is omitted.
+Each category table has a single key, `group`, whose value is the array of groups. A category with no groups is omitted.
 
 ```lua
 country = {
@@ -151,7 +151,7 @@ drawings = {
 }
 ```
 
-The Mission Editor writes only `hiddenOnF10Map` in `options`.
+`options` has one field, `hiddenOnF10Map`.
 
 ### drawings.options.hiddenOnF10Map
 
@@ -200,10 +200,10 @@ Every drawing object has these fields:
 | `mapX`            | number  | X position                                                       |
 | `mapY`            | number  | Y position                                                       |
 | `visible`         | boolean | Visibility flag                                                  |
-| `layerName`       | string  | Name of the layer holding the object                             |
+| `layerName`       | string  | Name of the layer that contains the object                       |
 | `hiddenOnPlanner` | boolean | Optional. Hidden in mission planner                              |
 
-The other fields depend on the type. `points` holds `{ x, y }` offsets from `mapX`, `mapY`, and `angle` is in degrees.[^drawing-save]
+The remaining fields depend on `primitiveType` and `polygonMode`:
 
 | Type and mode                       | Fields                                                                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -216,7 +216,11 @@ The other fields depend on the type. `points` holds `{ x, y }` offsets from `map
 | `TextBox`                           | `text`, `font` (such as `"DejaVuLGCSansCondensed.ttf"`), `fontSize`, `borderThickness`, `angle`, `fillColorString` |
 | `Icon`                              | `file` (icon image name, such as `"P91000021.png"`), `scale`, `angle`                                              |
 
-`style` is a line pattern: `solid`, `solid2`, `dash`, `dot`, `dot2`, `dotdash`, `cross`, `square`, `triangle`, `strongpoint`, `wirefence`, or `boundry1` through `boundry5`.[^drawing-styles]
+`points` is an array of `{ x, y }` offsets from (`mapX`, `mapY`).
+
+`angle` is a rotation in degrees.
+
+`style` is a line pattern: `solid`, `solid2`, `dash`, `dot`, `dot2`, `dotdash`, `cross`, `square`, `triangle`, `strongpoint`, `wirefence`, or `boundry1` through `boundry5`.
 
 ```lua
 {
@@ -233,15 +237,13 @@ The other fields depend on the type. `points` holds `{ x, y }` offsets from `map
 }
 ```
 
-[^drawing-save]: `objectSave` and the per-type save functions in `MissionEditor/modules/me_draw_panel.lua`. The selection handles there are drawn at `x + point.x, y + point.y` and rotated by `(angle / 180) * math.pi`.
-
-[^drawing-styles]: `MissionEditor/data/NewMap/images/draw/lines.lua`.
-
 ---
 
 ## failures
 
-Aircraft system failure configuration for each possible failure mode. The table is keyed by failure ID, and each entry repeats its key in `id`.
+Failure settings for the player aircraft, keyed by failure ID. Each entry repeats its key in `id`.
+
+Each aircraft type defines its own failure IDs, in the `Failures` list of its unit definition in the DCS install. For example, `CoreMods/aircraft/A-10/A-10C.lua` defines `asc`, `autopilot`, `hydro`, `l_engine`, and `r_engine`.
 
 ```lua
 failures = {
@@ -293,23 +295,21 @@ Mission-enforced difficulty settings that override player preferences.
 | `optview_onlyallies` | Allies Only | Friendly units only                                         |
 | `optview_all`        | All         | Every unit                                                  |
 
-The value names are misleading: `optview_allies` is Fog of War, not Allies Only.[^optionsview] Under Fog of War, enemy radars that are always on, such as EWRs and SAM search radars, show up as soon as a friendly sensor detects them. To hide all enemy units, use `optview_onlyallies`.
-
-[^optionsview]: `MissionEditor/modules/Options/optionsDb.lua` maps each value to a label key, and `MissionEditor/modules/me_extendedF10ViewOptions.lua` gives the display names: `allies` is "FOG OF WAR" and `alliesOnly` is "ALLIES ONLY".
+The value names are misleading: `optview_allies` is Fog of War, not Allies Only. Under Fog of War, enemy radars that are always on, such as EWRs and SAM search radars, show up as soon as a friendly sensor detects them. To hide all enemy units, use `optview_onlyallies`.
 
 ---
 
 ## goals
 
-Array of mission scoring goals. The Mission Editor compiles them into [`result`](#result).
+Array of mission scoring goals. [`result`](#result) contains the same goals compiled to Lua.
 
-| Field       | Type   | Description                                                  |
-| ----------- | ------ | ------------------------------------------------------------ |
-| `rules`     | table  | Array of [goal rules](#goal-rule), all of which must be true |
-| `side`      | string | Which side ("OFFLINE", "BLUE", "RED")                        |
-| `score`     | number | Points awarded                                               |
-| `predicate` | string | Goal type (e.g., "score")                                    |
-| `comment`   | string | Description                                                  |
+| Field       | Type   | Description                                                                                                 |
+| ----------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| `rules`     | table  | Array of [goal rules](#goal-rule). When every rule is true, the mission result for `side` is set to `score` |
+| `side`      | string | Which side ("OFFLINE", "BLUE", "RED")                                                                       |
+| `score`     | number | Mission result to set, from -100 to 100                                                                     |
+| `predicate` | string | Always `"score"`                                                                                            |
+| `comment`   | string | Description                                                                                                 |
 
 ### Goal Rule
 
@@ -329,11 +329,11 @@ A goal rule is a [trigger condition](#trigger-condition): a `predicate` plus tha
 
 Combined Arms role configuration.
 
-| Field                    | Type    | Description                             |
-| ------------------------ | ------- | --------------------------------------- |
-| `isPilotControlVehicles` | boolean | Whether pilots can control ground units |
-| `passwords`              | table   | Password hashes per role and coalition  |
-| `roles`                  | table   | Slot counts per coalition for each role |
+| Field                    | Type    | Description                                                      |
+| ------------------------ | ------- | ---------------------------------------------------------------- |
+| `isPilotControlVehicles` | boolean | Whether pilots can control ground units                          |
+| `passwords`              | table   | Password hashes per role and coalition, from `net.hash_password` |
+| `roles`                  | table   | Slot counts per coalition for each role                          |
 
 ### Roles
 
@@ -342,7 +342,7 @@ Combined Arms role configuration.
 - `observer`
 - `forward_observer`
 
-`roles` and `passwords` are both keyed by role name. Each `roles` entry has `blue`, `red`, and `neutrals` slot counts (numbers). Each `passwords` entry maps `blue`, `red`, or `neutrals` to a password hash, and a coalition with no password is absent.[^gc-passwords]
+`roles` and `passwords` are both keyed by role name. Each `roles` entry has `blue`, `red`, and `neutrals` slot counts (numbers). Each `passwords` entry maps `blue`, `red`, or `neutrals` to the string `net.hash_password` returns for that slot's password. A coalition with no password is absent.
 
 ```lua
 groundControl = {
@@ -361,8 +361,6 @@ groundControl = {
     },
 }
 ```
-
-[^gc-passwords]: `MissionEditor/modules/me_roles.lua` stores `net.hash_password(text)` in `passwords[role][side]` and sets it to `nil` when the lock is cleared.
 
 ---
 
@@ -394,7 +392,7 @@ pictureFileNameR = {},
 
 ## requiredModules
 
-The modules a player needs to load the mission, keyed by module name, with each value repeating its key. The Mission Editor adds an entry for each unit type that comes from a module other than the core game.[^required-modules] It is empty (`{}`) when every unit is from the core game.
+The modules a player needs to load the mission, keyed by module name. Each value repeats its key. There is one entry for each module that provides a unit type in the mission, and the table is empty (`{}`) when every unit is from the core game.
 
 ```lua
 requiredModules = {
@@ -402,8 +400,6 @@ requiredModules = {
     ["WWII Armour and Technics"] = "WWII Armour and Technics",
 },
 ```
-
-[^required-modules]: `MissionEditor/modules/me_mission.lua` sets `requiredModules[unitDef._origin] = unitDef._origin` and skips units whose origin is a core plugin.
 
 ---
 
@@ -420,7 +416,7 @@ result = {
 }
 ```
 
-`total` is the number of goals. Each side table holds the [`goals`](#goals) for that side (`OFFLINE`, `BLUE`, or `RED`), compiled to Lua source strings. The three tables are keyed by goal index, so a side's tables skip the indices of other sides' goals.
+`total` is the number of goals. Each side table contains the [`goals`](#goals) for that side (`OFFLINE`, `BLUE`, or `RED`), compiled to Lua source strings. The three tables are keyed by goal index, so a side's tables skip the indices of other sides' goals.
 
 | Field        | Type  | Description                                                                                    |
 | ------------ | ----- | ---------------------------------------------------------------------------------------------- |
@@ -428,9 +424,7 @@ result = {
 | `actions`    | table | Action source per goal, such as `"a_set_mission_result(100)"`                                  |
 | `func`       | table | Per goal, `"if mission.result.blue.conditions[i]() then mission.result.blue.actions[i]() end"` |
 
-The Mission Editor regenerates `result` from `goals` on every save.[^result-compile]
-
-[^result-compile]: `unload()` in `MissionEditor/modules/me_mission.lua` sets `result.total = #mission.goals` and fills each side with `Goal.generateGoalConditions`, `generateGoalActions`, and `generateGoalFunc2`.
+A mission edited by hand must update `result` along with `goals`.
 
 ---
 
@@ -499,7 +493,9 @@ rules = {
 },
 ```
 
-The rules are joined with `and`. A `{ predicate = "or" }` rule splits them into `or` groups, so the rules above mean `(flag 1 and unit 12 in zone 3) or after 600 s`.[^trig-and-or] [Trigger Predicates](trigger-predicates.md#conditions) lists every condition and its fields.
+The rules are joined with `and`. A `{ predicate = "or" }` rule splits them into `or` groups, so the rules above mean `(flag 1 and unit 12 in zone 3) or after 600 s`.
+
+[Trigger Predicates](trigger-predicates.md#conditions) lists every condition and its fields.
 
 ### Trigger Action
 
@@ -518,8 +514,6 @@ actions = {
 ```
 
 [Trigger Predicates](trigger-predicates.md#actions) lists every action and its fields.
-
-[^trig-and-or]: `generateTriggerConditions` in `MissionEditor/modules/me_trigrules.lua` inserts `and` between rules. `or` is a pseudo predicate in `rulesDescr` (`MissionEditor/modules/me_predicates.lua`) with `no_and_before` and `no_and_after` set.
 
 ### Common Predicates
 
@@ -552,20 +546,20 @@ Legacy/compiled trigger system. Contains the same information as `trigrules`, wi
 
 Every table is indexed by trigger position in `trigrules`: entry `i` belongs to `trigrules[i]`. All values are Lua source strings, except in `flag`.
 
-| Field           | Type  | Description                                                                                                                                                              |
-| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `conditions`    | table | One per trigger: its rules joined into one expression, such as `"return(c_time_after(2) )"`                                                                              |
-| `actions`       | table | One per trigger: its actions as calls, such as `"a_set_flag(\"1\");"`. A `triggerOnce` trigger's source ends by clearing its own `func` (or `events`) entry              |
-| `func`          | table | Per-frame checks, `"if mission.trig.conditions[i]() then mission.trig.actions[i]() end"`. Holds every trigger with no `eventlist` except `triggerStart`, so indices skip |
-| `funcStartup`   | table | The same check, for `triggerStart` triggers only                                                                                                                         |
-| `events`        | table | Keyed by event name (such as `"shot"` or `"mission start"`), then by trigger index: checks run on that event                                                             |
-| `flag`          | table | One `true` per trigger. A `triggerFront` trigger's check uses its `flag[i]` to fire only on a false-to-true change                                                       |
-| `custom`        | table | Array of extra Lua source strings. Usually empty                                                                                                                         |
-| `customStartup` | table | Array of extra Lua source strings run at startup. Usually empty                                                                                                          |
+| Field           | Type  | Description                                                                                                                                                                 |
+| --------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conditions`    | table | One per trigger: its rules joined into one expression, such as `"return(c_time_after(2) )"`                                                                                 |
+| `actions`       | table | One per trigger: its actions as calls, such as `"a_set_flag(\"1\");"`. A `triggerOnce` trigger's source ends by clearing its own `func` (or `events`) entry                 |
+| `func`          | table | Per-frame checks, `"if mission.trig.conditions[i]() then mission.trig.actions[i]() end"`. Contains every trigger with no `eventlist` except `triggerStart`, so indices skip |
+| `funcStartup`   | table | The same check, for `triggerStart` triggers only                                                                                                                            |
+| `events`        | table | Keyed by event name (such as `"shot"` or `"mission start"`), then by trigger index: checks run on that event                                                                |
+| `flag`          | table | Array of booleans, one per trigger, all `true` in a saved mission. See below                                                                                                |
+| `custom`        | table | Array of extra Lua source strings. Usually empty                                                                                                                            |
+| `customStartup` | table | Array of extra Lua source strings run at startup. Usually empty                                                                                                             |
 
-The Mission Editor regenerates `trig` from `trigrules` on every save.[^trig-compile] A mission edited outside the Mission Editor must keep the two in step.
+A `triggerFront` trigger stores in `flag[i]` whether its conditions were true at the last check, and runs its actions only when they change from false to true. Since `flag[i]` starts as `true`, conditions that are already true at mission start don't fire the trigger.
 
-[^trig-compile]: `unload()` in `MissionEditor/modules/me_mission.lua` fills `trig` from `generateTriggerConditions`, `generateTriggerActions`, `generateTriggerFunc2`, and `generateEvents` in `MissionEditor/modules/me_trigrules.lua`.
+The compiled strings refer to each other by trigger index, such as `mission.trig.conditions[i]`, so a mission edited by hand must update `trig` along with `trigrules`.
 
 ---
 
@@ -643,14 +637,14 @@ Number representing ground turbulence intensity (meters/second).
 
 **Note:** `cyclones` is part of the legacy weather system. New missions use weather presets and leave `cyclones` empty.
 
-Older missions hold an array of pressure systems in `cyclones`:
+In older missions, `cyclones` is an array of pressure systems:
 
 | Field             | Type   | Description                                                                                    |
 | ----------------- | ------ | ---------------------------------------------------------------------------------------------- |
 | `centerX`         | number | Center X coordinate                                                                            |
 | `centerZ`         | number | Center east-west coordinate (the mission `y` axis)                                             |
 | `pressure_excess` | number | Pressure offset at the center from normal; negative for a cyclone, positive for an anticyclone |
-| `pressure_spread` | number | Size of the system; the Mission Editor draws it as a circle of this radius (meters)            |
+| `pressure_spread` | number | Radius of the system (meters)                                                                  |
 | `ellipticity`     | number | Ellipticity of the system (1 when circular)                                                    |
 | `rotation`        | number | Rotation angle of the system                                                                   |
 
@@ -702,22 +696,22 @@ Groups are containers for one or more units that share a common route and task.
 
 ### Ship Group
 
-| Field             | Type    | Description                                                                        |
-| ----------------- | ------- | ---------------------------------------------------------------------------------- |
-| `groupId`         | number  | Unique group ID                                                                    |
-| `name`            | string  | Group name                                                                         |
-| `units`           | table   | Array of [ship units](#ship-unit)                                                  |
-| `route`           | table   | [Route](#route) with waypoints                                                     |
-| `x`               | number  | Initial X position                                                                 |
-| `y`               | number  | Initial Y position                                                                 |
-| `visible`         | boolean | Visible on map                                                                     |
-| `hidden`          | boolean | Hidden from enemy                                                                  |
-| `hiddenOnPlanner` | boolean | Hidden in mission planner                                                          |
-| `hiddenOnMFD`     | boolean | Hidden on MFD displays                                                             |
-| `uncontrollable`  | boolean | Cannot be controlled                                                               |
-| `lateActivation`  | boolean | Requires trigger to spawn                                                          |
-| `start_time`      | number  | Spawn time offset                                                                  |
-| `tasks`           | table   | The group's triggered actions, as for [aircraft groups](#aircrafthelicopter-group) |
+| Field             | Type    | Description                                                                                                                                                      |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `groupId`         | number  | Unique group ID                                                                                                                                                  |
+| `name`            | string  | Group name                                                                                                                                                       |
+| `units`           | table   | Array of [ship units](#ship-unit)                                                                                                                                |
+| `route`           | table   | [Route](#route) with waypoints                                                                                                                                   |
+| `x`               | number  | Initial X position                                                                                                                                               |
+| `y`               | number  | Initial Y position                                                                                                                                               |
+| `visible`         | boolean | Visible on map                                                                                                                                                   |
+| `hidden`          | boolean | Hidden from enemy                                                                                                                                                |
+| `hiddenOnPlanner` | boolean | Hidden in mission planner                                                                                                                                        |
+| `hiddenOnMFD`     | boolean | Hidden on MFD displays                                                                                                                                           |
+| `uncontrollable`  | boolean | Cannot be controlled                                                                                                                                             |
+| `lateActivation`  | boolean | Requires trigger to spawn                                                                                                                                        |
+| `start_time`      | number  | Spawn time offset                                                                                                                                                |
+| `tasks`           | table   | The group's triggered actions: an array of [task entries](#task-entry) that the `a_ai_task` and `a_set_ai_task` [trigger actions](#trigger-action) run by number |
 
 ### Static Object Group
 
@@ -734,7 +728,7 @@ Groups are containers for one or more units that share a common route and task.
 | `linkOffset` | boolean | The object is attached to a unit, such as a ship deck, at the offset in each unit's `offsets` |
 | `route`      | table   | A single point; see below                                                                     |
 
-A static group's `route` has one point, at the group's position. The point's `linkUnit` holds the `unitId` of the unit the object is attached to, when `linkOffset` is set.
+A static group's `route` has one point, at the group's position. When `linkOffset` is set, the point's `linkUnit` is the `unitId` of the unit the object is attached to.
 
 ```lua
 route = {
@@ -813,9 +807,7 @@ pylons = {
 
 ### AddPropAircraft
 
-Aircraft-specific Mission Editor settings, keyed by property ID, such as `{ HelmetMountedDevice = 1, VoiceCallsignLabel = "EN", STN_L16 = "00201" }`. Each aircraft type defines its own property IDs, value ranges, and defaults in the `AddPropAircraft` list of its unit definition (for example `CoreMods/aircraft/A-10/A-10C_2.lua` in the DCS install). The Mission Editor fills in the default for any missing property when it loads a mission.[^addprop-defaults]
-
-[^addprop-defaults]: `fixAddPropAircraft()` in `MissionEditor/modules/me_mission.lua` sets `unit.AddPropAircraft[id] = defValue` for each property in the type's `AddPropAircraft` list that the unit lacks.
+Aircraft-specific settings, keyed by property ID, such as `{ HelmetMountedDevice = 1, VoiceCallsignLabel = "EN", STN_L16 = "00201" }`. Each aircraft type defines its own property IDs, value ranges, and defaults in the `AddPropAircraft` list of its unit definition (for example `CoreMods/aircraft/A-10/A-10C_2.lua` in the DCS install). A missing property takes its default.
 
 ### callsign
 
@@ -887,7 +879,7 @@ Routes define the path and actions for a group.
 
 ### route.spans
 
-The path the Mission Editor draws for a ground group, one entry per leg. `spans[i]` is the array of `{ x, y }` points from waypoint `i` to waypoint `i + 1`. A leg has just its two end points unless both waypoints are on road, in which case it follows the road or railroad path. The last entry repeats the final waypoint twice. Some missions store `{ lat, long }` points instead, which the Mission Editor treats as the old format.
+The drawn path of a ground group's route, one entry per leg. `spans[i]` is the array of `{ x, y }` points from waypoint `i` to waypoint `i + 1`. A leg has just its two end points unless both waypoints are on road, in which case it follows the road or railroad path. The last entry repeats the final waypoint twice. Some older missions use `{ lat, long }` points instead.
 
 ```lua
 spans = {
@@ -896,32 +888,30 @@ spans = {
 },
 ```
 
-The Mission Editor rebuilds `spans` when it loads a mission whose `spans` is empty or in the old format.[^spans]
-
-[^spans]: `MissionEditor/modules/me_mission.lua` builds `spans[i-1] = {{y = p1.y, x = p1.x}, {y = p2.y, x = p2.x}}` for each leg, sets the last entry to the final point twice, and regenerates `spans` when `#v.route.spans == 0 or not v.route.spans[1][1].x`.
+`spans` can be empty (`{}`).
 
 ### Waypoint
 
-| Field                | Type    | Description                                                        |
-| -------------------- | ------- | ------------------------------------------------------------------ |
-| `alt`                | number  | Altitude (meters)                                                  |
-| `alt_type`           | string  | "BARO" or "RADIO"                                                  |
-| `type`               | string  | Waypoint type ("Turning Point", "Land", etc.)                      |
-| `action`             | string  | Action at waypoint                                                 |
-| `x`                  | number  | Position X                                                         |
-| `y`                  | number  | Position Y                                                         |
-| `speed`              | number  | Speed (m/s)                                                        |
-| `speed_locked`       | boolean | Speed is fixed                                                     |
-| `ETA`                | number  | Estimated time of arrival (seconds)                                |
-| `ETA_locked`         | boolean | ETA is fixed                                                       |
-| `formation_template` | string  | Formation name                                                     |
-| `task`               | table   | Tasks to perform at/after this waypoint; a [ComboTask](#combotask) |
-| `properties`         | table   | Navigation properties; see below                                   |
-| `airdromeId`         | number  | Airport ID (for takeoff/landing waypoints)                         |
+| Field                | Type    | Description                                                                                                                                                           |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alt`                | number  | Altitude (meters)                                                                                                                                                     |
+| `alt_type`           | string  | "BARO" or "RADIO"                                                                                                                                                     |
+| `type`               | string  | Waypoint type ("Turning Point", "Land", etc.)                                                                                                                         |
+| `action`             | string  | Action at waypoint                                                                                                                                                    |
+| `x`                  | number  | Position X                                                                                                                                                            |
+| `y`                  | number  | Position Y                                                                                                                                                            |
+| `speed`              | number  | Ground speed toward this waypoint (m/s)                                                                                                                               |
+| `speed_locked`       | boolean | `true`: the group flies the leg to this waypoint at `speed`. `false`: `speed` is calculated from the locked values on the route                                       |
+| `ETA`                | number  | Arrival time at this waypoint, in seconds from mission start. The first waypoint's `ETA` is the group's spawn time                                                    |
+| `ETA_locked`         | boolean | `true`: the group adjusts its speed to arrive at `ETA`. `false`: `ETA` is calculated from the locked values on the route. Every route needs at least one locked `ETA` |
+| `formation_template` | string  | Formation name                                                                                                                                                        |
+| `task`               | table   | [ComboTask](#combotask) of tasks to perform at or after this waypoint                                                                                                 |
+| `properties`         | table   | [Waypoint navigation properties](#waypoint-navigation-properties)                                                                                                     |
+| `airdromeId`         | number  | Airport ID (for takeoff/landing waypoints)                                                                                                                            |
 
 ### Waypoint Navigation Properties
 
-Aircraft waypoints and [nav points](#coalitionsidenav_points) carry these navigation settings for aircraft that load the flight plan into their navigation system, such as the A-10C. All are numbers.[^wpt-properties]
+Aircraft waypoints and [nav points](#coalitionsidenav_points) have these navigation fields. Aircraft that load the flight plan into their navigation system, such as the A-10C, use them. All are numbers.
 
 | Field    | Default | Values                                                          |
 | -------- | ------- | --------------------------------------------------------------- |
@@ -931,9 +921,7 @@ Aircraft waypoints and [nav points](#coalitionsidenav_points) carry these naviga
 | `vangle` | `0`     | `0` COMPUTED, `1` ENTERED                                       |
 | `angle`  | `0`     | Entered vertical angle, used when `vangle` is `1`               |
 
-Waypoint `properties` can also hold `addopt`, an array of extra options, which is usually empty.
-
-[^wpt-properties]: `scale_combo_fill`, `steer_combo_fill`, `vnav_combo_fill`, `vangle_combo_fill`, and `defaultProperties` in `MissionEditor/modules/me_wpt_properties.lua`.
+Waypoint `properties` can also have `addopt`, an array of extra options, which is usually empty.
 
 ### Waypoint Actions
 
@@ -976,8 +964,8 @@ Each element of `params.tasks` (and of a group's `tasks`) wraps one task or acti
 | `id`      | string  | Task ID, such as `"Orbit"` or `"WrappedAction"`                                                                                          |
 | `params`  | table   | Parameters for that task ID; see [AI Tasks](../scripting/reference/ai/tasks.md) and [AI Commands](../scripting/reference/ai/commands.md) |
 | `enabled` | boolean | `false` skips the task                                                                                                                   |
-| `auto`    | boolean | `true` for tasks the Mission Editor adds from the group's main `task`                                                                    |
-| `key`     | string  | Optional. For enroute tasks the Mission Editor adds, the group task they come from, such as `"CAP"`                                      |
+| `auto`    | boolean | `true` for a task generated from the group's main `task`                                                                                 |
+| `key`     | string  | Optional. For a generated enroute task, the group task it comes from, such as `"CAP"`                                                    |
 | `name`    | string  | Optional label                                                                                                                           |
 
 ```lua

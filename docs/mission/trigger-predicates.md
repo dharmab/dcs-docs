@@ -2,7 +2,7 @@
 
 Every condition and action that a [`trigrules`](mission-file-schema.md#trigrules) trigger can use, with the fields each one stores. A [goal rule](mission-file-schema.md#goal-rule) uses the same conditions.
 
-Each condition or action is a table with a `predicate` field, which names the function, and one field per parameter. The Mission Editor writes every listed field, using its default when the field is unset.[^predicate-source] Saved missions often also carry fields left over from another predicate, such as `zone` and `coalitionlist` on a `c_flag_is_true` rule, which the predicate ignores.
+Each condition or action is a table with a `predicate` field, which names the function, and one field per parameter. An entry has every field listed for its predicate. Entries often also have fields left over from another predicate, such as `zone` and `coalitionlist` on a `c_flag_is_true` rule, which the predicate ignores.
 
 ## Common Fields
 
@@ -11,7 +11,7 @@ Each condition or action is a table with a `predicate` field, which names the fu
 | `unit`                         | number           | `unitId` of a unit                                                                                                                                                                                                                                          |
 | `group`                        | number           | `groupId` of a group                                                                                                                                                                                                                                        |
 | `zone`                         | number           | `zoneId` of a [trigger zone](mission-file-schema.md#trigger-zone)                                                                                                                                                                                           |
-| `flag`, `flag2`                | string or number | Flag name. The Mission Editor writes strings, such as `"1"`, and older missions have numbers                                                                                                                                                                |
+| `flag`, `flag2`                | string or number | Flag name, as a string such as `"1"`. Older missions use numbers                                                                                                                                                                                            |
 | `value`                        | number           | Number to compare or set                                                                                                                                                                                                                                    |
 | `seconds`                      | number           | Time in seconds. For a message, how long it shows                                                                                                                                                                                                           |
 | `coalitionlist`                | string or number | Coalition name: `"red"`, `"blue"`, or `"neutrals"`. The mission score conditions also take `"offline"`, and some actions take `"all"`. `c_coalition_has_airdrome` and `c_coalition_has_helipad` take a coalition ID instead: `0` neutral, `1` red, `2` blue |
@@ -211,5 +211,3 @@ Each condition or action is a table with a `predicate` field, which names the fu
 | `a_set_visible_draw`                 | `drawObject`, `value`                                                                                                                             |
 
 `c_start_wait_for_user` and `c_stop_wait_for_user` are actions despite the `c_` prefix.
-
-[^predicate-source]: Conditions are `rulesDescr` in `MissionEditor/modules/me_predicates.lua` and actions are `actionsDescr` in `MissionEditor/modules/me_trigrules.lua`. Each entry's `fields` list gives the field IDs.

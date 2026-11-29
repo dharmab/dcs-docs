@@ -41,7 +41,7 @@ warehouses = {
 }
 ```
 
-The Mission Editor writes an entry for every airdrome on the theatre.[^warehouse-keys]
+`airports` has an entry for every airdrome on the theatre.
 
 #### Warehouse Entry
 
@@ -82,13 +82,11 @@ The Mission Editor writes an entry for every airdrome on the theatre.[^warehouse
 | `unlimited`     | boolean | Unlimited airframes of this type                                                                       |
 | `linkDynTempl`  | number  | `groupId` of the dynamic spawn template group used for this type. Absent when not linked               |
 
-[^warehouse-keys]: `MissionEditor/modules/me_mission.lua` builds `AirportsEquipment.airports` from the theatre's airdrome list and keys `AirportsEquipment.warehouses` by unit ID (`delWarehouse(a_unitId)`). Field labels and units (tons, percent, minutes) come from `MissionEditor/modules/me_manager_resource.lua`.
-
 ### options
 
 A Lua table containing mission difficulty settings that can override the player's options. It also contains leftover global options from whoever last saved the mission, including graphics settings and username. DCS ignores most of this extra data. The `options` file is optional.
 
-The Mission Editor writes a copy of the saving player's own options (`Saved Games/DCS/Config/options.lua`), with `playerName` set to their logbook callsign.[^options-file] To force settings on players, use the [`forcedOptions`](mission-file-schema.md#forcedoptions) table in `mission` instead.
+The file is a copy of the options of the player who last saved the mission (`Saved Games/DCS/Config/options.lua`), with `playerName` set to that player's callsign. To force settings on players, use the [`forcedOptions`](mission-file-schema.md#forcedoptions) table in `mission` instead.
 
 | Field           | Type   | Description                                                                              |
 | --------------- | ------ | ---------------------------------------------------------------------------------------- |
@@ -103,8 +101,6 @@ The Mission Editor writes a copy of the saving player's own options (`Saved Game
 | `format`        | number | Options file format version                                                              |
 
 The sections match the player's `options.lua`, and their keys and defaults are in `MissionEditor/data/scripts/options.lua` in the DCS install.
-
-[^options-file]: `addOptionsToZip` in `MissionEditor/modules/me_mission.lua` writes `OptionsData.getOptionsForMission()`, a copy of the current options. When the player's `difficulty.setGlobal` is `false`, `getOptionsForMission` in `MissionEditor/modules/Options/Data.lua` first forces `difficulty`, `graphics`, `miscellaneous`, and `plugins` to the values in its options database.
 
 ### l10n Directory
 
