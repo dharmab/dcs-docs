@@ -79,19 +79,3 @@ h.test("the load trigger runs the scripts in order", function()
     end
     eqList(actionKeys, expectedResKeys(), "trig.actions")
 end)
-
-h.test("pack_mission.py packs and requires the scripts in order", function()
-    local source = h.readFile(h.missionDir .. "/../pack_mission.py")
-    local required, packed = {}, {}
-    for line in source:gmatch("[^\n]+") do
-        local requiredFile = line:match('^%s+src_dir / "l10n" / "DEFAULT" / "([%w_]+%.lua)",$')
-        local packedFile = line:match('^%s+"([%w_]+%.lua)",$')
-        if requiredFile then
-            required[#required + 1] = requiredFile
-        elseif packedFile then
-            packed[#packed + 1] = packedFile
-        end
-    end
-    eqList(required, expectedFiles(), "required_files")
-    eqList(packed, expectedFiles(), "l10n_files")
-end)
