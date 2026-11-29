@@ -440,10 +440,6 @@ function Mock.install(options)
         env.unitsByName[name] = nil
     end
 
-    function env.setUnitLife(name, life)
-        env.unitsByName[name].life = life
-    end
-
     -- Move a unit to map point (x, y); scenario tests stand in for AI driving
     function env.moveUnit(name, x, y)
         local unitRecord = assert(env.unitsByName[name], "no unit named " .. name)
@@ -505,48 +501,7 @@ function Mock.install(options)
         return unitRecord
     end
 
-    function env.removePlayer(unitRecord)
-        for i, p in ipairs(env.players) do
-            if p == unitRecord then
-                table.remove(env.players, i)
-                break
-            end
-        end
-        env.groupsByName[unitRecord.name].object:destroy()
-    end
-
     -- A weapon in flight; fire it with env.fireEvent(S_EVENT_SHOT)
-    function env.makeWeapon(spec)
-        local w = {
-            alive = true,
-            x = spec.x,
-            z = spec.z,
-            alt = spec.alt or 5000,
-            vx = spec.vx or 0,
-            vz = spec.vz or 0,
-        }
-        local weapon = { record = w }
-        function weapon:isExist()
-            return w.alive
-        end
-        function weapon:getTypeName()
-            return spec.type or "AGM_88"
-        end
-        function weapon:getDesc()
-            return { guidance = spec.guidance, category = Weapon.Category.MISSILE }
-        end
-        function weapon:getPoint()
-            return { x = w.x, y = w.alt, z = w.z }
-        end
-        function weapon:getVelocity()
-            return { x = w.vx, y = 0, z = w.vz }
-        end
-        function weapon:getCategory()
-            return Object.Category.WEAPON
-        end
-        return weapon
-    end
-
     function env.fireEvent(event)
         event.time = event.time or env.now
         for _, handler in ipairs(env.eventHandlers) do
@@ -560,15 +515,6 @@ function Mock.install(options)
 
     function env.groupObject(name)
         return env.groupsByName[name] and env.groupsByName[name].object
-    end
-
-    function env.logContains(pattern)
-        for _, line in ipairs(env.log) do
-            if line:find(pattern) then
-                return true
-            end
-        end
-        return false
     end
 
     -- -------------------------------------------------------------------------
@@ -839,16 +785,6 @@ function Mock.install(options)
     })
 
     -- Find a menu command by name and run it
-    function env.runMenu(name)
-        for _, m in ipairs(env.menus) do
-            if m.name == name and m.fn then
-                m.fn(m.arg)
-                return
-            end
-        end
-        error("no menu command named " .. name)
-    end
-
     local function message(text)
         env.messages[#env.messages + 1] = text
     end
