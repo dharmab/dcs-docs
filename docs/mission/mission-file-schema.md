@@ -471,14 +471,14 @@ Trigger rules system with conditions and actions.
 
 ### Trigger Rule
 
-| Field       | Type   | Description                                                            |
-| ----------- | ------ | ---------------------------------------------------------------------- |
-| `rules`     | table  | Array of [trigger conditions](#trigger-condition)                      |
-| `eventlist` | string | Event that runs the check, such as `"shot"`; `""` to check every frame |
-| `comment`   | string | Trigger name/description                                               |
-| `predicate` | string | Trigger type (e.g., "triggerStart", "triggerOnce")                     |
-| `actions`   | table  | Array of [trigger actions](#trigger-action)                            |
-| `colorItem` | string | Optional Mission Editor list color, such as `"0x008000ff"`             |
+| Field       | Type   | Description                                                             |
+| ----------- | ------ | ----------------------------------------------------------------------- |
+| `rules`     | table  | Array of [trigger conditions](#trigger-condition)                       |
+| `eventlist` | string | Event that runs the check, such as `"shot"`; `""` to check continuously |
+| `comment`   | string | Trigger name/description                                                |
+| `predicate` | string | Trigger type (e.g., "triggerStart", "triggerOnce")                      |
+| `actions`   | table  | Array of [trigger actions](#trigger-action)                             |
+| `colorItem` | string | Optional Mission Editor list color, such as `"0x008000ff"`              |
 
 ### Trigger Condition
 
@@ -546,16 +546,16 @@ Legacy/compiled trigger system. Contains the same information as `trigrules`, wi
 
 Every table is indexed by trigger position in `trigrules`: entry `i` belongs to `trigrules[i]`. All values are Lua source strings, except in `flag`.
 
-| Field           | Type  | Description                                                                                                                                                                 |
-| --------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `conditions`    | table | One per trigger: its rules joined into one expression, such as `"return(c_time_after(2) )"`                                                                                 |
-| `actions`       | table | One per trigger: its actions as calls, such as `"a_set_flag(\"1\");"`. A `triggerOnce` trigger's source ends by clearing its own `func` (or `events`) entry                 |
-| `func`          | table | Per-frame checks, `"if mission.trig.conditions[i]() then mission.trig.actions[i]() end"`. Contains every trigger with no `eventlist` except `triggerStart`, so indices skip |
-| `funcStartup`   | table | The same check, for `triggerStart` triggers only                                                                                                                            |
-| `events`        | table | Keyed by event name (such as `"shot"` or `"mission start"`), then by trigger index: checks run on that event                                                                |
-| `flag`          | table | Array of booleans, one per trigger, all `true` in a saved mission. See below                                                                                                |
-| `custom`        | table | Array of extra Lua source strings. Usually empty                                                                                                                            |
-| `customStartup` | table | Array of extra Lua source strings run at startup. Usually empty                                                                                                             |
+| Field           | Type  | Description                                                                                                                                                                |
+| --------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conditions`    | table | One per trigger: its rules joined into one expression, such as `"return(c_time_after(2) )"`                                                                                |
+| `actions`       | table | One per trigger: its actions as calls, such as `"a_set_flag(\"1\");"`. A `triggerOnce` trigger's source ends by clearing its own `func` (or `events`) entry                |
+| `func`          | table | Repeated checks, `"if mission.trig.conditions[i]() then mission.trig.actions[i]() end"`. Contains every trigger with no `eventlist` except `triggerStart`, so indices skip |
+| `funcStartup`   | table | The same check, for `triggerStart` triggers only                                                                                                                           |
+| `events`        | table | Keyed by event name (such as `"shot"` or `"mission start"`), then by trigger index: checks run on that event                                                               |
+| `flag`          | table | Array of booleans, one per trigger, all `true` in a saved mission. See below                                                                                               |
+| `custom`        | table | Array of extra Lua source strings. Usually empty                                                                                                                           |
+| `customStartup` | table | Array of extra Lua source strings run at startup. Usually empty                                                                                                            |
 
 A `triggerFront` trigger stores in `flag[i]` whether its conditions were true at the last check, and runs its actions only when they change from false to true. Since `flag[i]` starts as `true`, conditions that are already true at mission start don't fire the trigger.
 

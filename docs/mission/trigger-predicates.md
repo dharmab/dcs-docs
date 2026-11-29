@@ -1,29 +1,65 @@
 # Trigger Predicates
 
-Every condition and action that a [`trigrules`](mission-file-schema.md#trigrules) trigger can use, with the fields each one stores. A [goal rule](mission-file-schema.md#goal-rule) uses the same conditions.
+This page lists every condition and action that a mission trigger can use, and the fields each one stores in the mission file.
 
-Each condition or action is a table with a `predicate` field, which names the function, and one field per parameter. An entry has every field listed for its predicate. Entries often also have fields left over from another predicate, such as `zone` and `coalitionlist` on a `c_flag_is_true` rule, which the predicate ignores.
+## How Triggers Work
+
+A trigger makes a mission react during play. When its conditions are true, it runs its actions. For example, a trigger can activate an enemy group when a player enters a zone. The [Mission Editor guide](../mission-editor.md#trigger-system) explains triggers from the designer's side.
+
+In the `mission` file, each trigger is an entry in [`trigrules`](mission-file-schema.md#trigrules) with four parts:
+
+| Part       | Field       | Purpose                                                                                          |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| Type       | `predicate` | When the trigger can fire: `triggerOnce`, `triggerContinious`, `triggerStart`, or `triggerFront` |
+| Event      | `eventlist` | Optional. Limits checks to when an event happens, such as `"shot"`. `""` checks continuously     |
+| Conditions | `rules`     | Array of conditions. The trigger fires when they are true                                        |
+| Actions    | `actions`   | Array of actions. They run in order when the trigger fires                                       |
+
+## Predicates
+
+Conditions and actions are both predicates. A predicate is a table that names a game function in its `predicate` field and gives the function's arguments as its other fields.
+
+- **Conditions** name functions that return true or false. Their names start with `c_`.
+- **Actions** name functions that change the mission, such as setting a flag or showing a message. Their names start with `a_`.
+
+```lua
+-- Condition: true when unit 12 is inside zone 3
+{ predicate = "c_unit_in_zone", unit = 12, zone = 3 }
+
+-- Action: explode unit 18 with volume 100
+{ predicate = "a_explosion_unit", unit = 18, volume = 100 }
+```
+
+Conditions in `rules` are joined with `and`, and a `{ predicate = "or" }` entry starts a new `or` group. See [Trigger Condition](mission-file-schema.md#trigger-condition). A [goal rule](mission-file-schema.md#goal-rule) uses the same conditions.
+
+### Fields and Arguments
+
+The tables below list each predicate's fields in argument order. The compiled form of the trigger in [`trig`](mission-file-schema.md#trig) calls the function with the field values in that order. The action above compiles to `a_explosion_unit(18, 100);`.
+
+Text fields compile to a dictionary lookup. For example, `{ predicate = "a_out_text_delay", KeyDict_text = "DictKey_26", seconds = 7, clearview = false, start_delay = 0 }` compiles to `a_out_text_delay(getValueDictByKey("DictKey_26"), 7, false, 0);`. File fields compile to `getValueResourceByKey(...)` in the same way.
+
+An entry has every field listed for its predicate. Entries often also have fields left over from another predicate, such as `zone` and `coalitionlist` on a `c_flag_is_true` rule. The predicate ignores them.
 
 ## Common Fields
 
-| Field                          | Type             | Meaning                                                                                                                                                                                                                                                     |
-| ------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unit`                         | number           | `unitId` of a unit                                                                                                                                                                                                                                          |
-| `group`                        | number           | `groupId` of a group                                                                                                                                                                                                                                        |
-| `zone`                         | number           | `zoneId` of a [trigger zone](mission-file-schema.md#trigger-zone)                                                                                                                                                                                           |
-| `flag`, `flag2`                | string or number | Flag name, as a string such as `"1"`. Older missions use numbers                                                                                                                                                                                            |
-| `value`                        | number           | Number to compare or set                                                                                                                                                                                                                                    |
-| `seconds`                      | number           | Time in seconds. For a message, how long it shows                                                                                                                                                                                                           |
-| `coalitionlist`                | string or number | Coalition name: `"red"`, `"blue"`, or `"neutrals"`. The mission score conditions also take `"offline"`, and some actions take `"all"`. `c_coalition_has_airdrome` and `c_coalition_has_helipad` take a coalition ID instead: `0` neutral, `1` red, `2` blue |
-| `countrylist`                  | number           | Country ID                                                                                                                                                                                                                                                  |
-| `text`, `radiotext`, `comment` | string           | A dictionary key such as `"DictKey_ActionText_5"`, whose text is in [`l10n/DEFAULT/dictionary`](miz-file-format.md#l10ndefaultdictionary). A matching `KeyDict_text`, `KeyDict_radiotext`, or `KeyDict_comment` field repeats the key                       |
-| `file`                         | string           | A resource key such as `"ResKey_Action_6"`, whose file name is in [`l10n/DEFAULT/mapResource`](miz-file-format.md#l10ndefaultmapresource)                                                                                                                   |
-| `start_delay`                  | number           | Delay before the action runs (seconds)                                                                                                                                                                                                                      |
-| `clearview`                    | boolean          | Clear earlier messages first                                                                                                                                                                                                                                |
-| `ai_task`, `set_ai_task`       | table            | `{ groupId, taskNumber }`: an entry in that group's [triggered actions](mission-file-schema.md#aircrafthelicopter-group) (`tasks`)                                                                                                                          |
-| `unitType`                     | string           | `"ALL"`, `"AIRPLANE"`, `"HELICOPTER"`, `"GROUND"`, or `"NAVAL"`                                                                                                                                                                                             |
-| `drawObject`                   | string           | Name of a [drawing](mission-file-schema.md#drawings) object                                                                                                                                                                                                 |
-| `COCKPIT_ADDITIONAL_PLUGIN`    | string           | Module name for cockpit predicates; usually `""`                                                                                                                                                                                                            |
+| Field                          | Type             | Meaning                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit`                         | number           | `unitId` of a unit                                                                                                                                                                                                                                                                                                                  |
+| `group`                        | number           | `groupId` of a group                                                                                                                                                                                                                                                                                                                |
+| `zone`                         | number           | `zoneId` of a [trigger zone](mission-file-schema.md#trigger-zone)                                                                                                                                                                                                                                                                   |
+| `flag`, `flag2`                | string or number | Flag name, as a string such as `"1"`. Older missions use numbers                                                                                                                                                                                                                                                                    |
+| `value`                        | number           | Number to compare or set                                                                                                                                                                                                                                                                                                            |
+| `seconds`                      | number           | Time in seconds. For a message, how long it shows                                                                                                                                                                                                                                                                                   |
+| `coalitionlist`                | string or number | Coalition name: `"red"`, `"blue"`, or `"neutrals"`. The mission score conditions also take `"offline"`, and some actions take `"all"`. `c_coalition_has_airdrome` and `c_coalition_has_helipad` take a coalition ID instead: `0` neutral, `1` red, `2` blue                                                                         |
+| `countrylist`                  | number           | Country ID                                                                                                                                                                                                                                                                                                                          |
+| `text`, `radiotext`, `comment` | string           | A dictionary key such as `"DictKey_ActionText_5"`, whose text is in [`l10n/DEFAULT/dictionary`](miz-file-format.md#l10ndefaultdictionary). A matching `KeyDict_text`, `KeyDict_radiotext`, or `KeyDict_comment` field repeats the key, and the compiled call uses it. Exception: the `text` of `a_do_script` is the Lua code itself |
+| `file`                         | string           | A resource key such as `"ResKey_Action_6"`, whose file name is in [`l10n/DEFAULT/mapResource`](miz-file-format.md#l10ndefaultmapresource)                                                                                                                                                                                           |
+| `start_delay`                  | number           | Delay before the action runs (seconds)                                                                                                                                                                                                                                                                                              |
+| `clearview`                    | boolean          | Clear earlier messages first                                                                                                                                                                                                                                                                                                        |
+| `ai_task`, `set_ai_task`       | table            | `{ groupId, taskNumber }`: an entry in that group's [triggered actions](mission-file-schema.md#aircrafthelicopter-group) (`tasks`)                                                                                                                                                                                                  |
+| `unitType`                     | string           | `"ALL"`, `"AIRPLANE"`, `"HELICOPTER"`, `"GROUND"`, or `"NAVAL"`                                                                                                                                                                                                                                                                     |
+| `drawObject`                   | string           | Name of a [drawing](mission-file-schema.md#drawings) object                                                                                                                                                                                                                                                                         |
+| `COCKPIT_ADDITIONAL_PLUGIN`    | string           | Module name for cockpit predicates; usually `""`                                                                                                                                                                                                                                                                                    |
 
 ## Conditions
 
