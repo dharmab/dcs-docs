@@ -201,7 +201,7 @@ Every drawing object has these fields:
 | `mapY`            | number  | Y position                                                       |
 | `visible`         | boolean | Visibility flag                                                  |
 | `layerName`       | string  | Name of the layer holding the object                             |
-| `hiddenOnPlanner` | boolean | Hidden in mission planner                                        |
+| `hiddenOnPlanner` | boolean | Optional. Hidden in mission planner                              |
 
 The other fields depend on the type. `points` holds `{ x, y }` offsets from `mapX`, `mapY`, and `angle` is in degrees.[^drawing-save]
 
@@ -842,18 +842,18 @@ Aircraft-specific Mission Editor settings, keyed by property ID, such as `{ Helm
 
 ### Ship Unit
 
-| Field        | Type   | Description                                     |
-| ------------ | ------ | ----------------------------------------------- |
-| `unitId`     | number | Unique unit ID                                  |
-| `name`       | string | Unit name                                       |
-| `type`       | string | Ship type (e.g., "CVN_71")                      |
-| `skill`      | string | AI skill level                                  |
-| `x`          | number | Position X                                      |
-| `y`          | number | Position Y                                      |
-| `heading`    | number | Heading (radians)                               |
-| `frequency`  | number | Radio frequency (Hz), such as `127500000`       |
-| `modulation` | number | Radio modulation (0=AM, 1=FM)                   |
-| `livery_id`  | string | Livery/skin name                                |
+| Field        | Type   | Description                               |
+| ------------ | ------ | ----------------------------------------- |
+| `unitId`     | number | Unique unit ID                            |
+| `name`       | string | Unit name                                 |
+| `type`       | string | Ship type (e.g., "CVN_71")                |
+| `skill`      | string | AI skill level                            |
+| `x`          | number | Position X                                |
+| `y`          | number | Position Y                                |
+| `heading`    | number | Heading (radians)                         |
+| `frequency`  | number | Radio frequency (Hz), such as `127500000` |
+| `modulation` | number | Radio modulation (0=AM, 1=FM)             |
+| `livery_id`  | string | Livery/skin name                          |
 
 ### Static Object Unit
 
