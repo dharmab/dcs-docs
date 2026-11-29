@@ -35,7 +35,7 @@ check-format-lua: ## Check Lua formatting
 
 # Checks DCS API calls against the stubs in lua-types/
 # Each mission is its own workspace (missions/*/.luarc.json), since missions
-# copy shared scripts such as Logging.lua that would collide as globals
+# copy shared scripts that would collide as globals
 lint-lua: ## Lint Lua
 	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Warning; done
 
