@@ -219,13 +219,13 @@ Mission-enforced difficulty settings that override player preferences.
 
 ### forcedOptions.optionsView
 
-| Value                | Mode name    | F10 map shows                                                |
-| -------------------- | ------------ | ------------------------------------------------------------ |
-| `optview_onlymap`    | Map Only     | No units                                                     |
-| `optview_myaircraft` | My Aircraft  | Only the player's own aircraft                               |
-| `optview_allies`     | Fog of War   | Friendly units, plus enemy units the coalition has detected  |
-| `optview_onlyallies` | Allies Only  | Friendly units only                                          |
-| `optview_all`        | All          | Every unit                                                   |
+| Value                | Mode name   | F10 map shows                                               |
+| -------------------- | ----------- | ----------------------------------------------------------- |
+| `optview_onlymap`    | Map Only    | No units                                                    |
+| `optview_myaircraft` | My Aircraft | Only the player's own aircraft                              |
+| `optview_allies`     | Fog of War  | Friendly units, plus enemy units the coalition has detected |
+| `optview_onlyallies` | Allies Only | Friendly units only                                         |
+| `optview_all`        | All         | Every unit                                                  |
 
 The value names are misleading: `optview_allies` is Fog of War, not Allies Only.[^optionsview] Under Fog of War, enemy radars that are always on, such as EWRs and SAM search radars, show up as soon as a friendly sensor detects them. To hide all enemy units, use `optview_onlyallies`.
 
