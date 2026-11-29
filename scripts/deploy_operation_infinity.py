@@ -1,7 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#     "humanize>=4.17.0",
 #     "psutil",
 #     "structlog>=26.1.0",
 # ]
@@ -15,7 +14,7 @@ Pull the latest repo, repack Operation Infinity, and restart the DCS server.
 4. Move the packed mission to Saved Games/DCS.dcs_serverrelease/Missions
 5. Start the DCS server
 
-Requires git on PATH. Run as the same user as the DCS server:
+Requires git and uv on PATH. Run as the same user as the DCS server:
 
     uv run scripts/deploy_operation_infinity.py
 """
@@ -31,7 +30,8 @@ import psutil
 import structlog
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PACK_SCRIPT = REPO_ROOT / "missions" / "operation-infinity" / "pack_mission.py"
+PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
+MISSION_SRC = REPO_ROOT / "missions" / "operation-infinity" / "src"
 DEFAULT_SERVER_EXE = Path(
     r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
 )
@@ -93,9 +93,8 @@ def main() -> int:
         staging = Path(tmp) / "Operation Infinity.miz"
 
         log.info("packing mission")
-        subprocess.run(
-            [sys.executable, str(PACK_SCRIPT), "--output", str(staging)], check=True
-        )
+        pack_command = ["uv", "run", "--directory", str(PACK_TOOL), "pack-mission"]
+        subprocess.run([*pack_command, str(MISSION_SRC), str(staging)], check=True)
 
         log.info("looking for running server")
         running_exe = stop_server(args.stop_timeout)

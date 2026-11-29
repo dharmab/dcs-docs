@@ -1,0 +1,4 @@
+warehouses = {
+    ["airports"] = {},
+    ["warehouses"] = {},
+}

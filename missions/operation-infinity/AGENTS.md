@@ -21,7 +21,7 @@ Load order (dependencies):
 13. `CarrierOps.lua`
 14. `OperationInfinity.lua`
 
-When adding a script, update all five places: `Harness.scripts` in `tests/harness.lua`, the "Load Mission Scripts" trigger (`trigrules` and `trig.actions` in `src/mission`), `src/l10n/DEFAULT/mapResource`, and both file lists in `pack_mission.py`. `tests/script_list_test.lua` fails if they disagree.
+When adding a script, update all four places: `Harness.scripts` in `tests/harness.lua`, the "Load Mission Scripts" trigger (`trigrules` and `trig.actions` in `src/mission`), and `src/l10n/DEFAULT/mapResource`. `tests/script_list_test.lua` fails if they disagree.
 
 Style:
 

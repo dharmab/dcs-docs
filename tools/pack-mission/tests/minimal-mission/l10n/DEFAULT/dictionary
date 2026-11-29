@@ -1,0 +1,6 @@
+dictionary = {
+    ["DictKey_sortie"] = "",
+    ["DictKey_descriptionText"] = "",
+    ["DictKey_descriptionBlueTask"] = "",
+    ["DictKey_descriptionRedTask"] = "",
+}
