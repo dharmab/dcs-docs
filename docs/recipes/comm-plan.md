@@ -72,31 +72,37 @@ All frequencies avoid guard (243.0 MHz military, 121.5 MHz civil) and stay insid
 
 ## Aircraft Radio Compatibility
 
-Ranges and preset counts below come from each type's `panelRadio` table in Quaggles' DCS Lua Datamine (`_G/db/Units/Planes/Plane/<type>.lua`). The `Radio` table in a mission unit is indexed in `panelRadio` order, which is the "Mission index" column. Each `Radio[n]` entry has parallel `channels` (MHz) and `modulations` (0 = AM, 1 = FM) arrays. Radios whose `panelRadio` channels set `editableName = true` (in DCS 2.9.27, only the A-10C II ARC-210) also take a `channelsNames` array of preset names (`[1] = "STRIKE"`), which the Mission Editor writes beside `channels`.
+Ranges and preset counts below come from each type's `panelRadio` table in Quaggles' DCS Lua Datamine (`_G/db/Units/Planes/Plane/<type>.lua`) or in the installed `CoreMods/aircraft`. The `Radio` table in a mission unit is indexed in `panelRadio` order, which is the "Mission index" column. Each `Radio[n]` entry has parallel `channels` (MHz) and `modulations` (0 = AM, 1 = FM) arrays. Radios whose `panelRadio` channels set `editableName = true` (in DCS 2.9.27, only the A-10C II ARC-210) also take a `channelsNames` array of preset names (`[1] = "STRIKE"`), which the Mission Editor writes beside `channels`.
 
-| Aircraft (type)                                       | Mission index: radio, range, presets                                                                            |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| F-4E-45MC                                             | [1] ARC-164 UHF 225-399.95, **18**; [2] aux receiver 265-284.9, 20                                              |
-| F-16C_50                                              | [1] COMM1 ARC-164 UHF 225-399.975, 20; [2] COMM2 ARC-222 VHF AM 116-155.975 + FM 30-87.975 (no UHF), 20         |
-| FA-18C_hornet                                         | [1] COMM1 ARC-210 30-399.975, 20; [2] COMM2 ARC-210 30-399.975, 20                                              |
-| F-15ESE                                               | [1] UHF Radio 1 225-399.975, 20; [2] V/UHF Radio 2 30-399.975, 40                                               |
-| F-14A-135-GR / F-14B / F-14BU                         | [1] ARC-159 UHF 225-399.975 (pilot), 20; [2] ARC-182 V/UHF 30-399.975 (RIO), 30                                 |
-| A-10C_2                                               | [1] ARC-210 30-399.975, 25; [2] ARC-164 UHF 225-399.975, 20; [3] ARC-186 FM 30-87.995, 20                       |
-| M-2000C                                               | [1] UHF 225-400, 20; [2] V/UHF 118-400, 20                                                                      |
-| Mirage-F1CE                                           | [1] TRAP-136 V/UHF 118-399.975, 20; [2] TRAP-137B UHF 225-399.975, 20                                           |
-| JF-17                                                 | [1] one 20-preset list shared by COMM1 and COMM2, both 30-399.975                                               |
-| MiG-29 Fulcrum                                        | [1] R-862 V/UHF 100-149.975 + 220-399.975, 20 (cockpit channels 0-19); [2] ARK-19 ADF                           |
-| F-15C, MiG-29A, MiG-29S, MiG-29G, Su-25, Su-25T (FC3) | No `panelRadio`; mission presets are not possible. With SRS, players tune UHF/VHF/FM radios in the SRS overlay. |
+| Aircraft (type)                                       | Mission index: radio, range, presets                                                                              |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| F-4E-45MC                                             | [1] ARC-164 UHF 225-399.95, **18**; [2] aux receiver 265-284.9, 20                                                |
+| F-16C_50                                              | [1] COMM1 ARC-164 UHF 225-399.975, 20; [2] COMM2 ARC-222 VHF AM 116-155.975 + FM 30-87.975 (no UHF), 20           |
+| FA-18C_hornet                                         | [1] COMM1 ARC-210 30-399.975, 20; [2] COMM2 ARC-210 30-399.975, 20                                                |
+| F-15ESE                                               | [1] UHF Radio 1 225-399.975, 20; [2] V/UHF Radio 2 30-399.975, 40                                                 |
+| F-14A-135-GR / F-14B / F-14BU                         | [1] ARC-159 UHF 225-399.975 (pilot), 20; [2] ARC-182 V/UHF 30-399.975 (RIO), 30                                   |
+| A-10C_2                                               | [1] ARC-210 30-399.975, 25; [2] ARC-164 UHF 225-399.975, 20; [3] ARC-186 FM 30-87.995, 20                         |
+| M-2000C                                               | [1] UHF 225-400, 20; [2] V/UHF 118-400, 20                                                                        |
+| Mirage-F1CE                                           | [1] TRAP-136 V/UHF 118-399.975, 20; [2] TRAP-137B UHF 225-399.975, 20                                             |
+| JF-17                                                 | [1] one 20-preset list shared by COMM1 and COMM2, both 30-399.975                                                 |
+| MiG-29 Fulcrum                                        | [1] R-862 V/UHF 100-149.975 + 220-399.975, 20 (cockpit channels 0-19); [2] ARK-19 ADF                             |
+| AV8BNA                                                | [1] V/UHF Radio 1 30-400, 26; [2] V/UHF Radio 2 30-400, 26; [3] V/UHF RCS Presets, 30                             |
+| AH-64D_BLK_II                                         | [1] ARC-186 VHF AM 108-151.975, 10; [2] ARC-164 UHF 225-399.975, 10; [3] and [4] ARC-201D FM 30-87.975, 10        |
+| OH58D                                                 | [1] UHF AM 225-399.975, 20; [2] VHF AM 116-151.975, 20; [3] and [4] VHF FM 30-87.975, 21[^oh58d]                  |
+| CH-47Fbl1                                             | [1] ARC-186 VHF FM 30-87.975 + AM 108-151.975, 20; [2] ARC-164 UHF 225-399.975, 20; [3] ARC-201D FM 30-87.975, 10 |
+| UH-1H                                                 | [1] UHF, 20[^uh1h]                                                                                                |
+| F-15C, MiG-29A, MiG-29S, MiG-29G, Su-25, Su-25T (FC3) | No `panelRadio`; mission presets are not possible. With SRS, players tune UHF/VHF/FM radios in the SRS overlay.   |
 
 Not yet verified against the datamine:
 
-| Aircraft          | Radio 1          | Radio 2              | Radio 3        |
-| ----------------- | ---------------- | -------------------- | -------------- |
-| AV-8B Harrier     | 225.0-399.975 AM | 225.0-399.975 AM     | —              |
-| AH-64D Apache     | 225.0-399.975 AM | 116.0-151.975 VHF AM | 30.0-87.975 FM |
-| UH-1H Huey        | 225.0-399.975 AM | 30.0-75.975 FM       | —              |
-| Mi-24P Hind       | 100.0-399.9 AM   | 20.0-59.975 FM       | —              |
-| Ka-50 Black Shark | 100.0-399.9 AM   | 20.0-59.9 FM         | —              |
+| Aircraft          | Radio 1        | Radio 2        | Radio 3 |
+| ----------------- | -------------- | -------------- | ------- |
+| Mi-24P Hind       | 100.0-399.9 AM | 20.0-59.975 FM | —       |
+| Ka-50 Black Shark | 100.0-399.9 AM | 20.0-59.9 FM   | —       |
+
+[^oh58d]: Index 1 of the OH-58D's UHF and VHF AM radios is the manual (M) channel, and indices 2-20 are cockpit channels 1-19. On the FM radios, index 1 is cue (C), 2 is M, and 3-21 are channels 1-19. From `panelRadio` in the installed `CoreMods/aircraft/OH-58D/OH58D.lua`.
+
+[^uh1h]: The UH-1H has no `panelRadio` in the install. Mission Editor saves in the installed missions give it one 20-channel UHF radio (ARC-51BX).
 
 Every jet above except the FC3 types has at least one 225-400 MHz radio, so an all-UHF main preset list works everywhere. The constraints are the second radios: F-16 COMM2 and the A-10's ARC-186 cannot tune UHF, which is why SkyEye also listens on 124.1 VHF and 32.1 FM.
 
