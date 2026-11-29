@@ -179,13 +179,6 @@ function Harness.joinEntries(env, groupName)
     return names
 end
 
-function Harness.readFile(path)
-    local file = assert(io.open(path, "r"))
-    local content = file:read("*a")
-    file:close()
-    return content
-end
-
 -- -----------------------------------------------------------------------------
 -- Test runner
 -- -----------------------------------------------------------------------------
