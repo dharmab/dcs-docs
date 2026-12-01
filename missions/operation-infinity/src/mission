@@ -197,6 +197,7 @@ mission = {
                     ["predicate"] = "a_end_mission",
                     ["winner"] = "blue",
                     ["KeyDict_text"] = "DictKey_missionEnd_1",
+                    ["start_delay"] = 0,
                 },
             },
         },
@@ -204,7 +205,7 @@ mission = {
     ["trig"] = {
         ["actions"] = {
             [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Units\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_BatchScheduler\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_Terrain\")); a_do_script_file(getValueResourceByKey(\"ResKey_UnitTemplates\")); a_do_script_file(getValueResourceByKey(\"ResKey_Formations\")); a_do_script_file(getValueResourceByKey(\"ResKey_Virtualization\")); a_do_script_file(getValueResourceByKey(\"ResKey_IADS\")); a_do_script_file(getValueResourceByKey(\"ResKey_AirIntercept\")); a_do_script_file(getValueResourceByKey(\"ResKey_BattlefieldGeneration\")); a_do_script_file(getValueResourceByKey(\"ResKey_CarrierOps\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationInfinity\"));",
-            [2] = "a_end_mission(\"blue\", getValueDictByKey(\"DictKey_missionEnd_1\"));",
+            [2] = "a_end_mission(\"blue\", getValueDictByKey(\"DictKey_missionEnd_1\"), 0);",
         },
         ["events"] = {},
         ["custom"] = {},

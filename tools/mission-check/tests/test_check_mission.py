@@ -37,6 +37,12 @@ def make_aircraft_unit(unit_id: int, name: str, **overrides: Any) -> dict[str, A
     return unit
 
 
+def make_waypoint(**fields: Any) -> dict[str, Any]:
+    waypoint: dict[str, Any] = {"x": 0, "y": 0, "ETA_locked": True}
+    waypoint.update(fields)
+    return waypoint
+
+
 def make_aircraft_group(
     group_id: int, name: str, units: list[dict[str, Any]], **overrides: Any
 ) -> dict[str, Any]:
@@ -44,7 +50,7 @@ def make_aircraft_group(
         "groupId": group_id,
         "name": name,
         "units": units,
-        "route": {"points": [{"airdromeId": 15}]},
+        "route": {"points": [make_waypoint(airdromeId=15)]},
         "x": 0,
         "y": 0,
         "task": "CAP",
@@ -74,7 +80,13 @@ def make_mission() -> dict[str, Any]:
         "forcedOptions": {"labels": 0},
         "groundControl": {"isPilotControlVehicles": False},
         "goals": {},
-        "result": {"total": 0},
+        "result": {
+            "total": 0,
+            **{
+                side: {"conditions": {}, "actions": {}, "func": {}}
+                for side in ("offline", "blue", "red")
+            },
+        },
         "trig": {"funcStartup": {}},
         "coalition": {
             "blue": {"country": [{"id": 2, "plane": {"group": [group]}}]},
@@ -262,7 +274,7 @@ def test_repo_missions_pass(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_error_count_is_reported(run) -> None:
     mission = make_mission()
-    del mission["sortie"]
+    del mission["version"]
     del mission["weather"]
     code, out = run(mission)
     assert code == 1
@@ -304,10 +316,21 @@ def test_unparseable_lua(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
 
 def test_missing_mission_key(run) -> None:
     mission = make_mission()
-    del mission["forcedOptions"]
+    del mission["weather"]
     code, out = run(mission)
     assert code == 1
-    assert "mission: missing required key 'forcedOptions'" in out
+    assert "mission: missing required key 'weather'" in out
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["date", "forcedOptions", "groundControl", "map", "maxDictId", "sortie", "theatre"],
+)
+def test_optional_mission_key_may_be_missing(run, key: str) -> None:
+    mission = make_mission()
+    del mission[key]
+    code, out = run(mission)
+    assert code == 0, out
 
 
 def test_missing_date_key(run) -> None:
@@ -388,7 +411,9 @@ def test_warehouse_voip_field_passes(run) -> None:
     warehouses = make_warehouses()
     warehouses["airports"][16]["voip"] = False
     warehouses["warehouses"] = {500: {"coalition": "BLUE", "voip": False}}
-    code, out = run(warehouses=warehouses)
+    mission = make_mission()
+    add_carrier(mission, unit_id=500)
+    code, out = run(mission, warehouses)
     assert code == 0, out
 
 
@@ -522,7 +547,7 @@ def make_static_mission(**unit_overrides: Any) -> dict[str, Any]:
         "groupId": 20,
         "name": "Hangar",
         "units": [unit],
-        "route": {"points": [{"x": 0, "y": 0}]},
+        "route": {"points": [make_waypoint()]},
         "x": 0,
         "y": 0,
     }
@@ -592,7 +617,7 @@ def test_ground_unit_does_not_need_aircraft_fields(run) -> None:
         "groupId": 10,
         "name": "Tanks",
         "units": [unit],
-        "route": {"points": [{"x": 0, "y": 0}]},
+        "route": {"points": [make_waypoint()]},
         "x": 0,
         "y": 0,
     }
@@ -637,7 +662,7 @@ def add_carrier(mission: dict[str, Any], unit_id: int = 100) -> None:
         "groupId": 100,
         "name": "CSG",
         "units": [unit],
-        "route": {"points": [{"x": 0, "y": 0}]},
+        "route": {"points": [make_waypoint()]},
         "x": 0,
         "y": 0,
     }
@@ -693,7 +718,9 @@ def test_template_airport_coalition_mismatch(run) -> None:
 def test_template_on_ship_passes(run) -> None:
     mission = make_template_mission()
     add_carrier(mission)
-    blue_group(mission)["route"]["points"] = [{"linkUnit": 100, "helipadId": 100}]
+    blue_group(mission)["route"]["points"] = [
+        make_waypoint(linkUnit=100, helipadId=100)
+    ]
     warehouses = make_warehouses()
     warehouses["warehouses"] = {100: {"coalition": "BLUE", "dynamicSpawn": True}}
     code, out = run(mission, warehouses)
@@ -717,13 +744,15 @@ def test_template_on_farp_passes(run) -> None:
                 "groupId": 100,
                 "name": "FARP",
                 "units": [farp],
-                "route": {"points": [{"x": 0, "y": 0}]},
+                "route": {"points": [make_waypoint()]},
                 "x": 0,
                 "y": 0,
             }
         ]
     }
-    blue_group(mission)["route"]["points"] = [{"linkUnit": 100, "helipadId": 100}]
+    blue_group(mission)["route"]["points"] = [
+        make_waypoint(linkUnit=100, helipadId=100)
+    ]
     warehouses = make_warehouses()
     warehouses["warehouses"] = {100: {"coalition": "BLUE", "dynamicSpawn": True}}
     code, out = run(mission, warehouses)
@@ -733,7 +762,9 @@ def test_template_on_farp_passes(run) -> None:
 def test_template_helipad_mismatch(run) -> None:
     mission = make_template_mission()
     add_carrier(mission)
-    blue_group(mission)["route"]["points"] = [{"linkUnit": 100, "helipadId": 101}]
+    blue_group(mission)["route"]["points"] = [
+        make_waypoint(linkUnit=100, helipadId=101)
+    ]
     warehouses = make_warehouses()
     warehouses["warehouses"] = {100: {"coalition": "BLUE", "dynamicSpawn": True}}
     _, out = run(mission, warehouses)
@@ -742,7 +773,7 @@ def test_template_helipad_mismatch(run) -> None:
 
 def test_template_link_unit_not_a_ship(run) -> None:
     mission = make_template_mission()
-    blue_group(mission)["route"]["points"] = [{"linkUnit": 100}]
+    blue_group(mission)["route"]["points"] = [make_waypoint(linkUnit=100)]
     _, out = run(mission)
     assert "linkUnit 100 is not a ship or FARP unit in the mission" in out
     assert "linkUnit 100 has no entry in warehouses.warehouses" in out
@@ -815,7 +846,7 @@ def test_duplicate_unit_id_and_name(run) -> None:
 
 def test_waypoint_airdrome_not_in_warehouses(run) -> None:
     mission = make_mission()
-    blue_group(mission)["route"]["points"].append({"airdromeId": 99})
+    blue_group(mission)["route"]["points"].append(make_waypoint(airdromeId=99))
     code, out = run(mission)
     assert code == 1
     assert (
@@ -943,7 +974,7 @@ def test_ship_parking_start_needs_no_parking(run) -> None:
     mission = make_mission()
     add_carrier(mission)
     blue_group(mission)["route"]["points"] = [
-        {"type": "TakeOffParking", "linkUnit": 100, "helipadId": 100}
+        make_waypoint(type="TakeOffParking", linkUnit=100, helipadId=100)
     ]
     code, out = run(mission)
     assert code == 0, out
@@ -1154,6 +1185,497 @@ def test_dictionary_id_above_max_dict_id(
     assert cm.run_checks(mission_dir) == 1
     out = capsys.readouterr().out
     assert "dictionary.DictKey_ActionText_12: ID 12 is greater than maxDictId 0" in out
+
+
+# ---------------------------------------------------------------------------
+# 13. Field types and values
+# ---------------------------------------------------------------------------
+
+
+def test_top_level_type(run) -> None:
+    mission = make_mission()
+    mission["version"] = "23"
+    _, out = run(mission)
+    assert "mission: 'version' must be a number, got '23'" in out
+
+
+def test_date_month_out_of_range(run) -> None:
+    mission = make_mission()
+    mission["date"]["Month"] = 13
+    _, out = run(mission)
+    assert "mission.date: 'Month' 13 must be 1 to 12" in out
+
+
+def test_coalitions_country_id_type(run) -> None:
+    mission = make_mission()
+    mission["coalitions"]["blue"] = ["USA"]
+    _, out = run(mission)
+    assert "mission.coalitions.blue: '[0]' must be an integer" in out
+
+
+def test_category_table_has_only_group(run) -> None:
+    mission = make_mission()
+    mission["coalition"]["blue"]["country"][0]["plane"]["extra"] = 1
+    _, out = run(mission)
+    assert "coalition.blue.country[0].plane: unknown key 'extra'" in out
+
+
+def test_bullseye_needs_coordinates(run) -> None:
+    mission = make_mission()
+    mission["coalition"]["blue"]["bullseye"] = {"x": 0}
+    _, out = run(mission)
+    assert "mission.coalition.blue.bullseye: missing required field 'y'" in out
+
+
+def test_group_field_type(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["lateActivation"] = 1
+    _, out = run(mission)
+    assert f"{GROUP_PATH}: 'lateActivation' must be a boolean, got 1" in out
+
+
+def test_group_modulation(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["modulation"] = 2
+    _, out = run(mission)
+    assert f"{GROUP_PATH}: 'modulation' 2 must be one of 0, 1" in out
+
+
+def test_unit_field_type(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["units"][0]["heading"] = "north"
+    _, out = run(mission)
+    assert f"{GROUP_PATH}.units[0]: 'heading' must be a number" in out
+
+
+def test_pylon_needs_clsid(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["units"][0]["payload"]["pylons"] = {3: {"settings": {}}}
+    _, out = run(mission)
+    assert (
+        f"{GROUP_PATH}.units[0].payload.pylons[3]: missing required field 'CLSID'"
+    ) in out
+
+
+def test_waypoint_needs_coordinates(run) -> None:
+    mission = make_mission()
+    del blue_group(mission)["route"]["points"][0]["x"]
+    _, out = run(mission)
+    assert f"{GROUP_PATH}.route.points[0]: missing required field 'x'" in out
+
+
+def test_route_needs_locked_eta(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["route"]["points"][0]["ETA_locked"] = False
+    _, out = run(mission)
+    assert f"{GROUP_PATH}.route: needs at least one waypoint with ETA_locked" in out
+
+
+def test_static_route_has_one_point(run) -> None:
+    mission = make_static_mission()
+    group = mission["coalition"]["red"]["country"][0]["static"]["group"][0]
+    group["route"]["points"].append(make_waypoint())
+    _, out = run(mission)
+    assert "static.group[0].route: a static group's route has one point" in out
+
+
+def test_linked_static_needs_link_unit(run) -> None:
+    mission = make_static_mission()
+    group = mission["coalition"]["red"]["country"][0]["static"]["group"][0]
+    group["linkOffset"] = True
+    _, out = run(mission)
+    assert "linkOffset group needs route.points[1].linkUnit" in out
+
+
+def test_linked_static_unknown_unit(run) -> None:
+    mission = make_static_mission()
+    group = mission["coalition"]["red"]["country"][0]["static"]["group"][0]
+    group["linkOffset"] = True
+    group["route"]["points"][0]["linkUnit"] = 999
+    _, out = run(mission)
+    assert "linkUnit 999 is not a unit in the mission" in out
+
+
+def test_nav_property_value(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["route"]["points"][0]["properties"] = {"scale": 7}
+    _, out = run(mission)
+    assert "route.points[0].properties: 'scale' 7 must be one of" in out
+
+
+def test_waypoint_task_must_be_combo_task(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["route"]["points"][0]["task"] = {"id": "Orbit", "params": {}}
+    _, out = run(mission)
+    assert "route.points[0].task: id 'Orbit' must be ComboTask" in out
+
+
+def test_task_entry_number_matches_position(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["route"]["points"][0]["task"] = {
+        "id": "ComboTask",
+        "params": {"tasks": [{"number": 2, "id": "Orbit", "params": {}}]},
+    }
+    _, out = run(mission)
+    assert "task.params.tasks[1]: 'number' 2 must equal its position" in out
+
+
+def test_wrapped_action_needs_action(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["tasks"] = [{"number": 1, "id": "WrappedAction"}]
+    _, out = run(mission)
+    assert f"{GROUP_PATH}.tasks[1]: WrappedAction needs a 'params.action' table" in out
+
+
+# ---------------------------------------------------------------------------
+# 14. Warehouses and options
+# ---------------------------------------------------------------------------
+
+
+def test_warehouse_coalition_value(run) -> None:
+    warehouses = make_warehouses()
+    warehouses["airports"][16]["coalition"] = "GREEN"
+    _, out = run(warehouses=warehouses)
+    assert "warehouses.airports[16]: coalition 'GREEN' must be BLUE, RED" in out
+
+
+def test_warehouse_fuel_needs_init_fuel(run) -> None:
+    warehouses = make_warehouses()
+    warehouses["airports"][16]["jet_fuel"] = {}
+    _, out = run(warehouses=warehouses)
+    assert "warehouses.airports[16].jet_fuel: missing required field 'InitFuel'" in out
+
+
+def test_warehouse_weapon_ws_type(run) -> None:
+    warehouses = make_warehouses()
+    warehouses["airports"][16]["weapons"] = [{"wsType": [4, 4], "initialAmount": 1}]
+    _, out = run(warehouses=warehouses)
+    assert "weapons[0]: 'wsType' must be a table of four integers" in out
+
+
+def test_warehouse_supplier_must_exist(run) -> None:
+    warehouses = make_warehouses()
+    warehouses["airports"][16]["suppliers"] = [{"Id": 99, "type": "airports"}]
+    _, out = run(warehouses=warehouses)
+    assert "suppliers[0]: supplier airports[99] does not exist" in out
+
+
+def test_unit_warehouse_must_be_mission_unit(run) -> None:
+    warehouses = make_warehouses()
+    warehouses["warehouses"] = {500: {"coalition": "BLUE"}}
+    _, out = run(warehouses=warehouses)
+    assert "warehouses.warehouses[500]: unitId 500 is not a ship or static" in out
+
+
+def test_options_file_field_type(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mission_dir = write_mission_dir(tmp_path)
+    write_lua(mission_dir / "options", "options", {"playerName": 5})
+    assert cm.run_checks(mission_dir) == 1
+    assert "options: 'playerName' must be a string" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# 15. Drawing objects
+# ---------------------------------------------------------------------------
+
+
+def make_drawing_object(**overrides: Any) -> dict[str, Any]:
+    obj: dict[str, Any] = {
+        "primitiveType": "Polygon",
+        "polygonMode": "circle",
+        "name": "Circle-1",
+        "colorString": "0xff0000ff",
+        "fillColorString": "0xff000080",
+        "mapX": 0,
+        "mapY": 0,
+        "visible": True,
+        "layerName": "Red",
+        "style": "solid",
+        "thickness": 8,
+        "radius": 1000,
+    }
+    obj.update(overrides)
+    return obj
+
+
+def run_drawing(run, obj: dict[str, Any]) -> tuple[int, str]:
+    mission = make_drawings_mission(list(cm.DRAWING_LAYERS))
+    mission["drawings"]["layers"][0]["objects"] = [obj]
+    return run(mission)
+
+
+DRAWING_PATH = "mission.drawings.layers[0].objects[0]"
+
+
+def test_valid_drawing_object_passes(run) -> None:
+    code, out = run_drawing(run, make_drawing_object())
+    assert code == 0, out
+
+
+def test_drawing_object_missing_type_field(run) -> None:
+    obj = make_drawing_object()
+    del obj["radius"]
+    _, out = run_drawing(run, obj)
+    assert f"{DRAWING_PATH}: missing required field 'radius' for Polygon" in out
+
+
+def test_drawing_object_style(run) -> None:
+    _, out = run_drawing(run, make_drawing_object(style="wavy"))
+    assert f"{DRAWING_PATH}: 'style' 'wavy' must be one of" in out
+
+
+def test_drawing_object_color(run) -> None:
+    _, out = run_drawing(run, make_drawing_object(colorString="red"))
+    assert f"{DRAWING_PATH}: 'colorString' 'red' must be an RGBA hex string" in out
+
+
+def test_drawing_object_layer_name(run) -> None:
+    _, out = run_drawing(run, make_drawing_object(layerName="Blue"))
+    assert f"{DRAWING_PATH}: layerName 'Blue' does not match its layer 'Red'" in out
+
+
+def test_drawing_unknown_role(run) -> None:
+    mission = make_drawings_mission(list(cm.DRAWING_LAYERS))
+    mission["drawings"]["options"]["hiddenOnF10Map"]["Spectator"] = {}
+    _, out = run(mission)
+    assert "hiddenOnF10Map: unknown role 'Spectator'" in out
+
+
+# ---------------------------------------------------------------------------
+# 16. Other mission tables
+# ---------------------------------------------------------------------------
+
+
+def test_failure_id_matches_key(run) -> None:
+    mission = make_mission()
+    mission["failures"] = {"hydro": {"id": "l_engine", "enable": False, "prob": 100}}
+    _, out = run(mission)
+    assert "mission.failures[hydro]: id 'l_engine' must equal its key" in out
+
+
+def test_options_view_value(run) -> None:
+    mission = make_mission()
+    mission["forcedOptions"]["optionsView"] = "optview_enemies"
+    _, out = run(mission)
+    assert "mission.forcedOptions: 'optionsView' 'optview_enemies' must be one" in out
+
+
+def test_ground_control_roles(run) -> None:
+    mission = make_mission()
+    mission["groundControl"]["roles"] = {
+        "commander": {},
+        "observer": {"blue": 0, "red": 0},
+    }
+    _, out = run(mission)
+    assert "mission.groundControl.roles: unknown role 'commander'" in out
+    assert "roles.observer: missing required field 'neutrals'" in out
+
+
+def test_picture_file_name_needs_resource_key(run) -> None:
+    mission = make_mission()
+    mission["pictureFileNameB"] = ["briefing.png"]
+    _, out = run(mission)
+    assert "mission.pictureFileNameB[0]: 'briefing.png' must be a mapResource" in out
+
+
+def test_required_modules_value_repeats_key(run) -> None:
+    mission = make_mission()
+    mission["requiredModules"] = {"F-14B": "F-14A"}
+    _, out = run(mission)
+    assert "value 'F-14A' must repeat the key" in out
+
+
+def test_weather_wind_needs_direction(run) -> None:
+    mission = make_mission()
+    mission["weather"]["wind"] = {"atGround": {"speed": 3}}
+    _, out = run(mission)
+    assert "mission.weather.wind.atGround: missing required field 'dir'" in out
+
+
+def make_zone(zone_id: int, **overrides: Any) -> dict[str, Any]:
+    zone: dict[str, Any] = {
+        "zoneId": zone_id,
+        "name": f"Zone {zone_id}",
+        "type": 0,
+        "x": 0,
+        "y": 0,
+        "radius": 1000,
+    }
+    zone.update(overrides)
+    return zone
+
+
+def test_duplicate_zone_id(run) -> None:
+    mission = make_mission()
+    mission["triggers"] = {"zones": [make_zone(1), make_zone(1)]}
+    _, out = run(mission)
+    assert "mission.triggers.zones[1]: duplicate zoneId 1" in out
+
+
+def test_polygon_zone_needs_vertices(run) -> None:
+    mission = make_mission()
+    zone = make_zone(1, type=2, verticies=[{"x": 0, "y": 0}])
+    mission["triggers"] = {"zones": [zone]}
+    _, out = run(mission)
+    assert "polygon zone needs at least 3 'verticies'" in out
+
+
+def test_zone_color(run) -> None:
+    mission = make_mission()
+    mission["triggers"] = {"zones": [make_zone(1, color=[1, 0, 0, 255])]}
+    _, out = run(mission)
+    assert "'color' must be four numbers from 0 to 1" in out
+
+
+# ---------------------------------------------------------------------------
+# 17. Triggers and goals
+# ---------------------------------------------------------------------------
+
+
+def make_trigger_mission(
+    rules: list[dict[str, Any]], actions: list[dict[str, Any]]
+) -> dict[str, Any]:
+    mission = make_mission()
+    mission["triggers"] = {"zones": [make_zone(1)]}
+    mission["trigrules"] = [
+        {
+            "predicate": "triggerOnce",
+            "eventlist": "",
+            "comment": "Trigger",
+            "rules": rules,
+            "actions": actions,
+        }
+    ]
+    mission["trig"] = {
+        "conditions": ["return(true)"],
+        "actions": ["a_set_flag(1);"],
+        "func": [],
+        "flag": [True],
+    }
+    return mission
+
+
+TRIGGER_PATH = "mission.trigrules[0]"
+
+
+def test_valid_trigger_passes(run) -> None:
+    rules = [
+        {"predicate": "c_unit_in_zone", "unit": 1, "zone": 1},
+        {"predicate": "or"},
+        {"predicate": "c_time_after", "seconds": 10},
+    ]
+    actions = [
+        {"predicate": "a_activate_group", "group": 1},
+        {
+            "predicate": "a_out_text_delay",
+            "KeyDict_text": "DictKey_sortie",
+            "seconds": 10,
+            "clearview": False,
+            "start_delay": 0,
+        },
+    ]
+    code, out = run(make_trigger_mission(rules, actions))
+    assert code == 0, out
+
+
+def test_trigger_type(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trigrules"][0]["predicate"] = "triggerTwice"
+    _, out = run(mission)
+    assert f"{TRIGGER_PATH}: 'predicate' 'triggerTwice' must be one of" in out
+
+
+def test_unknown_condition_with_suggestion(run) -> None:
+    rules = [{"predicate": "c_flag_is_ture", "flag": "1"}]
+    _, out = run(make_trigger_mission(rules, []))
+    assert (
+        f"{TRIGGER_PATH}.rules[0]: unknown predicate 'c_flag_is_ture' "
+        "(did you mean 'c_flag_is_true'?)"
+    ) in out
+
+
+def test_action_missing_field(run) -> None:
+    actions = [{"predicate": "a_set_flag_value", "flag": "1"}]
+    _, out = run(make_trigger_mission([], actions))
+    assert f"{TRIGGER_PATH}.actions[0]: a_set_flag_value needs field 'value'" in out
+
+
+@pytest.mark.parametrize(
+    ("rule", "message"),
+    [
+        ({"predicate": "c_unit_dead", "unit": 99}, "'unit' 99 is not a unitId"),
+        ({"predicate": "c_group_dead", "group": 99}, "'group' 99 is not a groupId"),
+        ({"predicate": "c_dead_zone", "zone": 99}, "'zone' 99 is not a zoneId"),
+    ],
+)
+def test_condition_reference_must_exist(
+    run, rule: dict[str, Any], message: str
+) -> None:
+    _, out = run(make_trigger_mission([rule], []))
+    assert message in out
+
+
+def test_ai_task_reference(run) -> None:
+    mission = make_trigger_mission([], [{"predicate": "a_ai_task", "ai_task": [1, 2]}])
+    blue_group(mission)["tasks"] = [{"number": 1, "id": "Orbit", "params": {}}]
+    _, out = run(mission)
+    assert "'ai_task' task 2 is not in group 1's tasks" in out
+
+
+def test_trig_must_match_trigrules(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trig"]["conditions"] = []
+    mission["trig"]["flag"] = [True, True]
+    _, out = run(mission)
+    assert "mission.trig.conditions: has entries [none], expected [1]" in out
+    assert "mission.trig.flag: must have one entry per trigger" in out
+
+
+def make_goal_mission(**goal_overrides: Any) -> dict[str, Any]:
+    mission = make_mission()
+    goal: dict[str, Any] = {
+        "rules": [{"predicate": "c_flag_is_true", "flag": "1"}],
+        "side": "BLUE",
+        "score": 100,
+        "predicate": "score",
+        "comment": "Win",
+    }
+    goal.update(goal_overrides)
+    mission["goals"] = [goal]
+    mission["result"]["total"] = 1
+    mission["result"]["blue"] = {
+        "conditions": ['return(c_flag_is_true("1") )'],
+        "actions": ["a_set_mission_result(100)"],
+        "func": ["if ... end"],
+    }
+    return mission
+
+
+def test_valid_goal_passes(run) -> None:
+    code, out = run(make_goal_mission())
+    assert code == 0, out
+
+
+def test_goal_values(run) -> None:
+    _, out = run(make_goal_mission(side="GREEN", score=200, predicate="win"))
+    assert "mission.goals[0]: 'side' 'GREEN' must be one of" in out
+    assert "mission.goals[0]: 'score' 200 must be -100 to 100" in out
+    assert "mission.goals[0]: 'predicate' 'win' must be 'score'" in out
+
+
+def test_result_must_match_goals(run) -> None:
+    _, out = run(make_goal_mission(side="RED"))
+    assert "mission.result.blue.conditions: has entries [1], expected [none]" in out
+    assert "mission.result.red.conditions: has entries [none], expected [1]" in out
+
+
+def test_result_total_must_match_goals(run) -> None:
+    mission = make_goal_mission()
+    mission["result"]["total"] = 2
+    _, out = run(mission)
+    assert "'total' 2 must equal the number of goals (1)" in out
 
 
 # ---------------------------------------------------------------------------
