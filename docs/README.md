@@ -21,10 +21,11 @@ If you're new to DCS World mission creation, work through these documents in ord
 
 ## Mission File Format
 
-| Document                                                         | Description                        |
-| ---------------------------------------------------------------- | ---------------------------------- |
-| [mission/miz-file-format.md](mission/miz-file-format.md)         | Structure of .miz mission archives |
-| [mission/mission-file-schema.md](mission/mission-file-schema.md) | Schema for the mission Lua table   |
+| Document                                                         | Description                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------ |
+| [mission/miz-file-format.md](mission/miz-file-format.md)         | Structure of .miz mission archives               |
+| [mission/mission-file-schema.md](mission/mission-file-schema.md) | Schema for the mission Lua table                 |
+| [mission/trigger-predicates.md](mission/trigger-predicates.md)   | Trigger conditions and actions with their fields |
 
 ## Recipes
 

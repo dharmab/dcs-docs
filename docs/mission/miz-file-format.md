@@ -30,11 +30,77 @@ A plain text file containing the map (theatre) name, such as "Caucasus", "Nevada
 
 A Lua table containing the supply levels for each warehouse. Warehouses are airbases, FARPs, and other points where aircraft rearm and refuel. Each entry sets quantities of fuel, ammunition, weapons, and other supplies. The structure varies by theatre, since maps have different default airbases and warehouses.
 
-Key fields for each airbase entry include `coalition`, `unlimitedAircrafts`, `unlimitedFuel`, `unlimitedMunitions`, `dynamicSpawn` (enables dynamic spawn at the airfield), `allowHotStart` (permits players to choose hot or cold start), `speed`, `periodicity`, `size`, `suppliers`, `dynamicCargo`, `voip` (a setting for DCS's built-in VoIP), `aircrafts` (aircraft inventory), and `weapons`.
+```lua
+warehouses = {
+    airports = {
+        [15] = { coalition = "BLUE", ... },   -- keyed by airdrome ID
+    },
+    warehouses = {
+        [726] = { coalition = "blue", ... },  -- keyed by unitId of a FARP, ship, or warehouse static
+    },
+}
+```
+
+`airports` has an entry for every airdrome on the theatre.
+
+#### Warehouse Entry
+
+`airports[id]` and `warehouses[unitId]` entries have the same fields.
+
+| Field                 | Type    | Description                                                                                              |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `coalition`           | string  | Owning coalition: `"BLUE"`, `"RED"`, or `"NEUTRAL"` (any case)                                           |
+| `unlimitedAircrafts`  | boolean | Ignore the `aircrafts` stock                                                                             |
+| `unlimitedFuel`       | boolean | Ignore the fuel stock                                                                                    |
+| `unlimitedMunitions`  | boolean | Ignore the `weapons` stock                                                                               |
+| `OperatingLevel_Air`  | number  | Minimum aircraft stock, in percent                                                                       |
+| `OperatingLevel_Eqp`  | number  | Minimum munitions stock, in percent                                                                      |
+| `OperatingLevel_Fuel` | number  | Minimum fuel stock, in percent                                                                           |
+| `jet_fuel`            | table   | `{ InitFuel = number }`: initial jet fuel, in tons                                                       |
+| `gasoline`            | table   | `{ InitFuel = number }`: initial aviation gasoline, in tons                                              |
+| `methanol_mixture`    | table   | `{ InitFuel = number }`: initial MW50 water-methanol mixture, in tons                                    |
+| `diesel`              | table   | `{ InitFuel = number }`: initial diesel, in tons                                                         |
+| `speed`               | number  | Resupply convoy speed (m/s)                                                                              |
+| `periodicity`         | number  | Resupply interval (minutes)                                                                              |
+| `size`                | number  | Resupply size                                                                                            |
+| `suppliers`           | table   | Array of `{ Id = number, type = "airports" \| "warehouses" }`, naming the entries that resupply this one |
+| `aircrafts`           | table   | `{ planes = { [type] = Stock }, helicopters = { [type] = Stock } }`, keyed by unit type name             |
+| `weapons`             | table   | Array of `{ wsType = { n, n, n, n }, initialAmount = number }`                                           |
+| `dynamicSpawn`        | boolean | Enables dynamic spawn at the warehouse                                                                   |
+| `allowHotStart`       | boolean | Lets dynamic-spawn players choose a hot or cold start                                                    |
+| `dynamicCargo`        | boolean | Enables dynamic cargo                                                                                    |
+| `voip`                | boolean | A setting for DCS's built-in VoIP                                                                        |
+
+`aircrafts` and `weapons` are empty tables when the warehouse has no stock list, such as when `unlimitedAircrafts` or `unlimitedMunitions` is set.
+
+#### Aircraft Stock
+
+| Field           | Type    | Description                                                                                            |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `wsType`        | table   | Four-number type ID, such as `{ 1, 1, 1, 275 }` for the F-16C. The sim counts an entry without it as 0 |
+| `initialAmount` | number  | Number of airframes                                                                                    |
+| `unlimited`     | boolean | Unlimited airframes of this type                                                                       |
+| `linkDynTempl`  | number  | `groupId` of the dynamic spawn template group used for this type. Absent when not linked               |
 
 ### options
 
 A Lua table containing mission difficulty settings that can override the player's options. It also contains leftover global options from whoever last saved the mission, including graphics settings and username. DCS ignores most of this extra data. The `options` file is optional.
+
+The file is a copy of the options of the player who last saved the mission (`Saved Games/DCS/Config/options.lua`), with `playerName` set to that player's callsign. To force settings on players, use the [`forcedOptions`](mission-file-schema.md#forcedoptions) table in `mission` instead.
+
+| Field           | Type   | Description                                                                              |
+| --------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `playerName`    | string | Callsign of the player who saved the mission                                             |
+| `difficulty`    | table  | Gameplay settings, keyed by option name (`fuel`, `immortal`, `labels`, `optionsView`, …) |
+| `graphics`      | table  | Graphics settings                                                                        |
+| `miscellaneous` | table  | Miscellaneous settings                                                                   |
+| `sound`         | table  | Sound settings                                                                           |
+| `views`         | table  | Camera settings                                                                          |
+| `VR`            | table  | VR settings                                                                              |
+| `plugins`       | table  | Per-module settings, keyed by module name                                                |
+| `format`        | number | Options file format version                                                              |
+
+The sections match the player's `options.lua`, and their keys and defaults are in `MissionEditor/data/scripts/options.lua` in the DCS install.
 
 ### l10n Directory
 
