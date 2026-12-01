@@ -114,7 +114,7 @@ warehouses = {
 | `Su-27`         | 1, 1, 1, 3   | `Su-33`          | 1, 1, 1, 4   |
 | `A-10A`         | 1, 1, 6, 17  |                  |              |
 
-Module aircraft get the fourth number assigned at load time (`WSTYPE_PLACEHOLDER`), so re-check it against a fresh ME save after a major DCS update. `mission-check` fails any stock entry missing `wsType`.
+Module aircraft get the fourth number assigned at load time (`WSTYPE_PLACEHOLDER`), so re-check it against a fresh ME save after a major DCS update. `mission-check` warns about any stock entry missing `wsType`, and fails it with `--strict`.
 
 The Mission Editor fills in every type missing from `aircrafts` with `initialAmount = 100` when it loads a mission (`Config/AirportsEquipment.lua`). If a mission with a restricted carrier is re-saved in the ME, check the carrier's resource manager and zero out any added types.
 

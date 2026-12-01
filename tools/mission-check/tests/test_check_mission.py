@@ -148,15 +148,19 @@ GROUP_PATH = "coalition.blue.country[0].plane.group[0]"
 
 @pytest.fixture
 def run(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """Write a mission directory, run all checks, and return (exit code, output)."""
+    """Write a mission directory, run all checks, and return (exit code, output).
+
+    Checks run in strict mode unless strict=False.
+    """
 
     def _run(
         mission: dict[str, Any] | None = None,
         warehouses: dict[str, Any] | None = None,
         theatre: str = "Caucasus",
+        strict: bool = True,
     ) -> tuple[int, str]:
         mission_dir = write_mission_dir(tmp_path, mission, warehouses, theatre)
-        code = cm.run_checks(mission_dir)
+        code = cm.run_checks(mission_dir, strict)
         return code, capsys.readouterr().out
 
     return _run
@@ -268,7 +272,7 @@ def test_repo_missions_pass(capsys: pytest.CaptureFixture[str]) -> None:
     if not mission_dirs:
         pytest.skip("no missions in repository")
     for mission_dir in mission_dirs:
-        code = cm.run_checks(mission_dir)
+        code = cm.run_checks(mission_dir, strict=True)
         assert code == 0, f"{mission_dir}: {capsys.readouterr().out}"
 
 
@@ -517,7 +521,7 @@ def test_missing_aircraft_group_field(run) -> None:
     mission = make_mission()
     del blue_group(mission)["task"]
     _, out = run(mission)
-    assert f"{GROUP_PATH}: missing required group field 'task'" in out
+    assert f"{GROUP_PATH}: missing group field 'task'" in out
 
 
 def test_aircraft_group_without_uncontrolled_passes(run) -> None:
@@ -531,7 +535,7 @@ def test_missing_unit_field(run) -> None:
     mission = make_mission()
     del blue_group(mission)["units"][0]["skill"]
     _, out = run(mission)
-    assert f"{GROUP_PATH}.units[0]: missing required unit field 'skill'" in out
+    assert f"{GROUP_PATH}.units[0]: missing unit field 'skill'" in out
 
 
 def make_static_mission(**unit_overrides: Any) -> dict[str, Any]:
@@ -594,7 +598,7 @@ def test_non_static_unit_needs_skill(run, category: str) -> None:
     _, out = run(mission)
     assert (
         f"coalition.red.country[0].{category}.group[0].units[0]: "
-        "missing required unit field 'skill'"
+        "missing unit field 'skill'"
     ) in out
 
 
@@ -1174,7 +1178,7 @@ def test_resource_file_missing(
 ) -> None:
     mission_dir = write_mission_dir(tmp_path)
     (mission_dir / "l10n" / "DEFAULT" / "Script.lua").unlink()
-    assert cm.run_checks(mission_dir) == 1
+    assert cm.run_checks(mission_dir, strict=True) == 1
     out = capsys.readouterr().out
     assert "mapResource.ResKey_Script: file 'Script.lua' is missing" in out
 
@@ -1186,7 +1190,7 @@ def test_dictionary_id_above_max_dict_id(
     dictionary = make_dictionary()
     dictionary["DictKey_ActionText_12"] = "Hello"
     write_lua(mission_dir / "l10n" / "DEFAULT" / "dictionary", "dictionary", dictionary)
-    assert cm.run_checks(mission_dir) == 1
+    assert cm.run_checks(mission_dir, strict=True) == 1
     out = capsys.readouterr().out
     assert "dictionary.DictKey_ActionText_12: ID 12 is greater than maxDictId 0" in out
 
@@ -1487,7 +1491,7 @@ def test_ground_control_roles(run) -> None:
     }
     _, out = run(mission)
     assert "mission.groundControl.roles: unknown role 'commander'" in out
-    assert "roles.observer: missing required field 'neutrals'" in out
+    assert "roles.observer: missing field 'neutrals'" in out
 
 
 def test_picture_file_name_needs_resource_key(run) -> None:
@@ -1890,3 +1894,77 @@ def test_table_value_is_reported(run, case: str) -> None:
     mission, warehouses = _table_value_missions()[case]
     code, out = run(mission, warehouses)
     assert code != 0, out
+
+
+# ---------------------------------------------------------------------------
+# Warnings and strict mode
+# ---------------------------------------------------------------------------
+
+
+def test_warning_passes_without_strict(run) -> None:
+    code, out = run(make_beacon_mission(frequency=1), strict=False)
+    assert code == 0, out
+    assert f"  warning: {GROUP_PATH}: TACAN 100X frequency 1 does not match" in out
+    assert "No errors, 1 warning found" in out
+
+
+def test_strict_reports_warnings_as_errors(run) -> None:
+    code, out = run(make_beacon_mission(frequency=1))
+    assert code == 1
+    assert f"  {GROUP_PATH}: TACAN 100X frequency 1 does not match" in out
+    assert "1 error found" in out
+
+
+def test_errors_fail_without_strict(run) -> None:
+    mission = make_mission()
+    del mission["version"]
+    blue_group(mission)["units"][0]["livery_id"] = 5
+    code, out = run(mission, strict=False)
+    assert code == 1
+    assert "1 error, 1 warning found" in out
+
+
+def test_lenient_field_type_warns(run) -> None:
+    mission = make_mission()
+    blue_group(mission)["units"][0]["livery_id"] = 5
+    code, out = run(mission, strict=False)
+    assert code == 0, out
+    assert f"warning: {GROUP_PATH}.units[0]: 'livery_id' must be a string" in out
+
+
+def test_recommended_field_warns(run) -> None:
+    mission = make_mission()
+    zone = make_zone(1)
+    del zone["type"]
+    mission["triggers"] = {"zones": [zone]}
+    code, out = run(mission, strict=False)
+    assert code == 0, out
+    assert "warning: mission.triggers.zones[0]: missing field 'type'" in out
+
+
+def test_missing_dictionary_file_warns(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mission_dir = write_mission_dir(tmp_path)
+    dictionary = Path("l10n", "DEFAULT", "dictionary")
+    (mission_dir / dictionary).unlink()
+    assert cm.run_checks(mission_dir) == 0
+    assert f"warning: {dictionary}: file is missing" in capsys.readouterr().out
+    assert cm.run_checks(mission_dir, strict=True) == 1
+
+
+def test_trigger_field_missing_warns(run) -> None:
+    rules = [{"predicate": "c_time_after"}]
+    code, out = run(make_trigger_mission(rules, []), strict=False)
+    assert code == 0, out
+    assert "warning: mission.trigrules[0].rules[0]: c_time_after needs field" in out
+
+
+def test_main_strict_fails_on_warnings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mission = make_mission()
+    blue_group(mission)["units"][0]["livery_id"] = 5
+    write_mission_dir(tmp_path, mission)
+    assert run_main(monkeypatch, "check", str(tmp_path)) == 0
+    assert run_main(monkeypatch, "check", "--strict", str(tmp_path)) == 1

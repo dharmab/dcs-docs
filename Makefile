@@ -64,7 +64,7 @@ typecheck-python: ## Type check Python
 	set -e; for dir in $(PY_TOOLS); do uv run --directory $$dir ty check; done
 
 check-missions: ## Validate mission sources
-	set -e; for dir in $(MISSIONS); do uv run --directory tools/mission-check check-mission check $$dir; done
+	set -e; for dir in $(MISSIONS); do uv run --directory tools/mission-check check-mission check --strict $$dir; done
 
 # Smoke test: pack each mission to a temporary .miz and validate the archive
 pack-missions: ## Pack and validate each mission
@@ -72,5 +72,5 @@ pack-missions: ## Pack and validate each mission
 	for dir in $(MISSIONS); do \
 		miz="$$out/$$(basename $$(dirname $$dir)).miz"; \
 		uv run --directory tools/pack-mission pack-mission $$dir "$$miz"; \
-		uv run --directory tools/mission-check check-mission check "$$miz"; \
+		uv run --directory tools/mission-check check-mission check --strict "$$miz"; \
 	done

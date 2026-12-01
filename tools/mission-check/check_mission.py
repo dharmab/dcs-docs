@@ -24,14 +24,33 @@ log = structlog.get_logger()
 # ---------------------------------------------------------------------------
 
 
-class DiagnosticCollector:
-    """Accumulates validation failures with logical path context."""
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
 
-    def __init__(self) -> None:
+
+class DiagnosticCollector:
+    """Accumulates validation failures with logical path context.
+
+    An error is something that breaks the mission in the game. A warning is
+    something a mission that works in the game can still have, such as a field
+    older Mission Editor versions did not write. In strict mode warnings are
+    errors.
+    """
+
+    def __init__(self, strict: bool = False) -> None:
+        self.strict = strict
         self.issues: list[tuple[str, str]] = []
+        self.warnings: list[tuple[str, str]] = []
 
     def fail(self, path: str, message: str) -> None:
         self.issues.append((path, message))
+
+    def warn(self, path: str, message: str) -> None:
+        (self.issues if self.strict else self.warnings).append((path, message))
+
+    def lenient(self) -> DiagnosticCollector:
+        """A view of this collector that reports failures as warnings."""
+        return _WarningView(self)
 
     def has_failures(self) -> bool:
         return len(self.issues) > 0
@@ -39,11 +58,30 @@ class DiagnosticCollector:
     def print_report(self) -> None:
         for path, message in self.issues:
             print(f"  {path}: {message}")
-        count = len(self.issues)
-        if count:
-            print(f"\n{count} error{'s' if count != 1 else ''} found")
-        else:
-            print("No errors found")
+        for path, message in self.warnings:
+            print(f"  warning: {path}: {message}")
+        errors = len(self.issues)
+        summary = _plural(errors, "error") if errors else "No errors"
+        if self.warnings:
+            summary += f", {_plural(len(self.warnings), 'warning')}"
+        print(f"\n{summary} found" if errors or self.warnings else "No errors found")
+
+
+class _WarningView(DiagnosticCollector):
+    def __init__(self, parent: DiagnosticCollector) -> None:
+        self.parent = parent
+
+    def fail(self, path: str, message: str) -> None:
+        self.parent.warn(path, message)
+
+    def warn(self, path: str, message: str) -> None:
+        self.parent.warn(path, message)
+
+    def lenient(self) -> DiagnosticCollector:
+        return self
+
+    def has_failures(self) -> bool:
+        return self.parent.has_failures()
 
 
 # ---------------------------------------------------------------------------
@@ -190,10 +228,19 @@ class Table:
     spec: Mapping[LuaKey, Spec]
     required: tuple[LuaKey, ...] = ()
     many: bool = False
+    recommended: tuple[LuaKey, ...] = ()
 
 
-# A field rule: a kind, a kind with allowed values, or a nested table
-type Spec = Kind | OneOf | Table
+@dataclass(frozen=True)
+class Lenient:
+    """A rule that missions which work in the game can break: it only warns."""
+
+    rule: Kind | OneOf | Table
+
+
+# A field rule: a kind, a kind with allowed values, a nested table, or a
+# lenient rule
+type Spec = Kind | OneOf | Table | Lenient
 
 
 def _type_ok(value: object, kind: Kind) -> bool:
@@ -224,32 +271,45 @@ def check_fields(
     spec: Mapping[LuaKey, Spec],
     diag: DiagnosticCollector,
     required: tuple[LuaKey, ...] | set[LuaKey] = (),
+    recommended: tuple[LuaKey, ...] = (),
 ) -> None:
     """Check the required fields are present and every field in spec obeys its rule.
 
-    Nested tables are checked against their own specs.
+    Missing recommended fields are warnings. Nested tables are checked against
+    their own specs.
     """
     for field in sorted(required, key=str):
         if field not in table:
             diag.fail(path, f"missing required field '{field}'")
-    for field, rule in spec.items():
+    for field in recommended:
         if field not in table:
-            continue
-        value = table[field]
-        match rule:
-            case OneOf(kind=kind, values=values):
-                if check_type(path, field, value, kind, diag):
-                    check_one_of(path, field, value, values, diag)
-            case Table(spec=sub, required=sub_required, many=many):
-                if not check_type(path, field, value, "table", diag):
-                    continue
-                rows = list(_items(value)) if many else [(None, value)]
-                for key, row in rows:
-                    rpath = f"{path}.{field}" + ("" if key is None else f"[{key}]")
-                    if check_table(rpath, row, diag):
-                        check_fields(rpath, _index_map(row), sub, diag, sub_required)
-            case _:
-                check_type(path, field, value, rule, diag)
+            diag.warn(path, f"missing field '{field}'")
+    for field, rule in spec.items():
+        if field in table:
+            _check_rule(path, field, table[field], rule, diag)
+
+
+def _check_rule(
+    path: str, field: LuaKey, value: LuaValue, rule: Spec, diag: DiagnosticCollector
+) -> None:
+    match rule:
+        case Lenient(rule=inner):
+            _check_rule(path, field, value, inner, diag.lenient())
+        case OneOf(kind=kind, values=values):
+            if check_type(path, field, value, kind, diag):
+                check_one_of(path, field, value, values, diag)
+        case Table(spec=sub, required=sub_required, many=many, recommended=sub_rec):
+            if not check_type(path, field, value, "table", diag):
+                return
+            rows = list(_items(value)) if many else [(None, value)]
+            for key, row in rows:
+                rpath = f"{path}.{field}" + ("" if key is None else f"[{key}]")
+                if check_table(rpath, row, diag):
+                    check_fields(
+                        rpath, _index_map(row), sub, diag, sub_required, sub_rec
+                    )
+        case _:
+            check_type(path, field, value, rule, diag)
 
 
 def check_table(path: str, value: object, diag: DiagnosticCollector) -> bool:
@@ -332,9 +392,9 @@ def iter_groups(
 # 1. File existence and parseability
 # ---------------------------------------------------------------------------
 
-REQUIRED_FILES = [
-    "mission",
-    "warehouses",
+REQUIRED_FILES = ["mission", "warehouses"]
+# The Mission Editor always writes these, but some shipped missions lack them
+RECOMMENDED_FILES = [
     os.path.join("l10n", "DEFAULT", "dictionary"),
     os.path.join("l10n", "DEFAULT", "mapResource"),
 ]
@@ -345,11 +405,13 @@ OPTIONAL_FILES = ["options", "theatre"]
 def check_files(mission_dir: Path, diag: DiagnosticCollector) -> dict[str, LuaValue]:
     """Check mission files exist and parse, returning parsed data keyed by filename."""
     parsed: dict[str, LuaValue] = {}
-    for rel in REQUIRED_FILES + OPTIONAL_FILES:
+    for rel in REQUIRED_FILES + RECOMMENDED_FILES + OPTIONAL_FILES:
         fpath = mission_dir / rel
         if not fpath.is_file():
             if rel in REQUIRED_FILES:
                 diag.fail(rel, "required file is missing")
+            elif rel in RECOMMENDED_FILES:
+                diag.warn(rel, "file is missing")
             continue
         content = fpath.read_text(encoding="utf-8", errors="replace")
         if rel == "theatre":
@@ -439,7 +501,8 @@ COALITION_SIDE_SPEC: dict[LuaKey, Spec] = {
             "type": "string",
             "comment": "string",
             "callsignStr": "string",
-            "callsign": "number",
+            # Some shipped missions store the callsign name here
+            "callsign": Lenient("number"),
             "properties": Table(NAV_PROPERTIES_SPEC),
         },
         required=("x", "y"),
@@ -460,7 +523,8 @@ def _check_date(date: dict[LuaKey, LuaValue], diag: DiagnosticCollector) -> None
         value = date.get(dk)
         is_out_of_range = _is_number(value) and not low <= value <= high
         if is_out_of_range:
-            diag.fail(path, f"'{dk}' {value} must be {low} to {high}")
+            # A shipped mission has Day 47 and still loads
+            diag.warn(path, f"'{dk}' {value} must be {low} to {high}")
 
 
 def _check_coalition_side(
@@ -650,7 +714,8 @@ def _check_warehouse_values(
     # The game accepts the coalition in any case
     coalition = entry.get("coalition")
     if isinstance(coalition, str) and coalition.upper() not in WAREHOUSE_COALITIONS:
-        diag.fail(path, f"coalition '{coalition}' must be BLUE, RED, or NEUTRAL")
+        # Some shipped missions use "neutrals"
+        diag.warn(path, f"coalition '{coalition}' must be BLUE, RED, or NEUTRAL")
 
     for wi, weapon in _items(entry.get("weapons")):
         ws_type = _index_map(weapon).get("wsType")
@@ -673,7 +738,8 @@ def _check_warehouse_entry(
             msg = f"unknown field '{field}'"
             if suggestion:
                 msg += f" (did you mean '{suggestion}'?)"
-            diag.fail(path, msg)
+            # The game ignores unknown fields, such as the old 'fuel'
+            diag.warn(path, msg)
 
     aircrafts = entry.get("aircrafts")
     if not isinstance(aircrafts, dict):
@@ -698,7 +764,7 @@ def _check_warehouse_entry(
                     msg = f"unknown field '{field}'"
                     if suggestion:
                         msg += f" (did you mean '{suggestion}'?)"
-                    diag.fail(f"{path}.aircrafts.{category}[{type_name}]", msg)
+                    diag.warn(f"{path}.aircrafts.{category}[{type_name}]", msg)
 
 
 def normalize_warehouses(warehouses: dict[LuaKey, LuaValue]) -> None:
@@ -796,7 +862,8 @@ def check_warehouse_units(
         return
     for uid in unit_warehouses:
         if uid not in host_units:
-            diag.fail(
+            # Shipped missions keep warehouses of deleted units; the game ignores them
+            diag.warn(
                 f"warehouses.warehouses[{uid}]",
                 f"unitId {uid} is not a ship or static unit in the mission",
             )
@@ -807,11 +874,12 @@ def check_warehouse_units(
 # ---------------------------------------------------------------------------
 
 REQUIRED_GROUP_FIELDS = {"groupId", "name", "units", "route", "x", "y"}
-# uncontrolled is optional: a group without it is not uncontrolled
+# Recommended: some shipped aircraft groups have no task. uncontrolled is
+# optional: a group without it is not uncontrolled
 AIRCRAFT_GROUP_FIELDS = {"task"}
 
 REQUIRED_UNIT_FIELDS = {"unitId", "name", "type", "x", "y", "heading"}
-# Static objects have no skill
+# Recommended: static objects have no skill, and some shipped units have none
 SKILLED_UNIT_FIELDS = {"skill"}
 AIRCRAFT_UNIT_FIELDS = {"alt", "alt_type", "speed", "psi", "payload"}
 
@@ -832,7 +900,8 @@ WAYPOINT_SPEC: dict[LuaKey, Spec] = {
     "speed_locked": "boolean",
     "ETA": "number",
     "ETA_locked": "boolean",
-    "formation_template": "string",
+    # Older missions store a number here
+    "formation_template": Lenient("string"),
     "task": "table",
     "properties": Table(NAV_PROPERTIES_SPEC),
     "airdromeId": "integer",
@@ -895,8 +964,9 @@ UNIT_SPEC: dict[LuaKey, Spec] = {
     "alt_type": ALT_TYPE,
     "speed": "number",
     "psi": "number",
-    "livery_id": "string",
-    "onboard_num": "string",
+    # Older missions store numbers here
+    "livery_id": Lenient("string"),
+    "onboard_num": Lenient("string"),
     "payload": Table(PAYLOAD_SPEC),
     "callsign": ("table", "number"),
     "AddPropAircraft": "table",
@@ -929,7 +999,7 @@ def _check_task_entries(path: str, tasks: object, diag: DiagnosticCollector) -> 
         number = entry.get("number")
         number_is_wrong = number is not None and number != position
         if number_is_wrong:
-            diag.fail(epath, f"'number' {_short(number)} must equal its position")
+            diag.warn(epath, f"'number' {_short(number)} must equal its position")
         _check_task(epath, entry, diag)
 
 
@@ -986,7 +1056,7 @@ def _check_route(
     waypoints = [wp for wp in points.values() if isinstance(wp, dict)]
     has_locked_eta = any(wp.get("ETA_locked") is True for wp in waypoints)
     if waypoints and not has_locked_eta:
-        diag.fail(f"{path}.route", "needs at least one waypoint with ETA_locked = true")
+        diag.warn(f"{path}.route", "needs at least one waypoint with ETA_locked = true")
 
 
 def _check_pylons(path: str, payload: object, diag: DiagnosticCollector) -> None:
@@ -1030,12 +1100,12 @@ def check_groups_and_units(
         if isinstance(unit, dict) and _is_key(unit.get("unitId"))
     }
     for _side, category, _ci, _gi, path, group in iter_groups(mission):
-        required = set(REQUIRED_GROUP_FIELDS)
-        if category in AIRCRAFT_CATEGORIES:
-            required |= AIRCRAFT_GROUP_FIELDS
-        for field in sorted(required):
+        for field in sorted(REQUIRED_GROUP_FIELDS):
             if field not in group:
                 diag.fail(path, f"missing required group field '{field}'")
+        if category in AIRCRAFT_CATEGORIES:
+            for field in sorted(AIRCRAFT_GROUP_FIELDS - group.keys()):
+                diag.warn(path, f"missing group field '{field}'")
 
         check_fields(path, group, GROUP_SPEC, diag)
         if isinstance(group.get("tasks"), dict | list):
@@ -1051,9 +1121,9 @@ def check_groups_and_units(
             first = next(iter(points.values()), None)
             link_unit = first.get("linkUnit") if isinstance(first, dict) else None
             if link_unit is None:
-                diag.fail(path, "linkOffset group needs route.points[1].linkUnit")
+                diag.warn(path, "linkOffset group needs route.points[1].linkUnit")
             elif not _contains(unit_ids, link_unit):
-                diag.fail(path, f"linkUnit {link_unit} is not a unit in the mission")
+                diag.warn(path, f"linkUnit {link_unit} is not a unit in the mission")
 
         units = group.get("units")
         if units is None:
@@ -1066,13 +1136,14 @@ def check_groups_and_units(
             if category == "static" and "skill" in unit:
                 diag.fail(upath, "static units have no skill")
             ureq = set(REQUIRED_UNIT_FIELDS)
-            if category != "static":
-                ureq |= SKILLED_UNIT_FIELDS
             if category in AIRCRAFT_CATEGORIES:
                 ureq |= AIRCRAFT_UNIT_FIELDS
             for field in sorted(ureq):
                 if field not in unit:
                     diag.fail(upath, f"missing required unit field '{field}'")
+            if category != "static":
+                for field in sorted(SKILLED_UNIT_FIELDS - unit.keys()):
+                    diag.warn(upath, f"missing unit field '{field}'")
 
 
 # ---------------------------------------------------------------------------
@@ -1090,6 +1161,12 @@ def check_dyn_spawn_templates(
     warehouses: dict[LuaKey, LuaValue],
     diag: DiagnosticCollector,
 ) -> None:
+    """Check dynamic spawn templates and the warehouse stock that uses them.
+
+    A broken template only breaks its dynamic spawn slot, and shipped missions
+    have some, so these are warnings.
+    """
+    diag = diag.lenient()
     airports = warehouses.get("airports") if isinstance(warehouses, dict) else None
     if not isinstance(airports, dict):
         airports = {}
@@ -1311,7 +1388,8 @@ def check_id_uniqueness(
             uname = unit.get("name")
             if isinstance(uname, str):
                 if uname in unit_names:
-                    diag.fail(
+                    # Shipped missions have some; Unit.getByName finds only one
+                    diag.warn(
                         upath,
                         f"duplicate unit name '{uname}' "
                         f"(first seen at {unit_names[uname]})",
@@ -1342,7 +1420,7 @@ def check_airfield_consistency(
                 continue
             adrome_id = wp.get("airdromeId")
             if adrome_id is not None and not _contains(warehouse_ids, adrome_id):
-                diag.fail(
+                diag.warn(
                     f"{path}.route.points[{wi}]",
                     f"airdromeId {adrome_id} not found in warehouse airports",
                 )
@@ -1367,7 +1445,7 @@ def check_coalition_countries(
             if not _is_key(country_id):
                 continue  # reported by check_mission_schema
             if country_id in owner:
-                diag.fail(
+                diag.warn(
                     f"mission.coalitions.{side}",
                     f"country {country_id} is also assigned to '{owner[country_id]}'",
                 )
@@ -1385,7 +1463,7 @@ def check_coalition_countries(
             # Countries in neither blue nor red are neutral
             country_side = owner.get(country_id) if _is_key(country_id) else None
             if (country_side or "neutrals") != side:
-                diag.fail(
+                diag.warn(
                     f"coalition.{side}.country[{ci}]",
                     f"country {country_id} is not in mission.coalitions.{side}",
                 )
@@ -1424,7 +1502,8 @@ def check_parking_starts(
             for field in ("parking", "parking_id"):
                 value = unit.get(field)
                 if value is None:
-                    diag.fail(upath, f"airfield parking start needs '{field}'")
+                    # Shipped missions have some; the game picks a parking spot
+                    diag.warn(upath, f"airfield parking start needs '{field}'")
                 elif field == "parking":
                     if isinstance(value, bool) or not isinstance(value, int | str):
                         diag.fail(
@@ -1490,15 +1569,16 @@ def check_tacan_beacons(
             label = f"TACAN {channel}{mode}"
 
             system = params.get("system")
+            # Shipped missions have mismatched beacons; they still load
             if not _contains(TACAN_SYSTEMS[mode], system):
-                diag.fail(
+                diag.warn(
                     path, f"{label} has system {system!r}, not valid for mode {mode}"
                 )
 
             expected = tacan_frequency_hz(channel, mode, bool(params.get("AA")))
             frequency = params.get("frequency")
             if frequency != expected:
-                diag.fail(
+                diag.warn(
                     path,
                     f"{label} frequency {frequency!r} does not match channel, "
                     f"expected {expected}",
@@ -1575,6 +1655,12 @@ def check_references(
     map_resource: object,
     diag: DiagnosticCollector,
 ) -> None:
+    """Check dictionary and resource references.
+
+    The game shows a missing dictionary key as the key and skips a missing
+    resource, and shipped missions have both, so these are warnings.
+    """
+    diag = diag.lenient()
     dict_keys = set(dictionary) if isinstance(dictionary, dict) else set()
     res_keys = set(map_resource) if isinstance(map_resource, dict) else set()
 
@@ -1841,7 +1927,8 @@ FORCED_OPTIONS_SPEC: dict[LuaKey, Spec] = {
     ),
     "geffect": "string",
     "optionsView": OneOf("string", OPTIONS_VIEWS),
-    "civTraffic": "string",
+    # A shipped mission stores 0 here
+    "civTraffic": Lenient("string"),
 }
 GROUND_CONTROL_ROLES = {
     "artillery_commander",
@@ -1866,7 +1953,8 @@ def check_options_tables(
         if not check_table(fpath, failure, diag):
             continue
         failure = _index_map(failure)
-        check_fields(fpath, failure, FAILURE_SPEC, diag, required=("id",))
+        # Older missions key failures by ID without repeating it
+        check_fields(fpath, failure, FAILURE_SPEC, diag, recommended=("id",))
         failure_id = failure.get("id")
         if failure_id is not None and failure_id != key:
             diag.fail(fpath, f"id {_short(failure_id)} must equal its key")
@@ -1923,7 +2011,15 @@ def _check_ground_control(
             diag.fail(f"{path}.roles", f"unknown role '{role}'")
         elif check_table(rpath, slots, diag):
             spec: dict[LuaKey, Kind] = dict.fromkeys(COALITION_SIDES, "number")
-            check_fields(rpath, _index_map(slots), spec, diag, required=COALITION_SIDES)
+            # Older missions have no neutrals slots
+            check_fields(
+                rpath,
+                _index_map(slots),
+                spec,
+                diag,
+                required=("blue", "red"),
+                recommended=("neutrals",),
+            )
     for role, hashes in _items(ground.get("passwords")):
         ppath = f"{path}.passwords.{role}"
         if role not in GROUND_CONTROL_ROLES:
@@ -2342,7 +2438,9 @@ def check_trigger_zones(
             zone,
             ZONE_SPEC,
             diag,
-            required=("zoneId", "name", "type", "x", "y"),
+            required=("zoneId", "name", "x", "y"),
+            # Older missions have only circle zones and no type
+            recommended=("type",),
         )
         # check_fields reports a zoneId of the wrong type
         zone_id = zone.get("zoneId")
@@ -2391,22 +2489,29 @@ def _check_predicate(
         diag.fail(path, msg)
         return
 
+    # The game runs the compiled mission.trig, not these fields: older missions
+    # lack fields newer Mission Editors write, and some refer to deleted units
+    lenient = diag.lenient()
     for field in known[predicate]:
         has_dict_form = field in DICT_TEXT_FIELDS and f"KeyDict_{field}" in entry
         if field not in entry and not has_dict_form:
-            diag.fail(path, f"{predicate} needs field '{field}'")
+            lenient.fail(path, f"{predicate} needs field '{field}'")
             continue
         value = entry.get(field)
-        if field in UNIT_REF_FIELDS and value not in index.unit_ids:
-            diag.fail(path, f"'{field}' {_short(value)} is not a unitId in the mission")
-        elif field in GROUP_REF_FIELDS and value not in index.group_tasks:
-            diag.fail(
+        if field in UNIT_REF_FIELDS and not _contains(index.unit_ids, value):
+            lenient.fail(
+                path, f"'{field}' {_short(value)} is not a unitId in the mission"
+            )
+        elif field in GROUP_REF_FIELDS and not _contains(index.group_tasks, value):
+            lenient.fail(
                 path, f"'{field}' {_short(value)} is not a groupId in the mission"
             )
-        elif field in ZONE_REF_FIELDS and value not in index.zone_ids:
-            diag.fail(path, f"'{field}' {_short(value)} is not a zoneId in the mission")
+        elif field in ZONE_REF_FIELDS and not _contains(index.zone_ids, value):
+            lenient.fail(
+                path, f"'{field}' {_short(value)} is not a zoneId in the mission"
+            )
         elif field in ("ai_task", "set_ai_task"):
-            _check_ai_task_ref(path, field, value, index, diag)
+            _check_ai_task_ref(path, field, value, index, lenient)
 
 
 def _check_ai_task_ref(
@@ -2632,8 +2737,9 @@ def check_compiled_triggers(
             if field not in side_table:
                 diag.fail(spath, f"missing required field '{field}'")
             else:
+                # Shipped missions have stale compiled goals; only scoring breaks
                 _check_source_table(
-                    f"{spath}.{field}", side_table[field], goal_keys, diag
+                    f"{spath}.{field}", side_table[field], goal_keys, diag.lenient()
                 )
 
 
@@ -2664,9 +2770,12 @@ def check_options_file(options: object, diag: DiagnosticCollector) -> None:
 # ---------------------------------------------------------------------------
 
 
-def run_checks(mission_dir: Path) -> int:
-    """Run all validation checks on the given mission directory. Returns exit code."""
-    diag = DiagnosticCollector()
+def run_checks(mission_dir: Path, strict: bool = False) -> int:
+    """Run all validation checks on the given mission directory. Returns exit code.
+
+    In strict mode warnings fail the check too.
+    """
+    diag = DiagnosticCollector(strict)
     log.info("checking mission", path=str(mission_dir))
 
     parsed = check_files(mission_dir, diag)
@@ -2728,6 +2837,11 @@ def main() -> int:
         type=Path,
         help="Path to a mission directory or .miz file",
     )
+    check_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail on warnings too: things missions that work in the game can have",
+    )
     args = parser.parse_args()
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
 
@@ -2745,9 +2859,9 @@ def main() -> int:
             log.info("extracting mission", path=str(target))
             with zipfile.ZipFile(target, "r") as zf:
                 zf.extractall(tmpdir)
-            return run_checks(Path(tmpdir))
+            return run_checks(Path(tmpdir), args.strict)
     elif target.is_dir():
-        return run_checks(target)
+        return run_checks(target, args.strict)
     else:
         log.error("path must be a directory or .miz file", path=str(target))
         return 2
