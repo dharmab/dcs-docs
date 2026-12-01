@@ -8,7 +8,8 @@ import re
 import sys
 import tempfile
 import zipfile
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, TypeIs
@@ -154,6 +155,30 @@ _TYPE_LABELS = {
 Kind = str | tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class OneOf:
+    """A field of the given kind, limited to the given values."""
+
+    kind: Kind
+    values: frozenset[Any]
+
+
+@dataclass(frozen=True)
+class Table:
+    """A nested table checked against its own spec.
+
+    With many=True the field is a table of such tables, as in an array.
+    """
+
+    spec: Mapping[Any, Spec]
+    required: tuple[Any, ...] = ()
+    many: bool = False
+
+
+# A field rule: a kind, a kind with allowed values, or a nested table
+type Spec = Kind | OneOf | Table
+
+
 def _type_ok(value: Any, kind: Kind) -> bool:
     kinds = (kind,) if isinstance(kind, str) else kind
     return any(_TYPE_TESTS[k](value) for k in kinds)
@@ -178,18 +203,36 @@ def check_type(
 
 def check_fields(
     path: str,
-    table: dict[str, Any],
-    spec: dict[Any, Kind],
+    table: Mapping[Any, Any],
+    spec: Mapping[Any, Spec],
     diag: DiagnosticCollector,
-    required: tuple[str, ...] | set[str] = (),
+    required: tuple[Any, ...] | set[Any] = (),
 ) -> None:
-    """Check the required fields are present and every field in spec has its type."""
-    for field in sorted(required):
+    """Check the required fields are present and every field in spec obeys its rule.
+
+    Nested tables are checked against their own specs.
+    """
+    for field in sorted(required, key=str):
         if field not in table:
             diag.fail(path, f"missing required field '{field}'")
-    for field, kind in spec.items():
-        if field in table:
-            check_type(path, field, table[field], kind, diag)
+    for field, rule in spec.items():
+        if field not in table:
+            continue
+        value = table[field]
+        match rule:
+            case OneOf(kind=kind, values=values):
+                if check_type(path, field, value, kind, diag):
+                    check_one_of(path, field, value, values, diag)
+            case Table(spec=sub, required=sub_required, many=many):
+                if not check_type(path, field, value, "table", diag):
+                    continue
+                rows = list(_items(value)) if many else [(None, value)]
+                for key, row in rows:
+                    rpath = f"{path}.{field}" + ("" if key is None else f"[{key}]")
+                    if check_table(rpath, row, diag):
+                        check_fields(rpath, _index_map(row), sub, diag, sub_required)
+            case _:
+                check_type(path, field, value, rule, diag)
 
 
 def check_table(path: str, value: Any, diag: DiagnosticCollector) -> bool:
@@ -203,9 +246,11 @@ def check_table(path: str, value: Any, diag: DiagnosticCollector) -> bool:
 def check_one_of(
     path: str, field: str, value: Any, allowed: Any, diag: DiagnosticCollector
 ) -> None:
-    if value not in allowed:
-        choices = ", ".join(repr(a) for a in sorted(allowed, key=str))
-        diag.fail(path, f"'{field}' {_short(value)} must be one of {choices}")
+    if value in allowed:
+        return
+    choices = ", ".join(repr(a) for a in sorted(allowed, key=str))
+    expected = choices if len(allowed) == 1 else f"one of {choices}"
+    diag.fail(path, f"'{field}' {_short(value)} must be {expected}")
 
 
 def _index_map(obj: Any) -> dict[Any, Any]:
@@ -313,7 +358,7 @@ MISSION_REQUIRED_KEYS = {
     "weather",
 }
 
-MISSION_KEY_TYPES: dict[str, Kind] = {
+MISSION_SPEC: dict[Any, Spec] = {
     "coalition": "table",
     "coalitions": "table",
     "currentKey": "number",
@@ -347,6 +392,38 @@ MISSION_KEY_TYPES: dict[str, Kind] = {
 
 COALITION_SIDES = ("blue", "red", "neutrals")
 
+# An { x, y } map point
+POINT_SPEC: dict[Any, Spec] = {"x": "number", "y": "number"}
+POINT = Table(POINT_SPEC, required=("x", "y"))
+POINTS = Table(POINT_SPEC, required=("x", "y"), many=True)
+
+# Allowed values of the waypoint and nav point navigation properties
+NAV_PROPERTIES_SPEC: dict[Any, Spec] = {
+    "scale": OneOf("integer", frozenset({0, 1, 2, 3, 4})),
+    "steer": OneOf("integer", frozenset({0, 1, 2, 3})),
+    "vnav": OneOf("integer", frozenset({0, 1, 3})),
+    "vangle": OneOf("integer", frozenset({0, 1})),
+    "angle": "number",
+    "addopt": "table",
+}
+
+COALITION_SIDE_SPEC: dict[Any, Spec] = {
+    "bullseye": POINT,
+    "nav_points": Table(
+        {
+            **POINT_SPEC,
+            "id": "number",
+            "type": "string",
+            "comment": "string",
+            "callsignStr": "string",
+            "callsign": "number",
+            "properties": Table(NAV_PROPERTIES_SPEC),
+        },
+        required=("x", "y"),
+        many=True,
+    ),
+}
+
 
 def _check_date(date: dict[str, Any], diag: DiagnosticCollector) -> None:
     path = "mission.date"
@@ -366,41 +443,7 @@ def _check_date(date: dict[str, Any], diag: DiagnosticCollector) -> None:
 def _check_coalition_side(
     side: str, data: dict[str, Any], diag: DiagnosticCollector
 ) -> None:
-    path = f"mission.coalition.{side}"
-    bullseye = data.get("bullseye")
-    if bullseye is not None and check_table(f"{path}.bullseye", bullseye, diag):
-        check_fields(
-            f"{path}.bullseye",
-            _index_map(bullseye),
-            {"x": "number", "y": "number"},
-            diag,
-            required=("x", "y"),
-        )
-
-    nav_points = data.get("nav_points")
-    if nav_points is not None and check_table(f"{path}.nav_points", nav_points, diag):
-        for ni, point in _items(nav_points):
-            npath = f"{path}.nav_points[{ni}]"
-            if not check_table(npath, point, diag):
-                continue
-            point = _index_map(point)
-            check_fields(
-                npath,
-                point,
-                {
-                    "x": "number",
-                    "y": "number",
-                    "id": "number",
-                    "type": "string",
-                    "comment": "string",
-                    "callsignStr": "string",
-                    "callsign": "number",
-                    "properties": "table",
-                },
-                diag,
-                required=("x", "y"),
-            )
-            _check_nav_properties(f"{npath}.properties", point.get("properties"), diag)
+    check_fields(f"mission.coalition.{side}", data, COALITION_SIDE_SPEC, diag)
 
     for ci, country in _items(data.get("country") or {}):
         cpath = f"coalition.{side}.country[{ci}]"
@@ -432,9 +475,7 @@ def check_mission_schema(
     for key in sorted(MISSION_REQUIRED_KEYS):
         if key not in mission:
             diag.fail("mission", f"missing required key '{key}'")
-    for key, kind in MISSION_KEY_TYPES.items():
-        if key in mission:
-            check_type("mission", key, mission[key], kind, diag)
+    check_fields("mission", mission, MISSION_SPEC, diag)
 
     start_time = mission.get("start_time")
     if _is_number(start_time) and start_time < 0:
@@ -523,7 +564,22 @@ KNOWN_AIRCRAFT_STOCK_FIELDS: set[str] = {
 }
 
 
-WAREHOUSE_FIELD_TYPES: dict[str, Kind] = {
+WAREHOUSE_COALITIONS = {"BLUE", "RED", "NEUTRAL"}
+SUPPLIER_TYPES = frozenset({"airports", "warehouses"})
+
+FUEL = Table({"InitFuel": "number"}, required=("InitFuel",))
+
+AIRCRAFT_STOCK = Table(
+    {
+        "initialAmount": "number",
+        "unlimited": "boolean",
+        "linkDynTempl": "number",
+        "wsType": "table",
+    },
+    many=True,
+)
+
+WAREHOUSE_SPEC: dict[Any, Spec] = {
     "coalition": "string",
     "unlimitedAircrafts": "boolean",
     "unlimitedFuel": "boolean",
@@ -531,31 +587,29 @@ WAREHOUSE_FIELD_TYPES: dict[str, Kind] = {
     "OperatingLevel_Air": "number",
     "OperatingLevel_Eqp": "number",
     "OperatingLevel_Fuel": "number",
-    "jet_fuel": "table",
-    "gasoline": "table",
-    "methanol_mixture": "table",
-    "diesel": "table",
+    "jet_fuel": FUEL,
+    "gasoline": FUEL,
+    "methanol_mixture": FUEL,
+    "diesel": FUEL,
     "speed": "number",
     "periodicity": "number",
     "size": "number",
-    "suppliers": "table",
-    "aircrafts": "table",
-    "weapons": "table",
+    "suppliers": Table(
+        {"Id": "integer", "type": OneOf("string", SUPPLIER_TYPES)},
+        required=("Id", "type"),
+        many=True,
+    ),
+    "aircrafts": Table({"planes": AIRCRAFT_STOCK, "helicopters": AIRCRAFT_STOCK}),
+    "weapons": Table(
+        # _check_warehouse_values checks wsType
+        {"initialAmount": "number"},
+        required=("wsType", "initialAmount"),
+        many=True,
+    ),
     "dynamicSpawn": "boolean",
     "allowHotStart": "boolean",
     "dynamicCargo": "boolean",
     "voip": "boolean",
-}
-
-WAREHOUSE_COALITIONS = {"BLUE", "RED", "NEUTRAL"}
-FUEL_FIELDS = ("jet_fuel", "gasoline", "methanol_mixture", "diesel")
-SUPPLIER_TYPES = {"airports", "warehouses"}
-
-AIRCRAFT_STOCK_TYPES: dict[str, Kind] = {
-    "initialAmount": "number",
-    "unlimited": "boolean",
-    "linkDynTempl": "number",
-    "wsType": "table",
 }
 
 
@@ -568,54 +622,18 @@ def _check_warehouse_values(
     path: str, entry: dict[str, Any], diag: DiagnosticCollector
 ) -> None:
     """Check field types and values of one warehouse entry."""
-    check_fields(path, entry, WAREHOUSE_FIELD_TYPES, diag)
+    check_fields(path, entry, WAREHOUSE_SPEC, diag)
 
+    # The game accepts the coalition in any case
     coalition = entry.get("coalition")
     if isinstance(coalition, str) and coalition.upper() not in WAREHOUSE_COALITIONS:
         diag.fail(path, f"coalition '{coalition}' must be BLUE, RED, or NEUTRAL")
 
-    for field in FUEL_FIELDS:
-        fuel = entry.get(field)
-        if isinstance(fuel, dict | list):
-            check_fields(
-                f"{path}.{field}",
-                _index_map(fuel),
-                {"InitFuel": "number"},
-                diag,
-                required=("InitFuel",),
-            )
-
-    for si, supplier in _items(entry.get("suppliers")):
-        spath = f"{path}.suppliers[{si}]"
-        if not check_table(spath, supplier, diag):
-            continue
-        supplier = _index_map(supplier)
-        check_fields(spath, supplier, {"Id": "integer"}, diag, required=("Id", "type"))
-        if "type" in supplier:
-            check_one_of(spath, "type", supplier["type"], SUPPLIER_TYPES, diag)
-
     for wi, weapon in _items(entry.get("weapons")):
-        wpath = f"{path}.weapons[{wi}]"
-        if not check_table(wpath, weapon, diag):
-            continue
-        weapon = _index_map(weapon)
-        check_fields(
-            wpath,
-            weapon,
-            {"initialAmount": "number"},
-            diag,
-            required=("wsType", "initialAmount"),
-        )
-        if "wsType" in weapon and not _ws_type_is_valid(weapon["wsType"]):
+        ws_type = _index_map(weapon).get("wsType")
+        if ws_type is not None and not _ws_type_is_valid(ws_type):
+            wpath = f"{path}.weapons[{wi}]"
             diag.fail(wpath, "'wsType' must be a table of four integers")
-
-    aircrafts = entry.get("aircrafts")
-    for category in ("planes", "helicopters"):
-        stock = aircrafts.get(category) if isinstance(aircrafts, dict) else None
-        for type_name, item in _items(stock):
-            ipath = f"{path}.aircrafts.{category}[{type_name}]"
-            if check_table(ipath, item, diag):
-                check_fields(ipath, _index_map(item), AIRCRAFT_STOCK_TYPES, diag)
 
 
 def _check_warehouse_entry(
@@ -765,24 +783,43 @@ REQUIRED_UNIT_FIELDS = {"unitId", "name", "type", "x", "y", "heading"}
 SKILLED_UNIT_FIELDS = {"skill"}
 AIRCRAFT_UNIT_FIELDS = {"alt", "alt_type", "speed", "psi", "payload"}
 
-VALID_SKILLS = {"Average", "Good", "High", "Excellent", "Random", "Client", "Player"}
-VALID_ALT_TYPES = {"BARO", "RADIO"}
+VALID_SKILLS = frozenset(
+    {"Average", "Good", "High", "Excellent", "Random", "Client", "Player"}
+)
+ALT_TYPE = OneOf("string", frozenset({"BARO", "RADIO"}))
+MODULATION = OneOf("integer", frozenset({0, 1}))
 
+WAYPOINT_SPEC: dict[Any, Spec] = {
+    "alt": "number",
+    "alt_type": ALT_TYPE,
+    "type": "string",
+    "action": "string",
+    "x": "number",
+    "y": "number",
+    "speed": "number",
+    "speed_locked": "boolean",
+    "ETA": "number",
+    "ETA_locked": "boolean",
+    "formation_template": "string",
+    "task": "table",
+    "properties": Table(NAV_PROPERTIES_SPEC),
+    "airdromeId": "integer",
+    "linkUnit": "integer",
+    "helipadId": "integer",
+}
 
-def _check_alt_type(
-    path: str, table: dict[str, Any], diag: DiagnosticCollector
-) -> None:
-    alt_type = table.get("alt_type")
-    if alt_type is not None and alt_type not in VALID_ALT_TYPES:
-        diag.fail(path, f"alt_type '{alt_type}' must be 'BARO' or 'RADIO'")
+ROUTE_SPEC: dict[Any, Spec] = {
+    "points": Table(WAYPOINT_SPEC, required=("x", "y"), many=True),
+    "spans": "table",
+    "routeRelativeTOT": "boolean",
+}
 
-
-GROUP_FIELD_TYPES: dict[str, Kind] = {
+GROUP_SPEC: dict[Any, Spec] = {
     "groupId": "integer",
     "name": "string",
     "task": "string",
     "units": "table",
-    "route": "table",
+    "route": Table(ROUTE_SPEC),
     "x": "number",
     "y": "number",
     "heading": "number",
@@ -797,37 +834,13 @@ GROUP_FIELD_TYPES: dict[str, Kind] = {
     "linkOffset": "boolean",
     "start_time": "number",
     "frequency": "number",
-    "modulation": "integer",
+    "modulation": MODULATION,
     "communication": "boolean",
     "radioSet": "boolean",
     "tasks": "table",
 }
 
-UNIT_FIELD_TYPES: dict[str, Kind] = {
-    "unitId": "integer",
-    "name": "string",
-    "type": "string",
-    "skill": "string",
-    "x": "number",
-    "y": "number",
-    "heading": "number",
-    "alt": "number",
-    "alt_type": "string",
-    "speed": "number",
-    "psi": "number",
-    "livery_id": "string",
-    "onboard_num": "string",
-    "payload": "table",
-    "callsign": ("table", "number"),
-    "AddPropAircraft": "table",
-    "coldAtStart": "boolean",
-    "playerCanDrive": "boolean",
-    "frequency": "number",
-    "modulation": "integer",
-    "category": "string",
-}
-
-PAYLOAD_FIELD_TYPES: dict[str, Kind] = {
+PAYLOAD_SPEC: dict[Any, Spec] = {
     "pylons": "table",
     "fuel": ("number", "string"),
     "flare": "number",
@@ -836,26 +849,33 @@ PAYLOAD_FIELD_TYPES: dict[str, Kind] = {
     "ammo_type": "number",
 }
 
-WAYPOINT_FIELD_TYPES: dict[str, Kind] = {
-    "alt": "number",
-    "alt_type": "string",
+PYLON_SPEC: dict[Any, Spec] = {"CLSID": "string", "settings": "table"}
+
+UNIT_SPEC: dict[Any, Spec] = {
+    "unitId": "integer",
+    "name": "string",
     "type": "string",
-    "action": "string",
+    "skill": OneOf("string", VALID_SKILLS),
     "x": "number",
     "y": "number",
+    "heading": "number",
+    "alt": "number",
+    "alt_type": ALT_TYPE,
     "speed": "number",
-    "speed_locked": "boolean",
-    "ETA": "number",
-    "ETA_locked": "boolean",
-    "formation_template": "string",
-    "task": "table",
-    "properties": "table",
-    "airdromeId": "integer",
-    "linkUnit": "integer",
-    "helipadId": "integer",
+    "psi": "number",
+    "livery_id": "string",
+    "onboard_num": "string",
+    "payload": Table(PAYLOAD_SPEC),
+    "callsign": ("table", "number"),
+    "AddPropAircraft": "table",
+    "coldAtStart": "boolean",
+    "playerCanDrive": "boolean",
+    "frequency": "number",
+    "modulation": MODULATION,
+    "category": "string",
 }
 
-TASK_ENTRY_FIELD_TYPES: dict[str, Kind] = {
+TASK_ENTRY_SPEC: dict[Any, Spec] = {
     "number": "integer",
     "id": "string",
     "params": "table",
@@ -865,32 +885,6 @@ TASK_ENTRY_FIELD_TYPES: dict[str, Kind] = {
     "name": "string",
 }
 
-# Allowed values of the waypoint navigation properties
-NAV_PROPERTY_VALUES = {
-    "scale": {0, 1, 2, 3, 4},
-    "steer": {0, 1, 2, 3},
-    "vnav": {0, 1, 3},
-    "vangle": {0, 1},
-}
-
-VALID_MODULATIONS = {0, 1}
-
-
-def _check_nav_properties(path: str, props: Any, diag: DiagnosticCollector) -> None:
-    if props is None or not check_table(path, props, diag):
-        return
-    props = _index_map(props)
-    for field, allowed in NAV_PROPERTY_VALUES.items():
-        value = props.get(field)
-        if value is not None:
-            check_one_of(path, field, value, allowed, diag)
-    angle = props.get("angle")
-    if angle is not None:
-        check_type(path, "angle", angle, "number", diag)
-    addopt = props.get("addopt")
-    if addopt is not None:
-        check_type(path, "addopt", addopt, "table", diag)
-
 
 def _check_task_entries(path: str, tasks: Any, diag: DiagnosticCollector) -> None:
     """Check an array of task entries, as in ComboTask params.tasks."""
@@ -899,7 +893,7 @@ def _check_task_entries(path: str, tasks: Any, diag: DiagnosticCollector) -> Non
         if not check_table(epath, entry, diag):
             continue
         entry = _index_map(entry)
-        check_fields(epath, entry, TASK_ENTRY_FIELD_TYPES, diag, required=("id",))
+        check_fields(epath, entry, TASK_ENTRY_SPEC, diag, required=("id",))
         number = entry.get("number")
         number_is_wrong = number is not None and number != position
         if number_is_wrong:
@@ -934,34 +928,21 @@ def _check_task(path: str, task: dict[str, Any], diag: DiagnosticCollector) -> N
         )
 
 
-def _check_waypoint(path: str, wp: dict[str, Any], diag: DiagnosticCollector) -> None:
-    check_fields(path, wp, WAYPOINT_FIELD_TYPES, diag, required=("x", "y"))
-    _check_alt_type(path, wp, diag)
-    _check_nav_properties(f"{path}.properties", wp.get("properties"), diag)
-    task = wp.get("task")
-    if isinstance(task, dict):
-        if task.get("id") != "ComboTask":
-            diag.fail(f"{path}.task", f"id {_short(task.get('id'))} must be ComboTask")
-        _check_task(f"{path}.task", task, diag)
-
-
 def _check_route(
     path: str, category: str, group: dict[str, Any], diag: DiagnosticCollector
 ) -> None:
+    """Check waypoint tasks and route rules. GROUP_SPEC checks the fields."""
     route = group.get("route")
     if not isinstance(route, dict):
         return
-    check_fields(
-        f"{path}.route",
-        route,
-        {"points": "table", "spans": "table", "routeRelativeTOT": "boolean"},
-        diag,
-    )
     points = _index_map(route.get("points"))
     for wi, wp in _items(route.get("points")):
-        wpath = f"{path}.route.points[{wi}]"
-        if check_table(wpath, wp, diag):
-            _check_waypoint(wpath, _index_map(wp), diag)
+        task = wp.get("task") if isinstance(wp, dict) else None
+        if isinstance(task, dict):
+            tpath = f"{path}.route.points[{wi}].task"
+            if task.get("id") != "ComboTask":
+                diag.fail(tpath, f"id {_short(task.get('id'))} must be ComboTask")
+            _check_task(tpath, task, diag)
 
     if category == "static":
         if len(points) > 1:
@@ -974,22 +955,17 @@ def _check_route(
         diag.fail(f"{path}.route", "needs at least one waypoint with ETA_locked = true")
 
 
-def _check_payload(path: str, payload: Any, diag: DiagnosticCollector) -> None:
+def _check_pylons(path: str, payload: Any, diag: DiagnosticCollector) -> None:
+    """Pylons are keyed by station number, so paths use Lua keys."""
     if not isinstance(payload, dict):
         return
-    check_fields(path, payload, PAYLOAD_FIELD_TYPES, diag)
-    pylons = payload.get("pylons")
-    for station, pylon in _index_map(pylons).items():
+    for station, pylon in _index_map(payload.get("pylons")).items():
         ppath = f"{path}.pylons[{station}]"
         if not _is_integer(station):
             diag.fail(ppath, "pylons must be keyed by station number")
         if check_table(ppath, pylon, diag):
             check_fields(
-                ppath,
-                _index_map(pylon),
-                {"CLSID": "string", "settings": "table"},
-                diag,
-                required=("CLSID",),
+                ppath, _index_map(pylon), PYLON_SPEC, diag, required=("CLSID",)
             )
 
 
@@ -1005,11 +981,8 @@ def _check_callsign(path: str, callsign: Any, diag: DiagnosticCollector) -> None
 def _check_unit_values(
     upath: str, unit: dict[str, Any], diag: DiagnosticCollector
 ) -> None:
-    check_fields(upath, unit, UNIT_FIELD_TYPES, diag)
-    modulation = unit.get("modulation")
-    if _is_integer(modulation):
-        check_one_of(upath, "modulation", modulation, VALID_MODULATIONS, diag)
-    _check_payload(f"{upath}.payload", unit.get("payload"), diag)
+    check_fields(upath, unit, UNIT_SPEC, diag)
+    _check_pylons(f"{upath}.payload", unit.get("payload"), diag)
     _check_callsign(f"{upath}.callsign", unit.get("callsign"), diag)
 
 
@@ -1028,10 +1001,7 @@ def check_groups_and_units(mission: dict[str, Any], diag: DiagnosticCollector) -
             if field not in group:
                 diag.fail(path, f"missing required group field '{field}'")
 
-        check_fields(path, group, GROUP_FIELD_TYPES, diag)
-        modulation = group.get("modulation")
-        if _is_integer(modulation):
-            check_one_of(path, "modulation", modulation, VALID_MODULATIONS, diag)
+        check_fields(path, group, GROUP_SPEC, diag)
         if isinstance(group.get("tasks"), dict | list):
             _check_task_entries(f"{path}.tasks", group["tasks"], diag)
         _check_route(path, category, group, diag)
@@ -1056,14 +1026,9 @@ def check_groups_and_units(mission: dict[str, Any], diag: DiagnosticCollector) -
             if not isinstance(unit, dict):
                 continue
             upath = f"{path}.units[{ui}]"
-            _check_alt_type(upath, unit, diag)
             _check_unit_values(upath, unit, diag)
-            skill = unit.get("skill")
-            if category == "static":
-                if skill is not None:
-                    diag.fail(upath, "static units have no skill")
-            elif skill is not None and skill not in VALID_SKILLS:
-                diag.fail(upath, f"unknown skill '{skill}'")
+            if category == "static" and "skill" in unit:
+                diag.fail(upath, "static units have no skill")
             ureq = set(REQUIRED_UNIT_FIELDS)
             if category != "static":
                 ureq |= SKILLED_UNIT_FIELDS
@@ -1608,8 +1573,32 @@ DRAWING_ROLES = {
 }
 DRAWING_ROLE_SIDES = {"Neutral", "Blue", "Red"}
 
-DRAWING_OBJECT_FIELD_TYPES: dict[Any, Kind] = {
-    "primitiveType": "string",
+PRIMITIVE_TYPES = frozenset({"Line", "Polygon", "TextBox", "Icon"})
+LINE_MODES = frozenset({"segments", "segment", "free"})
+POLYGON_MODES = frozenset({"circle", "oval", "rect", "free", "arrow"})
+LINE_STYLES = frozenset(
+    {
+        "solid",
+        "solid2",
+        "dash",
+        "dot",
+        "dot2",
+        "dotdash",
+        "cross",
+        "square",
+        "triangle",
+        "strongpoint",
+        "wirefence",
+        "boundry1",
+        "boundry2",
+        "boundry3",
+        "boundry4",
+        "boundry5",
+    }
+)
+
+DRAWING_OBJECT_SPEC: dict[Any, Spec] = {
+    "primitiveType": OneOf("string", PRIMITIVE_TYPES),
     "name": "string",
     "colorString": "string",
     "fillColorString": "string",
@@ -1618,12 +1607,12 @@ DRAWING_OBJECT_FIELD_TYPES: dict[Any, Kind] = {
     "visible": "boolean",
     "layerName": "string",
     "hiddenOnPlanner": "boolean",
-    "lineMode": "string",
-    "polygonMode": "string",
-    "style": "string",
+    "lineMode": OneOf("string", LINE_MODES),
+    "polygonMode": OneOf("string", POLYGON_MODES),
+    "style": OneOf("string", LINE_STYLES),
     "closed": "boolean",
     "thickness": "number",
-    "points": "table",
+    "points": POINTS,
     "radius": "number",
     "r1": "number",
     "r2": "number",
@@ -1686,78 +1675,27 @@ DRAWING_TYPE_FIELDS: dict[Any, tuple[str, ...]] = {
     ),
     "Icon": ("file", "scale", "angle"),
 }
-LINE_MODES = {"segments", "segment", "free"}
-POLYGON_MODES = {"circle", "oval", "rect", "free", "arrow"}
-LINE_STYLES = {
-    "solid",
-    "solid2",
-    "dash",
-    "dot",
-    "dot2",
-    "dotdash",
-    "cross",
-    "square",
-    "triangle",
-    "strongpoint",
-    "wirefence",
-    "boundry1",
-    "boundry2",
-    "boundry3",
-    "boundry4",
-    "boundry5",
-}
 COLOR_STRING_RE = re.compile(r"^0x[0-9a-fA-F]{8}$")
-
-
-def _check_points(path: str, points: Any, diag: DiagnosticCollector) -> None:
-    """Check an array of { x, y } points."""
-    for pi, point in _items(points):
-        ppath = f"{path}[{pi}]"
-        if check_table(ppath, point, diag):
-            check_fields(
-                ppath,
-                _index_map(point),
-                {"x": "number", "y": "number"},
-                diag,
-                required=("x", "y"),
-            )
 
 
 def _check_drawing_object(
     path: str, obj: dict[str, Any], layer_name: Any, diag: DiagnosticCollector
 ) -> None:
-    check_fields(
-        path, obj, DRAWING_OBJECT_FIELD_TYPES, diag, required=DRAWING_OBJECT_REQUIRED
-    )
+    check_fields(path, obj, DRAWING_OBJECT_SPEC, diag, required=DRAWING_OBJECT_REQUIRED)
     primitive = obj.get("primitiveType")
+    type_key: Any = primitive
     if primitive == "Polygon":
-        mode = obj.get("polygonMode")
-        check_one_of(path, "polygonMode", mode, POLYGON_MODES, diag)
-        type_key: Any = (primitive, mode)
-    else:
-        if primitive is not None:
-            check_one_of(
-                path,
-                "primitiveType",
-                primitive,
-                {"Line", "Polygon", "TextBox", "Icon"},
-                diag,
-            )
-        type_key = primitive
+        if "polygonMode" not in obj:
+            diag.fail(path, "missing required field 'polygonMode' for Polygon")
+        type_key = (primitive, obj.get("polygonMode"))
     for field in DRAWING_TYPE_FIELDS.get(type_key, ()):
         if field not in obj:
             diag.fail(path, f"missing required field '{field}' for {primitive}")
 
-    if primitive == "Line" and "lineMode" in obj:
-        check_one_of(path, "lineMode", obj["lineMode"], LINE_MODES, diag)
-    if "style" in obj:
-        check_one_of(path, "style", obj["style"], LINE_STYLES, diag)
     for field in ("colorString", "fillColorString"):
         color = obj.get(field)
         if isinstance(color, str) and not COLOR_STRING_RE.match(color):
             diag.fail(path, f"'{field}' {color!r} must be an RGBA hex string")
-    if "points" in obj:
-        _check_points(f"{path}.points", obj["points"], diag)
 
     object_layer = obj.get("layerName")
     if object_layer is not None and object_layer != layer_name:
@@ -1809,7 +1747,7 @@ def check_drawings(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
 # 14. Options tables: failures, forcedOptions, groundControl, map, and others
 # ---------------------------------------------------------------------------
 
-FAILURE_FIELD_TYPES: dict[Any, Kind] = {
+FAILURE_SPEC: dict[Any, Spec] = {
     "id": "string",
     "enable": "boolean",
     "prob": "number",
@@ -1818,7 +1756,17 @@ FAILURE_FIELD_TYPES: dict[Any, Kind] = {
     "mmint": "number",
 }
 
-FORCED_OPTION_TYPES: dict[Any, Kind] = {
+OPTIONS_VIEWS = frozenset(
+    {
+        "optview_onlymap",
+        "optview_myaircraft",
+        "optview_allies",
+        "optview_onlyallies",
+        "optview_all",
+    }
+)
+
+FORCED_OPTIONS_SPEC: dict[Any, Spec] = {
     **dict.fromkeys(
         (
             "fuel",
@@ -1837,17 +1785,9 @@ FORCED_OPTION_TYPES: dict[Any, Kind] = {
         "boolean",
     ),
     "geffect": "string",
-    "optionsView": "string",
+    "optionsView": OneOf("string", OPTIONS_VIEWS),
     "civTraffic": "string",
 }
-OPTIONS_VIEWS = {
-    "optview_onlymap",
-    "optview_myaircraft",
-    "optview_allies",
-    "optview_onlyallies",
-    "optview_all",
-}
-
 GROUND_CONTROL_ROLES = {
     "artillery_commander",
     "instructor",
@@ -1869,7 +1809,7 @@ def check_options_tables(mission: dict[str, Any], diag: DiagnosticCollector) -> 
         if not check_table(fpath, failure, diag):
             continue
         failure = _index_map(failure)
-        check_fields(fpath, failure, FAILURE_FIELD_TYPES, diag, required=("id",))
+        check_fields(fpath, failure, FAILURE_SPEC, diag, required=("id",))
         failure_id = failure.get("id")
         if failure_id is not None and failure_id != key:
             diag.fail(fpath, f"id {_short(failure_id)} must equal its key")
@@ -1880,11 +1820,7 @@ def check_options_tables(mission: dict[str, Any], diag: DiagnosticCollector) -> 
     forced = mission.get("forcedOptions")
     if isinstance(forced, dict):
         path = "mission.forcedOptions"
-        check_fields(path, forced, FORCED_OPTION_TYPES, diag)
-        if isinstance(forced.get("optionsView"), str):
-            check_one_of(
-                path, "optionsView", forced["optionsView"], OPTIONS_VIEWS, diag
-            )
+        check_fields(path, forced, FORCED_OPTIONS_SPEC, diag)
 
     ground = mission.get("groundControl")
     if isinstance(ground, dict):
@@ -1945,38 +1881,7 @@ def _check_ground_control(ground: dict[str, Any], diag: DiagnosticCollector) -> 
 # 15. Weather
 # ---------------------------------------------------------------------------
 
-WEATHER_FIELD_TYPES: dict[Any, Kind] = {
-    "atmosphere_type": "number",
-    "type_weather": "number",
-    "name": "string",
-    "modifiedTime": "boolean",
-    "wind": "table",
-    "clouds": "table",
-    "fog": "table",
-    "visibility": "table",
-    "season": "table",
-    "groundTurbulence": "number",
-    "halo": "table",
-    "enable_fog": "boolean",
-    "enable_dust": "boolean",
-    "dust_density": "number",
-    "qnh": "number",
-    "cyclones": "table",
-}
-WEATHER_SUBTABLE_TYPES: dict[str, dict[Any, Kind]] = {
-    "clouds": {
-        "preset": "string",
-        "base": "number",
-        "thickness": "number",
-        "density": "number",
-        "iprecptns": "number",
-    },
-    "fog": {"thickness": "number", "visibility": "number"},
-    "visibility": {"distance": "number"},
-    "season": {"temperature": "number"},
-    "halo": {"preset": "string"},
-}
-WIND_LEVELS = ("atGround", "at2000", "at8000")
+WIND_LAYER = Table({"speed": "number", "dir": "number"}, required=("speed", "dir"))
 CYCLONE_FIELDS = (
     "centerX",
     "centerZ",
@@ -1986,74 +1891,80 @@ CYCLONE_FIELDS = (
     "rotation",
 )
 
+WEATHER_SPEC: dict[Any, Spec] = {
+    "atmosphere_type": "number",
+    "type_weather": "number",
+    "name": "string",
+    "modifiedTime": "boolean",
+    "wind": Table({"atGround": WIND_LAYER, "at2000": WIND_LAYER, "at8000": WIND_LAYER}),
+    "clouds": Table(
+        {
+            "preset": "string",
+            "base": "number",
+            "thickness": "number",
+            "density": "number",
+            "iprecptns": "number",
+        }
+    ),
+    "fog": Table({"thickness": "number", "visibility": "number"}),
+    "visibility": Table({"distance": "number"}),
+    "season": Table({"temperature": "number"}),
+    "groundTurbulence": "number",
+    "halo": Table({"preset": "string"}),
+    "enable_fog": "boolean",
+    "enable_dust": "boolean",
+    "dust_density": "number",
+    "qnh": "number",
+    "cyclones": Table(dict.fromkeys(CYCLONE_FIELDS, "number"), many=True),
+}
+
 
 def check_weather(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
     weather = mission.get("weather")
-    if not isinstance(weather, dict):
-        return
-    path = "mission.weather"
-    check_fields(path, weather, WEATHER_FIELD_TYPES, diag)
-    for key, spec in WEATHER_SUBTABLE_TYPES.items():
-        sub = weather.get(key)
-        if isinstance(sub, dict):
-            check_fields(f"{path}.{key}", sub, spec, diag)
-
-    wind = weather.get("wind")
-    if isinstance(wind, dict):
-        for level in WIND_LEVELS:
-            layer = wind.get(level)
-            if layer is not None and check_table(f"{path}.wind.{level}", layer, diag):
-                check_fields(
-                    f"{path}.wind.{level}",
-                    _index_map(layer),
-                    {"speed": "number", "dir": "number"},
-                    diag,
-                    required=("speed", "dir"),
-                )
-
-    for ci, cyclone in _items(weather.get("cyclones")):
-        cpath = f"{path}.cyclones[{ci}]"
-        if check_table(cpath, cyclone, diag):
-            spec: dict[Any, Kind] = dict.fromkeys(CYCLONE_FIELDS, "number")
-            check_fields(cpath, _index_map(cyclone), spec, diag)
+    if isinstance(weather, dict):
+        check_fields("mission.weather", weather, WEATHER_SPEC, diag)
 
 
 # ---------------------------------------------------------------------------
 # 16. Trigger zones, trigger rules, goals, and their compiled forms
 # ---------------------------------------------------------------------------
 
-ZONE_FIELD_TYPES: dict[Any, Kind] = {
+ZONE_TYPE_CIRCLE = 0
+ZONE_TYPE_POLYGON = 2
+ZONE_SPEC: dict[Any, Spec] = {
     "zoneId": "integer",
     "name": "string",
-    "type": "integer",
+    "type": OneOf("integer", frozenset({ZONE_TYPE_CIRCLE, ZONE_TYPE_POLYGON})),
     "x": "number",
     "y": "number",
     "radius": "number",
-    "verticies": "table",
+    "verticies": POINTS,
     "color": "table",
     "hidden": "boolean",
     "heading": "number",
-    "properties": "table",
+    "properties": Table(
+        {"key": "string", "value": "string"}, required=("key", "value"), many=True
+    ),
 }
-ZONE_TYPE_CIRCLE = 0
-ZONE_TYPE_POLYGON = 2
 
-TRIGGER_TYPES = {"triggerStart", "triggerOnce", "triggerContinious", "triggerFront"}
-TRIGGER_RULE_FIELD_TYPES: dict[Any, Kind] = {
+TRIGGER_TYPES = frozenset(
+    {"triggerStart", "triggerOnce", "triggerContinious", "triggerFront"}
+)
+TRIGGER_RULE_SPEC: dict[Any, Spec] = {
     "rules": "table",
     "eventlist": "string",
     "comment": "string",
-    "predicate": "string",
+    "predicate": OneOf("string", TRIGGER_TYPES),
     "actions": "table",
     "colorItem": "string",
 }
 
-GOAL_SIDES = {"OFFLINE", "BLUE", "RED"}
-GOAL_FIELD_TYPES: dict[Any, Kind] = {
+GOAL_SIDES = frozenset({"OFFLINE", "BLUE", "RED"})
+GOAL_SPEC: dict[Any, Spec] = {
     "rules": "table",
-    "side": "string",
+    "side": OneOf("string", GOAL_SIDES),
     "score": "number",
-    "predicate": "string",
+    "predicate": OneOf("string", frozenset({"score"})),
     "comment": "string",
 }
 
@@ -2361,7 +2272,7 @@ def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> N
         check_fields(
             zpath,
             zone,
-            ZONE_FIELD_TYPES,
+            ZONE_SPEC,
             diag,
             required=("zoneId", "name", "type", "x", "y"),
         )
@@ -2374,17 +2285,12 @@ def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> N
             seen[zone_id] = zpath
 
         zone_type = zone.get("type")
-        if zone_type is not None:
-            check_one_of(
-                zpath, "type", zone_type, {ZONE_TYPE_CIRCLE, ZONE_TYPE_POLYGON}, diag
-            )
         if zone_type == ZONE_TYPE_CIRCLE and "radius" not in zone:
             diag.fail(zpath, "circle zone needs 'radius'")
         if zone_type == ZONE_TYPE_POLYGON:
             vertices = _index_map(zone.get("verticies"))
             if len(vertices) < 3:
                 diag.fail(zpath, "polygon zone needs at least 3 'verticies'")
-            _check_points(f"{zpath}.verticies", zone.get("verticies"), diag)
 
         color = zone.get("color")
         if isinstance(color, dict | list):
@@ -2394,14 +2300,6 @@ def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> N
             )
             if not color_is_valid:
                 diag.fail(zpath, "'color' must be four numbers from 0 to 1")
-
-        for pi, prop in _items(zone.get("properties")):
-            ppath = f"{zpath}.properties[{pi}]"
-            if check_table(ppath, prop, diag):
-                spec: dict[Any, Kind] = {"key": "string", "value": "string"}
-                check_fields(
-                    ppath, _index_map(prop), spec, diag, required=("key", "value")
-                )
 
 
 def _check_predicate(
@@ -2484,12 +2382,10 @@ def check_trigrules(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
         check_fields(
             tpath,
             trigger,
-            TRIGGER_RULE_FIELD_TYPES,
+            TRIGGER_RULE_SPEC,
             diag,
             required=("predicate", "rules", "actions"),
         )
-        if "predicate" in trigger:
-            check_one_of(tpath, "predicate", trigger["predicate"], TRIGGER_TYPES, diag)
         _check_conditions(f"{tpath}.rules", trigger.get("rules"), index, diag)
         for ai, action in _items(trigger.get("actions")):
             apath = f"{tpath}.actions[{ai}]"
@@ -2504,14 +2400,10 @@ def check_trigrules(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
         check_fields(
             gpath,
             goal,
-            GOAL_FIELD_TYPES,
+            GOAL_SPEC,
             diag,
             required=("rules", "side", "score", "predicate"),
         )
-        if "side" in goal:
-            check_one_of(gpath, "side", goal["side"], GOAL_SIDES, diag)
-        if "predicate" in goal and goal["predicate"] != "score":
-            diag.fail(gpath, f"'predicate' {_short(goal['predicate'])} must be 'score'")
         score = goal.get("score")
         if _is_number(score) and not -100 <= score <= 100:
             diag.fail(gpath, f"'score' {score} must be -100 to 100")
@@ -2676,7 +2568,7 @@ def check_compiled_triggers(mission: dict[str, Any], diag: DiagnosticCollector) 
 # 17. Options file
 # ---------------------------------------------------------------------------
 
-OPTIONS_FIELD_TYPES: dict[Any, Kind] = {
+OPTIONS_SPEC: dict[Any, Spec] = {
     "playerName": "string",
     "difficulty": "table",
     "graphics": "table",
@@ -2691,7 +2583,7 @@ OPTIONS_FIELD_TYPES: dict[Any, Kind] = {
 
 def check_options_file(options: Any, diag: DiagnosticCollector) -> None:
     if check_table("options", options, diag):
-        check_fields("options", _index_map(options), OPTIONS_FIELD_TYPES, diag)
+        check_fields("options", _index_map(options), OPTIONS_SPEC, diag)
 
 
 # ---------------------------------------------------------------------------

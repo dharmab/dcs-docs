@@ -871,21 +871,22 @@ def test_unknown_skill(run) -> None:
     mission = make_mission()
     blue_group(mission)["units"][0]["skill"] = "Veteran"
     _, out = run(mission)
-    assert f"{GROUP_PATH}.units[0]: unknown skill 'Veteran'" in out
+    assert f"{GROUP_PATH}.units[0]: 'skill' 'Veteran' must be one of" in out
 
 
 def test_unit_alt_type(run) -> None:
     mission = make_mission()
     blue_group(mission)["units"][0]["alt_type"] = "AGL"
     _, out = run(mission)
-    assert f"{GROUP_PATH}.units[0]: alt_type 'AGL' must be 'BARO' or 'RADIO'" in out
+    expected = "'alt_type' 'AGL' must be one of 'BARO', 'RADIO'"
+    assert f"{GROUP_PATH}.units[0]: {expected}" in out
 
 
 def test_waypoint_alt_type(run) -> None:
     mission = make_mission()
     blue_group(mission)["route"]["points"][0]["alt_type"] = "baro"
     _, out = run(mission)
-    assert f"{GROUP_PATH}.route.points[0]: alt_type 'baro' must be" in out
+    assert f"{GROUP_PATH}.route.points[0]: 'alt_type' 'baro' must be one of" in out
 
 
 # ---------------------------------------------------------------------------
@@ -1419,6 +1420,19 @@ def test_drawing_object_missing_type_field(run) -> None:
     del obj["radius"]
     _, out = run_drawing(run, obj)
     assert f"{DRAWING_PATH}: missing required field 'radius' for Polygon" in out
+
+
+def test_polygon_needs_mode(run) -> None:
+    obj = make_drawing_object()
+    del obj["polygonMode"]
+    _, out = run_drawing(run, obj)
+    assert f"{DRAWING_PATH}: missing required field 'polygonMode' for Polygon" in out
+
+
+def test_drawing_points_need_coordinates(run) -> None:
+    obj = make_drawing_object(polygonMode="free", points=[{"x": 0}])
+    _, out = run_drawing(run, obj)
+    assert f"{DRAWING_PATH}.points[0]: missing required field 'y'" in out
 
 
 def test_drawing_object_style(run) -> None:
