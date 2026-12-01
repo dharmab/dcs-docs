@@ -8,11 +8,11 @@ import re
 import sys
 import tempfile
 import zipfile
-from collections.abc import Generator, Mapping
+from collections.abc import Collection, Container, Generator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, TypeIs
+from typing import TypeIs
 
 import luadata
 import structlog
@@ -50,6 +50,13 @@ class DiagnosticCollector:
 # Lua parsing helpers
 # ---------------------------------------------------------------------------
 
+# Parsed Lua data. luadata parses a table keyed 1..n (or empty) as a list,
+# others as a dict.
+type LuaScalar = str | int | float | bool
+type LuaKey = LuaScalar
+type LuaValue = LuaScalar | dict[LuaKey, LuaValue] | list[LuaValue]
+type LuaTable = dict[LuaKey, LuaValue] | list[LuaValue]
+
 
 # A Lua string literal, or a number with an exponent outside one
 _LUA_STRING_OR_EXPONENT_RE = re.compile(
@@ -77,7 +84,7 @@ def expand_exponents(content: str) -> str:
     return _LUA_STRING_OR_EXPONENT_RE.sub(_expand_exponent, content)
 
 
-def parse_lua_assignment(content: str) -> dict[str, Any] | list[Any]:
+def parse_lua_assignment(content: str) -> LuaTable:
     """Parse a DCS Lua file that uses assignment format (e.g. ``mission = { ... }``)."""
     idx = content.index("{")
     raw = expand_exponents(content[idx:])
@@ -125,11 +132,21 @@ def suggest_field(unknown: str, known: set[str]) -> str | None:
 # ---------------------------------------------------------------------------
 
 
-def _is_number(value: Any) -> TypeIs[int | float]:
+def _is_number(value: object) -> TypeIs[int | float]:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
 
-def _is_integer(value: Any) -> bool:
+def _is_key(value: object) -> TypeIs[LuaKey]:
+    """Whether value can key a Lua table here: tables are unhashable in Python."""
+    return isinstance(value, str | int | float | bool)
+
+
+def _contains(container: Container[object], value: object) -> bool:
+    """Whether container holds value. A table value is never held: it is unhashable."""
+    return _is_key(value) and value in container
+
+
+def _is_integer(value: object) -> bool:
     is_whole_float = isinstance(value, float) and value.is_integer()
     return (isinstance(value, int) and not isinstance(value, bool)) or is_whole_float
 
@@ -160,7 +177,7 @@ class OneOf:
     """A field of the given kind, limited to the given values."""
 
     kind: Kind
-    values: frozenset[Any]
+    values: frozenset[LuaScalar]
 
 
 @dataclass(frozen=True)
@@ -170,8 +187,8 @@ class Table:
     With many=True the field is a table of such tables, as in an array.
     """
 
-    spec: Mapping[Any, Spec]
-    required: tuple[Any, ...] = ()
+    spec: Mapping[LuaKey, Spec]
+    required: tuple[LuaKey, ...] = ()
     many: bool = False
 
 
@@ -179,18 +196,18 @@ class Table:
 type Spec = Kind | OneOf | Table
 
 
-def _type_ok(value: Any, kind: Kind) -> bool:
+def _type_ok(value: object, kind: Kind) -> bool:
     kinds = (kind,) if isinstance(kind, str) else kind
     return any(_TYPE_TESTS[k](value) for k in kinds)
 
 
-def _short(value: Any) -> str:
+def _short(value: object) -> str:
     text = repr(value)
     return text if len(text) <= 60 else text[:57] + "..."
 
 
 def check_type(
-    path: str, field: str, value: Any, kind: Kind, diag: DiagnosticCollector
+    path: str, field: LuaKey, value: object, kind: Kind, diag: DiagnosticCollector
 ) -> bool:
     """Fail unless value has the given kind. Returns whether it does."""
     if _type_ok(value, kind):
@@ -203,10 +220,10 @@ def check_type(
 
 def check_fields(
     path: str,
-    table: Mapping[Any, Any],
-    spec: Mapping[Any, Spec],
+    table: Mapping[LuaKey, LuaValue],
+    spec: Mapping[LuaKey, Spec],
     diag: DiagnosticCollector,
-    required: tuple[Any, ...] | set[Any] = (),
+    required: tuple[LuaKey, ...] | set[LuaKey] = (),
 ) -> None:
     """Check the required fields are present and every field in spec obeys its rule.
 
@@ -235,7 +252,7 @@ def check_fields(
                 check_type(path, field, value, rule, diag)
 
 
-def check_table(path: str, value: Any, diag: DiagnosticCollector) -> bool:
+def check_table(path: str, value: object, diag: DiagnosticCollector) -> bool:
     """Fail unless value is a table. Returns whether it is."""
     if isinstance(value, dict | list):
         return True
@@ -244,7 +261,11 @@ def check_table(path: str, value: Any, diag: DiagnosticCollector) -> bool:
 
 
 def check_one_of(
-    path: str, field: str, value: Any, allowed: Any, diag: DiagnosticCollector
+    path: str,
+    field: LuaKey,
+    value: object,
+    allowed: Collection[LuaScalar],
+    diag: DiagnosticCollector,
 ) -> None:
     if value in allowed:
         return
@@ -253,7 +274,7 @@ def check_one_of(
     diag.fail(path, f"'{field}' {_short(value)} must be {expected}")
 
 
-def _index_map(obj: Any) -> dict[Any, Any]:
+def _index_map(obj: object) -> dict[LuaKey, LuaValue]:
     """Return a Lua table keyed by its Lua keys: lists are keyed from 1."""
     if isinstance(obj, list):
         return dict(enumerate(obj, start=1))
@@ -270,7 +291,7 @@ UNIT_CATEGORIES = ("plane", "helicopter", "vehicle", "ship", "static")
 AIRCRAFT_CATEGORIES = ("plane", "helicopter")
 
 
-def _items(obj: Any) -> Generator[tuple[Any, Any]]:
+def _items(obj: object) -> Generator[tuple[LuaKey, LuaValue]]:
     """Yield (key, value) pairs from a dict or (index, value) from a list."""
     if isinstance(obj, dict):
         yield from obj.items()
@@ -279,10 +300,12 @@ def _items(obj: Any) -> Generator[tuple[Any, Any]]:
 
 
 def iter_groups(
-    mission: dict[str, Any],
-) -> Generator[tuple[str, str, int, int, str, dict[str, Any]]]:
+    mission: dict[LuaKey, LuaValue],
+) -> Generator[tuple[str, str, LuaKey, LuaKey, str, dict[LuaKey, LuaValue]]]:
     """Yield (side, category, country_idx, group_idx, path, group) for every group."""
-    coalition = mission.get("coalition", {})
+    coalition = mission.get("coalition")
+    if not isinstance(coalition, dict):
+        return
     for side in ("blue", "red", "neutrals"):
         side_data = coalition.get(side)
         if not isinstance(side_data, dict):
@@ -319,9 +342,9 @@ REQUIRED_FILES = [
 OPTIONAL_FILES = ["options", "theatre"]
 
 
-def check_files(mission_dir: Path, diag: DiagnosticCollector) -> dict[str, Any]:
+def check_files(mission_dir: Path, diag: DiagnosticCollector) -> dict[str, LuaValue]:
     """Check mission files exist and parse, returning parsed data keyed by filename."""
-    parsed: dict[str, Any] = {}
+    parsed: dict[str, LuaValue] = {}
     for rel in REQUIRED_FILES + OPTIONAL_FILES:
         fpath = mission_dir / rel
         if not fpath.is_file():
@@ -358,7 +381,7 @@ MISSION_REQUIRED_KEYS = {
     "weather",
 }
 
-MISSION_SPEC: dict[Any, Spec] = {
+MISSION_SPEC: dict[LuaKey, Spec] = {
     "coalition": "table",
     "coalitions": "table",
     "currentKey": "number",
@@ -393,12 +416,12 @@ MISSION_SPEC: dict[Any, Spec] = {
 COALITION_SIDES = ("blue", "red", "neutrals")
 
 # An { x, y } map point
-POINT_SPEC: dict[Any, Spec] = {"x": "number", "y": "number"}
+POINT_SPEC: dict[LuaKey, Spec] = {"x": "number", "y": "number"}
 POINT = Table(POINT_SPEC, required=("x", "y"))
 POINTS = Table(POINT_SPEC, required=("x", "y"), many=True)
 
 # Allowed values of the waypoint and nav point navigation properties
-NAV_PROPERTIES_SPEC: dict[Any, Spec] = {
+NAV_PROPERTIES_SPEC: dict[LuaKey, Spec] = {
     "scale": OneOf("integer", frozenset({0, 1, 2, 3, 4})),
     "steer": OneOf("integer", frozenset({0, 1, 2, 3})),
     "vnav": OneOf("integer", frozenset({0, 1, 3})),
@@ -407,7 +430,7 @@ NAV_PROPERTIES_SPEC: dict[Any, Spec] = {
     "addopt": "table",
 }
 
-COALITION_SIDE_SPEC: dict[Any, Spec] = {
+COALITION_SIDE_SPEC: dict[LuaKey, Spec] = {
     "bullseye": POINT,
     "nav_points": Table(
         {
@@ -425,7 +448,7 @@ COALITION_SIDE_SPEC: dict[Any, Spec] = {
 }
 
 
-def _check_date(date: dict[str, Any], diag: DiagnosticCollector) -> None:
+def _check_date(date: dict[LuaKey, LuaValue], diag: DiagnosticCollector) -> None:
     path = "mission.date"
     for dk in ("Year", "Month", "Day"):
         if dk not in date:
@@ -441,7 +464,7 @@ def _check_date(date: dict[str, Any], diag: DiagnosticCollector) -> None:
 
 
 def _check_coalition_side(
-    side: str, data: dict[str, Any], diag: DiagnosticCollector
+    side: str, data: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
     check_fields(f"mission.coalition.{side}", data, COALITION_SIDE_SPEC, diag)
 
@@ -470,7 +493,7 @@ def _check_coalition_side(
 
 
 def check_mission_schema(
-    mission: dict[str, Any], theatre_text: str | None, diag: DiagnosticCollector
+    mission: dict[LuaKey, LuaValue], theatre_text: str | None, diag: DiagnosticCollector
 ) -> None:
     for key in sorted(MISSION_REQUIRED_KEYS):
         if key not in mission:
@@ -579,7 +602,7 @@ AIRCRAFT_STOCK = Table(
     many=True,
 )
 
-WAREHOUSE_SPEC: dict[Any, Spec] = {
+WAREHOUSE_SPEC: dict[LuaKey, Spec] = {
     "coalition": "string",
     "unlimitedAircrafts": "boolean",
     "unlimitedFuel": "boolean",
@@ -613,13 +636,13 @@ WAREHOUSE_SPEC: dict[Any, Spec] = {
 }
 
 
-def _ws_type_is_valid(ws: Any) -> bool:
+def _ws_type_is_valid(ws: object) -> bool:
     values = list(_index_map(ws).values()) if isinstance(ws, dict | list) else []
     return len(values) == 4 and all(_is_integer(v) for v in values)
 
 
 def _check_warehouse_values(
-    path: str, entry: dict[str, Any], diag: DiagnosticCollector
+    path: str, entry: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
     """Check field types and values of one warehouse entry."""
     check_fields(path, entry, WAREHOUSE_SPEC, diag)
@@ -637,16 +660,16 @@ def _check_warehouse_values(
 
 
 def _check_warehouse_entry(
-    path: str, entry: dict[str, Any], diag: DiagnosticCollector
+    path: str, entry: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
     """Validate one airport or ship warehouse entry."""
     if "coalition" not in entry:
         diag.fail(path, "missing required field 'coalition'")
     _check_warehouse_values(path, entry, diag)
 
-    for field in sorted(entry.keys()):
+    for field in sorted(entry, key=str):
         if field not in KNOWN_WAREHOUSE_FIELDS:
-            suggestion = suggest_field(field, KNOWN_WAREHOUSE_FIELDS)
+            suggestion = suggest_field(str(field), KNOWN_WAREHOUSE_FIELDS)
             msg = f"unknown field '{field}'"
             if suggestion:
                 msg += f" (did you mean '{suggestion}'?)"
@@ -655,7 +678,7 @@ def _check_warehouse_entry(
     aircrafts = entry.get("aircrafts")
     if not isinstance(aircrafts, dict):
         return
-    for category in sorted(aircrafts.keys()):
+    for category in sorted(aircrafts, key=str):
         if category not in ("planes", "helicopters"):
             suggestion = suggest_field(str(category), {"planes", "helicopters"})
             msg = f"unknown aircrafts category '{category}'"
@@ -669,16 +692,16 @@ def _check_warehouse_entry(
         for type_name, item in stock.items():
             if not isinstance(item, dict):
                 continue
-            for field in sorted(item.keys()):
+            for field in sorted(item, key=str):
                 if field not in KNOWN_AIRCRAFT_STOCK_FIELDS:
-                    suggestion = suggest_field(field, KNOWN_AIRCRAFT_STOCK_FIELDS)
+                    suggestion = suggest_field(str(field), KNOWN_AIRCRAFT_STOCK_FIELDS)
                     msg = f"unknown field '{field}'"
                     if suggestion:
                         msg += f" (did you mean '{suggestion}'?)"
                     diag.fail(f"{path}.aircrafts.{category}[{type_name}]", msg)
 
 
-def normalize_warehouses(warehouses: dict[str, Any]) -> None:
+def normalize_warehouses(warehouses: dict[LuaKey, LuaValue]) -> None:
     """Key ``airports`` and ``warehouses`` by ID when luadata parsed them as lists.
 
     luadata parses a Lua table keyed 1..n as a sequence (a Python list). Warehouse
@@ -691,7 +714,7 @@ def normalize_warehouses(warehouses: dict[str, Any]) -> None:
 
 
 def check_warehouse_schema(
-    warehouses: dict[str, Any], diag: DiagnosticCollector
+    warehouses: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> set[int]:
     """Validate warehouse airports and ship/FARP warehouses.
 
@@ -726,7 +749,9 @@ def check_warehouse_schema(
     return airport_ids
 
 
-def _check_suppliers(warehouses: dict[str, Any], diag: DiagnosticCollector) -> None:
+def _check_suppliers(
+    warehouses: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     """Each supplier must name an existing airports or warehouses entry."""
     for table_name in ("airports", "warehouses"):
         for key, entry in _items(warehouses.get(table_name)):
@@ -737,10 +762,14 @@ def _check_suppliers(warehouses: dict[str, Any], diag: DiagnosticCollector) -> N
                     continue
                 supplier_type = supplier.get("type")
                 supplier_id = supplier.get("Id")
-                targets = warehouses.get(supplier_type)
-                if supplier_type not in SUPPLIER_TYPES or supplier_id is None:
+                targets = (
+                    warehouses.get(supplier_type) if _is_key(supplier_type) else None
+                )
+                if not _contains(SUPPLIER_TYPES, supplier_type) or supplier_id is None:
                     continue
-                target_exists = isinstance(targets, dict) and supplier_id in targets
+                target_exists = isinstance(targets, dict) and _contains(
+                    targets, supplier_id
+                )
                 if not target_exists:
                     diag.fail(
                         f"warehouses.{table_name}[{key}].suppliers[{si}]",
@@ -749,16 +778,19 @@ def _check_suppliers(warehouses: dict[str, Any], diag: DiagnosticCollector) -> N
 
 
 def check_warehouse_units(
-    mission: dict[str, Any], warehouses: dict[str, Any], diag: DiagnosticCollector
+    mission: dict[LuaKey, LuaValue],
+    warehouses: dict[LuaKey, LuaValue],
+    diag: DiagnosticCollector,
 ) -> None:
     """warehouses.warehouses is keyed by the unitId of a ship or static unit."""
-    host_units: set[Any] = set()
+    host_units: set[LuaKey] = set()
     for _side, category, _ci, _gi, _path, group in iter_groups(mission):
         if category not in ("ship", "static"):
             continue
         for _ui, unit in _items(group.get("units")):
-            if isinstance(unit, dict):
-                host_units.add(unit.get("unitId"))
+            unit_id = unit.get("unitId") if isinstance(unit, dict) else None
+            if _is_key(unit_id):
+                host_units.add(unit_id)
     unit_warehouses = warehouses.get("warehouses")
     if not isinstance(unit_warehouses, dict):
         return
@@ -789,7 +821,7 @@ VALID_SKILLS = frozenset(
 ALT_TYPE = OneOf("string", frozenset({"BARO", "RADIO"}))
 MODULATION = OneOf("integer", frozenset({0, 1}))
 
-WAYPOINT_SPEC: dict[Any, Spec] = {
+WAYPOINT_SPEC: dict[LuaKey, Spec] = {
     "alt": "number",
     "alt_type": ALT_TYPE,
     "type": "string",
@@ -808,13 +840,13 @@ WAYPOINT_SPEC: dict[Any, Spec] = {
     "helipadId": "integer",
 }
 
-ROUTE_SPEC: dict[Any, Spec] = {
+ROUTE_SPEC: dict[LuaKey, Spec] = {
     "points": Table(WAYPOINT_SPEC, required=("x", "y"), many=True),
     "spans": "table",
     "routeRelativeTOT": "boolean",
 }
 
-GROUP_SPEC: dict[Any, Spec] = {
+GROUP_SPEC: dict[LuaKey, Spec] = {
     "groupId": "integer",
     "name": "string",
     "task": "string",
@@ -840,7 +872,7 @@ GROUP_SPEC: dict[Any, Spec] = {
     "tasks": "table",
 }
 
-PAYLOAD_SPEC: dict[Any, Spec] = {
+PAYLOAD_SPEC: dict[LuaKey, Spec] = {
     "pylons": "table",
     "fuel": ("number", "string"),
     "flare": "number",
@@ -849,9 +881,9 @@ PAYLOAD_SPEC: dict[Any, Spec] = {
     "ammo_type": "number",
 }
 
-PYLON_SPEC: dict[Any, Spec] = {"CLSID": "string", "settings": "table"}
+PYLON_SPEC: dict[LuaKey, Spec] = {"CLSID": "string", "settings": "table"}
 
-UNIT_SPEC: dict[Any, Spec] = {
+UNIT_SPEC: dict[LuaKey, Spec] = {
     "unitId": "integer",
     "name": "string",
     "type": "string",
@@ -875,7 +907,7 @@ UNIT_SPEC: dict[Any, Spec] = {
     "category": "string",
 }
 
-TASK_ENTRY_SPEC: dict[Any, Spec] = {
+TASK_ENTRY_SPEC: dict[LuaKey, Spec] = {
     "number": "integer",
     "id": "string",
     "params": "table",
@@ -886,7 +918,7 @@ TASK_ENTRY_SPEC: dict[Any, Spec] = {
 }
 
 
-def _check_task_entries(path: str, tasks: Any, diag: DiagnosticCollector) -> None:
+def _check_task_entries(path: str, tasks: object, diag: DiagnosticCollector) -> None:
     """Check an array of task entries, as in ComboTask params.tasks."""
     for position, entry in _index_map(tasks).items():
         epath = f"{path}[{position}]"
@@ -901,7 +933,9 @@ def _check_task_entries(path: str, tasks: Any, diag: DiagnosticCollector) -> Non
         _check_task(epath, entry, diag)
 
 
-def _check_task(path: str, task: dict[str, Any], diag: DiagnosticCollector) -> None:
+def _check_task(
+    path: str, task: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     """Check the params of ComboTask and WrappedAction tasks."""
     task_id = task.get("id")
     params = task.get("params")
@@ -929,7 +963,7 @@ def _check_task(path: str, task: dict[str, Any], diag: DiagnosticCollector) -> N
 
 
 def _check_route(
-    path: str, category: str, group: dict[str, Any], diag: DiagnosticCollector
+    path: str, category: str, group: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
     """Check waypoint tasks and route rules. GROUP_SPEC checks the fields."""
     route = group.get("route")
@@ -955,7 +989,7 @@ def _check_route(
         diag.fail(f"{path}.route", "needs at least one waypoint with ETA_locked = true")
 
 
-def _check_pylons(path: str, payload: Any, diag: DiagnosticCollector) -> None:
+def _check_pylons(path: str, payload: object, diag: DiagnosticCollector) -> None:
     """Pylons are keyed by station number, so paths use Lua keys."""
     if not isinstance(payload, dict):
         return
@@ -969,7 +1003,7 @@ def _check_pylons(path: str, payload: Any, diag: DiagnosticCollector) -> None:
             )
 
 
-def _check_callsign(path: str, callsign: Any, diag: DiagnosticCollector) -> None:
+def _check_callsign(path: str, callsign: object, diag: DiagnosticCollector) -> None:
     if not isinstance(callsign, dict | list):
         return
     callsign = _index_map(callsign)
@@ -979,19 +1013,21 @@ def _check_callsign(path: str, callsign: Any, diag: DiagnosticCollector) -> None
 
 
 def _check_unit_values(
-    upath: str, unit: dict[str, Any], diag: DiagnosticCollector
+    upath: str, unit: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
     check_fields(upath, unit, UNIT_SPEC, diag)
     _check_pylons(f"{upath}.payload", unit.get("payload"), diag)
     _check_callsign(f"{upath}.callsign", unit.get("callsign"), diag)
 
 
-def check_groups_and_units(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_groups_and_units(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     unit_ids = {
         unit.get("unitId")
         for *_, group in iter_groups(mission)
         for _, unit in _items(group.get("units"))
-        if isinstance(unit, dict)
+        if isinstance(unit, dict) and _is_key(unit.get("unitId"))
     }
     for _side, category, _ci, _gi, path, group in iter_groups(mission):
         required = set(REQUIRED_GROUP_FIELDS)
@@ -1016,7 +1052,7 @@ def check_groups_and_units(mission: dict[str, Any], diag: DiagnosticCollector) -
             link_unit = first.get("linkUnit") if isinstance(first, dict) else None
             if link_unit is None:
                 diag.fail(path, "linkOffset group needs route.points[1].linkUnit")
-            elif link_unit not in unit_ids:
+            elif not _contains(unit_ids, link_unit):
                 diag.fail(path, f"linkUnit {link_unit} is not a unit in the mission")
 
         units = group.get("units")
@@ -1050,8 +1086,8 @@ def _coalition_label(side: str) -> str:
 
 
 def check_dyn_spawn_templates(
-    mission: dict[str, Any],
-    warehouses: dict[str, Any],
+    mission: dict[LuaKey, LuaValue],
+    warehouses: dict[LuaKey, LuaValue],
     diag: DiagnosticCollector,
 ) -> None:
     airports = warehouses.get("airports") if isinstance(warehouses, dict) else None
@@ -1065,18 +1101,20 @@ def check_dyn_spawn_templates(
 
     # Ship and FARP unit IDs (valid linkUnit targets) and template groupId ->
     # unit type. FARPs are static units in the Heliports category.
-    ship_units: set[Any] = set()
-    template_types: dict[Any, Any] = {}
+    ship_units: set[LuaKey] = set()
+    template_types: dict[LuaKey, LuaValue | None] = {}
     for _side, category, _ci, _gi, _path, group in iter_groups(mission):
         for _ui, unit in _items(group.get("units") or {}):
             if not isinstance(unit, dict):
                 continue
             is_ship = category == "ship"
             is_farp = category == "static" and unit.get("category") == "Heliports"
-            if is_ship or is_farp:
-                ship_units.add(unit.get("unitId"))
-            if group.get("dynSpawnTemplate") and group.get("groupId") is not None:
-                template_types.setdefault(group["groupId"], unit.get("type"))
+            unit_id = unit.get("unitId")
+            if (is_ship or is_farp) and _is_key(unit_id):
+                ship_units.add(unit_id)
+            group_id = group.get("groupId")
+            if group.get("dynSpawnTemplate") and _is_key(group_id):
+                template_types.setdefault(group_id, unit.get("type"))
 
     for side, _category, _ci, _gi, path, group in iter_groups(mission):
         if not group.get("dynSpawnTemplate"):
@@ -1103,7 +1141,7 @@ def check_dyn_spawn_templates(
         points = route.get("points")
         if not points:
             continue
-        first_wp: dict[str, Any] | None = None
+        first_wp: dict[LuaKey, LuaValue] | None = None
         for _, wp in _items(points):
             first_wp = wp if isinstance(wp, dict) else None
             break
@@ -1113,7 +1151,7 @@ def check_dyn_spawn_templates(
         adrome_id = first_wp.get("airdromeId")
         link_unit = first_wp.get("linkUnit")
         if adrome_id is not None:
-            base = airports.get(adrome_id)
+            base = airports.get(adrome_id) if _is_key(adrome_id) else None
             label = f"warehouse airport {adrome_id}"
             if base is None:
                 diag.fail(
@@ -1130,13 +1168,13 @@ def check_dyn_spawn_templates(
                     f"first waypoint helipadId {helipad} does not match "
                     f"linkUnit {link_unit}",
                 )
-            if link_unit not in ship_units:
+            if not _contains(ship_units, link_unit):
                 diag.fail(
                     path,
                     f"first waypoint linkUnit {link_unit} is not a ship or FARP "
                     f"unit in the mission",
                 )
-            base = unit_warehouses.get(link_unit)
+            base = unit_warehouses.get(link_unit) if _is_key(link_unit) else None
             label = f"unit warehouse {link_unit}"
             if base is None:
                 diag.fail(
@@ -1167,7 +1205,7 @@ def check_dyn_spawn_templates(
             )
 
     # Each linkDynTempl must point at a template group of the same aircraft type
-    bases: list[tuple[str, Any]] = [
+    bases: list[tuple[str, LuaValue]] = [
         (f"warehouses.airports[{k}]", v) for k, v in airports.items()
     ] + [(f"warehouses.warehouses[{k}]", v) for k, v in unit_warehouses.items()]
     for base_path, base_entry in bases:
@@ -1203,7 +1241,7 @@ def check_dyn_spawn_templates(
                 link = item.get("linkDynTempl")
                 if link is None or link == 0:
                     continue
-                template_type = template_types.get(link)
+                template_type = template_types.get(link) if _is_key(link) else None
                 if template_type is None:
                     diag.fail(
                         ipath,
@@ -1222,7 +1260,9 @@ def check_dyn_spawn_templates(
 # ---------------------------------------------------------------------------
 
 
-def check_id_uniqueness(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_id_uniqueness(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     group_ids: dict[int, str] = {}
     unit_ids: dict[int, str] = {}
     group_names: dict[str, str] = {}
@@ -1286,7 +1326,7 @@ def check_id_uniqueness(mission: dict[str, Any], diag: DiagnosticCollector) -> N
 
 
 def check_airfield_consistency(
-    mission: dict[str, Any],
+    mission: dict[LuaKey, LuaValue],
     warehouse_ids: set[int],
     diag: DiagnosticCollector,
 ) -> None:
@@ -1301,7 +1341,7 @@ def check_airfield_consistency(
             if not isinstance(wp, dict):
                 continue
             adrome_id = wp.get("airdromeId")
-            if adrome_id is not None and adrome_id not in warehouse_ids:
+            if adrome_id is not None and not _contains(warehouse_ids, adrome_id):
                 diag.fail(
                     f"{path}.route.points[{wi}]",
                     f"airdromeId {adrome_id} not found in warehouse airports",
@@ -1314,16 +1354,18 @@ def check_airfield_consistency(
 
 
 def check_coalition_countries(
-    mission: dict[str, Any], diag: DiagnosticCollector
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
     coalitions = mission.get("coalitions")
     coalition = mission.get("coalition")
     if not isinstance(coalitions, dict) or not isinstance(coalition, dict):
         return
 
-    owner: dict[Any, str] = {}
+    owner: dict[LuaKey, str] = {}
     for side in ("blue", "red", "neutrals"):
         for _, country_id in _items(coalitions.get(side) or {}):
+            if not _is_key(country_id):
+                continue  # reported by check_mission_schema
             if country_id in owner:
                 diag.fail(
                     f"mission.coalitions.{side}",
@@ -1341,7 +1383,8 @@ def check_coalition_countries(
                 continue
             country_id = country.get("id")
             # Countries in neither blue nor red are neutral
-            if owner.get(country_id, "neutrals") != side:
+            country_side = owner.get(country_id) if _is_key(country_id) else None
+            if (country_side or "neutrals") != side:
                 diag.fail(
                     f"coalition.{side}.country[{ci}]",
                     f"country {country_id} is not in mission.coalitions.{side}",
@@ -1355,7 +1398,9 @@ def check_coalition_countries(
 PARKING_WAYPOINT_TYPES = {"TakeOffParking", "TakeOffParkingHot"}
 
 
-def check_parking_starts(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_parking_starts(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     """Units starting from airfield parking need parking and a string parking_id.
 
     The Mission Editor saves parking as a string or an integer and reads it with
@@ -1368,7 +1413,7 @@ def check_parking_starts(mission: dict[str, Any], diag: DiagnosticCollector) -> 
         first_wp = next((wp for _, wp in _items(route.get("points") or {})), None)
         if not isinstance(first_wp, dict):
             continue
-        is_parking_start = first_wp.get("type") in PARKING_WAYPOINT_TYPES
+        is_parking_start = _contains(PARKING_WAYPOINT_TYPES, first_wp.get("type"))
         is_airfield_start = first_wp.get("airdromeId") is not None
         if not (is_parking_start and is_airfield_start):
             continue
@@ -1409,7 +1454,7 @@ def tacan_frequency_hz(channel: int, mode: str, aa: bool) -> int:
     return mhz * 1_000_000
 
 
-def _iter_actions(obj: Any, action_id: str) -> Generator[dict[str, Any]]:
+def _iter_actions(obj: object, action_id: str) -> Generator[dict[LuaKey, LuaValue]]:
     """Yield every table with the given ``id`` nested anywhere in obj."""
     if isinstance(obj, dict):
         if obj.get("id") == action_id:
@@ -1421,7 +1466,9 @@ def _iter_actions(obj: Any, action_id: str) -> Generator[dict[str, Any]]:
             yield from _iter_actions(value, action_id)
 
 
-def check_tacan_beacons(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_tacan_beacons(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     for _side, _cat, _ci, _gi, path, group in iter_groups(mission):
         for action in _iter_actions(group.get("route"), "ActivateBeacon"):
             params = action.get("params")
@@ -1432,17 +1479,18 @@ def check_tacan_beacons(mission: dict[str, Any], diag: DiagnosticCollector) -> N
             channel = params.get("channel")
             mode = params.get("modeChannel")
             channel_is_valid = isinstance(channel, int) and 1 <= channel <= 126
+            mode_is_valid = isinstance(mode, str) and mode in TACAN_SYSTEMS
             if not channel_is_valid:
                 diag.fail(path, f"TACAN channel {channel!r} must be 1 to 126")
-            if mode not in TACAN_SYSTEMS:
+            if not mode_is_valid:
                 diag.fail(path, f"TACAN modeChannel {mode!r} must be 'X' or 'Y'")
-            if not channel_is_valid or mode not in TACAN_SYSTEMS:
+            if not channel_is_valid or not mode_is_valid:
                 continue
-            assert isinstance(channel, int)
+            assert isinstance(channel, int) and isinstance(mode, str)
             label = f"TACAN {channel}{mode}"
 
             system = params.get("system")
-            if system not in TACAN_SYSTEMS[mode]:
+            if not _contains(TACAN_SYSTEMS[mode], system):
                 diag.fail(
                     path, f"{label} has system {system!r}, not valid for mode {mode}"
                 )
@@ -1464,7 +1512,9 @@ def check_tacan_beacons(mission: dict[str, Any], diag: DiagnosticCollector) -> N
 DRAWING_LAYERS = ("Red", "Blue", "Neutral", "Common", "Author")
 
 
-def check_drawing_layers(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_drawing_layers(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     """With drawings.options present, the Mission Editor needs all five layers.
 
     It sorts its built-in layers by their index in drawings.layers, so a missing
@@ -1483,7 +1533,7 @@ def check_drawing_layers(mission: dict[str, Any], diag: DiagnosticCollector) -> 
     for li, layer in _items(layers):
         lpath = f"{path}[{li}]"
         name = layer.get("name") if isinstance(layer, dict) else None
-        if name not in DRAWING_LAYERS:
+        if not isinstance(name, str) or name not in DRAWING_LAYERS:
             diag.fail(
                 lpath,
                 f"layer name {name!r} must be one of {', '.join(DRAWING_LAYERS)}",
@@ -1507,7 +1557,7 @@ RES_KEY_RE = re.compile(r"ResKey_\w+")
 DICT_ID_RE = re.compile(r"^DictKey_.*_(\d+)$")
 
 
-def _iter_strings(obj: Any) -> Generator[str]:
+def _iter_strings(obj: object) -> Generator[str]:
     if isinstance(obj, str):
         yield obj
     elif isinstance(obj, dict):
@@ -1520,9 +1570,9 @@ def _iter_strings(obj: Any) -> Generator[str]:
 
 def check_references(
     mission_dir: Path,
-    mission: dict[str, Any],
-    dictionary: Any,
-    map_resource: Any,
+    mission: dict[LuaKey, LuaValue],
+    dictionary: object,
+    map_resource: object,
     diag: DiagnosticCollector,
 ) -> None:
     dict_keys = set(dictionary) if isinstance(dictionary, dict) else set()
@@ -1541,7 +1591,7 @@ def check_references(
 
     if isinstance(map_resource, dict):
         l10n = mission_dir / "l10n" / "DEFAULT"
-        for key, filename in sorted(map_resource.items()):
+        for key, filename in sorted(map_resource.items(), key=lambda kv: str(kv[0])):
             if not isinstance(filename, str) or not (l10n / filename).is_file():
                 diag.fail(
                     f"mapResource.{key}",
@@ -1550,7 +1600,7 @@ def check_references(
 
     max_dict_id = mission.get("maxDictId")
     if isinstance(max_dict_id, int):
-        for key in sorted(dict_keys):
+        for key in sorted(dict_keys, key=str):
             match = DICT_ID_RE.match(str(key))
             if match and int(match.group(1)) > max_dict_id:
                 diag.fail(
@@ -1597,7 +1647,7 @@ LINE_STYLES = frozenset(
     }
 )
 
-DRAWING_OBJECT_SPEC: dict[Any, Spec] = {
+DRAWING_OBJECT_SPEC: dict[LuaKey, Spec] = {
     "primitiveType": OneOf("string", PRIMITIVE_TYPES),
     "name": "string",
     "colorString": "string",
@@ -1637,7 +1687,7 @@ DRAWING_OBJECT_REQUIRED = (
     "layerName",
 )
 # Fields required by primitiveType, or by (primitiveType, polygonMode)
-DRAWING_TYPE_FIELDS: dict[Any, tuple[str, ...]] = {
+DRAWING_TYPE_FIELDS: dict[str | tuple[str, str], tuple[str, ...]] = {
     "Line": ("lineMode", "style", "closed", "thickness", "points"),
     ("Polygon", "circle"): ("style", "thickness", "radius", "fillColorString"),
     ("Polygon", "oval"): (
@@ -1679,16 +1729,21 @@ COLOR_STRING_RE = re.compile(r"^0x[0-9a-fA-F]{8}$")
 
 
 def _check_drawing_object(
-    path: str, obj: dict[str, Any], layer_name: Any, diag: DiagnosticCollector
+    path: str,
+    obj: dict[LuaKey, LuaValue],
+    layer_name: object,
+    diag: DiagnosticCollector,
 ) -> None:
     check_fields(path, obj, DRAWING_OBJECT_SPEC, diag, required=DRAWING_OBJECT_REQUIRED)
     primitive = obj.get("primitiveType")
-    type_key: Any = primitive
+    type_key = primitive if isinstance(primitive, str) else None
     if primitive == "Polygon":
         if "polygonMode" not in obj:
             diag.fail(path, "missing required field 'polygonMode' for Polygon")
-        type_key = (primitive, obj.get("polygonMode"))
-    for field in DRAWING_TYPE_FIELDS.get(type_key, ()):
+        mode = obj.get("polygonMode")
+        type_key = ("Polygon", mode) if isinstance(mode, str) else None
+    type_fields = DRAWING_TYPE_FIELDS.get(type_key, ()) if type_key else ()
+    for field in type_fields:
         if field not in obj:
             diag.fail(path, f"missing required field '{field}' for {primitive}")
 
@@ -1705,7 +1760,7 @@ def _check_drawing_object(
         )
 
 
-def check_drawings(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_drawings(mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector) -> None:
     """Check drawing options and objects. Drawings are ignored without options."""
     drawings = mission.get("drawings")
     if not isinstance(drawings, dict) or "options" not in drawings:
@@ -1722,7 +1777,7 @@ def check_drawings(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
             if role not in DRAWING_ROLES:
                 diag.fail(hpath, f"unknown role '{role}'")
             elif check_table(rpath, sides, diag):
-                spec: dict[Any, Kind] = dict.fromkeys(DRAWING_ROLE_SIDES, "boolean")
+                spec: dict[LuaKey, Kind] = dict.fromkeys(DRAWING_ROLE_SIDES, "boolean")
                 check_fields(rpath, _index_map(sides), spec, diag)
 
     for li, layer in _items(drawings.get("layers")):
@@ -1747,7 +1802,7 @@ def check_drawings(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
 # 14. Options tables: failures, forcedOptions, groundControl, map, and others
 # ---------------------------------------------------------------------------
 
-FAILURE_SPEC: dict[Any, Spec] = {
+FAILURE_SPEC: dict[LuaKey, Spec] = {
     "id": "string",
     "enable": "boolean",
     "prob": "number",
@@ -1766,7 +1821,7 @@ OPTIONS_VIEWS = frozenset(
     }
 )
 
-FORCED_OPTIONS_SPEC: dict[Any, Spec] = {
+FORCED_OPTIONS_SPEC: dict[LuaKey, Spec] = {
     **dict.fromkeys(
         (
             "fuel",
@@ -1803,7 +1858,9 @@ PICTURE_KEYS = (
 )
 
 
-def check_options_tables(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_options_tables(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     for key, failure in _items(mission.get("failures")):
         fpath = f"mission.failures[{key}]"
         if not check_table(fpath, failure, diag):
@@ -1828,7 +1885,9 @@ def check_options_tables(mission: dict[str, Any], diag: DiagnosticCollector) -> 
 
     map_view = mission.get("map")
     if isinstance(map_view, dict):
-        spec: dict[Any, Kind] = dict.fromkeys(("centerX", "centerY", "zoom"), "number")
+        spec: dict[LuaKey, Kind] = dict.fromkeys(
+            ("centerX", "centerY", "zoom"), "number"
+        )
         check_fields("mission.map", map_view, spec, diag)
 
     for key in PICTURE_KEYS:
@@ -1848,7 +1907,9 @@ def check_options_tables(mission: dict[str, Any], diag: DiagnosticCollector) -> 
             )
 
 
-def _check_ground_control(ground: dict[str, Any], diag: DiagnosticCollector) -> None:
+def _check_ground_control(
+    ground: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     path = "mission.groundControl"
     check_fields(
         path,
@@ -1861,7 +1922,7 @@ def _check_ground_control(ground: dict[str, Any], diag: DiagnosticCollector) -> 
         if role not in GROUND_CONTROL_ROLES:
             diag.fail(f"{path}.roles", f"unknown role '{role}'")
         elif check_table(rpath, slots, diag):
-            spec: dict[Any, Kind] = dict.fromkeys(COALITION_SIDES, "number")
+            spec: dict[LuaKey, Kind] = dict.fromkeys(COALITION_SIDES, "number")
             check_fields(rpath, _index_map(slots), spec, diag, required=COALITION_SIDES)
     for role, hashes in _items(ground.get("passwords")):
         ppath = f"{path}.passwords.{role}"
@@ -1891,7 +1952,7 @@ CYCLONE_FIELDS = (
     "rotation",
 )
 
-WEATHER_SPEC: dict[Any, Spec] = {
+WEATHER_SPEC: dict[LuaKey, Spec] = {
     "atmosphere_type": "number",
     "type_weather": "number",
     "name": "string",
@@ -1919,7 +1980,7 @@ WEATHER_SPEC: dict[Any, Spec] = {
 }
 
 
-def check_weather(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_weather(mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector) -> None:
     weather = mission.get("weather")
     if isinstance(weather, dict):
         check_fields("mission.weather", weather, WEATHER_SPEC, diag)
@@ -1931,7 +1992,7 @@ def check_weather(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
 
 ZONE_TYPE_CIRCLE = 0
 ZONE_TYPE_POLYGON = 2
-ZONE_SPEC: dict[Any, Spec] = {
+ZONE_SPEC: dict[LuaKey, Spec] = {
     "zoneId": "integer",
     "name": "string",
     "type": OneOf("integer", frozenset({ZONE_TYPE_CIRCLE, ZONE_TYPE_POLYGON})),
@@ -1950,7 +2011,7 @@ ZONE_SPEC: dict[Any, Spec] = {
 TRIGGER_TYPES = frozenset(
     {"triggerStart", "triggerOnce", "triggerContinious", "triggerFront"}
 )
-TRIGGER_RULE_SPEC: dict[Any, Spec] = {
+TRIGGER_RULE_SPEC: dict[LuaKey, Spec] = {
     "rules": "table",
     "eventlist": "string",
     "comment": "string",
@@ -1960,7 +2021,7 @@ TRIGGER_RULE_SPEC: dict[Any, Spec] = {
 }
 
 GOAL_SIDES = frozenset({"OFFLINE", "BLUE", "RED"})
-GOAL_SPEC: dict[Any, Spec] = {
+GOAL_SPEC: dict[LuaKey, Spec] = {
     "rules": "table",
     "side": OneOf("string", GOAL_SIDES),
     "score": "number",
@@ -2238,23 +2299,30 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
 class MissionIndex:
     """IDs that trigger predicates can refer to."""
 
-    def __init__(self, mission: dict[str, Any]) -> None:
-        self.unit_ids: set[Any] = set()
+    def __init__(self, mission: dict[LuaKey, LuaValue]) -> None:
+        self.unit_ids: set[LuaKey] = set()
         # groupId -> the group's triggered actions (tasks), keyed by number
-        self.group_tasks: dict[Any, dict[Any, Any]] = {}
+        self.group_tasks: dict[LuaKey, dict[LuaKey, LuaValue]] = {}
         for *_, group in iter_groups(mission):
-            self.group_tasks[group.get("groupId")] = _index_map(group.get("tasks"))
+            group_id = group.get("groupId")
+            if _is_key(group_id):
+                self.group_tasks[group_id] = _index_map(group.get("tasks"))
             for _, unit in _items(group.get("units")):
-                if isinstance(unit, dict):
-                    self.unit_ids.add(unit.get("unitId"))
+                unit_id = unit.get("unitId") if isinstance(unit, dict) else None
+                if _is_key(unit_id):
+                    self.unit_ids.add(unit_id)
         triggers = mission.get("triggers")
         zones = triggers.get("zones") if isinstance(triggers, dict) else None
-        self.zone_ids = {
-            zone.get("zoneId") for _, zone in _items(zones) if isinstance(zone, dict)
-        }
+        self.zone_ids: set[LuaKey] = set()
+        for _, zone in _items(zones):
+            zone_id = zone.get("zoneId") if isinstance(zone, dict) else None
+            if _is_key(zone_id):
+                self.zone_ids.add(zone_id)
 
 
-def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_trigger_zones(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     triggers = mission.get("triggers")
     if not isinstance(triggers, dict):
         return
@@ -2263,7 +2331,7 @@ def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> N
         return
     if not check_table("mission.triggers.zones", zones, diag):
         return
-    seen: dict[Any, str] = {}
+    seen: dict[LuaKey, str] = {}
     for zi, zone in _items(zones):
         zpath = f"mission.triggers.zones[{zi}]"
         if not check_table(zpath, zone, diag):
@@ -2276,12 +2344,13 @@ def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> N
             diag,
             required=("zoneId", "name", "type", "x", "y"),
         )
+        # check_fields reports a zoneId of the wrong type
         zone_id = zone.get("zoneId")
-        if zone_id in seen:
+        if _is_key(zone_id) and zone_id in seen:
             diag.fail(
                 zpath, f"duplicate zoneId {zone_id} (first seen at {seen[zone_id]})"
             )
-        elif zone_id is not None:
+        elif _is_key(zone_id):
             seen[zone_id] = zpath
 
         zone_type = zone.get("type")
@@ -2304,7 +2373,7 @@ def check_trigger_zones(mission: dict[str, Any], diag: DiagnosticCollector) -> N
 
 def _check_predicate(
     path: str,
-    entry: dict[str, Any],
+    entry: dict[LuaKey, LuaValue],
     known: dict[str, tuple[str, ...]],
     index: MissionIndex,
     diag: DiagnosticCollector,
@@ -2314,7 +2383,7 @@ def _check_predicate(
     if predicate is None:
         diag.fail(path, "missing required field 'predicate'")
         return
-    if predicate not in known:
+    if not isinstance(predicate, str) or predicate not in known:
         msg = f"unknown predicate {_short(predicate)}"
         suggestion = suggest_field(str(predicate), set(known))
         if suggestion:
@@ -2341,7 +2410,7 @@ def _check_predicate(
 
 
 def _check_ai_task_ref(
-    path: str, field: str, value: Any, index: MissionIndex, diag: DiagnosticCollector
+    path: str, field: str, value: object, index: MissionIndex, diag: DiagnosticCollector
 ) -> None:
     """ai_task is { groupId, taskNumber }, an entry in the group's tasks."""
     values = list(_index_map(value).values())
@@ -2349,7 +2418,7 @@ def _check_ai_task_ref(
         diag.fail(path, f"'{field}' must be {{ groupId, taskNumber }}")
         return
     group_id, task_number = values
-    tasks = index.group_tasks.get(group_id)
+    tasks = index.group_tasks.get(group_id) if _is_key(group_id) else None
     if tasks is None:
         diag.fail(path, f"'{field}' group {_short(group_id)} is not in the mission")
     elif task_number not in tasks:
@@ -2360,7 +2429,7 @@ def _check_ai_task_ref(
 
 
 def _check_conditions(
-    path: str, rules: Any, index: MissionIndex, diag: DiagnosticCollector
+    path: str, rules: object, index: MissionIndex, diag: DiagnosticCollector
 ) -> None:
     for ri, rule in _items(rules):
         rpath = f"{path}[{ri}]"
@@ -2372,7 +2441,7 @@ def _check_conditions(
         _check_predicate(rpath, rule, CONDITION_FIELDS, index, diag)
 
 
-def check_trigrules(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_trigrules(mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector) -> None:
     index = MissionIndex(mission)
     for ti, trigger in _items(mission.get("trigrules")):
         tpath = f"mission.trigrules[{ti}]"
@@ -2411,7 +2480,7 @@ def check_trigrules(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
 
 
 def _check_source_table(
-    path: str, table: Any, keys: set[Any] | None, diag: DiagnosticCollector
+    path: str, table: object, keys: set[LuaKey] | None, diag: DiagnosticCollector
 ) -> None:
     """Check a table of compiled Lua source strings, optionally against its keys."""
     if not check_table(path, table, diag):
@@ -2425,14 +2494,14 @@ def _check_source_table(
         diag.fail(path, f"has entries [{actual}], expected [{expected}]")
 
 
-def _trigger_check_source(index: Any) -> str:
+def _trigger_check_source(index: object) -> str:
     return (
         f"if mission.trig.conditions[{index}]() then "
         f"mission.trig.actions[{index}]() end"
     )
 
 
-def _front_trigger_check_source(index: Any) -> str:
+def _front_trigger_check_source(index: object) -> str:
     return (
         f"if mission.trig.conditions[{index}]() then "
         f"if not mission.trig.flag[{index}] then mission.trig.actions[{index}](); "
@@ -2442,7 +2511,9 @@ def _front_trigger_check_source(index: Any) -> str:
 
 
 def check_trigger_dispatch(
-    trig: dict[str, Any], trigrules: dict[Any, Any], diag: DiagnosticCollector
+    trig: dict[LuaKey, LuaValue],
+    trigrules: dict[LuaKey, LuaValue],
+    diag: DiagnosticCollector,
 ) -> None:
     """Each trigger has one check in func, funcStartup, or events, as the ME saves.
 
@@ -2450,7 +2521,7 @@ def check_trigger_dispatch(
     at startup, and any other trigger repeatedly. A triggerOnce trigger's actions
     end by clearing its own check.
     """
-    tables: dict[str, dict[Any, Any]] = {
+    tables: dict[str, dict[LuaKey, LuaValue]] = {
         "func": _index_map(trig.get("func")),
         "funcStartup": _index_map(trig.get("funcStartup")),
     }
@@ -2499,7 +2570,9 @@ def check_trigger_dispatch(
             diag.fail(f"mission.trig.actions[{index}]", f"must end with {clear!r}")
 
 
-def check_compiled_triggers(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
+def check_compiled_triggers(
+    mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
+) -> None:
     """trig and result must match trigrules and goals, entry for entry."""
     trig = mission.get("trig")
     trigrules = mission.get("trigrules")
@@ -2568,7 +2641,7 @@ def check_compiled_triggers(mission: dict[str, Any], diag: DiagnosticCollector) 
 # 17. Options file
 # ---------------------------------------------------------------------------
 
-OPTIONS_SPEC: dict[Any, Spec] = {
+OPTIONS_SPEC: dict[LuaKey, Spec] = {
     "playerName": "string",
     "difficulty": "table",
     "graphics": "table",
@@ -2581,7 +2654,7 @@ OPTIONS_SPEC: dict[Any, Spec] = {
 }
 
 
-def check_options_file(options: Any, diag: DiagnosticCollector) -> None:
+def check_options_file(options: object, diag: DiagnosticCollector) -> None:
     if check_table("options", options, diag):
         check_fields("options", _index_map(options), OPTIONS_SPEC, diag)
 
@@ -2600,7 +2673,8 @@ def run_checks(mission_dir: Path) -> int:
 
     mission_data = parsed.get("mission")
     warehouses_data = parsed.get("warehouses")
-    theatre_text = parsed.get("theatre")
+    theatre = parsed.get("theatre")
+    theatre_text = theatre if isinstance(theatre, str) else None
 
     if isinstance(mission_data, dict):
         check_mission_schema(mission_data, theatre_text, diag)
