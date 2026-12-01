@@ -56,7 +56,7 @@ CommsCards.aircraft = {
     ["Su-25T"] = { name = "Su-25T Frogfoot", file = "su-25t" },
 }
 
--- Tanker groups in card order. FC3 aircraft have no presets, so their
+-- Tanker groups in card order. Flaming Cliffs aircraft have no presets, so their
 -- tankers come from the aircraft's refuel field; others get the tankers on
 -- their presets. The recovery tanker is listed only on carrier cards.
 CommsCards.tankers = {
@@ -66,7 +66,7 @@ CommsCards.tankers = {
     { group = "Arco 2", type = "S-3B", note = "Recovery", refuel = "probe", carrierOnly = true },
 }
 
--- Named frequencies in the comm plan, in the order FC3 cards list them
+-- Named frequencies in the comm plan, in the order Flaming Cliffs cards list them
 local function planFrequencies()
     local plan = {
         { 255.1, "Strike" },
