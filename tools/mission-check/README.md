@@ -21,6 +21,9 @@ Validates a DCS MIZ file or unpacked MIZ directory. Validation includes:
 - Trigger rules and goals use known predicates with all their fields. Unit,
   group, zone, and AI task references exist
 - `trig` and `result` have one compiled entry per trigger and per goal
+- Each trigger is checked in `trig.func`, `trig.funcStartup`, or
+  `trig.events` as the Mission Editor saves it, with the standard check source.
+  A `triggerOnce` trigger's actions end by clearing its own check
 - Dynamic spawn templates are valid
 - Group and unit IDs are unique
 - Airfield references are consistent

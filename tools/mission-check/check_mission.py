@@ -2533,6 +2533,80 @@ def _check_source_table(
         diag.fail(path, f"has entries [{actual}], expected [{expected}]")
 
 
+def _trigger_check_source(index: Any) -> str:
+    return (
+        f"if mission.trig.conditions[{index}]() then "
+        f"mission.trig.actions[{index}]() end"
+    )
+
+
+def _front_trigger_check_source(index: Any) -> str:
+    return (
+        f"if mission.trig.conditions[{index}]() then "
+        f"if not mission.trig.flag[{index}] then mission.trig.actions[{index}](); "
+        f"mission.trig.flag[{index}] = true;end; "
+        f"else mission.trig.flag[{index}] = false; end;"
+    )
+
+
+def check_trigger_dispatch(
+    trig: dict[str, Any], trigrules: dict[Any, Any], diag: DiagnosticCollector
+) -> None:
+    """Each trigger has one check in func, funcStartup, or events, as the ME saves.
+
+    A trigger with an eventlist is checked on that event, a triggerStart trigger
+    at startup, and any other trigger repeatedly. A triggerOnce trigger's actions
+    end by clearing its own check.
+    """
+    tables: dict[str, dict[Any, Any]] = {
+        "func": _index_map(trig.get("func")),
+        "funcStartup": _index_map(trig.get("funcStartup")),
+    }
+    for event, checks in _index_map(trig.get("events")).items():
+        tables[f"events[{event!r}]"] = _index_map(checks)
+    actions = _index_map(trig.get("actions"))
+
+    for index, trigger in trigrules.items():
+        if not isinstance(trigger, dict):
+            continue
+        predicate = trigger.get("predicate")
+        event = trigger.get("eventlist") or ""
+        if event:
+            expected_table = f"events[{event!r}]"
+            clear = f'mission.trig.events["{event}"][{index}]=nil;'
+        elif predicate == "triggerStart":
+            expected_table = "funcStartup"
+            clear = None
+        else:
+            expected_table = "func"
+            clear = f"mission.trig.func[{index}]=nil;"
+        if predicate == "triggerFront" and not event:
+            expected_source = _front_trigger_check_source(index)
+        else:
+            expected_source = _trigger_check_source(index)
+
+        tpath = f"mission.trig.{expected_table}[{index}]"
+        for name, table in tables.items():
+            if name != expected_table and index in table:
+                diag.fail(
+                    f"mission.trig.{name}[{index}]",
+                    f"trigger {index} ({predicate}) belongs in "
+                    f"mission.trig.{expected_table}",
+                )
+        source = tables.get(expected_table, {}).get(index)
+        if source is None:
+            diag.fail(tpath, f"missing the check for trigger {index} ({predicate})")
+        elif isinstance(source, str) and source != expected_source:
+            diag.fail(tpath, f"must be {expected_source!r}")
+
+        action = actions.get(index)
+        clears_itself = not isinstance(action, str) or action.rstrip().endswith(
+            clear or ""
+        )
+        if predicate == "triggerOnce" and not clears_itself:
+            diag.fail(f"mission.trig.actions[{index}]", f"must end with {clear!r}")
+
+
 def check_compiled_triggers(mission: dict[str, Any], diag: DiagnosticCollector) -> None:
     """trig and result must match trigrules and goals, entry for entry."""
     trig = mission.get("trig")
@@ -2558,6 +2632,8 @@ def check_compiled_triggers(mission: dict[str, Any], diag: DiagnosticCollector) 
                 diag.fail("mission.trig.flag", "must have one entry per trigger")
         for event, checks in _items(trig.get("events")):
             _check_source_table(f"mission.trig.events[{event!r}]", checks, None, diag)
+        if trigger_keys is not None:
+            check_trigger_dispatch(trig, _index_map(trigrules), diag)
 
     result = mission.get("result")
     goals = _index_map(mission.get("goals"))

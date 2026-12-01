@@ -550,7 +550,7 @@ Every table is indexed by trigger position in `trigrules`: entry `i` belongs to 
 | --------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `conditions`    | table | One per trigger: its rules joined into one expression, such as `"return(c_time_after(2) )"`                                                                                |
 | `actions`       | table | One per trigger: its actions as calls, such as `"a_set_flag(\"1\");"`. A `triggerOnce` trigger's source ends by clearing its own `func` (or `events`) entry                |
-| `func`          | table | Repeated checks, `"if mission.trig.conditions[i]() then mission.trig.actions[i]() end"`. Contains every trigger with no `eventlist` except `triggerStart`, so indices skip |
+| `func`          | table | Repeated checks, `"if mission.trig.conditions[i]() then mission.trig.actions[i]() end"`. Contains every trigger with no `eventlist` except `triggerStart`, so indices skip. A `triggerFront` check also sets `flag[i]` |
 | `funcStartup`   | table | The same check, for `triggerStart` triggers only                                                                                                                           |
 | `events`        | table | Keyed by event name (such as `"shot"` or `"mission start"`), then by trigger index: checks run on that event                                                               |
 | `flag`          | table | Array of booleans, one per trigger, all `true` in a saved mission. See below                                                                                               |

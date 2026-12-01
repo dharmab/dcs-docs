@@ -1550,8 +1550,10 @@ def make_trigger_mission(
     ]
     mission["trig"] = {
         "conditions": ["return(true)"],
-        "actions": ["a_set_flag(1);"],
-        "func": [],
+        "actions": ["a_set_flag(1); mission.trig.func[1]=nil;"],
+        "func": ["if mission.trig.conditions[1]() then mission.trig.actions[1]() end"],
+        "funcStartup": [],
+        "events": {},
         "flag": [True],
     }
     return mission
@@ -1631,6 +1633,77 @@ def test_trig_must_match_trigrules(run) -> None:
     _, out = run(mission)
     assert "mission.trig.conditions: has entries [none], expected [1]" in out
     assert "mission.trig.flag: must have one entry per trigger" in out
+
+
+CHECK_1 = "if mission.trig.conditions[1]() then mission.trig.actions[1]() end"
+
+
+def test_start_trigger_checked_at_startup(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trigrules"][0]["predicate"] = "triggerStart"
+    _, out = run(mission)
+    assert (
+        "mission.trig.func[1]: trigger 1 (triggerStart) belongs in "
+        "mission.trig.funcStartup"
+    ) in out
+    assert "mission.trig.funcStartup[1]: missing the check for trigger 1" in out
+
+    mission["trig"]["func"] = []
+    mission["trig"]["funcStartup"] = [CHECK_1]
+    mission["trig"]["actions"] = ["a_set_flag(1);"]
+    code, out = run(mission)
+    assert code == 0, out
+
+
+def test_once_trigger_not_checked_at_startup(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trig"]["funcStartup"] = [CHECK_1]
+    _, out = run(mission)
+    assert (
+        "mission.trig.funcStartup[1]: trigger 1 (triggerOnce) belongs in "
+        "mission.trig.func"
+    ) in out
+
+
+def test_event_trigger_checked_on_its_event(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trigrules"][0]["eventlist"] = "shot"
+    mission["trig"]["func"] = []
+    mission["trig"]["events"] = {"shot": [CHECK_1]}
+    mission["trig"]["actions"] = ['a_set_flag(1); mission.trig.events["shot"][1]=nil;']
+    code, out = run(mission)
+    assert code == 0, out
+
+    mission["trig"]["actions"] = ["a_set_flag(1); mission.trig.func[1]=nil;"]
+    _, out = run(mission)
+    assert (
+        "mission.trig.actions[1]: must end with 'mission.trig.events[\"shot\"][1]=nil;'"
+    ) in out
+
+
+def test_trigger_check_source(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trig"]["func"] = [
+        "if mission.trig.flag[1] and mission.trig.conditions[1]() then "
+        "mission.trig.actions[1](); mission.trig.flag[1]=false end"
+    ]
+    mission["trig"]["actions"] = ["a_set_flag(1);"]
+    _, out = run(mission)
+    assert f"mission.trig.func[1]: must be {CHECK_1!r}" in out
+    assert "mission.trig.actions[1]: must end with 'mission.trig.func[1]=nil;'" in out
+
+
+def test_front_trigger_check_source(run) -> None:
+    mission = make_trigger_mission([], [])
+    mission["trigrules"][0]["predicate"] = "triggerFront"
+    mission["trig"]["actions"] = ["a_set_flag(1);"]
+    mission["trig"]["func"] = [
+        "if mission.trig.conditions[1]() then if not mission.trig.flag[1] then "
+        "mission.trig.actions[1](); mission.trig.flag[1] = true;end; "
+        "else mission.trig.flag[1] = false; end;"
+    ]
+    code, out = run(mission)
+    assert code == 0, out
 
 
 def make_goal_mission(**goal_overrides: Any) -> dict[str, Any]:
