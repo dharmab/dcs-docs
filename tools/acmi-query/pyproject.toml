@@ -7,7 +7,7 @@ license = "MIT"
 dependencies = ["humanize>=4.17.0", "structlog>=26.1.0"]
 
 [dependency-groups]
-dev = ["ruff", "ty"]
+dev = ["ruff", "ty>=1.0.0"]
 
 [project.scripts]
 acmi-query = "acmi_query:main"
