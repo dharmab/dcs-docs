@@ -10573,28 +10573,16 @@
     }
   },
   "by_display_name": {
-    "4 x SPIKE-ER": [
-      "4xSPIKE_ER"
-    ],
-    "AGM-114K * 2": [
-      "AGM114x2_OH_58"
-    ],
-    "ALQ-184 - ECM Pod": [
-      "ALQ_184"
-    ],
-    "ALQ-184 Long - ECM Pod": [
-      "ALQ_184_Long"
-    ],
-    "MPRL - 8 x Mk-84 - 2000lb GP Bomb LD": [
-      "B-1B_Mk-84*8"
-    ],
+    "4 x SPIKE-ER": ["4xSPIKE_ER"],
+    "AGM-114K * 2": ["AGM114x2_OH_58"],
+    "ALQ-184 - ECM Pod": ["ALQ_184"],
+    "ALQ-184 Long - ECM Pod": ["ALQ_184_Long"],
+    "MPRL - 8 x Mk-84 - 2000lb GP Bomb LD": ["B-1B_Mk-84*8"],
     "B-8M1 - 20 x UnGd Rkts, 80 mm S-8OFP2 MPP": [
       "B-8M1 - 20 S-8OFP2",
       "{ROCKETS_S8-OFP2_BDZ-UMK2-B}"
     ],
-    "BARAX - ECM Pod": [
-      "BARAX_ECM"
-    ],
+    "BARAX - ECM Pod": ["BARAX_ECM"],
     "\"Beer Bomb\" (Bitter Ale)": [
       "Beer_Bomb_(D)_on_LH_Spitfire_Wing_Carrier",
       "Beer_Bomb_(D)_on_RH_Spitfire_Wing_Carrier"
@@ -10603,12 +10591,8 @@
       "Beer_Bomb_(L)_on_LH_Spitfire_Wing_Carrier",
       "Beer_Bomb_(L)_on_RH_Spitfire_Wing_Carrier"
     ],
-    "300 liter Fuel Tank": [
-      "BF109K_4_FUEL_TANK"
-    ],
-    "BIN-200 - 200kg Napalm Incendiary Bomb": [
-      "BIN_200"
-    ],
+    "300 liter Fuel Tank": ["BF109K_4_FUEL_TANK"],
+    "BIN-200 - 200kg Napalm Incendiary Bomb": ["BIN_200"],
     "250 lb GP Mk.I": [
       "British_GP_250LBS_Bomb_MK4_on_LH_Spitfire_Wing_Carrier",
       "British_GP_250LBS_Bomb_MK4_on_RH_Spitfire_Wing_Carrier",
@@ -10618,205 +10602,69 @@
       "British_GP_500LBS_Bomb_MK4_on_British_UniversalBC_MK3",
       "{British_GP_500LB_Bomb_Mk1}"
     ],
-    "BRU-42 - 3 x BDU-33 - 25lb Practice Bomb LD": [
-      "BRU-42_3*BDU-33"
-    ],
-    "BRU-42 - 3 x GBU-12 - 500lb Laser Guided Bomb": [
-      "BRU-42_3*GBU-12"
-    ],
-    "BRU-42 - Triple Ejector Rack (TER)": [
-      "BRU-42_LS"
-    ],
-    "BR-250 - 250kg GP Bomb LD": [
-      "BR_250"
-    ],
-    "BR-500 - 500kg GP Bomb LD": [
-      "BR_500"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Orange": [
-      "B_8V20A_CM"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Blue": [
-      "B_8V20A_CM_BU"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Green": [
-      "B_8V20A_CM_GN"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Red": [
-      "B_8V20A_CM_RD"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Violet": [
-      "B_8V20A_CM_VT"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM White": [
-      "B_8V20A_CM_WH"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Yellow": [
-      "B_8V20A_CM_YE"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8OFP2 MPP": [
-      "B_8V20A_OFP2"
-    ],
-    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8OM IL": [
-      "B_8V20A_OM"
-    ],
-    "Captive AIM-9M for ACM": [
-      "CATM-9M"
-    ],
-    "4*BDU-33 - AF/B37K Rack with 4*25lb Practice Bomb LD": [
-      "CBLS-200"
-    ],
-    "SECBM - 10 x CBU-87 - 202 x CEM Cluster Bomb": [
-      "CBU87*10"
-    ],
-    "SECBM - 10 x CBU-97 - 10 x SFW Cluster Bomb": [
-      "CBU97*10"
-    ],
-    "NO PYLON": [
-      "<CLEAN-200.5>",
-      "<CLEAN>"
-    ],
-    "AKD-10": [
-      "DIS_AKD-10"
-    ],
-    "DATA-LINK POD": [
-      "DIS_AKG_DLPOD"
-    ],
-    "250-2 - 250kg GP Bombs HD": [
-      "DIS_BOMB_250_2"
-    ],
-    "250-3 - 250kg GP Bombs LD": [
-      "DIS_BOMB_250_3"
-    ],
-    "HF20 - 16 x BRM-1 90mm Laser-guided Rocket": [
-      "DIS_BRM1_90"
-    ],
-    "C-701IR": [
-      "DIS_C-701IR",
-      "{DIS_C-701IR}"
-    ],
-    "C-701T": [
-      "DIS_C-701T",
-      "{DIS_C-701T}"
-    ],
-    "C-802AK": [
-      "DIS_C-802AK",
-      "{C_802AK}"
-    ],
-    "CM-400AKG": [
-      "DIS_CM-400AKG"
-    ],
-    "CM802AKG": [
-      "DIS_CM-802AKG"
-    ],
-    "KD-20": [
-      "DIS_DF4A_KD20",
-      "DIS_KD20",
-      "{KD_20}"
-    ],
-    "YJ-12": [
-      "DIS_DF4B_YJ12",
-      "{YJ_12}"
-    ],
-    "GB-6": [
-      "DIS_GB6",
-      "{GB-6}"
-    ],
-    "GB-6-HE": [
-      "DIS_GB6_HE",
-      "{GB-6-HE}"
-    ],
-    "GB-6-SFW": [
-      "DIS_GB6_TSP",
-      "{GB-6-SFW}"
-    ],
-    "GBU-10": [
-      "DIS_GBU_10",
-      "{BRU-32 GBU-10}"
-    ],
-    "GBU-12": [
-      "DIS_GBU_12",
-      "{BRU-32 GBU-12}"
-    ],
+    "BRU-42 - 3 x BDU-33 - 25lb Practice Bomb LD": ["BRU-42_3*BDU-33"],
+    "BRU-42 - 3 x GBU-12 - 500lb Laser Guided Bomb": ["BRU-42_3*GBU-12"],
+    "BRU-42 - Triple Ejector Rack (TER)": ["BRU-42_LS"],
+    "BR-250 - 250kg GP Bomb LD": ["BR_250"],
+    "BR-500 - 500kg GP Bomb LD": ["BR_500"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Orange": ["B_8V20A_CM"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Blue": ["B_8V20A_CM_BU"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Green": ["B_8V20A_CM_GN"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Red": ["B_8V20A_CM_RD"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Violet": ["B_8V20A_CM_VT"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM White": ["B_8V20A_CM_WH"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8TsM SM Yellow": ["B_8V20A_CM_YE"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8OFP2 MPP": ["B_8V20A_OFP2"],
+    "B-8V20A - 20 x UnGd Rkts, 80 mm S-8OM IL": ["B_8V20A_OM"],
+    "Captive AIM-9M for ACM": ["CATM-9M"],
+    "4*BDU-33 - AF/B37K Rack with 4*25lb Practice Bomb LD": ["CBLS-200"],
+    "SECBM - 10 x CBU-87 - 202 x CEM Cluster Bomb": ["CBU87*10"],
+    "SECBM - 10 x CBU-97 - 10 x SFW Cluster Bomb": ["CBU97*10"],
+    "NO PYLON": ["<CLEAN-200.5>", "<CLEAN>"],
+    "AKD-10": ["DIS_AKD-10"],
+    "DATA-LINK POD": ["DIS_AKG_DLPOD"],
+    "250-2 - 250kg GP Bombs HD": ["DIS_BOMB_250_2"],
+    "250-3 - 250kg GP Bombs LD": ["DIS_BOMB_250_3"],
+    "HF20 - 16 x BRM-1 90mm Laser-guided Rocket": ["DIS_BRM1_90"],
+    "C-701IR": ["DIS_C-701IR", "{DIS_C-701IR}"],
+    "C-701T": ["DIS_C-701T", "{DIS_C-701T}"],
+    "C-802AK": ["DIS_C-802AK", "{C_802AK}"],
+    "CM-400AKG": ["DIS_CM-400AKG"],
+    "CM802AKG": ["DIS_CM-802AKG"],
+    "KD-20": ["DIS_DF4A_KD20", "DIS_KD20", "{KD_20}"],
+    "YJ-12": ["DIS_DF4B_YJ12", "{YJ_12}"],
+    "GB-6": ["DIS_GB6", "{GB-6}"],
+    "GB-6-HE": ["DIS_GB6_HE", "{GB-6-HE}"],
+    "GB-6-SFW": ["DIS_GB6_TSP", "{GB-6-SFW}"],
+    "GBU-10": ["DIS_GBU_10", "{BRU-32 GBU-10}"],
+    "GBU-12": ["DIS_GBU_12", "{BRU-32 GBU-12}"],
     "GDJ-II19 - 2 x GBU-12": [
       "DIS_GBU_12_DUAL_GDJ_II19_L",
       "DIS_GBU_12_DUAL_GDJ_II19_R"
     ],
-    "GBU-16": [
-      "DIS_GBU_16",
-      "{BRU-32 GBU-16}"
-    ],
-    "KD-63": [
-      "DIS_GDJ_KD63",
-      "DIS_KD63",
-      "{KD_63}"
-    ],
-    "KD-63B": [
-      "DIS_GDJ_KD63B",
-      "DIS_KD63B",
-      "{KD_63B}"
-    ],
-    "YJ-83K": [
-      "DIS_GDJ_YJ83K",
-      "DIS_YJ83K",
-      "{YJ_83K}"
-    ],
-    "12 x 250-2 - 250kg GP Bombs HD": [
-      "DIS_H6_250_2_N12"
-    ],
-    "24 x 250-2 - 250kg GP Bombs HD": [
-      "DIS_H6_250_2_N24"
-    ],
-    "HF20 - 16 x 90-1 90mm Rocket (HE)": [
-      "DIS_HF20_90_1_HE"
-    ],
-    "HJ-12": [
-      "DIS_HJ-12"
-    ],
+    "GBU-16": ["DIS_GBU_16", "{BRU-32 GBU-16}"],
+    "KD-63": ["DIS_GDJ_KD63", "DIS_KD63", "{KD_63}"],
+    "KD-63B": ["DIS_GDJ_KD63B", "DIS_KD63B", "{KD_63B}"],
+    "YJ-83K": ["DIS_GDJ_YJ83K", "DIS_YJ83K", "{YJ_83K}"],
+    "12 x 250-2 - 250kg GP Bombs HD": ["DIS_H6_250_2_N12"],
+    "24 x 250-2 - 250kg GP Bombs HD": ["DIS_H6_250_2_N24"],
+    "HF20 - 16 x 90-1 90mm Rocket (HE)": ["DIS_HF20_90_1_HE"],
+    "HJ-12": ["DIS_HJ-12"],
     "GDJ-II19 - 2 x LAU68 MK5": [
       "DIS_LAU68_MK5_DUAL_GDJ_II19_L",
       "DIS_LAU68_MK5_DUAL_GDJ_II19_R"
     ],
-    "LD-10": [
-      "DIS_LD-10"
-    ],
-    "LD-10 x 2": [
-      "DIS_LD-10_DUAL_L",
-      "DIS_LD-10_DUAL_R"
-    ],
-    "LS-6-100": [
-      "DIS_LS_6_100",
-      "{LS6_100}"
-    ],
-    "LS-6-100 Dual": [
-      "DIS_LS_6_100_DUAL_L",
-      "DIS_LS_6_100_DUAL_R"
-    ],
-    "LS-6-250": [
-      "DIS_LS_6_250",
-      "{LS-6-250}"
-    ],
-    "LS-6-250 Dual": [
-      "DIS_LS_6_250_DUAL_L",
-      "DIS_LS_6_250_DUAL_R"
-    ],
-    "LS-6-500": [
-      "DIS_LS_6_500",
-      "{LS-6-500}"
-    ],
-    "MER6 - 6 x 250-2 - 250kg GP Bombs HD": [
-      "DIS_MER6_250_2_N6"
-    ],
-    "MER6 - 6 x 250-3 - 250kg GP Bombs LD": [
-      "DIS_MER6_250_3_N6"
-    ],
-    "MK46 Torpedo": [
-      "DIS_mk46torp"
-    ],
-    "Mk-20": [
-      "DIS_MK_20",
-      "{BRU-32 MK-20}"
-    ],
+    "LD-10": ["DIS_LD-10"],
+    "LD-10 x 2": ["DIS_LD-10_DUAL_L", "DIS_LD-10_DUAL_R"],
+    "LS-6-100": ["DIS_LS_6_100", "{LS6_100}"],
+    "LS-6-100 Dual": ["DIS_LS_6_100_DUAL_L", "DIS_LS_6_100_DUAL_R"],
+    "LS-6-250": ["DIS_LS_6_250", "{LS-6-250}"],
+    "LS-6-250 Dual": ["DIS_LS_6_250_DUAL_L", "DIS_LS_6_250_DUAL_R"],
+    "LS-6-500": ["DIS_LS_6_500", "{LS-6-500}"],
+    "MER6 - 6 x 250-2 - 250kg GP Bombs HD": ["DIS_MER6_250_2_N6"],
+    "MER6 - 6 x 250-3 - 250kg GP Bombs LD": ["DIS_MER6_250_3_N6"],
+    "MK46 Torpedo": ["DIS_mk46torp"],
+    "Mk-20": ["DIS_MK_20", "{BRU-32 MK-20}"],
     "GDJ-II19 - 2 x Mk-20": [
       "DIS_MK_20_DUAL_GDJ_II19_L",
       "DIS_MK_20_DUAL_GDJ_II19_R"
@@ -10829,29 +10677,13 @@
       "DIS_MK_82_DUAL_GDJ_II19_L",
       "DIS_MK_82_DUAL_GDJ_II19_R"
     ],
-    "PL-12 AAM": [
-      "DIS_PL-12"
-    ],
-    "PL-12 AAM x 2": [
-      "DIS_PL-12_DUAL_L",
-      "DIS_PL-12_DUAL_R"
-    ],
-    "PL-5EII": [
-      "DIS_PL-5EII"
-    ],
-    "PL-8A": [
-      "DIS_PL-8A"
-    ],
-    "PL-8B": [
-      "DIS_PL-8B"
-    ],
-    "SD-10A AAM": [
-      "DIS_SD-10"
-    ],
-    "SD-10A AAM x 2": [
-      "DIS_SD-10_DUAL_L",
-      "DIS_SD-10_DUAL_R"
-    ],
+    "PL-12 AAM": ["DIS_PL-12"],
+    "PL-12 AAM x 2": ["DIS_PL-12_DUAL_L", "DIS_PL-12_DUAL_R"],
+    "PL-5EII": ["DIS_PL-5EII"],
+    "PL-8A": ["DIS_PL-8A"],
+    "PL-8B": ["DIS_PL-8B"],
+    "SD-10A AAM": ["DIS_SD-10"],
+    "SD-10A AAM x 2": ["DIS_SD-10_DUAL_L", "DIS_SD-10_DUAL_R"],
     "Smoke Generator - blue": [
       "DIS_SMOKE_GENERATOR_B",
       "{D3F65166-1AB8-490f-AF2F-2FB6E22568B3}",
@@ -10888,82 +10720,32 @@
       "{INV-SMOKE-YELLOW}",
       "{SmokeGenerator_R73-Yellow_APU-73}"
     ],
-    "KG-600": [
-      "DIS_SPJ_POD"
-    ],
-    "1100L Tank": [
-      "DIS_TANK1100"
-    ],
-    "1100L Tank Empty": [
-      "DIS_TANK1100_EMPTY"
-    ],
-    "800L Tank": [
-      "DIS_TANK800"
-    ],
-    "800L Tank Empty": [
-      "DIS_TANK800_EMPTY"
-    ],
-    "TYPE-200A": [
-      "DIS_TYPE200",
-      "{DIS_TYPE200A}"
-    ],
-    "TYPE-200A Dual": [
-      "DIS_TYPE200_DUAL_L",
-      "DIS_TYPE200_DUAL_R"
-    ],
-    "AVIC WMD7 FLIR/LDT POD": [
-      "DIS_WMD7"
-    ],
-    "4 x SC 50 - 50kg GP Bomb LD": [
-      "ER_4_SC50"
-    ],
-    "FAB-100M - 100kg GP Bomb LD": [
-      "FAB_100M"
-    ],
-    "FAB-50 - 50kg GP Bomb LD": [
-      "FAB_50"
-    ],
-    "Fuel tank FT600": [
-      "Fuel_Tank_FT600"
-    ],
-    "300 liter Fuel Tank Type E2": [
-      "FW109_FUEL_TANK"
-    ],
-    "MPRL - 8 x GBU-31(V)1/B - JDAM, 2000lb GPS Guided Bomb": [
-      "GBU-31*8"
-    ],
+    "KG-600": ["DIS_SPJ_POD"],
+    "1100L Tank": ["DIS_TANK1100"],
+    "1100L Tank Empty": ["DIS_TANK1100_EMPTY"],
+    "800L Tank": ["DIS_TANK800"],
+    "800L Tank Empty": ["DIS_TANK800_EMPTY"],
+    "TYPE-200A": ["DIS_TYPE200", "{DIS_TYPE200A}"],
+    "TYPE-200A Dual": ["DIS_TYPE200_DUAL_L", "DIS_TYPE200_DUAL_R"],
+    "AVIC WMD7 FLIR/LDT POD": ["DIS_WMD7"],
+    "4 x SC 50 - 50kg GP Bomb LD": ["ER_4_SC50"],
+    "FAB-100M - 100kg GP Bomb LD": ["FAB_100M"],
+    "FAB-50 - 50kg GP Bomb LD": ["FAB_50"],
+    "Fuel tank FT600": ["Fuel_Tank_FT600"],
+    "300 liter Fuel Tank Type E2": ["FW109_FUEL_TANK"],
+    "MPRL - 8 x GBU-31(V)1/B - JDAM, 2000lb GPS Guided Bomb": ["GBU-31*8"],
     "MPRL - 8 x GBU-31(V)3/B - JDAM, 2000lb GPS Guided Penetrator Bomb": [
       "GBU-31V3B*8"
     ],
-    "28 x GBU-38 - JDAM, 500lb GPS Guided Bombs": [
-      "GBU-38*16"
-    ],
-    "GUV-8700 w AP-30 - 30mm Grenade Launcher": [
-      "GUV_VOG"
-    ],
-    "GUV-8700 w 1x12.7 mm & 2x7.62 mm Rotary HMG": [
-      "GUV_YakB_GSHP"
-    ],
-    "I-16 External Fuel Tank": [
-      "I16_DROP_FUEL_TANK"
-    ],
-    "FAB-100SV": [
-      "I16_FAB_100SV"
-    ],
-    "RS-82": [
-      "I16_RS_82"
-    ],
-    "Kord 12.7mm HMG": [
-      "KORD_12_7",
-      "KORD_12_7_MI24_L",
-      "KORD_12_7_MI24_R"
-    ],
-    "AO-25SL": [
-      "LA7_AO_25SL"
-    ],
-    "DRA - 2 x LAU-105": [
-      "LAU-105"
-    ],
+    "28 x GBU-38 - JDAM, 500lb GPS Guided Bombs": ["GBU-38*16"],
+    "GUV-8700 w AP-30 - 30mm Grenade Launcher": ["GUV_VOG"],
+    "GUV-8700 w 1x12.7 mm & 2x7.62 mm Rotary HMG": ["GUV_YakB_GSHP"],
+    "I-16 External Fuel Tank": ["I16_DROP_FUEL_TANK"],
+    "FAB-100SV": ["I16_FAB_100SV"],
+    "RS-82": ["I16_RS_82"],
+    "Kord 12.7mm HMG": ["KORD_12_7", "KORD_12_7_MI24_L", "KORD_12_7_MI24_R"],
+    "AO-25SL": ["LA7_AO_25SL"],
+    "DRA - 2 x LAU-105": ["LAU-105"],
     "LAU-105 - 1 x AIM-9L Sidewinder IR AAM": [
       "LAU-105_1*AIM-9L_L",
       "LAU-105_1*AIM-9L_R"
@@ -10976,18 +10758,10 @@
       "LAU-105_1*CATM-9M_L",
       "LAU-105_1*CATM-9M_R"
     ],
-    "LAU-105 - 2 x AIM-9L Sidewinder IR AAM": [
-      "LAU-105_2*AIM-9L"
-    ],
-    "LAU-105 - 2 x AIM-9P3 Sidewinder IR AAM": [
-      "LAU-105_2*AIM-9P3"
-    ],
-    "LAU-105 - 2 x AIM-9P5 Sidewinder IR AAM": [
-      "LAU-105_2*AIM-9P5"
-    ],
-    "LAU-105 - 2 x Captive AIM-9M for ACM": [
-      "LAU-105_2*CATM-9M"
-    ],
+    "LAU-105 - 2 x AIM-9L Sidewinder IR AAM": ["LAU-105_2*AIM-9L"],
+    "LAU-105 - 2 x AIM-9P3 Sidewinder IR AAM": ["LAU-105_2*AIM-9P3"],
+    "LAU-105 - 2 x AIM-9P5 Sidewinder IR AAM": ["LAU-105_2*AIM-9P5"],
+    "LAU-105 - 2 x Captive AIM-9M for ACM": ["LAU-105_2*CATM-9M"],
     "LAU-105 - 1 x AN/ASQ-T50 TCTS Pod - ACMI Pod": [
       "LAU-105_AIS_ASQ_T50_L",
       "LAU-105_AIS_ASQ_T50_R"
@@ -11026,63 +10800,29 @@
       "LAU-115_LAU-127_CATM-9M",
       "LAU-115_LAU-127_CATM-9M_R"
     ],
-    "LAU-127 - AIM-9L Sidewinder IR AAM": [
-      "LAU-127_AIM-9L"
-    ],
-    "LAU-127 - AIM-9M Sidewinder IR AAM": [
-      "LAU-127_AIM-9M"
-    ],
-    "LAU-127 - AIM-9X Sidewinder IR AAM": [
-      "LAU-127_AIM-9X"
-    ],
-    "LAU-127 - Captive AIM-9M for ACM": [
-      "LAU-127_CATM-9M"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
-      "LAU3_HE151"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": [
-      "LAU3_HE5"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 M156 SM": [
-      "LAU3_WP156"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 WTU-1/B TP": [
-      "LAU3_WP1B"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 Mk 61 TP": [
-      "LAU3_WP61"
-    ],
-    "LAU-117 - AGM-65A - Maverick A (TV Guided)": [
-      "LAU_117_AGM_65A"
-    ],
-    "LAU-117 - AGM-65B - Maverick B (TV Guided)": [
-      "LAU_117_AGM_65B"
-    ],
-    "LAU-117 - AGM-65F - Maverick F (IIR ASM)": [
-      "LAU_117_AGM_65F"
-    ],
-    "LAU-117 - AGM-65G - Maverick G (IIR ASM - Lg Whd)": [
-      "LAU_117_AGM_65G"
-    ],
-    "LAU-117 - AGM-65H - Maverick H (CCD Imp ASM)": [
-      "LAU_117_AGM_65H"
-    ],
+    "LAU-127 - AIM-9L Sidewinder IR AAM": ["LAU-127_AIM-9L"],
+    "LAU-127 - AIM-9M Sidewinder IR AAM": ["LAU-127_AIM-9M"],
+    "LAU-127 - AIM-9X Sidewinder IR AAM": ["LAU-127_AIM-9X"],
+    "LAU-127 - Captive AIM-9M for ACM": ["LAU-127_CATM-9M"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 M151 HE": ["LAU3_HE151"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": ["LAU3_HE5"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 M156 SM": ["LAU3_WP156"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 WTU-1/B TP": ["LAU3_WP1B"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Hydra 70 Mk 61 TP": ["LAU3_WP61"],
+    "LAU-117 - AGM-65A - Maverick A (TV Guided)": ["LAU_117_AGM_65A"],
+    "LAU-117 - AGM-65B - Maverick B (TV Guided)": ["LAU_117_AGM_65B"],
+    "LAU-117 - AGM-65F - Maverick F (IIR ASM)": ["LAU_117_AGM_65F"],
+    "LAU-117 - AGM-65G - Maverick G (IIR ASM - Lg Whd)": ["LAU_117_AGM_65G"],
+    "LAU-117 - AGM-65H - Maverick H (CCD Imp ASM)": ["LAU_117_AGM_65H"],
     "LAU-117 - AGM-65E2/L - Maverick E2/L (Laser Guided ASM)": [
       "LAU_117_AGM_65L"
     ],
     "LAU-117 - CATM-65K - Captive Trg Round for Mav K (CCD)": [
       "LAU_117_CATM_65K"
     ],
-    "LAU-117 - TGM-65D - Trg Round for Mav D (IIR)": [
-      "LAU_117_TGM_65D"
-    ],
-    "LAU-117 - TGM-65G - Trg Round for Mav G (IIR)": [
-      "LAU_117_TGM_65G"
-    ],
-    "LAU-117 - TGM-65H - Trg Round for Mav H (CCD)": [
-      "LAU_117_TGM_65H"
-    ],
+    "LAU-117 - TGM-65D - Trg Round for Mav D (IIR)": ["LAU_117_TGM_65D"],
+    "LAU-117 - TGM-65G - Trg Round for Mav G (IIR)": ["LAU_117_TGM_65G"],
+    "LAU-117 - TGM-65H - Trg Round for Mav H (CCD)": ["LAU_117_TGM_65H"],
     "BRU-42: 3 x LAU-131 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
       "LAU_131x3_HYDRA_70_M151"
     ],
@@ -11107,218 +10847,102 @@
     "BRU-42: 3 x LAU-131 - 7 x UnGd Rkts, 70 mm Hydra 70 WTU-1/B TP": [
       "LAU_131x3_HYDRA_70_WTU1B"
     ],
-    "LAU-88 - 1 x AGM-65D - Maverick D (IIR ASM)": [
-      "LAU_88_AGM_65D_ONE"
-    ],
-    "LAU-88 - 1 x AGM-65H - Maverick H (CCD Imp ASM)": [
-      "LAU_88_AGM_65H"
-    ],
+    "LAU-88 - 1 x AGM-65D - Maverick D (IIR ASM)": ["LAU_88_AGM_65D_ONE"],
+    "LAU-88 - 1 x AGM-65H - Maverick H (CCD Imp ASM)": ["LAU_88_AGM_65H"],
     "LAU-88 - 2 x AGM-65H - Maverick H (CCD Imp ASM)": [
       "LAU_88_AGM_65H_2_L",
       "LAU_88_AGM_65H_2_R"
     ],
-    "LAU-88 - 3 x AGM-65H - Maverick H (CCD Imp ASM)": [
-      "LAU_88_AGM_65H_3"
-    ],
-    "M134 - 6 x 7.62mm MiniGun left": [
-      "M134_L"
-    ],
-    "M134 - 6 x 7.62mm MiniGun right": [
-      "M134_R"
-    ],
-    "M134 - 6 x 7.62mm MiniGun left door": [
-      "M134_SIDE_L"
-    ],
+    "LAU-88 - 3 x AGM-65H - Maverick H (CCD Imp ASM)": ["LAU_88_AGM_65H_3"],
+    "M134 - 6 x 7.62mm MiniGun left": ["M134_L"],
+    "M134 - 6 x 7.62mm MiniGun right": ["M134_R"],
+    "M134 - 6 x 7.62mm MiniGun left door": ["M134_SIDE_L"],
     "M134 - 6 x 7.62mm MiniGun right door": [
       "M134_SIDE_R",
       "{SA342_M134_SIDE_R}"
     ],
-    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": [
-      "M260_HYDRA"
-    ],
+    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": ["M260_HYDRA"],
     "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M156 SM": [
       "M260_HYDRA_WP",
       "{M260_M156}"
     ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
-      "M261_MK151"
-    ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M156 SM": [
-      "M261_MK156"
-    ],
-    "M60 - 7.62mm MG left door": [
-      "M60_SIDE_L"
-    ],
-    "M60 - 7.62mm MG right door": [
-      "M60_SIDE_R"
-    ],
-    "CBM - 28 x Mk-82 - 500lb GP Bomb LD": [
-      "MK_82*28"
-    ],
-    "MXU-648 Travel Pod": [
-      "MXU-648-TP"
-    ],
-    "OH-58D Brauning": [
-      "oh-58-brauning"
-    ],
-    "2xAGM-114K": [
-      "OH58D_AGM_114_L",
-      "OH58D_AGM_114_R"
-    ],
-    "1xAGM-114K": [
-      "OH58D_AGM_114_L1",
-      "OH58D_AGM_114_R1"
-    ],
-    "1xBlue Smoke Grenade": [
-      "OH58D_Blue_Smoke_Grenade"
-    ],
-    "2xFIM-92": [
-      "OH58D_FIM_92_L",
-      "OH58D_FIM_92_R"
-    ],
-    "1xGreen Smoke Grenade": [
-      "OH58D_Green_Smoke_Grenade"
-    ],
-    "M3P100": [
-      "OH58D_M3P_L100"
-    ],
-    "M3P200": [
-      "OH58D_M3P_L200"
-    ],
-    "M3P300": [
-      "OH58D_M3P_L300"
-    ],
-    "M3P400": [
-      "OH58D_M3P_L400"
-    ],
-    "M3P500": [
-      "OH58D_M3P_L500"
-    ],
-    "1xRed Smoke Grenade": [
-      "OH58D_Red_Smoke_Grenade"
-    ],
-    "1xViolet Smoke Grenade": [
-      "OH58D_Violet_Smoke_Grenade"
-    ],
-    "1xWhite Smoke Grenade": [
-      "OH58D_White_Smoke_Grenade"
-    ],
-    "1xYellow Smoke Grenade": [
-      "OH58D_Yellow_Smoke_Grenade"
-    ],
-    "PHIMAT - Chaff Pod": [
-      "PHIMAT_CM"
-    ],
-    "PKT 7.62mm MMG": [
-      "PKT_7_62"
-    ],
-    "RP35 Pylon Fuel Tank (1137 l usable) [Empty]": [
-      "PTB-1200-F1-EMPTY"
-    ],
-    "RP35 Pylon Fuel Tank (1137 l usable)": [
-      "PTB-1200-F1"
-    ],
-    "RPL201 Pylon Fuel Tank (2310 l usable) [Empty]": [
-      "PTB-580G-F1-EMPTY"
-    ],
-    "RPL201 Pylon Fuel Tank (2310 l usable)": [
-      "PTB-580G-F1"
-    ],
-    "Fuel Tank 300 liters": [
-      "PTB300_MIG15"
-    ],
-    "Fuel Tank 400 liters": [
-      "PTB400_MIG15",
-      "PTB400_MIG19"
-    ],
-    "Fuel Tank 600 liters": [
-      "PTB600_MIG15"
-    ],
-    "Fuel Tank 760 liters": [
-      "PTB760_MIG19"
-    ],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M151 HE": ["M261_MK151"],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M156 SM": ["M261_MK156"],
+    "M60 - 7.62mm MG left door": ["M60_SIDE_L"],
+    "M60 - 7.62mm MG right door": ["M60_SIDE_R"],
+    "CBM - 28 x Mk-82 - 500lb GP Bomb LD": ["MK_82*28"],
+    "MXU-648 Travel Pod": ["MXU-648-TP"],
+    "OH-58D Brauning": ["oh-58-brauning"],
+    "2xAGM-114K": ["OH58D_AGM_114_L", "OH58D_AGM_114_R"],
+    "1xAGM-114K": ["OH58D_AGM_114_L1", "OH58D_AGM_114_R1"],
+    "1xBlue Smoke Grenade": ["OH58D_Blue_Smoke_Grenade"],
+    "2xFIM-92": ["OH58D_FIM_92_L", "OH58D_FIM_92_R"],
+    "1xGreen Smoke Grenade": ["OH58D_Green_Smoke_Grenade"],
+    "M3P100": ["OH58D_M3P_L100"],
+    "M3P200": ["OH58D_M3P_L200"],
+    "M3P300": ["OH58D_M3P_L300"],
+    "M3P400": ["OH58D_M3P_L400"],
+    "M3P500": ["OH58D_M3P_L500"],
+    "1xRed Smoke Grenade": ["OH58D_Red_Smoke_Grenade"],
+    "1xViolet Smoke Grenade": ["OH58D_Violet_Smoke_Grenade"],
+    "1xWhite Smoke Grenade": ["OH58D_White_Smoke_Grenade"],
+    "1xYellow Smoke Grenade": ["OH58D_Yellow_Smoke_Grenade"],
+    "PHIMAT - Chaff Pod": ["PHIMAT_CM"],
+    "PKT 7.62mm MMG": ["PKT_7_62"],
+    "RP35 Pylon Fuel Tank (1137 l usable) [Empty]": ["PTB-1200-F1-EMPTY"],
+    "RP35 Pylon Fuel Tank (1137 l usable)": ["PTB-1200-F1"],
+    "RPL201 Pylon Fuel Tank (2310 l usable) [Empty]": ["PTB-580G-F1-EMPTY"],
+    "RPL201 Pylon Fuel Tank (2310 l usable)": ["PTB-580G-F1"],
+    "Fuel Tank 300 liters": ["PTB300_MIG15"],
+    "Fuel Tank 400 liters": ["PTB400_MIG15", "PTB400_MIG19"],
+    "Fuel Tank 600 liters": ["PTB600_MIG15"],
+    "Fuel Tank 760 liters": ["PTB760_MIG19"],
     "SC 250 Type 3 J - 250kg GP Bomb LD": [
       "SC_501_SC250",
       "{Schloss500XIIC1_SC_250_T3_J}"
     ],
-    "SC 500 J - 500kg GP Bomb LD": [
-      "SC_501_SC500"
-    ],
-    "45 gal. Slipper Tank": [
-      "SPITFIRE_45GAL_SLIPPER_TANK"
-    ],
-    "45 gal. Torpedo Tank": [
-      "SPITFIRE_45GAL_TORPEDO_TANK"
-    ],
-    "TGM-65H - Trg Round for Mav H (CCD)": [
-      "TGM_65H"
-    ],
-    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
-      "XM158_M151"
-    ],
-    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M156 SM": [
-      "XM158_M156"
-    ],
-    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M257 IL": [
-      "XM158_M257"
-    ],
-    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": [
-      "XM158_M274"
-    ],
-    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 1 HE": [
-      "XM158_MK1"
-    ],
-    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": [
-      "XM158_MK5"
-    ],
+    "SC 500 J - 500kg GP Bomb LD": ["SC_501_SC500"],
+    "45 gal. Slipper Tank": ["SPITFIRE_45GAL_SLIPPER_TANK"],
+    "45 gal. Torpedo Tank": ["SPITFIRE_45GAL_TORPEDO_TANK"],
+    "TGM-65H - Trg Round for Mav H (CCD)": ["TGM_65H"],
+    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": ["XM158_M151"],
+    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M156 SM": ["XM158_M156"],
+    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M257 IL": ["XM158_M257"],
+    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": ["XM158_M274"],
+    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 1 HE": ["XM158_MK1"],
+    "XM158 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": ["XM158_MK5"],
     "MBD3 with 3 x BetAB-500 - 500kg Concrete Piercing Bombs LD": [
       "{005E70F5-C3EA-4E95-A148-C1044C42D845}"
     ],
-    "M117 - 750lb GP Bomb LD": [
-      "{00F5DAC4-0466-4122-998F-B1A298E34113}"
-    ],
+    "M117 - 750lb GP Bomb LD": ["{00F5DAC4-0466-4122-998F-B1A298E34113}"],
     "S-25L - 320Kg, 340mm Laser Guided Rkt": [
       "{0180F983-C14A-11d8-9897-000476191836}"
     ],
-    "6 x Mk-82 - 500lb GP Bombs LD": [
-      "{027563C9-D87E-4A85-B317-597B510E3F03}"
-    ],
+    "6 x Mk-82 - 500lb GP Bombs LD": ["{027563C9-D87E-4A85-B317-597B510E3F03}"],
     "6 x Kh-65 (AS-15B Kent) - 1250kg, ASM, IN & MCC": [
       "{0290F5DE-014A-4BB1-9843-D717749B1DED}"
     ],
     "MBD3-U4T with 4 x RBK-250 - 42 x PTAB-2.5M, 250kg CBUs Medium HEAT/AP": [
       "{02B81892-7E24-4795-84F9-B8110C641AF0}"
     ],
-    "F-5 275Gal Fuel tank": [
-      "{0395076D-2F77-4420-9D33-087A4398130B}"
-    ],
+    "F-5 275Gal Fuel tank": ["{0395076D-2F77-4420-9D33-087A4398130B}"],
     "SAB-100MN - 100 kg Illumination Bomb": [
       "{0511E528-EA28-4caf-A212-00D1408DF10A}"
     ],
-    "ETHER": [
-      "{0519A261-0AB6-11d6-9193-00A0249B6F00}"
-    ],
-    "Tangazh ELINT pod": [
-      "{0519A262-0AB6-11d6-9193-00A0249B6F00}"
-    ],
+    "ETHER": ["{0519A261-0AB6-11d6-9193-00A0249B6F00}"],
+    "Tangazh ELINT pod": ["{0519A262-0AB6-11d6-9193-00A0249B6F00}"],
     "Shpil-2 Laser Recon & Intel Pod": [
       "{0519A263-0AB6-11d6-9193-00A0249B6F00}"
     ],
-    "L-081 Fantasmagoria ELINT pod": [
-      "{0519A264-0AB6-11d6-9193-00A0249B6F00}"
-    ],
+    "L-081 Fantasmagoria ELINT pod": ["{0519A264-0AB6-11d6-9193-00A0249B6F00}"],
     "UPK-23-250 - 2 x 23mm  GSh-23L Autocannon Pod": [
       "{05544F1A-C39C-466b-BC37-5BD1D52E57BB}"
     ],
-    "2 x ALARM": [
-      "{07BE2D19-0E48-4B0B-91DA-5F6C8F9E3C75}"
-    ],
+    "2 x ALARM": ["{07BE2D19-0E48-4B0B-91DA-5F6C8F9E3C75}"],
     "BL-755 CBU - 450kg, 147 Frag/Pen bomblets": [
       "{08164777-5E9C-4B08-B48E-5AA7AFB246E2}"
     ],
-    "Fuel tank 5000L": [
-      "{0855A3A1-FA50-4C89-BDBB-5D5360ABA071}"
-    ],
+    "Fuel tank 5000L": ["{0855A3A1-FA50-4C89-BDBB-5D5360ABA071}"],
     "LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": [
       "{0877B74B-5A00-4e61-BA8A-A56450BA9E27}"
     ],
@@ -11331,18 +10955,12 @@
     "MBD3-U6-68 with 6 x FAB-500 M-62 - 500kg GP Bombs LD": [
       "{0D945D78-542C-4E9B-9A17-9B5008CC8D39}"
     ],
-    "MICA IR": [
-      "{0DA03783-61E4-40B2-8FAE-6AEE0A5C5AAE}"
-    ],
+    "MICA IR": ["{0DA03783-61E4-40B2-8FAE-6AEE0A5C5AAE}"],
     "Kh-22 (AS-4 Kitchen) - 1000kg, AShM, IN & Act/Pas Rdr": [
       "{12429ECF-03F0-4DF6-BCBD-5D38B6343DE1}"
     ],
-    "12 AN-M64 - 500lb GP Bomb LD": [
-      "{12xM64}"
-    ],
-    "Sea Eagle - ASM": [
-      "{1461CD18-429A-42A9-A21F-4C621ECD4573}"
-    ],
+    "12 AN-M64 - 500lb GP Bomb LD": ["{12xM64}"],
+    "Sea Eagle - ASM": ["{1461CD18-429A-42A9-A21F-4C621ECD4573}"],
     "14-3-M2 - 6 x BAP-100 - 32kg Concrete Piercing Chute Retarded Bomb w/Booster": [
       "{14_3_M2_6xBAP100}"
     ],
@@ -11361,21 +10979,15 @@
     "Mk.6 Lockheed Drop Tank 165 U.S. Gal": [
       "{150_USgal_Corsair_droptank_mk6}"
     ],
-    "Fuel tank 2000L": [
-      "{16602053-4A12-40A2-B214-AB60D481B20E}"
-    ],
+    "Fuel tank 2000L": ["{16602053-4A12-40A2-B214-AB60D481B20E}"],
     "LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 5 HEAT": [
       "{174C6E6D-0C3D-42ff-BCB3-0853CB371F5C}"
     ],
-    "Auxiliary Drop Tank 175 U.S. Gal": [
-      "{175_USgal_Corsair_droptank_aux}"
-    ],
+    "Auxiliary Drop Tank 175 U.S. Gal": ["{175_USgal_Corsair_droptank_aux}"],
     "MER2 with 2 x Mk-83 - 1000lb GP Bombs LD": [
       "{18617C93-78E7-4359-A8CE-D754103EDF63}"
     ],
-    "Pavetack F-111": [
-      "{199D6D51-1764-497E-9AE5-7D07C8D4D87E}"
-    ],
+    "Pavetack F-111": ["{199D6D51-1764-497E-9AE5-7D07C8D4D87E}"],
     "AN/ASQ-173 Laser Spot Tracker/Strike CAMera (LST/SCAM)": [
       "{1C2B16EB-8EB0-43de-8788-8EBB2D70B8BC}"
     ],
@@ -11395,9 +11007,7 @@
       "{2234F529-1D57-4496-8BB0-0150F9BDBBD2}",
       "{2234F529-1D57-4496-8BB0-0150F9BDBBD3}"
     ],
-    "20 x AGM-86D": [
-      "{22906569-A97F-404B-BA4F-D96DBF94D05E}"
-    ],
+    "20 x AGM-86D": ["{22906569-A97F-404B-BA4F-D96DBF94D05E}"],
     "6 x FAB-500 M-62 - 500kg GP Bombs LD": [
       "{26D2AF37-B0DF-4AB6-9D61-A150FF58A37B}"
     ],
@@ -11503,18 +11113,12 @@
       "{3E35F8C1-052D-11d6-9191-00A0249B6F00}",
       "{MBD3_U6_4*FAB-250_fwd}"
     ],
-    "LAU-118A - AGM-45B Shrike ARM": [
-      "{3E6B632D-65EB-44D2-9501-1C2D04515405}"
-    ],
-    "4 x BGM-71D TOW ATGM": [
-      "{3EA17AB0-A805-4D9E-8732-4CE00CB00F17}"
-    ],
+    "LAU-118A - AGM-45B Shrike ARM": ["{3E6B632D-65EB-44D2-9501-1C2D04515405}"],
+    "4 x BGM-71D TOW ATGM": ["{3EA17AB0-A805-4D9E-8732-4CE00CB00F17}"],
     "Kh-41 (SS-N-22-Sunburn) - 4500kg, AShM, IN & Act Rdr": [
       "{3F26D9C5-5CC3-4E42-BC79-82FAA54E9F26}"
     ],
-    "3 x 4.5 inch M8 UnGd Rocket": [
-      "{3xM8_ROCKETS_IN_TUBES}"
-    ],
+    "3 x 4.5 inch M8 UnGd Rocket": ["{3xM8_ROCKETS_IN_TUBES}"],
     "FAB-1500 M-54 - 1500kg GP Bomb LD": [
       "{40AA4ABE-D6EB-4CD6-AEFE-A1A0477B24AB}"
     ],
@@ -11524,12 +11128,8 @@
     "AIM-120C AMRAAM - Active Radar AAM": [
       "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}"
     ],
-    "M2000 Fuel tank": [
-      "{414DA830-B61A-4F9E-B71B-C2F6832E1D7A}"
-    ],
-    "Fuel tank 1150L": [
-      "{414E383A-59EB-41BC-8566-2B5E0788ED1F}"
-    ],
+    "M2000 Fuel tank": ["{414DA830-B61A-4F9E-B71B-C2F6832E1D7A}"],
+    "Fuel tank 1150L": ["{414E383A-59EB-41BC-8566-2B5E0788ED1F}"],
     "RBK-250 - 42 x PTAB-2.5M, 250kg CBU Medium HEAT/AP": [
       "{4203753F-8198-4E85-9924-6F8FF679F9FF}",
       "{AB_RBK-250_BDZ-UMK2-B}"
@@ -11553,15 +11153,9 @@
       "{44EE8698-89F9-48EE-AF36-5FD31896A82C}",
       "{44EE8698-89F9-48EE-AF36-5FD31896A82D}"
     ],
-    "L005 Sorbtsiya ECM pod (left)": [
-      "{44EE8698-89F9-48EE-AF36-5FD31896A82F}"
-    ],
-    "6 x AGM-86D on MER": [
-      "{45447F82-01B5-4029-A572-9AAD28AF0275}"
-    ],
-    "8 x AGM-84A Harpoon ASM": [
-      "{46ACDCF8-5451-4E26-BDDB-E78D5830E93C}"
-    ],
+    "L005 Sorbtsiya ECM pod (left)": ["{44EE8698-89F9-48EE-AF36-5FD31896A82F}"],
+    "6 x AGM-86D on MER": ["{45447F82-01B5-4029-A572-9AAD28AF0275}"],
+    "8 x AGM-84A Harpoon ASM": ["{46ACDCF8-5451-4E26-BDDB-E78D5830E93C}"],
     "BRU-42: 3 x LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": [
       "{4C044B08-886B-46c8-9B1F-AB05B3ED9C1D}"
     ],
@@ -11600,9 +11194,7 @@
     "HSAB - 9 x Mk-82 - 500lb GP Bomb LD": [
       "{585D626E-7F42-4073-AB70-41E728C333E2}"
     ],
-    "AIM-9X Sidewinder IR AAM": [
-      "{5CE2FF2A-645A-4197-B48D-8720AC69394F}"
-    ],
+    "AIM-9X Sidewinder IR AAM": ["{5CE2FF2A-645A-4197-B48D-8720AC69394F}"],
     "MBD3-U9M with 9 x FAB-100 - 100kg GP Bombs LD": [
       "{5F1C54C0-0ABD-4868-A883-B52FF9FCB422}"
     ],
@@ -11663,9 +11255,7 @@
     "AN/AAS-38 \"Nite hawk\" FLIR, Laser designator & Laser spot tracker pod": [
       "{6C0D552F-570B-42ff-9F6D-F10D9C1D4E1C}"
     ],
-    "27 x Mk-82 - 500lb GP Bomb LD": [
-      "{6C47D097-83FF-4FB2-9496-EAB36DDF0B05}"
-    ],
+    "27 x Mk-82 - 500lb GP Bomb LD": ["{6C47D097-83FF-4FB2-9496-EAB36DDF0B05}"],
     "MER6 with 6 x M117 - 750lb GP Bombs LD": [
       "{6CDB6B36-7165-47D0-889F-6625FB333561}"
     ],
@@ -11673,15 +11263,11 @@
       "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}",
       "{AIM-9M}"
     ],
-    "ALQ-131 - ECM Pod": [
-      "{6D21ECEA-F85B-4E8D-9D51-31DC9B8AA4EF}"
-    ],
+    "ALQ-131 - ECM Pod": ["{6D21ECEA-F85B-4E8D-9D51-31DC9B8AA4EF}"],
     "LAU-131 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": [
       "{6D6D5C07-2A90-4a68-9A74-C5D0CFFB05D9}"
     ],
-    "MICA RF": [
-      "{6D778860-7BB8-4ACB-9E95-BA772C6BBC2C}"
-    ],
+    "MICA RF": ["{6D778860-7BB8-4ACB-9E95-BA772C6BBC2C}"],
     "Kh-25ML (AS-10 Karen) - 300kg, ASM, Semi-Act Laser": [
       "{6DADF342-D4BA-4D8A-B081-BA928C4AF86D}",
       "{79D73885-0801-45a9-917F-C90FE1CE3DFC}",
@@ -11690,9 +11276,7 @@
     "LAU-88 - 3 x AGM-65E - Maverick E (Laser ASM - Lg Whd)": [
       "{71AAB9B8-81C1-4925-BE50-1EF8E9899271}"
     ],
-    "Kormoran - ASM": [
-      "{7210496B-7B81-4B52-80D6-8529ECF847CD}"
-    ],
+    "Kormoran - ASM": ["{7210496B-7B81-4B52-80D6-8529ECF847CD}"],
     "Kh-25MPU (Updated AS-12 Kegler) - 320kg, ARM, IN & Pas Rdr": [
       "{752AF1D2-EBCC-4bd7-A1E7-2357F5601C70}",
       "{E86C5AA5-6D49-4F00-AD2E-79A62D6DDE26}",
@@ -11707,15 +11291,11 @@
     "AIM-54C-Mk47 Phoenix IN & Semi-Active Radar": [
       "{7575BA0B-7294-4844-857B-031A144B2595}"
     ],
-    "AGM-86D": [
-      "{769A15DF-6AFB-439F-9B24-5B7A45C59D16}"
-    ],
+    "AGM-86D": ["{769A15DF-6AFB-439F-9B24-5B7A45C59D16}"],
     "LAU-7 - 2 x AIM-9P Sidewinder IR AAM": [
       "{773675AB-7C29-422f-AFD8-32844A7B7F17}"
     ],
-    "Mk-83 - 1000lb GP Bomb LD": [
-      "{7A44FF09-527C-4B7E-B42B-3F111CFE50FB}"
-    ],
+    "Mk-83 - 1000lb GP Bomb LD": ["{7A44FF09-527C-4B7E-B42B-3F111CFE50FB}"],
     "RBK-500 - 268 x PTAB-1M, 500kg CBU Light HEAT/AP": [
       "{7AEC222D-C523-425e-B714-719C0D1EB14D}",
       "{AB_RBK-500-PTAB-1M_BDZ-UMK2-B}"
@@ -11723,27 +11303,17 @@
     "BRU-42 with 3 x Mk-81 - 250lb GP Bombs LD": [
       "{7B34E0BB-E427-4C2A-A61A-8407CE18B54D}"
     ],
-    "F-4 Fuel tank-W": [
-      "{7B4B122D-C12C-4DB4-834E-4D8BB4D863A8}"
-    ],
-    "AGM-119B Penguin ASM": [
-      "{7B8DCEB4-820B-4015-9B48-1028A4195692}"
-    ],
+    "F-4 Fuel tank-W": ["{7B4B122D-C12C-4DB4-834E-4D8BB4D863A8}"],
+    "AGM-119B Penguin ASM": ["{7B8DCEB4-820B-4015-9B48-1028A4195692}"],
     "MBD3-U2T with 2 x FAB-1500 M-54 - 1500kg GP Bombs LD": [
       "{7C5F0F5F-0A0B-46E8-937C-8922303E39A8}"
     ],
-    "Fuel tank 3000L": [
-      "{7D7EC917-05F6-49D4-8045-61FC587DD019}"
-    ],
-    "Fuel tank 367 gal": [
-      "{82364E69-5564-4043-A866-E13032926C3E}"
-    ],
+    "Fuel tank 3000L": ["{7D7EC917-05F6-49D4-8045-61FC587DD019}"],
+    "Fuel tank 367 gal": ["{82364E69-5564-4043-A866-E13032926C3E}"],
     "MER3 with 3 x M117 - 750lb GP Bombs LD": [
       "{82F90BEC-0E2E-4CE5-A66E-1E4ADA2B5D1E}"
     ],
-    "M299 - 4 x AGM-114K Hellfire": [
-      "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}"
-    ],
+    "M299 - 4 x AGM-114K Hellfire": ["{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}"],
     "BRU-42 - 3 x GBU-16 - 1000lb Laser Guided Bomb": [
       "{88D49E04-78DF-4F08-B47E-B81247A9E3C5}"
     ],
@@ -11759,31 +11329,19 @@
       "{8A0BE8AE-58D4-4572-9263-3144C0D06364}",
       "{F14-300gal}"
     ],
-    "AGM-84A Harpoon ASM": [
-      "{8B7CADF9-4954-46B3-8CFB-93F2F5B90B03}"
-    ],
-    "F-4 Fuel tank-C": [
-      "{8B9E3FD0-F034-4A07-B6CE-C269884CC71B}"
-    ],
+    "AGM-84A Harpoon ASM": ["{8B7CADF9-4954-46B3-8CFB-93F2F5B90B03}"],
+    "F-4 Fuel tank-C": ["{8B9E3FD0-F034-4A07-B6CE-C269884CC71B}"],
     "BOZ-107 - Countermeasure Dispenser": [
       "{8C3F26A1-FA0F-11d5-9190-00A0249B6F00}"
     ],
-    "Sky-Shadow ECM Pod": [
-      "{8C3F26A2-FA0F-11d5-9190-00A0249B6F00}"
-    ],
+    "Sky-Shadow ECM Pod": ["{8C3F26A2-FA0F-11d5-9190-00A0249B6F00}"],
     "AIM-7M Sparrow Semi-Active Radar": [
       "{8D399DDA-FF81-4F14-904D-099B34FE7918}",
       "{HB_F4E_AIM-7M}"
     ],
-    "8 x AGM-86D": [
-      "{8DCAF3A3-7FCF-41B8-BB88-58DEDA878EDE}"
-    ],
-    "8 x AGM-86C": [
-      "{8_x_AGM_86C}"
-    ],
-    "Mk-81 - 250lb GP Bomb LD": [
-      "{90321C8E-7ED1-47D4-A160-E074D5ABD902}"
-    ],
+    "8 x AGM-86D": ["{8DCAF3A3-7FCF-41B8-BB88-58DEDA878EDE}"],
+    "8 x AGM-86C": ["{8_x_AGM_86C}"],
+    "Mk-81 - 250lb GP Bomb LD": ["{90321C8E-7ED1-47D4-A160-E074D5ABD902}"],
     "LAU-88 - 3 x AGM-65K - Maverick K (CCD Imp ASM)": [
       "{907D835F-E650-4154-BAFD-C656882555C0}"
     ],
@@ -11808,21 +11366,15 @@
     "AGM-154C - JSOW Unitary BROACH": [
       "{9BCC2A2B-5708-4860-B1F1-053A18442067}"
     ],
-    "AIM-9P Sidewinder IR AAM": [
-      "{9BFD8C90-F7AE-4e90-833B-BFD0CED0E536}"
-    ],
+    "AIM-9P Sidewinder IR AAM": ["{9BFD8C90-F7AE-4e90-833B-BFD0CED0E536}"],
     "LAU-7 - 2 x AIM-9M Sidewinder IR AAM": [
       "{9DDF5297-94B9-42FC-A45E-6E316121CD85}"
     ],
     "Kh-23L Grom (AS-7 Kerry) - 286kg, ASM, Laser Guided": [
       "{9F390892-E6F9-42C9-B84E-1136A881DCB2}"
     ],
-    "Missile Launcher Rack (Empty)": [
-      "{9M114 Shturm-V-2 Rack}"
-    ],
-    "9S846 Strelets - 2 x 9M39 Igla": [
-      "{9S846_2xIGLA}"
-    ],
+    "Missile Launcher Rack (Empty)": ["{9M114 Shturm-V-2 Rack}"],
+    "9S846 Strelets - 2 x 9M39 Igla": ["{9S846_2xIGLA}"],
     "LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
       "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}"
     ],
@@ -11839,30 +11391,14 @@
     "MBD3 with 3 x FAB-500 M-62 - 500kg GP Bombs LD": [
       "{A1E85991-B58E-4E92-AE91-DED6DC85B2E7}"
     ],
-    "Smokewinder - red": [
-      "{A4BCC903-06C8-47bb-9937-A30FEDB4E741}"
-    ],
-    "Smokewinder - green": [
-      "{A4BCC903-06C8-47bb-9937-A30FEDB4E742}"
-    ],
-    "Smokewinder - blue": [
-      "{A4BCC903-06C8-47bb-9937-A30FEDB4E743}"
-    ],
-    "Smokewinder - white": [
-      "{A4BCC903-06C8-47bb-9937-A30FEDB4E744}"
-    ],
-    "Smokewinder - yellow": [
-      "{A4BCC903-06C8-47bb-9937-A30FEDB4E745}"
-    ],
-    "Smokewinder - orange": [
-      "{A4BCC903-06C8-47bb-9937-A30FEDB4E746}"
-    ],
-    "Fuel tank S-3": [
-      "{A504D93B-4E80-4B4F-A533-0D9B65F2C55F}"
-    ],
-    "Fuel tank 800L": [
-      "{A5BAEAB7-6FAF-4236-AF72-0FD900F493F9}"
-    ],
+    "Smokewinder - red": ["{A4BCC903-06C8-47bb-9937-A30FEDB4E741}"],
+    "Smokewinder - green": ["{A4BCC903-06C8-47bb-9937-A30FEDB4E742}"],
+    "Smokewinder - blue": ["{A4BCC903-06C8-47bb-9937-A30FEDB4E743}"],
+    "Smokewinder - white": ["{A4BCC903-06C8-47bb-9937-A30FEDB4E744}"],
+    "Smokewinder - yellow": ["{A4BCC903-06C8-47bb-9937-A30FEDB4E745}"],
+    "Smokewinder - orange": ["{A4BCC903-06C8-47bb-9937-A30FEDB4E746}"],
+    "Fuel tank S-3": ["{A504D93B-4E80-4B4F-A533-0D9B65F2C55F}"],
+    "Fuel tank 800L": ["{A5BAEAB7-6FAF-4236-AF72-0FD900F493F9}"],
     "APU-6 - 6 x 9M127 Vikhr - ATGM, LOSBR, Tandem HEAT/Frag": [
       "{A6FD14D3-6D30-4C85-88A7-8D17BEE120E2}"
     ],
@@ -11872,9 +11408,7 @@
     "MPRL - 4 x AGM-154C - JSOW Unitary BROACH": [
       "{AABA1A14-78A1-4E85-94DD-463CF75BD9E4}"
     ],
-    "Mk-84 - 2000lb GP Bomb LD": [
-      "{AB8B8299-F1CC-4359-89B5-2172E0CF4A5A}"
-    ],
+    "Mk-84 - 2000lb GP Bomb LD": ["{AB8B8299-F1CC-4359-89B5-2172E0CF4A5A}"],
     "AB 250-2 - 17 x SD-10A, 250kg CBU with 10kg Frag/HE submunitions": [
       "{AB_250_2_SD_10A}"
     ],
@@ -11918,144 +11452,60 @@
     "Mk-20 Rockeye - 490lbs CBU, 247 x HEAT Bomblets": [
       "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}"
     ],
-    "ADEN GUNPOD": [
-      "{ADEN_GUNPOD}"
-    ],
-    "ADM-141A TALD": [
-      "{ADM_141A}"
-    ],
-    "ADM-141B TALD": [
-      "{ADM_141B}"
-    ],
+    "ADEN GUNPOD": ["{ADEN_GUNPOD}"],
+    "ADM-141A TALD": ["{ADM_141A}"],
+    "ADM-141B TALD": ["{ADM_141B}"],
     "AGM-84E Harpoon/SLAM (Stand-Off Land-Attack Missile)": [
       "{AF42E6DF-9A60-46D8-A9A0-1708B241AADB}",
       "{AGM_84E}"
     ],
-    "AGM-154A - JSOW CEB (CBU-type)": [
-      "{AGM-154A}"
-    ],
-    "AGM-154B - JSOW Anti-Armour": [
-      "{AGM-154B}"
-    ],
-    "AGM-114L": [
-      "{AGM_114L}"
-    ],
-    "AGM-122 Sidearm": [
-      "{AGM_122_SIDEARM}",
-      "{LAU_7_AGM_122_SIDEARM}"
-    ],
-    "AGM-122A Sidearm - Light ARM": [
-      "{AGM_122}"
-    ],
+    "AGM-154A - JSOW CEB (CBU-type)": ["{AGM-154A}"],
+    "AGM-154B - JSOW Anti-Armour": ["{AGM-154B}"],
+    "AGM-114L": ["{AGM_114L}"],
+    "AGM-122 Sidearm": ["{AGM_122_SIDEARM}", "{LAU_7_AGM_122_SIDEARM}"],
+    "AGM-122A Sidearm - Light ARM": ["{AGM_122}"],
     "(Special Weapons Adapter) AGM-12A Bullpup MCLOS ASM (LAU-34)": [
       "{AGM_12A_SWA}"
     ],
-    "AGM-12A Bullpup MCLOS ASM (LAU-34)": [
-      "{AGM_12A}"
-    ],
+    "AGM-12A Bullpup MCLOS ASM (LAU-34)": ["{AGM_12A}"],
     "(Special Weapons Adapter) AGM-12B Bullpup MCLOS ASM (LAU-34)": [
       "{AGM_12B_SWA}"
     ],
-    "AGM-12B Bullpup MCLOS ASM (LAU-34)": [
-      "{AGM_12B}"
-    ],
-    "(Special Weapons Adapter) AGM-12C Bullpup MCLOS ASM": [
-      "{AGM_12C_SWA}"
-    ],
-    "AGM-12C Bullpup MCLOS ASM": [
-      "{AGM_12C}"
-    ],
-    "AGM-130C-9 - 3000lb TV (EO) Guided Missile": [
-      "{AGM_130C_9}"
-    ],
-    "AGM-45A Shrike ARM": [
-      "{AGM_45A}"
-    ],
-    "AGM-45B Shrike ARM": [
-      "{AGM_45B}"
-    ],
-    "AGM-62 Walleye I - Guided Weapon Mk 1 (TV Guided)": [
-      "{AGM_62_I}"
-    ],
-    "AGM-78A Standard ARM": [
-      "{AGM_78A}"
-    ],
-    "AGM-78B Standard ARM": [
-      "{AGM_78B}"
-    ],
-    "AGM-84D Harpoon AShM": [
-      "{AGM_84D}"
-    ],
-    "AGM-84H SLAM-ER (Expanded Response)": [
-      "{AGM_84H}"
-    ],
-    "AGM-86C": [
-      "{AGM_86C}"
-    ],
-    "AIM-7E-2 Sparrow Semi-Active Radar": [
-      "{AIM-7E-2}",
-      "{HB_F4E_AIM-7E-2}"
-    ],
-    "AIM-7E Sparrow Semi-Active Radar": [
-      "{AIM-7E}",
-      "{HB_F4E_AIM-7E}"
-    ],
-    "AIM-7F Sparrow Semi-Active Radar": [
-      "{AIM-7F}",
-      "{HB_F4E_AIM-7F}"
-    ],
-    "AIM-7MH Sparrow Semi-Active Radar": [
-      "{AIM-7H}"
-    ],
-    "AIM-7P Sparrow Semi-Active Radar": [
-      "{AIM-7P}"
-    ],
-    "AIM-9B Sidewinder IR AAM": [
-      "{AIM-9B}"
-    ],
-    "LAU-7 - AIM-9E Sidewinder IR AAM": [
-      "{AIM-9E-ON-ADAPTER}"
-    ],
-    "AIM-9E Sidewinder IR AAM": [
-      "{AIM-9E}"
-    ],
-    "LAU-7 - AIM-9J Sidewinder IR AAM": [
-      "{AIM-9J-ON-ADAPTER}"
-    ],
-    "AIM-9JULI Sidewinder IR AAM": [
-      "{AIM-9JULI}"
-    ],
-    "AIM-9J Sidewinder IR AAM": [
-      "{AIM-9J}"
-    ],
+    "AGM-12B Bullpup MCLOS ASM (LAU-34)": ["{AGM_12B}"],
+    "(Special Weapons Adapter) AGM-12C Bullpup MCLOS ASM": ["{AGM_12C_SWA}"],
+    "AGM-12C Bullpup MCLOS ASM": ["{AGM_12C}"],
+    "AGM-130C-9 - 3000lb TV (EO) Guided Missile": ["{AGM_130C_9}"],
+    "AGM-45A Shrike ARM": ["{AGM_45A}"],
+    "AGM-45B Shrike ARM": ["{AGM_45B}"],
+    "AGM-62 Walleye I - Guided Weapon Mk 1 (TV Guided)": ["{AGM_62_I}"],
+    "AGM-78A Standard ARM": ["{AGM_78A}"],
+    "AGM-78B Standard ARM": ["{AGM_78B}"],
+    "AGM-84D Harpoon AShM": ["{AGM_84D}"],
+    "AGM-84H SLAM-ER (Expanded Response)": ["{AGM_84H}"],
+    "AGM-86C": ["{AGM_86C}"],
+    "AIM-7E-2 Sparrow Semi-Active Radar": ["{AIM-7E-2}", "{HB_F4E_AIM-7E-2}"],
+    "AIM-7E Sparrow Semi-Active Radar": ["{AIM-7E}", "{HB_F4E_AIM-7E}"],
+    "AIM-7F Sparrow Semi-Active Radar": ["{AIM-7F}", "{HB_F4E_AIM-7F}"],
+    "AIM-7MH Sparrow Semi-Active Radar": ["{AIM-7H}"],
+    "AIM-7P Sparrow Semi-Active Radar": ["{AIM-7P}"],
+    "AIM-9B Sidewinder IR AAM": ["{AIM-9B}"],
+    "LAU-7 - AIM-9E Sidewinder IR AAM": ["{AIM-9E-ON-ADAPTER}"],
+    "AIM-9E Sidewinder IR AAM": ["{AIM-9E}"],
+    "LAU-7 - AIM-9J Sidewinder IR AAM": ["{AIM-9J-ON-ADAPTER}"],
+    "AIM-9JULI Sidewinder IR AAM": ["{AIM-9JULI}"],
+    "AIM-9J Sidewinder IR AAM": ["{AIM-9J}"],
     "LAU-7 with AIM-9L Sidewinder IR AAM": [
       "{AIM-9L-ON-ADAPTER}",
       "{HB_A6E_LAU7_AIM9L}"
     ],
-    "AIM-9L Sidewinder IR AAM": [
-      "{AIM-9L}"
-    ],
-    "LAU-7 - AIM-9M Sidewinder IR AAM": [
-      "{AIM-9M-ON-ADAPTER}"
-    ],
-    "LAU-7 - AIM-9P Sidewinder IR AAM": [
-      "{AIM-9P-ON-ADAPTER}"
-    ],
-    "LAU-7 - AIM-9P3 Sidewinder IR AAM": [
-      "{AIM-9P3-ON-ADAPTER}"
-    ],
-    "AIM-9P3 Sidewinder IR AAM": [
-      "{AIM-9P3}"
-    ],
-    "LAU-7 - AIM-9P5 Sidewinder IR AAM": [
-      "{AIM-9P5-ON-ADAPTER}"
-    ],
-    "AIM-9P5 Sidewinder IR AAM": [
-      "{AIM-9P5}"
-    ],
-    "LAU-7 - AIM-9X Sidewinder IR AAM": [
-      "{AIM-9X-ON-ADAPTER}"
-    ],
+    "AIM-9L Sidewinder IR AAM": ["{AIM-9L}"],
+    "LAU-7 - AIM-9M Sidewinder IR AAM": ["{AIM-9M-ON-ADAPTER}"],
+    "LAU-7 - AIM-9P Sidewinder IR AAM": ["{AIM-9P-ON-ADAPTER}"],
+    "LAU-7 - AIM-9P3 Sidewinder IR AAM": ["{AIM-9P3-ON-ADAPTER}"],
+    "AIM-9P3 Sidewinder IR AAM": ["{AIM-9P3}"],
+    "LAU-7 - AIM-9P5 Sidewinder IR AAM": ["{AIM-9P5-ON-ADAPTER}"],
+    "AIM-9P5 Sidewinder IR AAM": ["{AIM-9P5}"],
+    "LAU-7 - AIM-9X Sidewinder IR AAM": ["{AIM-9X-ON-ADAPTER}"],
     "AIM-54A-Mk47": [
       "{AIM_54A_Mk47}",
       "{SHOULDER AIM_54A_Mk47 L}",
@@ -12076,69 +11526,31 @@
       "{SHOULDER AIM_54C_Mk60 L}",
       "{SHOULDER AIM_54C_Mk60 R}"
     ],
-    "AN/ASQ-T50 TCTS Pod - ACMI Pod": [
-      "{AIS_ASQ_T50}"
-    ],
-    "AKAN M/55 Gunpod, 150 rnds MINGR55-HE (no Tracer)": [
-      "{AKAN_NO_TRC}"
-    ],
-    "AKAN M/55 Gunpod, 150 rnds MINGR55-HE": [
-      "{AKAN}"
-    ],
-    "AN/ALQ-164 DECM Pod": [
-      "{ALQ_164_RF_Jammer}"
-    ],
-    "AM39 EXOCET AShM": [
-      "{AM39}"
-    ],
-    "AN-M3 - 2*Browning Machine Guns 12.7mm": [
-      "{AN-M3}"
-    ],
-    "AN-M64 - 500lb GP Bomb LD": [
-      "{AN-M64}",
-      "{F86ANM64}"
-    ],
-    "AN/AAQ-33 - Advanced Targeting Pod": [
-      "{AN_AAQ_33}"
-    ],
+    "AN/ASQ-T50 TCTS Pod - ACMI Pod": ["{AIS_ASQ_T50}"],
+    "AKAN M/55 Gunpod, 150 rnds MINGR55-HE (no Tracer)": ["{AKAN_NO_TRC}"],
+    "AKAN M/55 Gunpod, 150 rnds MINGR55-HE": ["{AKAN}"],
+    "AN/ALQ-164 DECM Pod": ["{ALQ_164_RF_Jammer}"],
+    "AM39 EXOCET AShM": ["{AM39}"],
+    "AN-M3 - 2*Browning Machine Guns 12.7mm": ["{AN-M3}"],
+    "AN-M64 - 500lb GP Bomb LD": ["{AN-M64}", "{F86ANM64}"],
+    "AN/AAQ-33 - Advanced Targeting Pod": ["{AN_AAQ_33}"],
     "AN/APG-78 - Fire Control Radar/Radar Frequency Interferometer (FCR/RFI)": [
       "{AN_APG_78}"
     ],
-    "AN/ASQ-213 HTS - HARM Targeting System": [
-      "{AN_ASQ_213}"
-    ],
-    "AN/ASQ-228 ATFLIR - Targeting Pod": [
-      "{AN_ASQ_228}"
-    ],
-    "AN/AXQ-14 Data Link Pod": [
-      "{AN_AXQ_14}"
-    ],
-    "AN-M30A1 - 100lb GP Bomb LD": [
-      "{AN_M30A1}"
-    ],
-    "AN-M57 - 250lb GP Bomb LD": [
-      "{AN_M57}"
-    ],
-    "AN-M65 - 1000lb GP Bomb LD": [
-      "{AN_M65}"
-    ],
-    "AN-M66 - 2000lb GP Bomb LD": [
-      "{AN_M66}"
-    ],
-    "APK-9 Datalink Pod": [
-      "{APK_9}"
-    ],
+    "AN/ASQ-213 HTS - HARM Targeting System": ["{AN_ASQ_213}"],
+    "AN/ASQ-228 ATFLIR - Targeting Pod": ["{AN_ASQ_228}"],
+    "AN/AXQ-14 Data Link Pod": ["{AN_AXQ_14}"],
+    "AN-M30A1 - 100lb GP Bomb LD": ["{AN_M30A1}"],
+    "AN-M57 - 250lb GP Bomb LD": ["{AN_M57}"],
+    "AN-M65 - 1000lb GP Bomb LD": ["{AN_M65}"],
+    "AN-M66 - 2000lb GP Bomb LD": ["{AN_M66}"],
+    "APK-9 Datalink Pod": ["{APK_9}"],
     "APU-60-1M with R-60M (AA-8 Aphid-B) - IR AAM": [
       "{APU-60-1_R_60M}",
       "{R-60M}"
     ],
-    "APU-13MT with R-3S (AA-2 Atoll-B) - IR AAM": [
-      "{APU_13MT_R_3S}"
-    ],
-    "APU-60-1M with R-60 (AA-8 Aphid) - IR AAM": [
-      "{APU_60_1_R_60}",
-      "{R-60}"
-    ],
+    "APU-13MT with R-3S (AA-2 Atoll-B) - IR AAM": ["{APU_13MT_R_3S}"],
+    "APU-60-1M with R-60 (AA-8 Aphid) - IR AAM": ["{APU_60_1_R_60}", "{R-60}"],
     "APU-60-2M with 2 x R-60 (AA-8 Aphid) - IR AAM": [
       "{APU_60_2M_R_60_L}",
       "{APU_60_2M_R_60_R}",
@@ -12151,18 +11563,10 @@
     "ARAK M/70B AP 6x 135mm UnGd Rkts, Pshu70 HEAT, Zonar m/70": [
       "{ARAKM70BAPPX}"
     ],
-    "ARAK M/70B AP 6x 135mm UnGd Rkts, Pshu70 HEAT": [
-      "{ARAKM70BAP}"
-    ],
-    "ARAK M/70B HE 6x 135mm UnGd Rkts, Shu70 HE/FRAG": [
-      "{ARAKM70BHE}"
-    ],
-    "ASM-N-2 Bat - 1000lb Radar Guided Glide Bomb": [
-      "{ASM_N_2}"
-    ],
-    "ASO-2 - countermeasures pod": [
-      "{ASO-2}"
-    ],
+    "ARAK M/70B AP 6x 135mm UnGd Rkts, Pshu70 HEAT": ["{ARAKM70BAP}"],
+    "ARAK M/70B HE 6x 135mm UnGd Rkts, Shu70 HE/FRAG": ["{ARAKM70BHE}"],
+    "ASM-N-2 Bat - 1000lb Radar Guided Glide Bomb": ["{ASM_N_2}"],
+    "ASO-2 - countermeasures pod": ["{ASO-2}"],
     "AUF 2 - 2 x BLG-66 Belouga AC - CBU, 151 x HEAT Bomblets": [
       "{AUF2_BLG66_AC}",
       "{AUF2_BLG66}"
@@ -12173,21 +11577,11 @@
     "AUF 2 - 2 x BLU-107/B Durandal - 219kg Concrete Piercing Chute Retarded Bomb w/Booster": [
       "{AUF2_BLU107}"
     ],
-    "AUF 2 - 2 x BR-250 - 250kg GP Bomb LD": [
-      "{AUF2_BR250}"
-    ],
-    "AUF 2 - 2 x GBU-12 - 500lb Laser Guided Bomb": [
-      "{AUF2_GBU12}"
-    ],
-    "AUF 2 - 2 x Mk-82 - 500lb GP Bomb LD": [
-      "{AUF2_MK82}"
-    ],
-    "AUF 2 - 2 x SAMP-125 - 125 kg GP Bomb LD": [
-      "{AUF2_SAMP125LD}"
-    ],
-    "AUF 2 - 2 x SAMP-250 - 250 kg GP Bomb LD": [
-      "{AUF2_SAMP250HD}"
-    ],
+    "AUF 2 - 2 x BR-250 - 250kg GP Bomb LD": ["{AUF2_BR250}"],
+    "AUF 2 - 2 x GBU-12 - 500lb Laser Guided Bomb": ["{AUF2_GBU12}"],
+    "AUF 2 - 2 x Mk-82 - 500lb GP Bomb LD": ["{AUF2_MK82}"],
+    "AUF 2 - 2 x SAMP-125 - 125 kg GP Bomb LD": ["{AUF2_SAMP125LD}"],
+    "AUF 2 - 2 x SAMP-250 - 250 kg GP Bomb LD": ["{AUF2_SAMP250HD}"],
     "AUF 2 - 2 x SAMP-250 - 250 kg GP Chute Retarded Bomb HD": [
       "{AUF2_SAMP250LD}"
     ],
@@ -12195,13 +11589,8 @@
       "{AV8BNA_AERO1D_EMPTY}",
       "{HB_A6E_AERO1D_EMPTY}"
     ],
-    "AERO 1D 300 Gallons Fuel Tank ": [
-      "{AV8BNA_AERO1D}",
-      "{HB_A6E_AERO1D}"
-    ],
-    "AWW-13 DATALINK POD": [
-      "{AWW-13}"
-    ],
+    "AERO 1D 300 Gallons Fuel Tank ": ["{AV8BNA_AERO1D}", "{HB_A6E_AERO1D}"],
+    "AWW-13 DATALINK POD": ["{AWW-13}"],
     "24 x FAB-250 - 250kg GP Bombs LD": [
       "{B0241BD2-5628-47E0-954C-A8675B7E698E}"
     ],
@@ -12209,32 +11598,17 @@
       "{B06DD79A-F21E-4EB9-BD9D-AB3844618C93}",
       "{B06DD79A-F21E-4EB9-BD9D-AB3844618C9C}"
     ],
-    "2 x B-13L - 5 S-13 OF": [
-      "{B13_5_S13OF_DUAL_L}",
-      "{B13_5_S13OF_DUAL_R}"
-    ],
-    "Mercury LLTV Pod": [
-      "{B1EF6B0E-3D91-4047-A7A5-A99E7D8B4A8B}"
-    ],
+    "2 x B-13L - 5 S-13 OF": ["{B13_5_S13OF_DUAL_L}", "{B13_5_S13OF_DUAL_R}"],
+    "Mercury LLTV Pod": ["{B1EF6B0E-3D91-4047-A7A5-A99E7D8B4A8B}"],
     "R-77 (AA-12 Adder) - Active Rdr": [
       "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}",
       "{B4C01D60-A8A3-4237-BD72-CA7655BC0FEC}"
     ],
-    "3 x GBU-12 - 500lb Laser Guided Bomb": [
-      "{B52H_BAY_3x_GBU12}"
-    ],
-    "6 x CBU-87 - 202 x CEM Cluster Bomb": [
-      "{B52H_BAY_6x_CBU87}"
-    ],
-    "27 x M117 - 750lb GP Bomb LD": [
-      "{B52H_BAY_M117}"
-    ],
-    "27 x Mk-82 AIR Ballute - 500lb GP Bomb HD": [
-      "{B52H_BAY_Mk82AIR}"
-    ],
-    "27 x M117 - 750lb GP Bombs LD": [
-      "{B58F99BA-5480-4572-8602-28B0449F5260}"
-    ],
+    "3 x GBU-12 - 500lb Laser Guided Bomb": ["{B52H_BAY_3x_GBU12}"],
+    "6 x CBU-87 - 202 x CEM Cluster Bomb": ["{B52H_BAY_6x_CBU87}"],
+    "27 x M117 - 750lb GP Bomb LD": ["{B52H_BAY_M117}"],
+    "27 x Mk-82 AIR Ballute - 500lb GP Bomb HD": ["{B52H_BAY_Mk82AIR}"],
+    "27 x M117 - 750lb GP Bombs LD": ["{B58F99BA-5480-4572-8602-28B0449F5260}"],
     "Kh-58U (AS-11 Kilter) - 640kg, ARM, IN & Pas Rdr": [
       "{B5CA9846-776E-4230-B4FD-8BCC9BFB1676}",
       "{FE382A68-8620-4AC0-BDF5-709BFE3977D7}"
@@ -12261,9 +11635,7 @@
       "{B8M1_20_S8TsM_DUAL_L}",
       "{B8M1_20_S8TsM_DUAL_R}"
     ],
-    "B-8M1 - 20 x UnGd Rkts, 80 mm S-8OM IL": [
-      "{B8M1_S8OM}"
-    ],
+    "B-8M1 - 20 x UnGd Rkts, 80 mm S-8OM IL": ["{B8M1_S8OM}"],
     "Fuel tank PTB-450": [
       "{B99EE8A8-99BC-4a8d-89AC-A26831920DCE}",
       "{PTB_450}"
@@ -12274,104 +11646,43 @@
     "Kh-65 (AS-15B Kent) - 1250kg, ASM, IN & MCC": [
       "{BADAF2DE-68B5-472A-8AAC-35BAEFF6B4A1}"
     ],
-    "BAP-100 Anti-Runway": [
-      "{BAP_100}"
-    ],
-    "Mk-82 - 500lb GP Bomb LD": [
-      "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}"
-    ],
+    "BAP-100 Anti-Runway": ["{BAP_100}"],
+    "Mk-82 - 500lb GP Bomb LD": ["{BCE4E030-38E9-423E-98ED-24BE3DA87C32}"],
     "33 x OFAB-250-270 - 250 kg GP Bomb LD": [
       "{BDAD04AA-4D4A-4E51-B958-180A89F963CF}"
     ],
-    "BDU-33 - 25lb Practice Bomb LD": [
-      "{BDU-33}"
-    ],
-    "BDU-50HD - 500lb Inert Practice Bomb HD": [
-      "{BDU-50HD}"
-    ],
-    "BDU-50LD - 500lb Inert Practice Bomb LD": [
-      "{BDU-50LD}"
-    ],
-    "BDU-50LGB - 500lb Laser Guided Inert Practice Bomb LD": [
-      "{BDU-50LGB}"
-    ],
-    "BDU-45B - 500lb Practice Bomb": [
-      "{BDU_45B}"
-    ],
-    "BDU-45 LG - 500lb Practice Laser Guided Bomb": [
-      "{BDU_45LG}"
-    ],
-    "BDU-45 - 500lb Practice Bomb": [
-      "{BDU_45}"
-    ],
-    "\"Beer Bomb\"": [
-      "{BEER_BOMB}"
-    ],
-    "AIM-7E": [
-      "{BELLY AIM-7E}",
-      "{SHOULDER AIM-7E}"
-    ],
-    "AIM-7F": [
-      "{BELLY AIM-7F}",
-      "{SHOULDER AIM-7F}"
-    ],
-    "AIM-7MH": [
-      "{BELLY AIM-7MH}",
-      "{SHOULDER AIM-7MH}"
-    ],
-    "AIM-7M": [
-      "{BELLY AIM-7M}",
-      "{SHOULDER AIM-7M}"
-    ],
-    "AIM-7P": [
-      "{BELLY AIM-7P}",
-      "{SHOULDER AIM-7P}"
-    ],
-    "BETAB-500M - 479 kg, bomb, penetrating": [
-      "{BETAB-500M}"
-    ],
-    "BETAB-500S - 425 kg, bomb, penetrating": [
-      "{BETAB-500S}"
-    ],
+    "BDU-33 - 25lb Practice Bomb LD": ["{BDU-33}"],
+    "BDU-50HD - 500lb Inert Practice Bomb HD": ["{BDU-50HD}"],
+    "BDU-50LD - 500lb Inert Practice Bomb LD": ["{BDU-50LD}"],
+    "BDU-50LGB - 500lb Laser Guided Inert Practice Bomb LD": ["{BDU-50LGB}"],
+    "BDU-45B - 500lb Practice Bomb": ["{BDU_45B}"],
+    "BDU-45 LG - 500lb Practice Laser Guided Bomb": ["{BDU_45LG}"],
+    "BDU-45 - 500lb Practice Bomb": ["{BDU_45}"],
+    "\"Beer Bomb\"": ["{BEER_BOMB}"],
+    "AIM-7E": ["{BELLY AIM-7E}", "{SHOULDER AIM-7E}"],
+    "AIM-7F": ["{BELLY AIM-7F}", "{SHOULDER AIM-7F}"],
+    "AIM-7MH": ["{BELLY AIM-7MH}", "{SHOULDER AIM-7MH}"],
+    "AIM-7M": ["{BELLY AIM-7M}", "{SHOULDER AIM-7M}"],
+    "AIM-7P": ["{BELLY AIM-7P}", "{SHOULDER AIM-7P}"],
+    "BETAB-500M - 479 kg, bomb, penetrating": ["{BETAB-500M}"],
+    "BETAB-500S - 425 kg, bomb, penetrating": ["{BETAB-500S}"],
     "MBD3-U9M with 9 x RBK-250 - 42 x PTAB-2.5M, 250kg CBUs Medium HEAT/AP": [
       "{BF83E8FD-E7A2-40D2-9608-42E13AFE2193}"
     ],
-    "BK-90 MJ1 (72 x MJ1 HE-FRAG Bomblets)": [
-      "{BK90MJ1}"
-    ],
-    "BK-90 MJ2 (24 x MJ2 HEAT Bomblets)": [
-      "{BK90MJ2}"
-    ],
-    "BK-90 MJ1+2 (12x MJ2 HEAT / 36x MJ1 HE-FRAG Bomblets)": [
-      "{BK90}"
-    ],
-    "BKF - 12 x AO-2.5RT": [
-      "{BKF_AO2_5RT}"
-    ],
-    "BKF - 12 x PTAB-2.5KO": [
-      "{BKF_PTAB2_5KO}"
-    ],
-    "BLG-66 Belouga AC - CBU, 151 x HEAT Bomblets": [
-      "{BLG66_AC}"
-    ],
-    "BLG-66-AC Belouga": [
-      "{BLG66_BELOUGA_AC}"
-    ],
-    "BLG-66 Belouga EG - CBU, 151 x HE/Frag Bomblets": [
-      "{BLG66_EG}"
-    ],
+    "BK-90 MJ1 (72 x MJ1 HE-FRAG Bomblets)": ["{BK90MJ1}"],
+    "BK-90 MJ2 (24 x MJ2 HEAT Bomblets)": ["{BK90MJ2}"],
+    "BK-90 MJ1+2 (12x MJ2 HEAT / 36x MJ1 HE-FRAG Bomblets)": ["{BK90}"],
+    "BKF - 12 x AO-2.5RT": ["{BKF_AO2_5RT}"],
+    "BKF - 12 x PTAB-2.5KO": ["{BKF_PTAB2_5KO}"],
+    "BLG-66 Belouga AC - CBU, 151 x HEAT Bomblets": ["{BLG66_AC}"],
+    "BLG-66-AC Belouga": ["{BLG66_BELOUGA_AC}"],
+    "BLG-66 Belouga EG - CBU, 151 x HE/Frag Bomblets": ["{BLG66_EG}"],
     "BLU-107/B Durandal - 219kg Concrete Piercing Chute Retarded Bomb w/Booster": [
       "{BLU107B_DURANDAL}"
     ],
-    "BRD-4-250 - 4 x Mk 106 - 5lb Practice Bomb LD": [
-      "{BRD_4_250_4xMK106}"
-    ],
-    "BRD-4-250 - 4 x Mk 76 - 25lb Practice Bomb LD": [
-      "{BRD_4_250_4xMK76}"
-    ],
-    "RP-3 25lb AP Mk.I": [
-      "{British_AP_25LBNo1_3INCHNo1}"
-    ],
+    "BRD-4-250 - 4 x Mk 106 - 5lb Practice Bomb LD": ["{BRD_4_250_4xMK106}"],
+    "BRD-4-250 - 4 x Mk 76 - 25lb Practice Bomb LD": ["{BRD_4_250_4xMK76}"],
+    "RP-3 25lb AP Mk.I": ["{British_AP_25LBNo1_3INCHNo1}"],
     "250 lb GP Mk.IV": [
       "{British_GP_250LB_Bomb_Mk4_on_Handley_Page_Type_B_Cut_Bar}",
       "{British_GP_250LB_Bomb_Mk4}"
@@ -12384,18 +11695,10 @@
       "{British_GP_500LB_Bomb_Mk4_Short_on_Handley_Page_Type_B_Cut_Bar}",
       "{British_GP_500LB_Bomb_Mk4_Short}"
     ],
-    "500 lb GP Mk.IV": [
-      "{British_GP_500LB_Bomb_Mk4}"
-    ],
-    "500 lb GP Mk.V": [
-      "{British_GP_500LB_Bomb_Mk5}"
-    ],
-    "RP-3 60lb F No1 Mk.I": [
-      "{British_HE_60LBFNo1_3INCHNo1}"
-    ],
-    "RP-3 60lb SAP No2 Mk.I": [
-      "{British_HE_60LBSAPNo2_3INCHNo1}"
-    ],
+    "500 lb GP Mk.IV": ["{British_GP_500LB_Bomb_Mk4}"],
+    "500 lb GP Mk.V": ["{British_GP_500LB_Bomb_Mk5}"],
+    "RP-3 60lb F No1 Mk.I": ["{British_HE_60LBFNo1_3INCHNo1}"],
+    "RP-3 60lb SAP No2 Mk.I": ["{British_HE_60LBSAPNo2_3INCHNo1}"],
     "250 lb MC Mk.I": [
       "{British_MC_250LB_Bomb_Mk1_on_Handley_Page_Type_B_Cut_Bar}",
       "{British_MC_250LB_Bomb_Mk1}"
@@ -12408,31 +11711,19 @@
       "{British_MC_500LB_Bomb_Mk1_Short_on_Handley_Page_Type_B_Cut_Bar}",
       "{British_MC_500LB_Bomb_Mk1_Short}"
     ],
-    "500 lb MC Mk.II": [
-      "{British_MC_500LB_Bomb_Mk2}"
-    ],
+    "500 lb MC Mk.II": ["{British_MC_500LB_Bomb_Mk2}"],
     "250 lb S.A.P.": [
       "{British_SAP_250LB_Bomb_Mk5_on_Handley_Page_Type_B_Cut_Bar}",
       "{British_SAP_250LB_Bomb_Mk5}"
     ],
-    "500 lb S.A.P.": [
-      "{British_SAP_500LB_Bomb_Mk5}"
-    ],
-    "BDU-45B": [
-      "{BRU-32 BDU-45B}"
-    ],
-    "BDU-45": [
-      "{BRU-32 BDU-45}"
-    ],
-    "CBU-99": [
-      "{BRU-32 CBU-99}"
-    ],
+    "500 lb S.A.P.": ["{British_SAP_500LB_Bomb_Mk5}"],
+    "BDU-45B": ["{BRU-32 BDU-45B}"],
+    "BDU-45": ["{BRU-32 BDU-45}"],
+    "CBU-99": ["{BRU-32 CBU-99}"],
     "GBU-24E/B Enhanced Paveway III - 2000lb GPS/Laser Guided Bomb": [
       "{BRU-32 GBU-24E}"
     ],
-    "GBU-24": [
-      "{BRU-32 GBU-24}"
-    ],
+    "GBU-24": ["{BRU-32 GBU-24}"],
     "GBU-38(V)1/B - JDAM, 500lb GPS Guided Bomb": [
       "{BRU-32 GBU-38}",
       "{GBU-38}"
@@ -12445,18 +11736,10 @@
       "{BRU-32 GBU_31_V_4B}",
       "{GBU_31_V_4B}"
     ],
-    "Mk-82AIR": [
-      "{BRU-32 MK-82AIR}"
-    ],
-    "Mk-82 SnakeEye": [
-      "{BRU-32 MK-82SE}"
-    ],
-    "Mk-82": [
-      "{BRU-32 MK-82}"
-    ],
-    "Mk-83 AIR": [
-      "{BRU-32 MK-83AIR}"
-    ],
+    "Mk-82AIR": ["{BRU-32 MK-82AIR}"],
+    "Mk-82 SnakeEye": ["{BRU-32 MK-82SE}"],
+    "Mk-82": ["{BRU-32 MK-82}"],
+    "Mk-83 AIR": ["{BRU-32 MK-83AIR}"],
     "Mk-83": [
       "{BRU-32 MK-83}",
       "{BRU3242_MK83 LS}",
@@ -12466,95 +11749,40 @@
       "{PHXBRU3242_MK83 LS}",
       "{PHXBRU3242_MK83 RS}"
     ],
-    "Mk-84": [
-      "{BRU-32 MK-84}"
-    ],
+    "Mk-84": ["{BRU-32 MK-84}"],
     "2 GBU-12 *-*": [
       "{BRU-42A_2*GBU-12_SIDE_LEFT}",
       "{BRU-42A_2*GBU-12_SIDE_RIGHT}"
     ],
-    "3 GBU-12": [
-      "{BRU-42A_3*GBU-12}"
-    ],
-    "3 GBU-16": [
-      "{BRU-42A_3*GBU-16}"
-    ],
-    "2 GBU-12 */*": [
-      "{BRU-42_2*GBU-12_LEFT}"
-    ],
-    "2 GBU-12 *\\*": [
-      "{BRU-42_2*GBU-12_RIGHT}"
-    ],
-    "2 GBU-16 */*": [
-      "{BRU-42_2*GBU-16_LEFT}"
-    ],
-    "2 GBU-16 *\\*": [
-      "{BRU-42_2*GBU-16_RIGHT}"
-    ],
-    "2 GBU-38 */*": [
-      "{BRU-42_2*GBU-38_LEFT}"
-    ],
-    "2 GBU-38 *\\*": [
-      "{BRU-42_2*GBU-38_RIGHT}"
-    ],
-    "2 Mk-20 Rockeye */*": [
-      "{BRU-42_2*MK-20_LEFT}"
-    ],
-    "2 Mk-20 Rockeye *\\*": [
-      "{BRU-42_2*MK-20_RIGHT}"
-    ],
-    "2 Mk-81 */*": [
-      "{BRU-42_2*Mk-81LD_LEFT}"
-    ],
-    "2 Mk-81 *\\*": [
-      "{BRU-42_2*Mk-81LD_RIGHT}"
-    ],
-    "2 Mk-82 AIR */*": [
-      "{BRU-42_2*Mk-82AIR_LEFT}"
-    ],
-    "2 Mk-82 AIR *\\*": [
-      "{BRU-42_2*Mk-82AIR_RIGHT}"
-    ],
-    "2 Mk-82 Snakeye */*": [
-      "{BRU-42_2*Mk-82SNAKEYE_LEFT}"
-    ],
-    "2 Mk-82 Snakeye *\\*": [
-      "{BRU-42_2*Mk-82SNAKEYE_RIGHT}"
-    ],
-    "2 Mk-82 */*": [
-      "{BRU-42_2*Mk-82_LEFT}"
-    ],
-    "2 Mk-82 *\\*": [
-      "{BRU-42_2*Mk-82_RIGHT}"
-    ],
-    "2 Mk-83 */*": [
-      "{BRU-42_2*Mk-83_LEFT}"
-    ],
-    "2 Mk-83 *\\*": [
-      "{BRU-42_2*Mk-83_RIGHT}"
-    ],
-    "3 GBU-38": [
-      "{BRU-42_3*GBU-38}",
-      "{BRU-70A_3*GBU-38}"
-    ],
-    "3 Mk-81": [
-      "{BRU-42_3*Mk-81LD}"
-    ],
+    "3 GBU-12": ["{BRU-42A_3*GBU-12}"],
+    "3 GBU-16": ["{BRU-42A_3*GBU-16}"],
+    "2 GBU-12 */*": ["{BRU-42_2*GBU-12_LEFT}"],
+    "2 GBU-12 *\\*": ["{BRU-42_2*GBU-12_RIGHT}"],
+    "2 GBU-16 */*": ["{BRU-42_2*GBU-16_LEFT}"],
+    "2 GBU-16 *\\*": ["{BRU-42_2*GBU-16_RIGHT}"],
+    "2 GBU-38 */*": ["{BRU-42_2*GBU-38_LEFT}"],
+    "2 GBU-38 *\\*": ["{BRU-42_2*GBU-38_RIGHT}"],
+    "2 Mk-20 Rockeye */*": ["{BRU-42_2*MK-20_LEFT}"],
+    "2 Mk-20 Rockeye *\\*": ["{BRU-42_2*MK-20_RIGHT}"],
+    "2 Mk-81 */*": ["{BRU-42_2*Mk-81LD_LEFT}"],
+    "2 Mk-81 *\\*": ["{BRU-42_2*Mk-81LD_RIGHT}"],
+    "2 Mk-82 AIR */*": ["{BRU-42_2*Mk-82AIR_LEFT}"],
+    "2 Mk-82 AIR *\\*": ["{BRU-42_2*Mk-82AIR_RIGHT}"],
+    "2 Mk-82 Snakeye */*": ["{BRU-42_2*Mk-82SNAKEYE_LEFT}"],
+    "2 Mk-82 Snakeye *\\*": ["{BRU-42_2*Mk-82SNAKEYE_RIGHT}"],
+    "2 Mk-82 */*": ["{BRU-42_2*Mk-82_LEFT}"],
+    "2 Mk-82 *\\*": ["{BRU-42_2*Mk-82_RIGHT}"],
+    "2 Mk-83 */*": ["{BRU-42_2*Mk-83_LEFT}"],
+    "2 Mk-83 *\\*": ["{BRU-42_2*Mk-83_RIGHT}"],
+    "3 GBU-38": ["{BRU-42_3*GBU-38}", "{BRU-70A_3*GBU-38}"],
+    "3 Mk-81": ["{BRU-42_3*Mk-81LD}"],
     "BRU-42 - 3 x Mk-82 AIR Ballute - 500lb GP Bomb HD": [
       "{BRU-42_3*Mk-82AIR}"
     ],
-    "3 Mk-82": [
-      "{BRU-42_3*Mk-82LD}"
-    ],
-    "3 Mk-82 Snakeye": [
-      "{BRU-42_3*Mk-82SNAKEYE}"
-    ],
-    "3 Mk-83": [
-      "{BRU-42_3*Mk-83}"
-    ],
-    "3 Mk-82 AIR": [
-      "{BRU-42_3_MK82AIR}"
-    ],
+    "3 Mk-82": ["{BRU-42_3*Mk-82LD}"],
+    "3 Mk-82 Snakeye": ["{BRU-42_3*Mk-82SNAKEYE}"],
+    "3 Mk-83": ["{BRU-42_3*Mk-83}"],
+    "3 Mk-82 AIR": ["{BRU-42_3_MK82AIR}"],
     "BRU-42: 1 x SUU-25 - 8 x Illumination Flare, LUU-2B ": [
       "{BRU-42_LS_1*SUU-25_8*LUU-2}"
     ],
@@ -12569,25 +11797,15 @@
       "{BRU-70A_2*GBU-38_SIDE_LEFT}",
       "{BRU-70A_2*GBU-38_SIDE_RIGHT}"
     ],
-    "2 GBU-54(V)1/B */*": [
-      "{BRU-70A_2*GBU-54_LEFT}"
-    ],
-    "2 GBU-54(V)1/B *\\*": [
-      "{BRU-70A_2*GBU-54_RIGHT}"
-    ],
+    "2 GBU-54(V)1/B */*": ["{BRU-70A_2*GBU-54_LEFT}"],
+    "2 GBU-54(V)1/B *\\*": ["{BRU-70A_2*GBU-54_RIGHT}"],
     "2 GBU-54(V)1/B *-*": [
       "{BRU-70A_2*GBU-54_SIDE_LEFT}",
       "{BRU-70A_2*GBU-54_SIDE_RIGHT}"
     ],
-    "3 GBU-54(V)1/B": [
-      "{BRU-70A_3*GBU-54}"
-    ],
-    "2 CBU-99 */*": [
-      "{BRU-70_2*CBU-99_LEFT}"
-    ],
-    "2 CBU-99 *\\*": [
-      "{BRU-70_2*CBU-99_RIGHT}"
-    ],
+    "3 GBU-54(V)1/B": ["{BRU-70A_3*GBU-54}"],
+    "2 CBU-99 */*": ["{BRU-70_2*CBU-99_LEFT}"],
+    "2 CBU-99 *\\*": ["{BRU-70_2*CBU-99_RIGHT}"],
     "2 BDU-45": [
       "{BRU3242_2*BDU45 LS}",
       "{BRU3242_2*BDU45 RS}",
@@ -12683,14 +11901,8 @@
       "{BRU42_3*BDU33}",
       "{PHXBRU3242_BDU33}"
     ],
-    "ADM_141A": [
-      "{BRU3242_ADM141}",
-      "{BRU42_ADM141}"
-    ],
-    "LAU-10 - 4 ZUNI MK 71": [
-      "{BRU3242_LAU10}",
-      "{BRU42_LAU10}"
-    ],
+    "ADM_141A": ["{BRU3242_ADM141}", "{BRU42_ADM141}"],
+    "LAU-10 - 4 ZUNI MK 71": ["{BRU3242_LAU10}", "{BRU42_LAU10}"],
     "Mk-83AIR": [
       "{BRU3242_MK83AIR LS}",
       "{BRU3242_MK83AIR RS}",
@@ -12699,10 +11911,7 @@
       "{PHXBRU3242_MK83AIR LS}",
       "{PHXBRU3242_MK83AIR RS}"
     ],
-    "SUU-25 * 8 LUU-2": [
-      "{BRU3242_SUU25}",
-      "{BRU42_SUU25}"
-    ],
+    "SUU-25 * 8 LUU-2": ["{BRU3242_SUU25}", "{BRU42_SUU25}"],
     "BRU-33: 2 x LAU-10 - 4 x UnGd Rkts, 127 mm Zuni Mk. 24 Mod. 1 HE": [
       "{BRU33_2*LAU10}"
     ],
@@ -12715,39 +11924,27 @@
     "BRU-33: 2 x LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
       "{BRU33_2*LAU68}"
     ],
-    "BRU-33 with 2 x BDU-45B - 500lb Practice Bomb": [
-      "{BRU33_2X_BDU-45B}"
-    ],
-    "BRU-33 with 2 x BDU-45 - 500lb Practice Bomb": [
-      "{BRU33_2X_BDU-45}"
-    ],
+    "BRU-33 with 2 x BDU-45B - 500lb Practice Bomb": ["{BRU33_2X_BDU-45B}"],
+    "BRU-33 with 2 x BDU-45 - 500lb Practice Bomb": ["{BRU33_2X_BDU-45}"],
     "BRU-33 with 2 x BDU-45 LG 500lb Practice Laser Guided Bomb": [
       "{BRU33_2X_BDU_45LG}"
     ],
     "BRU-33 with 2 x CBU-99 - 490lbs, 247 x HEAT Bomblets": [
       "{BRU33_2X_CBU-99}"
     ],
-    "BRU-33 with 2 x GBU-12 - 500lb Laser Guided Bomb": [
-      "{BRU33_2X_GBU-12}"
-    ],
-    "BRU-33 with 2 x GBU-16 - 1000lb Laser Guided Bomb": [
-      "{BRU33_2X_GBU-16}"
-    ],
+    "BRU-33 with 2 x GBU-12 - 500lb Laser Guided Bomb": ["{BRU33_2X_GBU-12}"],
+    "BRU-33 with 2 x GBU-16 - 1000lb Laser Guided Bomb": ["{BRU33_2X_GBU-16}"],
     "BRU-33 with 2 x Mk-82Y - 500lb GP Chute Retarded HD": [
       "{BRU33_2X_MK-82Y}"
     ],
     "BRU-33 with 2 x Mk-82 Snakeye - 500lb GP Bomb HD": [
       "{BRU33_2X_MK-82_Snakeye}"
     ],
-    "BRU-33 with 2 x Mk-82 - 500lb GP Bomb LD": [
-      "{BRU33_2X_MK-82}"
-    ],
+    "BRU-33 with 2 x Mk-82 - 500lb GP Bomb LD": ["{BRU33_2X_MK-82}"],
     "BRU-33 with 2 x Mk-83 AIR (BSU-85) - 1000 lb GP Chute Retarded Bomb HD": [
       "{BRU33_2X_MK-83AIR}"
     ],
-    "BRU-33 with 2 x Mk-83 - 1000lb GP Bomb LD": [
-      "{BRU33_2X_MK-83}"
-    ],
+    "BRU-33 with 2 x Mk-83 - 1000lb GP Bomb LD": ["{BRU33_2X_MK-83}"],
     "BRU-33 with 2 x Mk-20 Rockeye - 490lbs CBU, 247 x HEAT Bomblets": [
       "{BRU33_2X_ROCKEYE}"
     ],
@@ -12763,12 +11960,8 @@
     "BRU-33: 1 x LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
       "{BRU33_LAU68}"
     ],
-    "BRU-41A - 6 x BDU-33 - 25lb Practice Bomb LD": [
-      "{BRU41_6X_BDU-33}"
-    ],
-    "BRU-41A - 6 x Mk-82 - 500lb GP Bomb LD": [
-      "{BRU41_6X_MK-82}"
-    ],
+    "BRU-41A - 6 x BDU-33 - 25lb Practice Bomb LD": ["{BRU41_6X_BDU-33}"],
+    "BRU-41A - 6 x Mk-82 - 500lb GP Bomb LD": ["{BRU41_6X_MK-82}"],
     "BRU-42: 2 x LAU-131 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
       "{BRU42LS_2*LAU131_HYDRA_70_M151_L}",
       "{BRU42LS_2*LAU131_HYDRA_70_M151_R}"
@@ -12833,15 +12026,11 @@
       "{BRU42LS_2*LAU68_HYDRA_70_WTU1B_L}",
       "{BRU42LS_2*LAU68_HYDRA_70_WTU1B_R}"
     ],
-    "BRU-42 - 1 x GBU-12 - 500lb Laser Guided Bomb": [
-      "{BRU42_1X_GBU-12}"
-    ],
+    "BRU-42 - 1 x GBU-12 - 500lb Laser Guided Bomb": ["{BRU42_1X_GBU-12}"],
     "BRU-42 - 1 x Mk-82 AIR Ballute - 500lb GP Bomb HD": [
       "{BRU42_1X_MK-82AIR}"
     ],
-    "BRU-42 - 1 x Mk-82 - 500lb GP Bomb LD": [
-      "{BRU42_1X_MK-82}"
-    ],
+    "BRU-42 - 1 x Mk-82 - 500lb GP Bomb LD": ["{BRU42_1X_MK-82}"],
     "BRU-42 - 2 x GBU-12 - 500lb Laser Guided Bomb": [
       "{BRU42_2X_GBU-12_L}",
       "{BRU42_2X_GBU-12_R}"
@@ -12854,61 +12043,32 @@
       "{BRU42_2X_MK-82_L}",
       "{BRU42_2X_MK-82_R}"
     ],
-    "BRU-55 with 2 x AGM-154A - JSOW CEB (CBU-type)": [
-      "{BRU55_2*AGM-154A}"
-    ],
-    "BRU-55 with 2 x AGM-154C - JSOW Unitary BROACH": [
-      "{BRU55_2*AGM-154C}"
-    ],
+    "BRU-55 with 2 x AGM-154A - JSOW CEB (CBU-type)": ["{BRU55_2*AGM-154A}"],
+    "BRU-55 with 2 x AGM-154C - JSOW Unitary BROACH": ["{BRU55_2*AGM-154C}"],
     "BRU-55 with 2 x GBU-32(V)2/B - JDAM, 1000lb GPS Guided Bomb": [
       "{BRU55_2*GBU-32}"
     ],
     "BRU-55 with 2 x GBU-38 - JDAM, 500lb GPS Guided Bomb": [
       "{BRU55_2*GBU-38}"
     ],
-    "BRU-57 with 2 x AGM-154A - JSOW CEB (CBU-type)": [
-      "{BRU57_2*AGM-154A}"
-    ],
-    "BRU-57 with 2 x AGM-154B - JSOW Anti-Armour": [
-      "{BRU57_2*AGM-154B}"
-    ],
-    "BRU-57 with 2 x CBU-103 - 202 x CEM, CBU with WCMD": [
-      "{BRU57_2*CBU-103}"
-    ],
-    "BRU-57 with 2 x CBU-105 - 10 x SFW, CBU with WCMD": [
-      "{BRU57_2*CBU-105}"
-    ],
+    "BRU-57 with 2 x AGM-154A - JSOW CEB (CBU-type)": ["{BRU57_2*AGM-154A}"],
+    "BRU-57 with 2 x AGM-154B - JSOW Anti-Armour": ["{BRU57_2*AGM-154B}"],
+    "BRU-57 with 2 x CBU-103 - 202 x CEM, CBU with WCMD": ["{BRU57_2*CBU-103}"],
+    "BRU-57 with 2 x CBU-105 - 10 x SFW, CBU with WCMD": ["{BRU57_2*CBU-105}"],
     "BRU-57 with 2 x GBU-38 - JDAM, 500lb GPS Guided Bomb": [
       "{BRU57_2*GBU-38}"
     ],
-    "BRU-42 - 1 x ADM-141A TALD": [
-      "{BRU_42A_x1_ADM_141A}"
-    ],
-    "BRU-42 - 2 x ADM-141A TALD": [
-      "{BRU_42A_x2_ADM_141A}"
-    ],
-    "BRU-42 - 3 x ADM-141A TALD": [
-      "{BRU_42A_x3_ADM_141A}"
-    ],
-    "DEFA-553 - 30mm Revolver Cannon": [
-      "{C-101-DEFA553}"
-    ],
+    "BRU-42 - 1 x ADM-141A TALD": ["{BRU_42A_x1_ADM_141A}"],
+    "BRU-42 - 2 x ADM-141A TALD": ["{BRU_42A_x2_ADM_141A}"],
+    "BRU-42 - 3 x ADM-141A TALD": ["{BRU_42A_x3_ADM_141A}"],
+    "DEFA-553 - 30mm Revolver Cannon": ["{C-101-DEFA553}"],
     "BRU-42: 3 x LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 61 TP": [
       "{C0FA251E-B645-4ce5-926B-F4BC20822F8B}"
     ],
-    "Fuel tank 1150L MiG-29": [
-      "{C0FF4842-FBAC-11d5-9190-00A0249B6F00}"
-    ],
-    "Cargo-Bay-M4": [
-      "{C130-Cargo-Bay-M4}"
-    ],
-    "M18-Sidearm": [
-      "{C130-M18-Sidearm}"
-    ],
-    "Fuel Tank 8900 pounds": [
-      "{C130J_Ext_Tank_L}",
-      "{C130J_Ext_Tank_R}"
-    ],
+    "Fuel tank 1150L MiG-29": ["{C0FF4842-FBAC-11d5-9190-00A0249B6F00}"],
+    "Cargo-Bay-M4": ["{C130-Cargo-Bay-M4}"],
+    "M18-Sidearm": ["{C130-M18-Sidearm}"],
+    "Fuel Tank 8900 pounds": ["{C130J_Ext_Tank_L}", "{C130J_Ext_Tank_R}"],
     "BRU-42: 3 x LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M156 SM": [
       "{C2593383-3CA8-4b18-B73D-0E750BCA1C85}"
     ],
@@ -12924,9 +12084,7 @@
     "AIM-120B AMRAAM - Active Radar AAM": [
       "{C8E06185-7CD6-4C90-959F-044679E90751}"
     ],
-    "Lantirn F-16": [
-      "{CAAC1CFD-6745-416B-AFA4-CB57414856D0}"
-    ],
+    "Lantirn F-16": ["{CAAC1CFD-6745-416B-AFA4-CB57414856D0}"],
     "SUU-25 - 8 x Illumination Flare, LUU-2B": [
       "{CAE48299-A294-4bad-8EE6-89EFC5DCDF00}"
     ],
@@ -12935,306 +12093,114 @@
       "{FBC29BFE-3D24-4C64-B81D-941239D12249}",
       "{MISSILE_R-73_APU-73}"
     ],
-    "CBM - 28 x Mk-82 AIR Ballute - 500lb GP Bomb HD": [
-      "{CBM_Mk82AIR}"
-    ],
-    "CBU-52B - 220 x HE/Frag bomblets": [
-      "{CBU-52B}"
-    ],
-    "CBU-87 - 202 x CEM Cluster Bomb": [
-      "{CBU-87}"
-    ],
-    "CBU-103 - 202 x CEM, CBU with WCMD": [
-      "{CBU_103}"
-    ],
-    "CBU-105 - 10 x SFW, CBU with WCMD": [
-      "{CBU_105}"
-    ],
-    "CBU-99 - 490lbs, 247 x HEAT Bomblets": [
-      "{CBU_99}"
-    ],
-    "CC420 DEFA-550 gun pod - 30mm Revolver Cannon": [
-      "{CC420_GUN_POD}"
-    ],
+    "CBM - 28 x Mk-82 AIR Ballute - 500lb GP Bomb HD": ["{CBM_Mk82AIR}"],
+    "CBU-52B - 220 x HE/Frag bomblets": ["{CBU-52B}"],
+    "CBU-87 - 202 x CEM Cluster Bomb": ["{CBU-87}"],
+    "CBU-103 - 202 x CEM, CBU with WCMD": ["{CBU_103}"],
+    "CBU-105 - 10 x SFW, CBU with WCMD": ["{CBU_105}"],
+    "CBU-99 - 490lbs, 247 x HEAT Bomblets": ["{CBU_99}"],
+    "CC420 DEFA-550 gun pod - 30mm Revolver Cannon": ["{CC420_GUN_POD}"],
     "R-24R (AA-7 Apex SA) - Semi-Act Rdr": [
       "{CCF898C9-5BC7-49A4-9D1E-C3ED3D5166A1}"
     ],
     "8 x Kh-65 (AS-15B Kent) - 1250kg, ASM, IN & MCC": [
       "{CD9417DF-455F-4176-A5A2-8C58D61AA00B}"
     ],
-    "Smoke for Christen Eagle II, white": [
-      "{CE2_SMOKE_WHITE}"
-    ],
+    "Smoke for Christen Eagle II, white": ["{CE2_SMOKE_WHITE}"],
     "MBD3 with 3 x FAB-100 - 100kg GP Bombs LD": [
       "{CEE04106-B9AA-46B4-9CD1-CD3FDCF0CE78}"
     ],
-    "BDU-50HD * 2": [
-      "{CFT_L_BDU50HD_x_2}",
-      "{CFT_R_BDU50HD_x_2}"
-    ],
-    "BDU-50HD * 3": [
-      "{CFT_L_BDU50HD_x_3}",
-      "{CFT_R_BDU50HD_x_3}"
-    ],
-    "BDU-50HD * 6": [
-      "{CFT_L_BDU50HD_x_6}",
-      "{CFT_R_BDU50HD_x_6}"
-    ],
-    "BDU-50LD * 2": [
-      "{CFT_L_BDU50LD_x_2}",
-      "{CFT_R_BDU50LD_x_2}"
-    ],
-    "BDU-50LD * 3": [
-      "{CFT_L_BDU50LD_x_3}",
-      "{CFT_R_BDU50LD_x_3}"
-    ],
-    "BDU-50LD * 6": [
-      "{CFT_L_BDU50LD_x_6}",
-      "{CFT_R_BDU50LD_x_6}"
-    ],
-    "BDU-50LGB * 2": [
-      "{CFT_L_BDU50LGB_x_2}",
-      "{CFT_R_BDU50LGB_x_2}"
-    ],
-    "BDU-50LGB * 4": [
-      "{CFT_L_BDU50LGB_x_4}",
-      "{CFT_R_BDU50LGB_x_4}"
-    ],
-    "Mk-84 AIR TP * 2": [
-      "{CFT_L_BDU56AR_x_2}",
-      "{CFT_R_BDU56AR_x_2}"
-    ],
-    "BLU-107 * 3": [
-      "{CFT_L_BLU107_x_3}",
-      "{CFT_R_BLU107_x_3}"
-    ],
-    "BLU-107 * 6": [
-      "{CFT_L_BLU107_x_6}",
-      "{CFT_R_BLU107_x_6}"
-    ],
-    "Mk-20 Rockeye * 3": [
-      "{CFT_L_CBU_100_x_3}",
-      "{CFT_R_CBU_100_x_3}"
-    ],
-    "Mk-20 Rockeye * 6": [
-      "{CFT_L_CBU_100_x_6}",
-      "{CFT_R_CBU_100_x_6}"
-    ],
-    "CBU-103 * 3": [
-      "{CFT_L_CBU_103_x_3}",
-      "{CFT_R_CBU_103_x_3}"
-    ],
-    "CBU-105 * 3": [
-      "{CFT_L_CBU_105_x_3}",
-      "{CFT_R_CBU_105_x_3}"
-    ],
-    "CBU-87 * 3": [
-      "{CFT_L_CBU_87_x_3}",
-      "{CFT_R_CBU_87_x_3}"
-    ],
-    "CBU-87 * 6": [
-      "{CFT_L_CBU_87_x_6}",
-      "{CFT_R_CBU_87_x_6}"
-    ],
-    "CBU-97 * 3": [
-      "{CFT_L_CBU_97_x_3}",
-      "{CFT_R_CBU_97_x_3}"
-    ],
-    "CBU-97 * 6": [
-      "{CFT_L_CBU_97_x_6}",
-      "{CFT_R_CBU_97_x_6}"
-    ],
-    "GBU-10 * 2": [
-      "{CFT_L_GBU_10_x_2}",
-      "{CFT_R_GBU_10_x_2}"
-    ],
-    "GBU-12 * 2": [
-      "{CFT_L_GBU_12_x_2}",
-      "{CFT_R_GBU_12_x_2}"
-    ],
-    "GBU-12 * 4": [
-      "{CFT_L_GBU_12_x_4}",
-      "{CFT_R_GBU_12_x_4}"
-    ],
-    "GBU-31(V)3/B * 2": [
-      "{CFT_L_GBU_31V3B_x_2}",
-      "{CFT_R_GBU_31V3B_x_2}"
-    ],
-    "GBU-31(V)1/B * 2": [
-      "{CFT_L_GBU_31_x_2}",
-      "{CFT_R_GBU_31_x_2}"
-    ],
-    "GBU-38 * 3": [
-      "{CFT_L_GBU_38_x_3}",
-      "{CFT_R_GBU_38_x_3}"
-    ],
-    "GBU-54B * 3": [
-      "{CFT_L_GBU_54_x_3}",
-      "{CFT_R_GBU_54_x_3}"
-    ],
-    "Mk-82 AIR * 2": [
-      "{CFT_L_MK82AR_x_2}",
-      "{CFT_R_MK82AR_x_2}"
-    ],
-    "Mk-82 AIR * 3": [
-      "{CFT_L_MK82AR_x_3}",
-      "{CFT_R_MK82AR_x_3}"
-    ],
-    "Mk-82 AIR * 6": [
-      "{CFT_L_MK82AR_x_6}",
-      "{CFT_R_MK82AR_x_6}"
-    ],
-    "Mk-82 * 2": [
-      "{CFT_L_MK82LD_x_2}",
-      "{CFT_R_MK82LD_x_2}"
-    ],
-    "Mk-82 * 3": [
-      "{CFT_L_MK82LD_x_3}",
-      "{CFT_R_MK82LD_x_3}"
-    ],
-    "Mk-82 * 6": [
-      "{CFT_L_MK82LD_x_6}",
-      "{CFT_R_MK82LD_x_6}"
-    ],
-    "Mk-82 SnakeEye * 2": [
-      "{CFT_L_MK82SE_x_2}",
-      "{CFT_R_MK82SE_x_2}"
-    ],
-    "Mk-82 SnakeEye * 3": [
-      "{CFT_L_MK82SE_x_3}",
-      "{CFT_R_MK82SE_x_3}"
-    ],
-    "Mk-82 SnakeEye * 6": [
-      "{CFT_L_MK82SE_x_6}",
-      "{CFT_R_MK82SE_x_6}"
-    ],
-    "Mk-84 AIR * 2": [
-      "{CFT_L_MK84AR_x_2}",
-      "{CFT_R_MK84AR_x_2}"
-    ],
-    "Mk-84 * 2": [
-      "{CFT_L_MK84LD_x_2}"
-    ],
-    "GBU-27 * 2": [
-      "{CFT_R_GBU_27_x_2}"
-    ],
-    "MK-84 * 2": [
-      "{CFT_R_MK84LD_x_2}"
-    ],
-    "M240H": [
-      "{CH47_AFT_M240H}",
-      "{CH47_PORT_M240H}",
-      "{CH47_STBD_M240H}"
-    ],
-    "M3M": [
-      "{CH47_AFT_M3M}"
-    ],
-    "M60D": [
-      "{CH47_AFT_M60D}",
-      "{CH47_PORT_M60D}",
-      "{CH47_STBD_M60D}"
-    ],
-    "MG 42/59": [
-      "{CH47_AFT_MG42_59}",
-      "{CH47_STBD_MG42_59}"
-    ],
-    "M134D": [
-      "{CH47_PORT_M134D}",
-      "{CH47_STBD_M134D}"
-    ],
-    "8 x Ataka 9M120F - AGM, SACLOS, HE": [
-      "{CHAP_8x9M120F_Ataka_V}"
-    ],
-    "8 x Ataka 9M120 - ATGM, SACLOS, Tandem HEAT": [
-      "{CHAP_8x9M120_Ataka_V}"
-    ],
-    "2 x FIM-92C Stinger": [
-      "{CHAP_AIM92}"
-    ],
-    "FZ225 - 19 x 70 mm UnGd Rkts, M151 HE": [
-      "{CHAP_FZ225_M151}"
-    ],
-    "FZ225 - 19 x 70 mm UnGd Rkts, M229 HE": [
-      "{CHAP_FZ225_M229}"
-    ],
-    "HMP400LC": [
-      "{CHAP_HMP400LC}"
-    ],
-    "4 x HOT3 - ATGM, SACLOS, Tandem HEAT": [
-      "{CHAP_HOT3}"
-    ],
-    "6 x Kh-555 ALCM": [
-      "{CHAP_Kh555x6}"
-    ],
-    "4 x 9M39 Igla": [
-      "{CHAP_Mi28N_4xIGLA}"
-    ],
-    "Fuel tank 350 liters": [
-      "{CHAP_TigerUHT_fueltank}"
-    ],
-    "CLB 30 - Mk-83 - 1000lb GP Bomb LD": [
-      "{CLB30_MK83}"
-    ],
+    "BDU-50HD * 2": ["{CFT_L_BDU50HD_x_2}", "{CFT_R_BDU50HD_x_2}"],
+    "BDU-50HD * 3": ["{CFT_L_BDU50HD_x_3}", "{CFT_R_BDU50HD_x_3}"],
+    "BDU-50HD * 6": ["{CFT_L_BDU50HD_x_6}", "{CFT_R_BDU50HD_x_6}"],
+    "BDU-50LD * 2": ["{CFT_L_BDU50LD_x_2}", "{CFT_R_BDU50LD_x_2}"],
+    "BDU-50LD * 3": ["{CFT_L_BDU50LD_x_3}", "{CFT_R_BDU50LD_x_3}"],
+    "BDU-50LD * 6": ["{CFT_L_BDU50LD_x_6}", "{CFT_R_BDU50LD_x_6}"],
+    "BDU-50LGB * 2": ["{CFT_L_BDU50LGB_x_2}", "{CFT_R_BDU50LGB_x_2}"],
+    "BDU-50LGB * 4": ["{CFT_L_BDU50LGB_x_4}", "{CFT_R_BDU50LGB_x_4}"],
+    "Mk-84 AIR TP * 2": ["{CFT_L_BDU56AR_x_2}", "{CFT_R_BDU56AR_x_2}"],
+    "BLU-107 * 3": ["{CFT_L_BLU107_x_3}", "{CFT_R_BLU107_x_3}"],
+    "BLU-107 * 6": ["{CFT_L_BLU107_x_6}", "{CFT_R_BLU107_x_6}"],
+    "Mk-20 Rockeye * 3": ["{CFT_L_CBU_100_x_3}", "{CFT_R_CBU_100_x_3}"],
+    "Mk-20 Rockeye * 6": ["{CFT_L_CBU_100_x_6}", "{CFT_R_CBU_100_x_6}"],
+    "CBU-103 * 3": ["{CFT_L_CBU_103_x_3}", "{CFT_R_CBU_103_x_3}"],
+    "CBU-105 * 3": ["{CFT_L_CBU_105_x_3}", "{CFT_R_CBU_105_x_3}"],
+    "CBU-87 * 3": ["{CFT_L_CBU_87_x_3}", "{CFT_R_CBU_87_x_3}"],
+    "CBU-87 * 6": ["{CFT_L_CBU_87_x_6}", "{CFT_R_CBU_87_x_6}"],
+    "CBU-97 * 3": ["{CFT_L_CBU_97_x_3}", "{CFT_R_CBU_97_x_3}"],
+    "CBU-97 * 6": ["{CFT_L_CBU_97_x_6}", "{CFT_R_CBU_97_x_6}"],
+    "GBU-10 * 2": ["{CFT_L_GBU_10_x_2}", "{CFT_R_GBU_10_x_2}"],
+    "GBU-12 * 2": ["{CFT_L_GBU_12_x_2}", "{CFT_R_GBU_12_x_2}"],
+    "GBU-12 * 4": ["{CFT_L_GBU_12_x_4}", "{CFT_R_GBU_12_x_4}"],
+    "GBU-31(V)3/B * 2": ["{CFT_L_GBU_31V3B_x_2}", "{CFT_R_GBU_31V3B_x_2}"],
+    "GBU-31(V)1/B * 2": ["{CFT_L_GBU_31_x_2}", "{CFT_R_GBU_31_x_2}"],
+    "GBU-38 * 3": ["{CFT_L_GBU_38_x_3}", "{CFT_R_GBU_38_x_3}"],
+    "GBU-54B * 3": ["{CFT_L_GBU_54_x_3}", "{CFT_R_GBU_54_x_3}"],
+    "Mk-82 AIR * 2": ["{CFT_L_MK82AR_x_2}", "{CFT_R_MK82AR_x_2}"],
+    "Mk-82 AIR * 3": ["{CFT_L_MK82AR_x_3}", "{CFT_R_MK82AR_x_3}"],
+    "Mk-82 AIR * 6": ["{CFT_L_MK82AR_x_6}", "{CFT_R_MK82AR_x_6}"],
+    "Mk-82 * 2": ["{CFT_L_MK82LD_x_2}", "{CFT_R_MK82LD_x_2}"],
+    "Mk-82 * 3": ["{CFT_L_MK82LD_x_3}", "{CFT_R_MK82LD_x_3}"],
+    "Mk-82 * 6": ["{CFT_L_MK82LD_x_6}", "{CFT_R_MK82LD_x_6}"],
+    "Mk-82 SnakeEye * 2": ["{CFT_L_MK82SE_x_2}", "{CFT_R_MK82SE_x_2}"],
+    "Mk-82 SnakeEye * 3": ["{CFT_L_MK82SE_x_3}", "{CFT_R_MK82SE_x_3}"],
+    "Mk-82 SnakeEye * 6": ["{CFT_L_MK82SE_x_6}", "{CFT_R_MK82SE_x_6}"],
+    "Mk-84 AIR * 2": ["{CFT_L_MK84AR_x_2}", "{CFT_R_MK84AR_x_2}"],
+    "Mk-84 * 2": ["{CFT_L_MK84LD_x_2}"],
+    "GBU-27 * 2": ["{CFT_R_GBU_27_x_2}"],
+    "MK-84 * 2": ["{CFT_R_MK84LD_x_2}"],
+    "M240H": ["{CH47_AFT_M240H}", "{CH47_PORT_M240H}", "{CH47_STBD_M240H}"],
+    "M3M": ["{CH47_AFT_M3M}"],
+    "M60D": ["{CH47_AFT_M60D}", "{CH47_PORT_M60D}", "{CH47_STBD_M60D}"],
+    "MG 42/59": ["{CH47_AFT_MG42_59}", "{CH47_STBD_MG42_59}"],
+    "M134D": ["{CH47_PORT_M134D}", "{CH47_STBD_M134D}"],
+    "8 x Ataka 9M120F - AGM, SACLOS, HE": ["{CHAP_8x9M120F_Ataka_V}"],
+    "8 x Ataka 9M120 - ATGM, SACLOS, Tandem HEAT": ["{CHAP_8x9M120_Ataka_V}"],
+    "2 x FIM-92C Stinger": ["{CHAP_AIM92}"],
+    "FZ225 - 19 x 70 mm UnGd Rkts, M151 HE": ["{CHAP_FZ225_M151}"],
+    "FZ225 - 19 x 70 mm UnGd Rkts, M229 HE": ["{CHAP_FZ225_M229}"],
+    "HMP400LC": ["{CHAP_HMP400LC}"],
+    "4 x HOT3 - ATGM, SACLOS, Tandem HEAT": ["{CHAP_HOT3}"],
+    "6 x Kh-555 ALCM": ["{CHAP_Kh555x6}"],
+    "4 x 9M39 Igla": ["{CHAP_Mi28N_4xIGLA}"],
+    "Fuel tank 350 liters": ["{CHAP_TigerUHT_fueltank}"],
+    "CLB 30 - Mk-83 - 1000lb GP Bomb LD": ["{CLB30_MK83}"],
     "CLB 4 - 4 x BLU-107/B Durandal - 219kg Concrete Piercing Chute Retarded Bomb w/Booster": [
       "{CLB4_BLU107}"
     ],
-    "CLB 4 - 4 x BR-250 - 250kg GP Bomb LD": [
-      "{CLB4_BR250}"
-    ],
-    "CLB 4 - 4 x Mk-82 Snakeye - 500lb GP Bomb HD": [
-      "{CLB4_MK82S}"
-    ],
-    "CLB 4 - 4 x Mk-82 - 500lb GP Bomb LD": [
-      "{CLB4_MK82}"
-    ],
-    "CLB 4 - 4 x SAMP-125 - 125 kg GP Bomb LD": [
-      "{CLB4_SAMP125LD}"
-    ],
+    "CLB 4 - 4 x BR-250 - 250kg GP Bomb LD": ["{CLB4_BR250}"],
+    "CLB 4 - 4 x Mk-82 Snakeye - 500lb GP Bomb HD": ["{CLB4_MK82S}"],
+    "CLB 4 - 4 x Mk-82 - 500lb GP Bomb LD": ["{CLB4_MK82}"],
+    "CLB 4 - 4 x SAMP-125 - 125 kg GP Bomb LD": ["{CLB4_SAMP125LD}"],
     "CLB 4 - 4 x SAMP-250 - 250 kg GP Chute Retarded Bomb HD": [
       "{CLB4_SAMP250HD}"
     ],
-    "CLB 4 - 4 x SAMP-250 - 250 kg GP Bomb LD": [
-      "{CLB4_SAMP250LD}"
-    ],
+    "CLB 4 - 4 x SAMP-250 - 250 kg GP Bomb LD": ["{CLB4_SAMP250LD}"],
     "CLB 4 - 4 x SAMP-400 - 400 kg GP Chute Retarded Bomb HD": [
       "{CLB4_SAMP400HD}"
     ],
-    "CLB 4 - 4 x SAMP-400 - 400 kg GP Bomb LD": [
-      "{CLB4_SAMP400LD}"
-    ],
-    "CM-802AKG": [
-      "{CM_802AKG}"
-    ],
-    "Color Oil Tank": [
-      "{COLOR-TANK}"
-    ],
-    "CSRL - 8 x GBU-12 - 500lb Laser Guided Bomb": [
-      "{CSRL_GBU12}"
-    ],
+    "CLB 4 - 4 x SAMP-400 - 400 kg GP Bomb LD": ["{CLB4_SAMP400LD}"],
+    "CM-802AKG": ["{CM_802AKG}"],
+    "Color Oil Tank": ["{COLOR-TANK}"],
+    "CSRL - 8 x GBU-12 - 500lb Laser Guided Bomb": ["{CSRL_GBU12}"],
     "CSRL - 8 x GBU-31(V)1/B - JDAM, 2000lb GPS Guided Bomb": [
       "{CSRL_GBU31V1}"
     ],
     "CSRL - 8 x GBU-31(V)3/B - JDAM, 2000lb GPS Guided Penetrator Bomb": [
       "{CSRL_GBU31V3}"
     ],
-    "CSRL - 8 x GBU-38(V)1/B - JDAM, 500lb GPS Guided Bomb": [
-      "{CSRL_GBU38V1}"
-    ],
+    "CSRL - 8 x GBU-38(V)1/B - JDAM, 500lb GPS Guided Bomb": ["{CSRL_GBU38V1}"],
     "CSRL - 8 x GBU-54(V)1/B - LJDAM, 500lb Laser & GPS Guided Bomb LD": [
       "{CSRL_GBU54V1}"
     ],
     "MBD3 with 3 x FAB-250 - 250kg GP Bombs LD": [
       "{D109EE9C-A1B7-4F1C-8D87-631C293A1D26}"
     ],
-    "Lantirn Target Pod": [
-      "{D1744B93-2A8A-4C4D-B004-7A09CD8C8F3F}"
-    ],
+    "Lantirn Target Pod": ["{D1744B93-2A8A-4C4D-B004-7A09CD8C8F3F}"],
     "LAU-131 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 1 HE": [
       "{D22C2D63-E5C9-4247-94FB-5E8F3DE22B71}"
     ],
-    "Mk 84*28": [
-      "{D3ABF208-FA56-4D56-BB31-E0D931D57AE3}"
-    ],
+    "Mk 84*28": ["{D3ABF208-FA56-4D56-BB31-E0D931D57AE3}"],
     "MER2 with 2 x Mk-82 - 500lb GP Bombs LD": [
       "{D5D51E24-348C-4702-96AF-97A714E72697}"
     ],
@@ -13268,18 +12234,10 @@
     "LAU-131 - 7 x UnGd Rkts, 70 mm Hydra 70 WTU-1/B TP": [
       "{DDCE7D70-5313-4181-8977-F11018681662}"
     ],
-    "75 US gal. Fuel Tank": [
-      "{DT75GAL}"
-    ],
-    "DWS39 MJ1-MJ2": [
-      "{DWS39_MJ1_MJ2}"
-    ],
-    "DWS39 MJ1": [
-      "{DWS39_MJ1}"
-    ],
-    "DWS39 MJ2": [
-      "{DWS39_MJ2}"
-    ],
+    "75 US gal. Fuel Tank": ["{DT75GAL}"],
+    "DWS39 MJ1-MJ2": ["{DWS39_MJ1_MJ2}"],
+    "DWS39 MJ1": ["{DWS39_MJ1}"],
+    "DWS39 MJ2": ["{DWS39_MJ2}"],
     "MBD3-U9M - 9 x OFAB-250-270 - 250 kg GP Bomb LD": [
       "{E1AAE713-5FC3-4CAA-9FF5-3FDCFB899E33}"
     ],
@@ -13293,9 +12251,7 @@
     "MBD3-U6-68 - 2 x OFAB-250-270 - 250 kg GP Bomb LD": [
       "{E659C4BE-2CD8-4472-8C08-3F28ACB61A8A}"
     ],
-    "ALARM": [
-      "{E6747967-B1F0-4C77-977B-AB2E6EB0C102}"
-    ],
+    "ALARM": ["{E6747967-B1F0-4C77-977B-AB2E6EB0C102}"],
     "BRU-42: 3 x LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 M257 IL": [
       "{E6966004-A525-4f47-AF94-BCFEDF8FDBDA}"
     ],
@@ -13313,9 +12269,7 @@
       "{E8069896-8435-4B90-95C0-01A03AE6E400}",
       "{MISSILE_R-27ER_APU-470}"
     ],
-    "Fuel tank 800L Wing": [
-      "{E8D4652F-FD48-45B7-BA5B-2AE05BB5A9CF}"
-    ],
+    "Fuel tank 800L Wing": ["{E8D4652F-FD48-45B7-BA5B-2AE05BB5A9CF}"],
     "SPPU-22-1 - 2 x 23mm  GSh-23L Autocannon Pod": [
       "{E92CBFE5-C153-11d8-9897-000476191836}"
     ],
@@ -13328,119 +12282,59 @@
     "BRU-42 with 2 x GBU-27 - 2000lb Laser Guided Penetrator Bombs": [
       "{EB969276-1922-4ED1-A5CB-18590F45D7FE}"
     ],
-    "Eclair-M 0/6 : 108 chaffs": [
-      "{EclairM_06}"
-    ],
-    "Eclair-M 1/5 : 8 flares 90 chaffs": [
-      "{EclairM_15}"
-    ],
-    "Eclair-M 2/4 : 16 flares 72 chaffs": [
-      "{EclairM_24}"
-    ],
-    "Eclair-M 3/3 : 24 flares 54 chaffs": [
-      "{EclairM_33}"
-    ],
-    "Eclair-M 4/2 : 32 flares 36 chaffs": [
-      "{EclairM_42}"
-    ],
-    "Eclair-M 5/1 : 40 flares 18 chaffs": [
-      "{EclairM_51}"
-    ],
-    "Eclair-M 6/0 : 48 flares": [
-      "{EclairM_60}"
-    ],
-    "Eclair 16 flares 16 chaffs": [
-      "{Eclair}"
-    ],
-    "L175V Khibiny ECM pod": [
-      "{ECM_POD_L_175V}"
-    ],
-    "AGM-114K Hellfire": [
-      "{ee368869-c35a-486a-afe7-284beb7c5d52}"
-    ],
+    "Eclair-M 0/6 : 108 chaffs": ["{EclairM_06}"],
+    "Eclair-M 1/5 : 8 flares 90 chaffs": ["{EclairM_15}"],
+    "Eclair-M 2/4 : 16 flares 72 chaffs": ["{EclairM_24}"],
+    "Eclair-M 3/3 : 24 flares 54 chaffs": ["{EclairM_33}"],
+    "Eclair-M 4/2 : 32 flares 36 chaffs": ["{EclairM_42}"],
+    "Eclair-M 5/1 : 40 flares 18 chaffs": ["{EclairM_51}"],
+    "Eclair-M 6/0 : 48 flares": ["{EclairM_60}"],
+    "Eclair 16 flares 16 chaffs": ["{Eclair}"],
+    "L175V Khibiny ECM pod": ["{ECM_POD_L_175V}"],
+    "AGM-114K Hellfire": ["{ee368869-c35a-486a-afe7-284beb7c5d52}"],
     "GBU-27 - 2000lb Laser Guided Penetrator Bomb": [
       "{EF0A9419-01D6-473B-99A3-BEBDB923B14D}"
     ],
-    "TORNADO Fuel tank": [
-      "{EF124821-F9BB-4314-A153-E0E2FE1162C4}"
-    ],
+    "TORNADO Fuel tank": ["{EF124821-F9BB-4314-A153-E0E2FE1162C4}"],
     "Fuel tank 330 gal": [
       "{EFEC8200-B922-11d7-9897-000476191836}",
       "{EFEC8201-B922-11d7-9897-000476191836}"
     ],
-    "Fuel tank 230 gal": [
-      "{EFT_230GAL}"
-    ],
-    "AN/AAQ-13 LANTIRN NAV POD": [
-      "{F-15E_AAQ-13_LANTIRN}"
-    ],
-    "AN/AAQ-14 LANTIRN TGT Pod": [
-      "{F-15E_AAQ-14_LANTIRN}"
-    ],
-    "AN/AAQ-28 LITENING AT": [
-      "{F-15E_AAQ-28_LITENING}"
-    ],
-    "AN/AAQ-33 SNIPER": [
-      "{F-15E_AAQ-33_XR_ATP-SE}"
-    ],
+    "Fuel tank 230 gal": ["{EFT_230GAL}"],
+    "AN/AAQ-13 LANTIRN NAV POD": ["{F-15E_AAQ-13_LANTIRN}"],
+    "AN/AAQ-14 LANTIRN TGT Pod": ["{F-15E_AAQ-14_LANTIRN}"],
+    "AN/AAQ-28 LITENING AT": ["{F-15E_AAQ-28_LITENING}"],
+    "AN/AAQ-33 SNIPER": ["{F-15E_AAQ-33_XR_ATP-SE}"],
     "GBU-28 - 5000lb Laser Guided Penetrator Bomb": [
       "{F06B775B-FC70-44B5-8A9F-5B5E2EB839C7}"
     ],
     "R-33 (AA-9 Amos) - Semi-Act Rdr": [
       "{F1243568-8EF0-49D4-9CB5-4DA90D92BC1D}"
     ],
-    "Fuel tank 300 gal (empty)": [
-      "{F14-300gal-empty}"
-    ],
-    "ALQ-167 pod": [
-      "{F14-ALQ167-POD}"
-    ],
-    "ALQ-167 (non-functional)": [
-      "{F14-ALQ167}"
-    ],
-    "CATM-7F-3": [
-      "{F14-CATM7F3}"
-    ],
-    "Expanded Chaff Adapter": [
-      "{F14-ECA}"
-    ],
-    "LANTIRN Targeting Pod": [
-      "{F14-LANTIRN-TP}"
-    ],
-    "Tactical Airborne Reconnaissance Pod System": [
-      "{F14-TARPS}"
-    ],
-    "Fuel tank 610 gal (Empty)": [
-      "{F15E_EXTTANK_EMPTY}"
-    ],
+    "Fuel tank 300 gal (empty)": ["{F14-300gal-empty}"],
+    "ALQ-167 pod": ["{F14-ALQ167-POD}"],
+    "ALQ-167 (non-functional)": ["{F14-ALQ167}"],
+    "CATM-7F-3": ["{F14-CATM7F3}"],
+    "Expanded Chaff Adapter": ["{F14-ECA}"],
+    "LANTIRN Targeting Pod": ["{F14-LANTIRN-TP}"],
+    "Tactical Airborne Reconnaissance Pod System": ["{F14-TARPS}"],
+    "Fuel tank 610 gal (Empty)": ["{F15E_EXTTANK_EMPTY}"],
     "LAU-117 - AGM-65E - Maverick E (Laser ASM - Lg Whd)": [
       "{F16A4DE0-116C-4A71-97F0-2CF85B0313EC}"
     ],
     "AGM-65E - Maverick E (Laser ASM - Lg Whd)": [
       "{F16A4DE0-116C-4A71-97F0-2CF85B0313EF}"
     ],
-    "Fuel tank 370 gal": [
-      "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}"
-    ],
+    "Fuel tank 370 gal": ["{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}"],
     "LAU-10 - 4 x UnGd Rkts, 127 mm Zuni Mk. 24 Mod. 1 HE": [
       "{F3EFE0AB-E91A-42D8-9CA2-B63C91ED570A}",
       "{LAU_10R}"
     ],
-    "LAU-7 - 2 x AIM-9B Sidewinder IR AAM": [
-      "{F4-2-AIM9B}"
-    ],
-    "LAU-7 - 2 x AIM-9L Sidewinder IR AAM": [
-      "{F4-2-AIM9L}"
-    ],
-    "LAU-7 - 2 x AIM-9P5 Sidewinder IR AAM": [
-      "{F4-2-AIM9P5}"
-    ],
-    "Kopyo radar pod": [
-      "{F4920E62-A99A-11d8-9897-000476191836}"
-    ],
-    "Smoke for F4U-1D, white": [
-      "{F4U1D_SMOKE_WHITE}"
-    ],
+    "LAU-7 - 2 x AIM-9B Sidewinder IR AAM": ["{F4-2-AIM9B}"],
+    "LAU-7 - 2 x AIM-9L Sidewinder IR AAM": ["{F4-2-AIM9L}"],
+    "LAU-7 - 2 x AIM-9P5 Sidewinder IR AAM": ["{F4-2-AIM9P5}"],
+    "Kopyo radar pod": ["{F4920E62-A99A-11d8-9897-000476191836}"],
+    "Smoke for F4U-1D, white": ["{F4U1D_SMOKE_WHITE}"],
     "High Performance Centerline Tank 600 gallons": [
       "{F4_HIGH_PERFORMANCE_CENTERLINE_600_GAL}"
     ],
@@ -13455,9 +12349,7 @@
     "Sargent Fletcher Fuel Tank 600 gallons (empty)": [
       "{F4_SARGENT_TANK_600_GAL_EMPTY}"
     ],
-    "Sargent Fletcher Fuel Tank 600 gallons": [
-      "{F4_SARGENT_TANK_600_GAL}"
-    ],
+    "Sargent Fletcher Fuel Tank 600 gallons": ["{F4_SARGENT_TANK_600_GAL}"],
     "MBD3-U6-68 - 6 x RBK-500-255 - 30 x PTAB-10-5, 500kg CBU Heavy HEAT/AP": [
       "{F503C276-FE15-4C54-B310-17B50B735A84}"
     ],
@@ -13465,9 +12357,7 @@
       "{F72F47E5-C83A-4B85-96ED-D3E46671EE9A}",
       "{ROCKETS_S8-KOM_BDZ-UMK2-B}"
     ],
-    "SPS-141 - ECM Jamming Pod": [
-      "{F75187EF-1D9E-4DA9-84B4-1A1A14A3973A}"
-    ],
+    "SPS-141 - ECM Jamming Pod": ["{F75187EF-1D9E-4DA9-84B4-1A1A14A3973A}"],
     "APU-8 - 8 x 9M127 Vikhr - ATGM, LOSBR, Tandem HEAT/Frag": [
       "{F789E86A-EE2E-4E6B-B81E-D5E5F903B6ED}"
     ],
@@ -13477,75 +12367,37 @@
     "MBD3-U6-68 - 6 x FAB-500M-62 - 500 kg GP Bomb LD": [
       "{FA673F4C-D9E4-4993-AA7A-019A92F3C005}"
     ],
-    "FAB-100 x 4": [
-      "{FAB-100-4}"
-    ],
-    "2 x OFAB-100 Jupiter - 100kg GP Bombs HD": [
-      "{FAB-100x2}"
-    ],
-    "FAB-250 M54 TU - 235 kg, bomb, parachute": [
-      "{FAB-250-M54-TU}"
-    ],
-    "FAB-250 M54 - 235 kg, bomb, parachute": [
-      "{FAB-250-M54}"
-    ],
-    "FAB-500 M54 TU - 480 kg, bomb, parachute": [
-      "{FAB-500-M54-TU}"
-    ],
-    "FAB-500 M54 - 474 kg, bomb, free-fall": [
-      "{FAB-500-M54}"
-    ],
-    "FAB-500 SL - 515 kg, bomb, parachute": [
-      "{FAB-500-SL}"
-    ],
-    "FAB-500 TA - 477 kg, bomb, free-fall": [
-      "{FAB-500-TA}"
-    ],
-    "2 x FAB-250": [
-      "{FAB_250_DUAL_L}",
-      "{FAB_250_DUAL_R}"
-    ],
-    "2 x FAB-500": [
-      "{FAB_500_DUAL_L}",
-      "{FAB_500_DUAL_R}"
-    ],
-    "Sand Filter": [
-      "{FAS}"
-    ],
+    "FAB-100 x 4": ["{FAB-100-4}"],
+    "2 x OFAB-100 Jupiter - 100kg GP Bombs HD": ["{FAB-100x2}"],
+    "FAB-250 M54 TU - 235 kg, bomb, parachute": ["{FAB-250-M54-TU}"],
+    "FAB-250 M54 - 235 kg, bomb, parachute": ["{FAB-250-M54}"],
+    "FAB-500 M54 TU - 480 kg, bomb, parachute": ["{FAB-500-M54-TU}"],
+    "FAB-500 M54 - 474 kg, bomb, free-fall": ["{FAB-500-M54}"],
+    "FAB-500 SL - 515 kg, bomb, parachute": ["{FAB-500-SL}"],
+    "FAB-500 TA - 477 kg, bomb, free-fall": ["{FAB-500-TA}"],
+    "2 x FAB-250": ["{FAB_250_DUAL_L}", "{FAB_250_DUAL_R}"],
+    "2 x FAB-500": ["{FAB_500_DUAL_L}", "{FAB_500_DUAL_R}"],
+    "Sand Filter": ["{FAS}"],
     "OFAB-100-120 - 100 kg GP Bomb LD": [
       "{FB3CE165-BF07-4979-887C-92B87F13276B}"
     ],
-    "R550 Magic 2 IR AAM": [
-      "{FC23864E-3B80-48E3-9C03-4DA8B1D7497B}"
-    ],
+    "R550 Magic 2 IR AAM": ["{FC23864E-3B80-48E3-9C03-4DA8B1D7497B}"],
     "B-13L - 5 x UnGd Rkts, 122 mm S-13OF Blast/Fragmentation": [
       "{FC56DF80-9B09-44C5-8976-DCFAFF219062}"
     ],
     "LAU-68 - 7 x UnGd Rkts, 70 mm Hydra 70 Mk 1 HE": [
       "{FC85D2ED-501A-48ce-9863-49D468DDD5FC}"
     ],
-    "S530D": [
-      "{FD21B13E-57F3-4C2A-9F78-C522D0B5BCE1}"
-    ],
+    "S530D": ["{FD21B13E-57F3-4C2A-9F78-C522D0B5BCE1}"],
     "LAU-61 - 19 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
       "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}",
       "{LAU_61R}"
     ],
-    "FN HMP400 (100rnds)": [
-      "{FN_HMP400_100}"
-    ],
-    "FN HMP400 (200rnds)": [
-      "{FN_HMP400_200}"
-    ],
-    "FN HMP400 (400rnds)": [
-      "{FN_HMP400}"
-    ],
-    "FPU-8A Fuel Tank 330 gallons": [
-      "{FPU_8A_FUEL_TANK}"
-    ],
-    "Fuel Tank 330lt": [
-      "{FUEL-SUBAL_TANK-330}"
-    ],
+    "FN HMP400 (100rnds)": ["{FN_HMP400_100}"],
+    "FN HMP400 (200rnds)": ["{FN_HMP400_200}"],
+    "FN HMP400 (400rnds)": ["{FN_HMP400}"],
+    "FPU-8A Fuel Tank 330 gallons": ["{FPU_8A_FUEL_TANK}"],
+    "Fuel Tank 330lt": ["{FUEL-SUBAL_TANK-330}"],
     "Elliptic Tip Tank 320lt": [
       "{FUEL-TIP-ELLITTIC-L}",
       "{FUEL-TIP-ELLITTIC-R}"
@@ -13558,60 +12410,26 @@
       "{FW_190_R4M_LEFT_WING}",
       "{FW_190_R4M_RGHT_WING}"
     ],
-    "G7A_T1": [
-      "{G7A_T1}"
-    ],
-    "LAU-7 - AIM-9B Sidewinder IR AAM": [
-      "{GAR-8}"
-    ],
-    "GAU 12 Gunpod w/AP M79": [
-      "{GAU_12_Equalizer_AP}"
-    ],
-    "GAU 12 Gunpod w/HE M792": [
-      "{GAU_12_Equalizer_HE}"
-    ],
-    "GAU 12 Gunpod w/SAPHEI-T": [
-      "{GAU_12_Equalizer}"
-    ],
-    "GBU-15 V1 - 2000 lb TV Guided Bomb": [
-      "{GBU-15V1}"
-    ],
-    "GBU-24B/B Paveway III - 2000lb Laser Guided Bomb": [
-      "{GBU-24}"
-    ],
-    "GBU-31(V)3/B - JDAM, 2000lb GPS Guided Penetrator Bomb": [
-      "{GBU-31V3B}"
-    ],
-    "GBU-31(V)1/B - JDAM, 2000lb GPS Guided Bomb": [
-      "{GBU-31}"
-    ],
-    "GBU-39": [
-      "{GBU-39}"
-    ],
-    "GBU-43": [
-      "{GBU-43}"
-    ],
-    "GBU-15(V)1/B - 2000lb TV (EO) Guided Bomb": [
-      "{GBU_15_V_1B}"
-    ],
-    "GBU-15(V)31/B - 2000lb TV (EO) Guided Bomb": [
-      "{GBU_15_V_31B}"
-    ],
-    "GBU-32(V)2/B - JDAM, 1000lb GPS Guided Bomb": [
-      "{GBU_32_V_2B}"
-    ],
-    "GBU-54(V)1/B - LJDAM, 500lb Laser & GPS Guided Bomb LD": [
-      "{GBU_54_V_1B}"
-    ],
-    "GBU-8/B HOBOS - 2000 lb TV Guided Bomb": [
-      "{GBU_8_B}"
-    ],
+    "G7A_T1": ["{G7A_T1}"],
+    "LAU-7 - AIM-9B Sidewinder IR AAM": ["{GAR-8}"],
+    "GAU 12 Gunpod w/AP M79": ["{GAU_12_Equalizer_AP}"],
+    "GAU 12 Gunpod w/HE M792": ["{GAU_12_Equalizer_HE}"],
+    "GAU 12 Gunpod w/SAPHEI-T": ["{GAU_12_Equalizer}"],
+    "GBU-15 V1 - 2000 lb TV Guided Bomb": ["{GBU-15V1}"],
+    "GBU-24B/B Paveway III - 2000lb Laser Guided Bomb": ["{GBU-24}"],
+    "GBU-31(V)3/B - JDAM, 2000lb GPS Guided Penetrator Bomb": ["{GBU-31V3B}"],
+    "GBU-31(V)1/B - JDAM, 2000lb GPS Guided Bomb": ["{GBU-31}"],
+    "GBU-39": ["{GBU-39}"],
+    "GBU-43": ["{GBU-43}"],
+    "GBU-15(V)1/B - 2000lb TV (EO) Guided Bomb": ["{GBU_15_V_1B}"],
+    "GBU-15(V)31/B - 2000lb TV (EO) Guided Bomb": ["{GBU_15_V_31B}"],
+    "GBU-32(V)2/B - JDAM, 1000lb GPS Guided Bomb": ["{GBU_32_V_2B}"],
+    "GBU-54(V)1/B - LJDAM, 500lb Laser & GPS Guided Bomb LD": ["{GBU_54_V_1B}"],
+    "GBU-8/B HOBOS - 2000 lb TV Guided Bomb": ["{GBU_8_B}"],
     "Fuel Tank 200 Gal (Not Refuelable) (Empty)": [
       "{GD_F100_200_GAL_TANK_EMPTY}"
     ],
-    "Fuel Tank 200 Gal (Not Refuelable)": [
-      "{GD_F100_200_GAL_TANK}"
-    ],
+    "Fuel Tank 200 Gal (Not Refuelable)": ["{GD_F100_200_GAL_TANK}"],
     "Fuel Tank 275 Gal (Not Refuelable) (Empty)": [
       "{GD_F100_275_GAL_TANK_L_EMPTY}",
       "{GD_F100_275_GAL_TANK_R_EMPTY}"
@@ -13628,33 +12446,23 @@
       "{GD_F100_335_GAL_TANK_L}",
       "{GD_F100_335_GAL_TANK_R}"
     ],
-    "Fuel Tank 450 Gal (Empty)": [
-      "{GD_F100_450_GAL_TANK_EMPTY}"
-    ],
-    "Fuel Tank 450 Gal": [
-      "{GD_F100_450_GAL_TANK}"
-    ],
+    "Fuel Tank 450 Gal (Empty)": ["{GD_F100_450_GAL_TANK_EMPTY}"],
+    "Fuel Tank 450 Gal": ["{GD_F100_450_GAL_TANK}"],
     "1x AIM-9B Sidewinder IR AAM": [
       "{GD_F100_AIM-9B_x1_Left}",
       "{GD_F100_AIM-9B_x1_Right}"
     ],
-    "2x AIM-9B Sidewinder IR AAM": [
-      "{GD_F100_AIM-9B_x2}"
-    ],
+    "2x AIM-9B Sidewinder IR AAM": ["{GD_F100_AIM-9B_x2}"],
     "1x AIM-9E Sidewinder IR AAM": [
       "{GD_F100_AIM-9E_x1_Left}",
       "{GD_F100_AIM-9E_x1_Right}"
     ],
-    "2x AIM-9E Sidewinder IR AAM": [
-      "{GD_F100_AIM-9E_x2}"
-    ],
+    "2x AIM-9E Sidewinder IR AAM": ["{GD_F100_AIM-9E_x2}"],
     "1x AIM-9J Sidewinder IR AAM": [
       "{GD_F100_AIM-9J_x1_Left}",
       "{GD_F100_AIM-9J_x1_Right}"
     ],
-    "2x AIM-9J Sidewinder IR AAM": [
-      "{GD_F100_AIM-9J_x2}"
-    ],
+    "2x AIM-9J Sidewinder IR AAM": ["{GD_F100_AIM-9J_x2}"],
     "1x AIM-9L Sidewinder IR AAM (hypothetical for 90s)": [
       "{GD_F100_AIM-9L_x1_Left}",
       "{GD_F100_AIM-9L_x1_Right}"
@@ -13690,16 +12498,12 @@
     "2x AIM-9M Sidewinder IR AAM (hypothetical for 90s)": [
       "{GD_F100_AIM-9_x2}"
     ],
-    "BOLT-117 - 750 lb Laser Guided Bomb": [
-      "{GD_F100_BOLT117}"
-    ],
+    "BOLT-117 - 750 lb Laser Guided Bomb": ["{GD_F100_BOLT117}"],
     "1x Captive AIM-9M for ACM": [
       "{GD_F100_CATM-9M_x1_Left}",
       "{GD_F100_CATM-9M_x1_Right}"
     ],
-    "2x Captive AIM-9M for ACM": [
-      "{GD_F100_CATM-9M_x2}"
-    ],
+    "2x Captive AIM-9M for ACM": ["{GD_F100_CATM-9M_x2}"],
     "CBU-1A x 27x19 (513) Bomblets - BLU-4B x 27, HE Bomblets, HE": [
       "{GD_F100_CBU-1A}"
     ],
@@ -13709,24 +12513,12 @@
     "CBU-2B/A x 22x19 (418) Bomblets - BLU-3B x 22, HE Bomblets, HE": [
       "{GD_F100_CBU-2BA}"
     ],
-    "CBU-38/A x 1x40 (40) BLU-49/B Bomblets, HE": [
-      "{GD_F100_CBU-38/A}"
-    ],
-    "CBU-7/A x 30x40 (1200) BLU-18/B Bomblets, HE": [
-      "{GD_F100_CBU-7/A}"
-    ],
-    "Belly Camera Pod": [
-      "{GD_F100_KA71A_CAMERA}"
-    ],
-    "Nose Camera Pod": [
-      "{GD_F100_P2_CAMERA}"
-    ],
-    "Strike Camera Pod": [
-      "{GD_F100_STRIKE_CAMERA}"
-    ],
-    "1x BDU-33 - 25lb Practice Bomb LD (TER)": [
-      "{GD_F100_TER_BDU-33_x1}"
-    ],
+    "CBU-38/A x 1x40 (40) BLU-49/B Bomblets, HE": ["{GD_F100_CBU-38/A}"],
+    "CBU-7/A x 30x40 (1200) BLU-18/B Bomblets, HE": ["{GD_F100_CBU-7/A}"],
+    "Belly Camera Pod": ["{GD_F100_KA71A_CAMERA}"],
+    "Nose Camera Pod": ["{GD_F100_P2_CAMERA}"],
+    "Strike Camera Pod": ["{GD_F100_STRIKE_CAMERA}"],
+    "1x BDU-33 - 25lb Practice Bomb LD (TER)": ["{GD_F100_TER_BDU-33_x1}"],
     "2x BDU-33 - 25lb Practice Bomb LD (TER)": [
       "{GD_F100_TER_BDU-33_x2}",
       "{HB_F4E_BDU-33_2x}"
@@ -13763,16 +12555,12 @@
     "3x BDU-50LGB - 500lb Laser Guided Inert Practice Bomb LD (TER)": [
       "{GD_F100_TER_BDU-50LGB_x3}"
     ],
-    "1x CBU-52B - 220 x HE/Frag bomblets (TER)": [
-      "{GD_F100_TER_CBU-52_x1}"
-    ],
+    "1x CBU-52B - 220 x HE/Frag bomblets (TER)": ["{GD_F100_TER_CBU-52_x1}"],
     "2x CBU-52B - 220 x HE/Frag bomblets (TER)": [
       "{GD_F100_TER_CBU-52_x2}",
       "{HB_F4E_CBU-52B_2x}"
     ],
-    "3x CBU-52B - 220 x HE/Frag bomblets (TER)": [
-      "{GD_F100_TER_CBU-52_x3}"
-    ],
+    "3x CBU-52B - 220 x HE/Frag bomblets (TER)": ["{GD_F100_TER_CBU-52_x3}"],
     "1x GBU-12 - 500lb Laser Guided Bomb (TER)": [
       "{GD_F100_TER_GBU-12_x1}",
       "{HB_A6E_GBU12_TER_1x}"
@@ -13782,12 +12570,8 @@
       "{HB_A6E_GBU12_TER_2x}",
       "{HB_F4E_GBU-12_2x}"
     ],
-    "3x GBU-12 - 500lb Laser Guided Bomb (TER)": [
-      "{GD_F100_TER_GBU-12_x3}"
-    ],
-    "1x M117 - 750lb GP Bomb LD (TER)": [
-      "{GD_F100_TER_M117_x1}"
-    ],
+    "3x GBU-12 - 500lb Laser Guided Bomb (TER)": ["{GD_F100_TER_GBU-12_x3}"],
+    "1x M117 - 750lb GP Bomb LD (TER)": ["{GD_F100_TER_M117_x1}"],
     "2x M117 - 750lb GP Bomb LD (TER)": [
       "{GD_F100_TER_M117_x2}",
       "{HB_A6E_M117_TER_2x_LEFT}",
@@ -13800,9 +12584,7 @@
       "{HB_A6E_M117_TER_3x}",
       "{HB_F4E_M117_3x}"
     ],
-    "1x Mk-81 - 250lb GP Bomb LD (TER)": [
-      "{GD_F100_TER_MK-81_x1}"
-    ],
+    "1x Mk-81 - 250lb GP Bomb LD (TER)": ["{GD_F100_TER_MK-81_x1}"],
     "2x Mk-81 - 250lb GP Bomb LD (TER)": [
       "{GD_F100_TER_MK-81_x2}",
       "{HB_A6E_MK81_TER_2x_LEFT}",
@@ -13828,9 +12610,7 @@
       "{HB_A6E_MK82SE_TER_3x}",
       "{HB_F4E_MK-82_Snakeye_3x}"
     ],
-    "1x Mk-82 - 500lb GP Bomb LD (TER)": [
-      "{GD_F100_TER_MK-82_x1}"
-    ],
+    "1x Mk-82 - 500lb GP Bomb LD (TER)": ["{GD_F100_TER_MK-82_x1}"],
     "2x Mk-82 - 500lb GP Bomb LD (TER)": [
       "{GD_F100_TER_MK-82_x2}",
       "{HB_A6E_MK82_TER_2x_LEFT}",
@@ -13856,40 +12636,20 @@
       "{HB_A6E_MK20_TER_3x}",
       "{HB_F4E_ROCKEYE_3x}"
     ],
-    "ZELL Booster": [
-      "{GD_F100_ZELL}"
-    ],
-    "GIAT M621 (240x Combat mix 4x AP 1x HE)": [
-      "{GIAT_M621_APHE}"
-    ],
-    "GIAT M621 (240x AP)": [
-      "{GIAT_M621_AP}"
-    ],
-    "GIAT M621 (240x combat mix 4x HE 1x AP)": [
-      "{GIAT_M621_HEAP}"
-    ],
-    "GIAT M621 (240x HE)": [
-      "{GIAT_M621_HE}"
-    ],
-    "GIAT M621 (240x SAPHEI)": [
-      "{GIAT_M621_SAPHEI}"
-    ],
-    "GPU-5": [
-      "{GPU_5_POD}"
-    ],
-    "AGM-78 Standard ARM": [
-      "{HB_A6E_AGM_78}"
-    ],
+    "ZELL Booster": ["{GD_F100_ZELL}"],
+    "GIAT M621 (240x Combat mix 4x AP 1x HE)": ["{GIAT_M621_APHE}"],
+    "GIAT M621 (240x AP)": ["{GIAT_M621_AP}"],
+    "GIAT M621 (240x combat mix 4x HE 1x AP)": ["{GIAT_M621_HEAP}"],
+    "GIAT M621 (240x HE)": ["{GIAT_M621_HE}"],
+    "GIAT M621 (240x SAPHEI)": ["{GIAT_M621_SAPHEI}"],
+    "GPU-5": ["{GPU_5_POD}"],
+    "AGM-78 Standard ARM": ["{HB_A6E_AGM_78}"],
     "6x BDU-33 - 25lb Practice Bomb LD (MER)": [
       "{HB_A6E_BDU33_MER_6x}",
       "{HB_F4E_BDU-33_6x}"
     ],
-    "1x BDU-45 - 500lb Practice Bomb (MER)": [
-      "{HB_A6E_BDU45SE_MER_1x}"
-    ],
-    "2x BDU-45 - 500lb Practice Bomb (MER)": [
-      "{HB_A6E_BDU45SE_MER_2x}"
-    ],
+    "1x BDU-45 - 500lb Practice Bomb (MER)": ["{HB_A6E_BDU45SE_MER_1x}"],
+    "2x BDU-45 - 500lb Practice Bomb (MER)": ["{HB_A6E_BDU45SE_MER_2x}"],
     "3x BDU-45 - 500lb Practice Bomb (MER)": [
       "{HB_A6E_BDU45SE_MER_3x_LEFT}",
       "{HB_A6E_BDU45SE_MER_3x_RIGHT}"
@@ -13903,21 +12663,11 @@
       "{HB_A6E_BDU45SE_MER_5x_RIGHT}",
       "{HB_A6E_BDU45SE_MER_5x}"
     ],
-    "6x BDU-45 - 500lb Practice Bomb (MER)": [
-      "{HB_A6E_BDU45SE_MER_6x}"
-    ],
-    "2x BDU-45 - 500lb Practice Bomb (TER)": [
-      "{HB_A6E_BDU45SE_TER_2x_RIGHT}"
-    ],
-    "3x BDU-45 - 500lb Practice Bomb (TER)": [
-      "{HB_A6E_BDU45SE_TER_3x}"
-    ],
-    "1x BDU-45B - 500lb Practice Bomb (MER)": [
-      "{HB_A6E_BDU45_MER_1x}"
-    ],
-    "2x BDU-45B - 500lb Practice Bomb (MER)": [
-      "{HB_A6E_BDU45_MER_2x}"
-    ],
+    "6x BDU-45 - 500lb Practice Bomb (MER)": ["{HB_A6E_BDU45SE_MER_6x}"],
+    "2x BDU-45 - 500lb Practice Bomb (TER)": ["{HB_A6E_BDU45SE_TER_2x_RIGHT}"],
+    "3x BDU-45 - 500lb Practice Bomb (TER)": ["{HB_A6E_BDU45SE_TER_3x}"],
+    "1x BDU-45B - 500lb Practice Bomb (MER)": ["{HB_A6E_BDU45_MER_1x}"],
+    "2x BDU-45B - 500lb Practice Bomb (MER)": ["{HB_A6E_BDU45_MER_2x}"],
     "3x BDU-45B - 500lb Practice Bomb (MER)": [
       "{HB_A6E_BDU45_MER_3x_LEFT}",
       "{HB_A6E_BDU45_MER_3x_RIGHT}"
@@ -13930,18 +12680,10 @@
       "{HB_A6E_BDU45_MER_5x_LEFT}",
       "{HB_A6E_BDU45_MER_5x_RIGHT}"
     ],
-    "6x BDU-45B - 500lb Practice Bomb (MER)": [
-      "{HB_A6E_BDU45_MER_6x}"
-    ],
-    "2x BDU-45B - 500lb Practice Bomb (TER)": [
-      "{HB_A6E_BDU45_TER_2x_RIGHT}"
-    ],
-    "3x BDU-45B - 500lb Practice Bomb (TER)": [
-      "{HB_A6E_BDU45_TER_3x}"
-    ],
-    "D-704 Refuelling Pod": [
-      "{HB_A6E_D704}"
-    ],
+    "6x BDU-45B - 500lb Practice Bomb (MER)": ["{HB_A6E_BDU45_MER_6x}"],
+    "2x BDU-45B - 500lb Practice Bomb (TER)": ["{HB_A6E_BDU45_TER_2x_RIGHT}"],
+    "3x BDU-45B - 500lb Practice Bomb (TER)": ["{HB_A6E_BDU45_TER_3x}"],
+    "D-704 Refuelling Pod": ["{HB_A6E_D704}"],
     "2x GBU-12 - 500lb Laser Guided Bomb (MER)": [
       "{HB_A6E_GBU12_MER_2x_LEFT}",
       "{HB_A6E_GBU12_MER_2x_RIGHT}"
@@ -13950,9 +12692,7 @@
       "{HB_A6E_GBU16_MER_1x_AFT}",
       "{HB_A6E_GBU16_MER_1x_FWD}"
     ],
-    "1x GBU-16 - 1000lb Laser Guided Bomb (TER)": [
-      "{HB_A6E_GBU16_TER_1x}"
-    ],
+    "1x GBU-16 - 1000lb Laser Guided Bomb (TER)": ["{HB_A6E_GBU16_TER_1x}"],
     "2x LAU-10 pod - 4 x 127mm ZUNI, UnGd Rkts Mk71, HE/FRAG (TER)": [
       "{HB_A6E_LAU10_TER_2x_LEFT}",
       "{HB_A6E_LAU10_TER_2x_RIGHT}"
@@ -13984,28 +12724,16 @@
       "{HB_A6E_LAU68MK5_TER_3x}",
       "{HB_F4E_LAU-68_MK5_3x}"
     ],
-    "LAU-7 with AIM-9B Sidewinder IR AAM": [
-      "{HB_A6E_LAU7_AIM9B}"
-    ],
-    "LAU-7 with AIM-9M Sidewinder IR AAM": [
-      "{HB_A6E_LAU7_AIM9M}"
-    ],
+    "LAU-7 with AIM-9B Sidewinder IR AAM": ["{HB_A6E_LAU7_AIM9B}"],
+    "LAU-7 with AIM-9M Sidewinder IR AAM": ["{HB_A6E_LAU7_AIM9M}"],
     "4x M117 - 750lb GP Bomb LD (MER) (OB)": [
       "{HB_A6E_M117_MER_4x_LEFT}",
       "{HB_A6E_M117_MER_4x_RIGHT}"
     ],
-    "4x M117 - 750lb GP Bomb LD (MER)": [
-      "{HB_A6E_M117_MER_4x}"
-    ],
-    "Empty MER": [
-      "{HB_A6E_MER}"
-    ],
-    "6x Mk 106 - 5lb Practice Bomb LD (MER)": [
-      "{HB_A6E_MK106_MER_6x}"
-    ],
-    "3x Mk 106 - 5lb Practice Bomb LD (TER)": [
-      "{HB_A6E_MK106_TER_3x}"
-    ],
+    "4x M117 - 750lb GP Bomb LD (MER)": ["{HB_A6E_M117_MER_4x}"],
+    "Empty MER": ["{HB_A6E_MER}"],
+    "6x Mk 106 - 5lb Practice Bomb LD (MER)": ["{HB_A6E_MK106_MER_6x}"],
+    "3x Mk 106 - 5lb Practice Bomb LD (TER)": ["{HB_A6E_MK106_TER_3x}"],
     "1x Mk-20 Rockeye - 490lbs CBU, 247 x HEAT Bomblets (MER)": [
       "{HB_A6E_MK20_MER_1x}"
     ],
@@ -14028,18 +12756,10 @@
       "{HB_A6E_MK20_MER_6x}",
       "{HB_F4E_ROCKEYE_6x}"
     ],
-    "6x Mk 76 - 25lb Practice Bomb LD (MER)": [
-      "{HB_A6E_MK76_MER_6x}"
-    ],
-    "3x Mk 76 - 25lb Practice Bomb LD (TER)": [
-      "{HB_A6E_MK76_TER_3x}"
-    ],
-    "1x Mk-81 - 250lb GP Bomb LD (MER)": [
-      "{HB_A6E_MK81_MER_1x}"
-    ],
-    "2x Mk-81 - 250lb GP Bomb LD (MER)": [
-      "{HB_A6E_MK81_MER_2x}"
-    ],
+    "6x Mk 76 - 25lb Practice Bomb LD (MER)": ["{HB_A6E_MK76_MER_6x}"],
+    "3x Mk 76 - 25lb Practice Bomb LD (TER)": ["{HB_A6E_MK76_TER_3x}"],
+    "1x Mk-81 - 250lb GP Bomb LD (MER)": ["{HB_A6E_MK81_MER_1x}"],
+    "2x Mk-81 - 250lb GP Bomb LD (MER)": ["{HB_A6E_MK81_MER_2x}"],
     "3x Mk-81 - 250lb GP Bomb LD (MER)": [
       "{HB_A6E_MK81_MER_3x_LEFT}",
       "{HB_A6E_MK81_MER_3x_RIGHT}"
@@ -14056,12 +12776,8 @@
       "{HB_A6E_MK81_MER_6x}",
       "{HB_F4E_MK-81_6x}"
     ],
-    "1x Mk-82 Snakeye - 500lb GP Bomb HD (MER)": [
-      "{HB_A6E_MK82SE_MER_1x}"
-    ],
-    "2x Mk-82 Snakeye - 500lb GP Bomb HD (MER)": [
-      "{HB_A6E_MK82SE_MER_2x}"
-    ],
+    "1x Mk-82 Snakeye - 500lb GP Bomb HD (MER)": ["{HB_A6E_MK82SE_MER_1x}"],
+    "2x Mk-82 Snakeye - 500lb GP Bomb HD (MER)": ["{HB_A6E_MK82SE_MER_2x}"],
     "3x Mk-82 Snakeye - 500lb GP Bomb HD (MER)": [
       "{HB_A6E_MK82SE_MER_3x_LEFT}",
       "{HB_A6E_MK82SE_MER_3x_RIGHT}"
@@ -14079,12 +12795,8 @@
       "{HB_A6E_MK82SE_MER_6x}",
       "{HB_F4E_MK-82_Snakeye_6x}"
     ],
-    "1x Mk-82 - 500lb GP Bomb LD (MER)": [
-      "{HB_A6E_MK82_MER_1x}"
-    ],
-    "2x Mk-82 - 500lb GP Bomb LD (MER)": [
-      "{HB_A6E_MK82_MER_2x}"
-    ],
+    "1x Mk-82 - 500lb GP Bomb LD (MER)": ["{HB_A6E_MK82_MER_1x}"],
+    "2x Mk-82 - 500lb GP Bomb LD (MER)": ["{HB_A6E_MK82_MER_2x}"],
     "3x Mk-82 - 500lb GP Bomb LD (MER)": [
       "{HB_A6E_MK82_MER_3x_LEFT}",
       "{HB_A6E_MK82_MER_3x_RIGHT}"
@@ -14101,9 +12813,7 @@
       "{HB_A6E_MK82_MER_6x}",
       "{HB_F4E_MK-82_6x}"
     ],
-    "1x Mk-83 - 1000lb GP Bomb LD (MER)": [
-      "{HB_A6E_MK83_MER_1x}"
-    ],
+    "1x Mk-83 - 1000lb GP Bomb LD (MER)": ["{HB_A6E_MK83_MER_1x}"],
     "2x Mk-83 - 1000lb GP Bomb LD (MER)": [
       "{HB_A6E_MK83_MER_2x_LEFT}",
       "{HB_A6E_MK83_MER_2x_RIGHT}",
@@ -14138,33 +12848,15 @@
       "{HB_A6E_TALD_MER_2x_LEFT}",
       "{HB_A6E_TALD_MER_2x_RIGHT}"
     ],
-    "2x ADM-141A TALD (MER)": [
-      "{HB_A6E_TALD_MER_2x}"
-    ],
-    "4x ADM-141A TALD (MER)": [
-      "{HB_A6E_TALD_MER_4x}"
-    ],
-    "Empty TER": [
-      "{HB_A6E_TER}"
-    ],
-    "ALE-40 Dispensers (Empty)": [
-      "{HB_ALE_40_0_0}"
-    ],
-    "ALE-40 Dispensers (120 Chaff)": [
-      "{HB_ALE_40_0_120}"
-    ],
-    "ALE-40 Dispensers (15 Flares + 90 Chaff)": [
-      "{HB_ALE_40_15_90}"
-    ],
-    "ALE-40 Dispensers (30 Flares)": [
-      "{HB_ALE_40_30_0}"
-    ],
-    "ALE-40 Dispensers (30 Flares + 60 Chaff)": [
-      "{HB_ALE_40_30_60}"
-    ],
-    "ALQ-131 - ECM Pod Rack": [
-      "{HB_ALQ-131_ON_ADAPTER_IN_AERO7}"
-    ],
+    "2x ADM-141A TALD (MER)": ["{HB_A6E_TALD_MER_2x}"],
+    "4x ADM-141A TALD (MER)": ["{HB_A6E_TALD_MER_4x}"],
+    "Empty TER": ["{HB_A6E_TER}"],
+    "ALE-40 Dispensers (Empty)": ["{HB_ALE_40_0_0}"],
+    "ALE-40 Dispensers (120 Chaff)": ["{HB_ALE_40_0_120}"],
+    "ALE-40 Dispensers (15 Flares + 90 Chaff)": ["{HB_ALE_40_15_90}"],
+    "ALE-40 Dispensers (30 Flares)": ["{HB_ALE_40_30_0}"],
+    "ALE-40 Dispensers (30 Flares + 60 Chaff)": ["{HB_ALE_40_30_60}"],
+    "ALQ-131 - ECM Pod Rack": ["{HB_ALQ-131_ON_ADAPTER_IN_AERO7}"],
     "(Special Weapons Adapter) BDU-33 - 25lb Practice Bomb LD": [
       "{HB_BDU-33_SWA}"
     ],
@@ -14183,12 +12875,8 @@
     "(Special Weapons Adapter) CBU-87 - 202 x CEM Cluster Bomb": [
       "{HB_CBU-87_SWA}"
     ],
-    "Empty LAU-7 Pylon with Adapter": [
-      "{HB_F14_EMPTY_LAU-7_WITH_ADAPTER}"
-    ],
-    "Empty LAU-92 Adapter Pylon": [
-      "{HB_F14_EMPTY_LAU-92_ADAPTER}"
-    ],
+    "Empty LAU-7 Pylon with Adapter": ["{HB_F14_EMPTY_LAU-7_WITH_ADAPTER}"],
+    "Empty LAU-92 Adapter Pylon": ["{HB_F14_EMPTY_LAU-92_ADAPTER}"],
     "Empty Phoenix Adapter Pylon": [
       "{HB_F14_EMPTY_PHOENIX_ADAPTER_L}",
       "{HB_F14_EMPTY_PHOENIX_ADAPTER_R}"
@@ -14220,21 +12908,15 @@
     "(Special Weapons Adapter) AGM-65A - Maverick A (TV Guided) (LAU-117)(Special Weapons Adapter) ": [
       "{HB_F4E_AGM-65A_LAU117_SWA}"
     ],
-    "AGM-65A - Maverick A (TV Guided) (LAU-117)": [
-      "{HB_F4E_AGM-65A_LAU117}"
-    ],
+    "AGM-65A - Maverick A (TV Guided) (LAU-117)": ["{HB_F4E_AGM-65A_LAU117}"],
     "(Special Weapons Adapter) AGM-65B - Maverick B (TV Guided) (LAU-117)(Special Weapons Adapter) ": [
       "{HB_F4E_AGM-65B_LAU117_SWA}"
     ],
-    "AGM-65B - Maverick B (TV Guided) (LAU-117)": [
-      "{HB_F4E_AGM-65B_LAU117}"
-    ],
+    "AGM-65B - Maverick B (TV Guided) (LAU-117)": ["{HB_F4E_AGM-65B_LAU117}"],
     "(Special Weapons Adapter) AGM-65D - Maverick D (IIR ASM) (LAU-117)(Special Weapons Adapter) ": [
       "{HB_F4E_AGM-65D_LAU117_SWA}"
     ],
-    "AGM-65D - Maverick D (IIR ASM) (LAU-117)": [
-      "{HB_F4E_AGM-65D_LAU117}"
-    ],
+    "AGM-65D - Maverick D (IIR ASM) (LAU-117)": ["{HB_F4E_AGM-65D_LAU117}"],
     "AGM-65G - Maverick G (IIR ASM - Lg Whd) (LAU-117)": [
       "{HB_F4E_AGM-65G_LAU117}"
     ],
@@ -14247,27 +12929,15 @@
     "(Special Weapons Adapter) 2x BDU-50HD - 500lb Practice Bomb HD (TER)": [
       "{HB_F4E_BDU-50HD_2x_SWA}"
     ],
-    "2x BDU-50HD - 500lb Practice Bomb HD (TER)": [
-      "{HB_F4E_BDU-50HD_2x}"
-    ],
-    "3x BDU-50HD - 500lb Practice Bomb HD (TER)": [
-      "{HB_F4E_BDU-50HD_3x}"
-    ],
-    "6x BDU-50HD - 500lb Practice Bomb HD (MER)": [
-      "{HB_F4E_BDU-50HD_6x}"
-    ],
+    "2x BDU-50HD - 500lb Practice Bomb HD (TER)": ["{HB_F4E_BDU-50HD_2x}"],
+    "3x BDU-50HD - 500lb Practice Bomb HD (TER)": ["{HB_F4E_BDU-50HD_3x}"],
+    "6x BDU-50HD - 500lb Practice Bomb HD (MER)": ["{HB_F4E_BDU-50HD_6x}"],
     "(Special Weapons Adapter) 2x BDU-50LD - 500lb Practice Bomb LD (TER)": [
       "{HB_F4E_BDU-50LD_2x_SWA}"
     ],
-    "2x BDU-50LD - 500lb Practice Bomb LD (TER)": [
-      "{HB_F4E_BDU-50LD_2x}"
-    ],
-    "3x BDU-50LD - 500lb Practice Bomb LD (TER)": [
-      "{HB_F4E_BDU-50LD_3x}"
-    ],
-    "6x BDU-50LD - 500lb Practice Bomb LD (MER)": [
-      "{HB_F4E_BDU-50LD_6x}"
-    ],
+    "2x BDU-50LD - 500lb Practice Bomb LD (TER)": ["{HB_F4E_BDU-50LD_2x}"],
+    "3x BDU-50LD - 500lb Practice Bomb LD (TER)": ["{HB_F4E_BDU-50LD_3x}"],
+    "6x BDU-50LD - 500lb Practice Bomb LD (MER)": ["{HB_F4E_BDU-50LD_6x}"],
     "(Special Weapons Adapter) 2x BDU-45 LG - 500lb Practice Laser Guided Bomb (TER)": [
       "{HB_F4E_BDU_45LGB_2x_SWA}"
     ],
@@ -14283,9 +12953,7 @@
       "{HB_F4E_BL755_TER_2x_opposed}",
       "{HB_F4E_BL755_TER_2x_Right}"
     ],
-    "3x BL-755 - 147 Frag/Pen bomblets (TER)": [
-      "{HB_F4E_BL755_TER_3x}"
-    ],
+    "3x BL-755 - 147 Frag/Pen bomblets (TER)": ["{HB_F4E_BL755_TER_3x}"],
     "(Special Weapons Adapter) 3x BLU-107/B Durandal - 219kg Concrete Piercing Chute Retarded Bomb w/Booster (TER)": [
       "{HB_F4E_BLU-107B_3x_SWA}"
     ],
@@ -14372,9 +13040,7 @@
       "{HB_F4E_CBU-52B_MER_3x_Left}",
       "{HB_F4E_CBU-52B_MER_3x_Right}"
     ],
-    "4x CBU-52B - 220 x HE/Frag bomblets (MER)": [
-      "{HB_F4E_CBU-52B_MER_6x}"
-    ],
+    "4x CBU-52B - 220 x HE/Frag bomblets (MER)": ["{HB_F4E_CBU-52B_MER_6x}"],
     "1x CBU-7/A x 30x40 (1200) BLU-18/B Bomblets, HE (TER) Alternate": [
       "{HB_F4E_CBU-7A_1x_Alt}"
     ],
@@ -14412,16 +13078,12 @@
     "(Special Weapons Adapter) 2x CBU-87 - 202 x CEM Cluster Bomb (TER)": [
       "{HB_F4E_CBU-87_2x_SWA}"
     ],
-    "2x CBU-87 - 202 x CEM Cluster Bomb (TER)": [
-      "{HB_F4E_CBU-87_2x}"
-    ],
+    "2x CBU-87 - 202 x CEM Cluster Bomb (TER)": ["{HB_F4E_CBU-87_2x}"],
     "3x CBU-87 - 202 x CEM Cluster Bomb (MER)": [
       "{HB_F4E_CBU-87_MER_3x_Left}",
       "{HB_F4E_CBU-87_MER_3x_Right}"
     ],
-    "4x CBU-87 - 202 x CEM Cluster Bomb (MER)": [
-      "{HB_F4E_CBU-87_MER_4x}"
-    ],
+    "4x CBU-87 - 202 x CEM Cluster Bomb (MER)": ["{HB_F4E_CBU-87_MER_4x}"],
     "(Special Weapons Adapter) 2x GBU-12 - 500lb Laser Guided Bomb (TER)": [
       "{HB_F4E_GBU-12_2x_SWA}"
     ],
@@ -14522,24 +13184,16 @@
       "{HB_F4E_M117_MER_3x_Left}",
       "{HB_F4E_M117_MER_3x_Right}"
     ],
-    "5x M117 - 750lb GP Bomb LD (MER)": [
-      "{HB_F4E_M117_MER_5x}"
-    ],
+    "5x M117 - 750lb GP Bomb LD (MER)": ["{HB_F4E_M117_MER_5x}"],
     "(Special Weapons Adapter) 2x Mk-81 - 250lb GP Bomb LD (TER)": [
       "{HB_F4E_MK-81_2x_SWA}"
     ],
     "(Special Weapons Adapter) 2x Mk-82 AIR Ballute - 500lb GP Bomb HD (TER)": [
       "{HB_F4E_MK-82AIR_2x_SWA}"
     ],
-    "2x Mk-82 AIR Ballute - 500lb GP Bomb HD (TER)": [
-      "{HB_F4E_MK-82AIR_2x}"
-    ],
-    "3x Mk-82 AIR Ballute - 500lb GP Bomb HD (TER)": [
-      "{HB_F4E_MK-82AIR_3x}"
-    ],
-    "6x Mk-82 AIR Ballute - 500lb GP Bomb HD (MER)": [
-      "{HB_F4E_MK-82AIR_6x}"
-    ],
+    "2x Mk-82 AIR Ballute - 500lb GP Bomb HD (TER)": ["{HB_F4E_MK-82AIR_2x}"],
+    "3x Mk-82 AIR Ballute - 500lb GP Bomb HD (TER)": ["{HB_F4E_MK-82AIR_3x}"],
+    "6x Mk-82 AIR Ballute - 500lb GP Bomb HD (MER)": ["{HB_F4E_MK-82AIR_6x}"],
     "(Special Weapons Adapter) 2x Mk-82 - 500lb GP Bomb LD (TER)": [
       "{HB_F4E_MK-82_2x_SWA}"
     ],
@@ -14577,24 +13231,18 @@
       "{HB_F4E_SAMP250LD_TER_2x_opposed}",
       "{HB_F4E_SAMP250LD_TER_2x_Right}"
     ],
-    "3x SAMP-250 - 250KG GP Bomb LD (TER)": [
-      "{HB_F4E_SAMP250LD_TER_3x}"
-    ],
+    "3x SAMP-250 - 250KG GP Bomb LD (TER)": ["{HB_F4E_SAMP250LD_TER_3x}"],
     "(Special Weapons Adapter) GBU-12 - 500lb Laser Guided Bomb": [
       "{HB_GBU-12_SWA}"
     ],
-    "(Special Weapons Adapter) Mk-81 - 250lb GP Bomb LD": [
-      "{HB_MK-81_SWA}"
-    ],
+    "(Special Weapons Adapter) Mk-81 - 250lb GP Bomb LD": ["{HB_MK-81_SWA}"],
     "(Special Weapons Adapter) Mk-82 AIR Ballute - 500lb GP Bomb HD": [
       "{HB_MK-82AIR_SWA}"
     ],
     "(Special Weapons Adapter) Mk-82 Snakeye - 500lb GP Bomb HD": [
       "{HB_MK-82_Snakeye_SWA}"
     ],
-    "(Special Weapons Adapter) Mk-82 - 500lb GP Bomb LD": [
-      "{HB_MK-82_SWA}"
-    ],
+    "(Special Weapons Adapter) Mk-82 - 500lb GP Bomb LD": ["{HB_MK-82_SWA}"],
     "AN/AVQ-23 Pave Spike (Fast/Smart Track) - Targeting Pod Rack": [
       "{HB_PAVE_SPIKE_FAST_ON_ADAPTER_IN_AERO7}"
     ],
@@ -14604,9 +13252,7 @@
     "AN/AVQ-23 Pave Spike - Targeting Pod Rack": [
       "{HB_PAVE_SPIKE_ON_ADAPTER_IN_AERO7}"
     ],
-    "AN/AVQ-23 Pave Spike - Targeting Pod": [
-      "{HB_PAVE_SPIKE}"
-    ],
+    "AN/AVQ-23 Pave Spike - Targeting Pod": ["{HB_PAVE_SPIKE}"],
     "(Special Weapons Adapter) Mk-20 Rockeye - 490lbs CBU, 247 x HEAT Bomblets": [
       "{HB_ROCKEYE_SWA}"
     ],
@@ -14622,9 +13268,7 @@
       "{HOT3_R2_M}",
       "{HOT3_R2}"
     ],
-    "HSAB with 6 x AGM-84": [
-      "{HSAB-6xAGM-84}"
-    ],
+    "HSAB with 6 x AGM-84": ["{HSAB-6xAGM-84}"],
     "HSAB - 2 x GBU-28 - 5000lb Laser Guided Penetrator Bomb": [
       "{HSAB_2x_GBU28}"
     ],
@@ -14632,12 +13276,8 @@
       "{HSAB_4x_AGM84D_L}",
       "{HSAB_4x_AGM84D_R}"
     ],
-    "HSAB - 5 x GBU-10 - 2000lb Laser Guided Bomb": [
-      "{HSAB_5x_GBU10}"
-    ],
-    "HSAB - 5 x GBU-12 - 500lb Laser Guided Bomb": [
-      "{HSAB_5x_GBU12}"
-    ],
+    "HSAB - 5 x GBU-10 - 2000lb Laser Guided Bomb": ["{HSAB_5x_GBU10}"],
+    "HSAB - 5 x GBU-12 - 500lb Laser Guided Bomb": ["{HSAB_5x_GBU12}"],
     "HSAB - 6 x AGM-154A - JSOW CEB (CBU-type)": [
       "{HSAB_6x_AGM154A_L}",
       "{HSAB_6x_AGM154A_R}"
@@ -14670,72 +13310,34 @@
       "{HSAB_8x_GBU54V1_L}",
       "{HSAB_8x_GBU54V1_R}"
     ],
-    "HSAB - 9 x CBU-87 - 202 x CEM Cluster Bomb": [
-      "{HSAB_CBU87}"
-    ],
-    "HSAB - 9 x M117 - 750lb GP Bomb LD": [
-      "{HSAB_M117}"
-    ],
-    "HSAB - 9 x Mk-82 AIR Ballute - 500lb GP Bomb HD": [
-      "{HSAB_Mk82AIR}"
-    ],
-    "2 x HVAR, UnGd Rkts": [
-      "{HVARx2}"
-    ],
-    "HVAR SMOKE, UnGd Rkt": [
-      "{HVAR_SMOKE_2}"
-    ],
-    "HVAR Smoke Generator": [
-      "{HVAR_SMOKE_GENERATOR}"
-    ],
+    "HSAB - 9 x CBU-87 - 202 x CEM Cluster Bomb": ["{HSAB_CBU87}"],
+    "HSAB - 9 x M117 - 750lb GP Bomb LD": ["{HSAB_M117}"],
+    "HSAB - 9 x Mk-82 AIR Ballute - 500lb GP Bomb HD": ["{HSAB_Mk82AIR}"],
+    "2 x HVAR, UnGd Rkts": ["{HVARx2}"],
+    "HVAR SMOKE, UnGd Rkt": ["{HVAR_SMOKE_2}"],
+    "HVAR Smoke Generator": ["{HVAR_SMOKE_GENERATOR}"],
     "HVAR USN Mk28 Mod4 (Corsair) - 64 kg, unguided rocket": [
       "{HVAR_USN_Mk28_Mod4_Corsair}"
     ],
-    "HVAR, UnGd Rkt": [
-      "{HVAR}"
-    ],
-    "IAB-500 - 470 kg, bomb, free fall": [
-      "{IAB-500}"
-    ],
-    "Internal Auxiliary Fuel tank 100 gal Combo Pak": [
-      "{IAFS_ComboPak_100}"
-    ],
-    "IR Deflector": [
-      "{IR_Deflector}"
-    ],
+    "HVAR, UnGd Rkt": ["{HVAR}"],
+    "IAB-500 - 470 kg, bomb, free fall": ["{IAB-500}"],
+    "Internal Auxiliary Fuel tank 100 gal Combo Pak": ["{IAFS_ComboPak_100}"],
+    "IR Deflector": ["{IR_Deflector}"],
     "10 x SC 50 - 50kg GP Bomb LD": [
       "{JU88A4TORP_10xSC50_on_InvCountedAttachmentPoints}"
     ],
-    "K-13A": [
-      "{K-13A}"
-    ],
-    "KAB-1500Kr - 1500kg TV Guided Bomb": [
-      "{KAB_1500Kr_LOADOUT}"
-    ],
+    "K-13A": ["{K-13A}"],
+    "KAB-1500Kr - 1500kg TV Guided Bomb": ["{KAB_1500Kr_LOADOUT}"],
     "KAB-1500LG-Pr - 1500kg Laser Guided Penetrator Bomb": [
       "{KAB_1500LG_LOADOUT}"
     ],
-    "KAB-500S - 500kg GPS Guided Bomb": [
-      "{KAB_500S_LOADOUT}"
-    ],
-    "KB Flare/Chaff dispenser pod": [
-      "{KB}"
-    ],
-    "Kh-101": [
-      "{Kh-101}"
-    ],
-    "Kh-25MP (AS-12 Kegler) - 320kg, ARM, Pas Rdr": [
-      "{Kh-25MP}"
-    ],
-    "Kh-28 (AS-9 Kyle) - 720kg, ARM, Pas Rdr": [
-      "{Kh-28}"
-    ],
-    "Kh-555": [
-      "{Kh-555}"
-    ],
-    "Kh-66 Grom (21) - AGM, radar guided APU-68": [
-      "{Kh-66_Grom}"
-    ],
+    "KAB-500S - 500kg GPS Guided Bomb": ["{KAB_500S_LOADOUT}"],
+    "KB Flare/Chaff dispenser pod": ["{KB}"],
+    "Kh-101": ["{Kh-101}"],
+    "Kh-25MP (AS-12 Kegler) - 320kg, ARM, Pas Rdr": ["{Kh-25MP}"],
+    "Kh-28 (AS-9 Kyle) - 720kg, ARM, Pas Rdr": ["{Kh-28}"],
+    "Kh-555": ["{Kh-555}"],
+    "Kh-66 Grom (21) - AGM, radar guided APU-68": ["{Kh-66_Grom}"],
     "LAU-115: 2 x LAU-127 - 1 x AIM-120B AMRAAM - Active Radar AAM": [
       "{LAU-115 - AIM-120B_R}",
       "{LAU-115 - AIM-120B}"
@@ -14744,24 +13346,12 @@
       "{LAU-115 - AIM-120C_R}",
       "{LAU-115 - AIM-120C}"
     ],
-    "LAU-115C - AIM-7E-2 Sparrow Semi-Active Radar": [
-      "{LAU-115 - AIM-7E-2}"
-    ],
-    "LAU-115C - AIM-7E Sparrow Semi-Active Radar": [
-      "{LAU-115 - AIM-7E}"
-    ],
-    "LAU-115C - AIM-7F Sparrow Semi-Active Radar": [
-      "{LAU-115 - AIM-7F}"
-    ],
-    "LAU-115C - AIM-7MH Sparrow Semi-Active Radar": [
-      "{LAU-115 - AIM-7H}"
-    ],
-    "LAU-115C - AIM-7M Sparrow Semi-Active Radar": [
-      "{LAU-115 - AIM-7M}"
-    ],
-    "LAU-115C - AIM-7P Sparrow Semi-Active Radar": [
-      "{LAU-115 - AIM-7P}"
-    ],
+    "LAU-115C - AIM-7E-2 Sparrow Semi-Active Radar": ["{LAU-115 - AIM-7E-2}"],
+    "LAU-115C - AIM-7E Sparrow Semi-Active Radar": ["{LAU-115 - AIM-7E}"],
+    "LAU-115C - AIM-7F Sparrow Semi-Active Radar": ["{LAU-115 - AIM-7F}"],
+    "LAU-115C - AIM-7MH Sparrow Semi-Active Radar": ["{LAU-115 - AIM-7H}"],
+    "LAU-115C - AIM-7M Sparrow Semi-Active Radar": ["{LAU-115 - AIM-7M}"],
+    "LAU-115C - AIM-7P Sparrow Semi-Active Radar": ["{LAU-115 - AIM-7P}"],
     "LAU-131 - 7 x Laser Guided Rkts, 70 mm Hydra 70 M282 MPP APKWS": [
       "{LAU-131 - 7 AGR-20 M282}"
     ],
@@ -14782,63 +13372,29 @@
     "BRU-42: 3 x LAU-131 - 7 x Laser Guided Rkts, 70 mm Hydra 70 M151 HE APKWS": [
       "{LAU-131x3 - 7 AGR-20A}"
     ],
-    "LAU-138 AIM-9J": [
-      "{LAU-138 wtip - AIM-9J}"
-    ],
-    "LAU-138 AIM-9L": [
-      "{LAU-138 wtip - AIM-9L}"
-    ],
-    "LAU-138 AIM-9M": [
-      "{LAU-138 wtip - AIM-9M}"
-    ],
-    "LAU-138 AIM-9P3": [
-      "{LAU-138 wtip - AIM-9P3}"
-    ],
-    "LAU-138 AIM-9P5": [
-      "{LAU-138 wtip - AIM-9P5}"
-    ],
-    "LAU-138 AIM-9P": [
-      "{LAU-138 wtip - AIM-9P}"
-    ],
-    "LAU-138 Captive AIM-9M for ACM": [
-      "{LAU-138 wtip - CATM-9M}"
-    ],
+    "LAU-138 AIM-9J": ["{LAU-138 wtip - AIM-9J}"],
+    "LAU-138 AIM-9L": ["{LAU-138 wtip - AIM-9L}"],
+    "LAU-138 AIM-9M": ["{LAU-138 wtip - AIM-9M}"],
+    "LAU-138 AIM-9P3": ["{LAU-138 wtip - AIM-9P3}"],
+    "LAU-138 AIM-9P5": ["{LAU-138 wtip - AIM-9P5}"],
+    "LAU-138 AIM-9P": ["{LAU-138 wtip - AIM-9P}"],
+    "LAU-138 Captive AIM-9M for ACM": ["{LAU-138 wtip - CATM-9M}"],
     "LAU-138 AN/ASQ-T50 TCTS Pod - ACMI Pod": [
       "{LAU-138 wtip - TCTS L}",
       "{LAU-138 wtip - TCTS R}"
     ],
-    "LAU-7 AIM-9J": [
-      "{LAU-7 - AIM-9J}",
-      "{LAU-7 wtip - AIM-9J}"
-    ],
-    "LAU-7 AIM-9L": [
-      "{LAU-7 - AIM-9L}",
-      "{LAU-7 wtip - AIM-9L}"
-    ],
-    "LAU-7 AIM-9M": [
-      "{LAU-7 - AIM-9M}",
-      "{LAU-7 wtip - AIM-9M}"
-    ],
-    "LAU-7 AIM-9P3": [
-      "{LAU-7 - AIM-9P3}",
-      "{LAU-7 wtip - AIM-9P3}"
-    ],
-    "LAU-7 AIM-9P5": [
-      "{LAU-7 - AIM-9P5}",
-      "{LAU-7 wtip - AIM-9P5}"
-    ],
-    "LAU-7 AIM-9P": [
-      "{LAU-7 - AIM-9P}",
-      "{LAU-7 wtip - AIM-9P}"
-    ],
+    "LAU-7 AIM-9J": ["{LAU-7 - AIM-9J}", "{LAU-7 wtip - AIM-9J}"],
+    "LAU-7 AIM-9L": ["{LAU-7 - AIM-9L}", "{LAU-7 wtip - AIM-9L}"],
+    "LAU-7 AIM-9M": ["{LAU-7 - AIM-9M}", "{LAU-7 wtip - AIM-9M}"],
+    "LAU-7 AIM-9P3": ["{LAU-7 - AIM-9P3}", "{LAU-7 wtip - AIM-9P3}"],
+    "LAU-7 AIM-9P5": ["{LAU-7 - AIM-9P5}", "{LAU-7 wtip - AIM-9P5}"],
+    "LAU-7 AIM-9P": ["{LAU-7 - AIM-9P}", "{LAU-7 wtip - AIM-9P}"],
     "LAU-7 AN/ASQ-T50 TCTS Pod - ACMI Pod": [
       "{LAU-7 - TCTS}",
       "{LAU-7 wtip - TCTS L}",
       "{LAU-7 wtip - TCTS R}"
     ],
-    "LAU-7 Captive AIM-9M for ACM": [
-      "{LAU-7 wtip - CATM-9M}"
-    ],
+    "LAU-7 Captive AIM-9M for ACM": ["{LAU-7 wtip - CATM-9M}"],
     "2x AIM-9L Sidewinder IR AAM": [
       "{LAU-7_AIM-9L_Left}",
       "{LAU-7_AIM-9L_Right}"
@@ -14847,48 +13403,26 @@
       "{LAU-7_AIM-9M_Left}",
       "{LAU-7_AIM-9M_Right}"
     ],
-    "LAU-7 - 1 x AN/ASQ-T50 TCTS Pod - ACMI Pod": [
-      "{LAU-7_AIS_ASQ_T50}"
-    ],
-    "LAU-118A - AGM-45A Shrike ARM": [
-      "{LAU118_AGM_45A}"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 1 HE": [
-      "{LAU3_FFAR_MK1HE}"
-    ],
+    "LAU-7 - 1 x AN/ASQ-T50 TCTS Pod - ACMI Pod": ["{LAU-7_AIS_ASQ_T50}"],
+    "LAU-118A - AGM-45A Shrike ARM": ["{LAU118_AGM_45A}"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 1 HE": ["{LAU3_FFAR_MK1HE}"],
     "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 5 HEAT": [
       "{LAU3_FFAR_MK5HEAT}"
     ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 61 TP": [
-      "{LAU3_FFAR_MK61}"
-    ],
-    "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR M156 SM": [
-      "{LAU3_FFAR_WP156}"
-    ],
-    "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 1 HE": [
-      "{LAU68_FFAR_MK1HE}"
-    ],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 61 TP": ["{LAU3_FFAR_MK61}"],
+    "LAU-3 - 19 x UnGd Rkts, 70 mm Mk 4 FFAR M156 SM": ["{LAU3_FFAR_WP156}"],
+    "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 1 HE": ["{LAU68_FFAR_MK1HE}"],
     "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 5 HEAT": [
       "{LAU68_FFAR_MK5HEAT}"
     ],
-    "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 61 TP": [
-      "{LAU68_FFAR_MK61}"
-    ],
-    "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR M156 SM": [
-      "{LAU68_FFAR_WP156}"
-    ],
-    "LAU-117/A with AGM-65D - Maverick D (IIR ASM)": [
-      "{LAU_117A_AGM_65D}"
-    ],
+    "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR Mk 61 TP": ["{LAU68_FFAR_MK61}"],
+    "LAU-68 - 7 x UnGd Rkts, 70 mm Mk 4 FFAR M156 SM": ["{LAU68_FFAR_WP156}"],
+    "LAU-117/A with AGM-65D - Maverick D (IIR ASM)": ["{LAU_117A_AGM_65D}"],
     "LAU-117/A with AGM-65G - Maverick G (IIR ASM - Lrg Whd)": [
       "{LAU_117A_AGM_65G}"
     ],
-    "LAU-117/A with AGM-65H - Maverick H (CCD Imp ASM)": [
-      "{LAU_117A_AGM_65H}"
-    ],
-    "LAU-117/A with AGM-65K - Maverick K (CCD Imp ASM)": [
-      "{LAU_117A_AGM_65K}"
-    ],
+    "LAU-117/A with AGM-65H - Maverick H (CCD Imp ASM)": ["{LAU_117A_AGM_65H}"],
+    "LAU-117/A with AGM-65K - Maverick K (CCD Imp ASM)": ["{LAU_117A_AGM_65K}"],
     "LAU-117/A with CATM-65K - Captive Trg Round for Mav K (CCD)": [
       "{LAU_117A_CATM_65K}"
     ],
@@ -14904,18 +13438,12 @@
     "(Special Weapons Adapter) AGM-45A Shrike ARM (LAU-34)": [
       "{LAU_34_AGM_45A_SWA}"
     ],
-    "AGM-45A Shrike ARM (LAU-34)": [
-      "{LAU_34_AGM_45A}"
-    ],
+    "AGM-45A Shrike ARM (LAU-34)": ["{LAU_34_AGM_45A}"],
     "(Special Weapons Adapter) AGM-45B Shrike ARM (LAU-34)": [
       "{LAU_34_AGM_45B_SWA}"
     ],
-    "AGM-45B Shrike ARM (LAU-34)": [
-      "{LAU_34_AGM_45B}"
-    ],
-    "LAU-88/A with 3 x AGM-65D - Maverick D (IIR ASM)": [
-      "{LAU_88A_AGM_65Dx3}"
-    ],
+    "AGM-45B Shrike ARM (LAU-34)": ["{LAU_34_AGM_45B}"],
+    "LAU-88/A with 3 x AGM-65D - Maverick D (IIR ASM)": ["{LAU_88A_AGM_65Dx3}"],
     "LAU-88/A with 3 x AGM-65H - Maverick H (CCD Imp ASM)": [
       "{LAU_88A_AGM_65Hx3}"
     ],
@@ -14930,30 +13458,14 @@
       "{LAU_SNEB68_WP}",
       "{TELSON8_SNEBT250}"
     ],
-    "LR-25 - 25 x UnGd Rkts, 50 mm ARF-8/M3 API": [
-      "{LR25_ARF8M3_API}"
-    ],
-    "LR-25 - 25 x UnGd Rkts, 50 mm ARF-8/M3 HEI Heavy": [
-      "{LR25_ARF8M3_HEI}"
-    ],
-    "LR-25 - 25 x UnGd Rkts, 50 mm ARF-8/M3 TP-SM": [
-      "{LR25_ARF8M3_TPSM}"
-    ],
-    "LTF 5b Aerial Torpedo": [
-      "{LTF_5B}"
-    ],
-    "2x 80kg LYSB-71 Illumination Bomb - S7H": [
-      "{LYSBOMB_S7H}"
-    ],
-    "2x 80kg LYSB-71 Illumination Bomb - S7V": [
-      "{LYSBOMB_S7V}"
-    ],
-    "2x 80kg LYSB-71 Illumination Bomb - V7H": [
-      "{LYSBOMB_V7H}"
-    ],
-    "2x 80kg LYSB-71 Illumination Bomb - V7V": [
-      "{LYSBOMB_V7V}"
-    ],
+    "LR-25 - 25 x UnGd Rkts, 50 mm ARF-8/M3 API": ["{LR25_ARF8M3_API}"],
+    "LR-25 - 25 x UnGd Rkts, 50 mm ARF-8/M3 HEI Heavy": ["{LR25_ARF8M3_HEI}"],
+    "LR-25 - 25 x UnGd Rkts, 50 mm ARF-8/M3 TP-SM": ["{LR25_ARF8M3_TPSM}"],
+    "LTF 5b Aerial Torpedo": ["{LTF_5B}"],
+    "2x 80kg LYSB-71 Illumination Bomb - S7H": ["{LYSBOMB_S7H}"],
+    "2x 80kg LYSB-71 Illumination Bomb - S7V": ["{LYSBOMB_S7V}"],
+    "2x 80kg LYSB-71 Illumination Bomb - V7H": ["{LYSBOMB_V7H}"],
+    "2x 80kg LYSB-71 Illumination Bomb - V7V": ["{LYSBOMB_V7V}"],
     "M260 - 7 x Laser Guided Rkts, 70 mm Hydra 70 M151 HE APKWS": [
       "{M260_APKWS_M151}"
     ],
@@ -14978,21 +13490,11 @@
     "M260 - 7 x UnGd Rkts, 70 mm Hydra 70, Pod Zones: A - M229; B - M259": [
       "{M260_A_M229_B_M259}"
     ],
-    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": [
-      "{M260_M151}"
-    ],
-    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M229 HE": [
-      "{M260_M229}"
-    ],
-    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M257 IL": [
-      "{M260_M257}"
-    ],
-    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M259 SM": [
-      "{M260_M259}"
-    ],
-    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": [
-      "{M260_M274}"
-    ],
+    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M151 HE": ["{M260_M151}"],
+    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M229 HE": ["{M260_M229}"],
+    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M257 IL": ["{M260_M257}"],
+    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M259 SM": ["{M260_M259}"],
+    "M260 - 7 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": ["{M260_M274}"],
     "M261 - 19 x UnGd Rkts, 70 mm Hydra 70, Pod Zones: C - M257; D/E - M151": [
       "{M261_INBOARD_DE_M151_C_M257}"
     ],
@@ -15002,21 +13504,11 @@
     "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M151 HE, M433 RC Fuze": [
       "{M261_M151_M433}"
     ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M229 HE": [
-      "{M261_M229}"
-    ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M257 IL": [
-      "{M261_M257}"
-    ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M259 SM": [
-      "{M261_M259}"
-    ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": [
-      "{M261_M274}"
-    ],
-    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M282 MPP": [
-      "{M261_M282}"
-    ],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M229 HE": ["{M261_M229}"],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M257 IL": ["{M261_M257}"],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M259 SM": ["{M261_M259}"],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M274 TP-SM": ["{M261_M274}"],
+    "M261 - 19 x UnGd Rkts, 70 mm Hydra 70 M282 MPP": ["{M261_M282}"],
     "M261 - 19 x UnGd Rkts, 70 mm Hydra 70, Pod Zones: A/B - M151; E - M257": [
       "{M261_OUTBOARD_AB_M151_E_M257}"
     ],
@@ -15029,197 +13521,81 @@
     "M299 - 1 x AGM-114K, 3 x AGM-114L Hellfire, Starboard": [
       "{M299_1xAGM_114K_3xAGM_114L_STRBRD}"
     ],
-    "M299 - 1 x AGM-114K Hellfire, Port": [
-      "{M299_1xAGM_114K_OUTBOARD_PORT}"
-    ],
+    "M299 - 1 x AGM-114K Hellfire, Port": ["{M299_1xAGM_114K_OUTBOARD_PORT}"],
     "M299 - 1 x AGM-114K Hellfire, Starboard": [
       "{M299_1xAGM_114K_OUTBOARD_STARBOARD}"
     ],
-    "M299 - 1 x AGM-114L Hellfire, Port": [
-      "{M299_1xAGM_114L_OUTBOARD_PORT}"
-    ],
+    "M299 - 1 x AGM-114L Hellfire, Port": ["{M299_1xAGM_114L_OUTBOARD_PORT}"],
     "M299 - 1 x AGM-114L Hellfire, Starboard": [
       "{M299_1xAGM_114L_OUTBOARD_STARBOARD}"
     ],
     "M299 - 2 x AGM-114K, 2 x AGM-114L Hellfire": [
       "{M299_2xAGM_114K_2xAGM_114L}"
     ],
-    "M299 - 2 x AGM-114K Hellfire": [
-      "{M299_2xAGM_114K}"
-    ],
-    "M299 - 2 x AGM-114L Hellfire": [
-      "{M299_2xAGM_114L}"
-    ],
+    "M299 - 2 x AGM-114K Hellfire": ["{M299_2xAGM_114K}"],
+    "M299 - 2 x AGM-114L Hellfire": ["{M299_2xAGM_114L}"],
     "M299 - 3 x AGM-114K, 1 x AGM-114L Hellfire, Port": [
       "{M299_3xAGM_114K_1xAGM_114L_PRT}"
     ],
     "M299 - 3 x AGM-114K, 1 x AGM-114L Hellfire, Starboard": [
       "{M299_3xAGM_114K_1xAGM_114L_STRBRD}"
     ],
-    "M299 - 3 x AGM-114K Hellfire, Port": [
-      "{M299_3xAGM_114K_OUTBOARD_PORT}"
-    ],
+    "M299 - 3 x AGM-114K Hellfire, Port": ["{M299_3xAGM_114K_OUTBOARD_PORT}"],
     "M299 - 3 x AGM-114K Hellfire, Starboard": [
       "{M299_3xAGM_114K_OUTBOARD_STARBOARD}"
     ],
-    "M299 - 3 x AGM-114L Hellfire, Port": [
-      "{M299_3xAGM_114L_OUTBOARD_PORT}"
-    ],
+    "M299 - 3 x AGM-114L Hellfire, Port": ["{M299_3xAGM_114L_OUTBOARD_PORT}"],
     "M299 - 3 x AGM-114L Hellfire, Starboard": [
       "{M299_3xAGM_114L_OUTBOARD_STARBOARD}"
     ],
-    "M299 - 4 x AGM-114L Hellfire": [
-      "{M299_4xAGM_114L}"
-    ],
-    "M299 - Empty Launcher": [
-      "{M299_EMPTY}"
-    ],
+    "M299 - 4 x AGM-114L Hellfire": ["{M299_4xAGM_114L}"],
+    "M299 - Empty Launcher": ["{M299_EMPTY}"],
     "RPL 541 2000 liters Fuel Tank (Empty)": [
       "{M2KC_02_RPL541_EMPTY}",
       "{M2KC_08_RPL541_EMPTY}"
     ],
-    "RPL 541 2000 liters Fuel Tank ": [
-      "{M2KC_02_RPL541}",
-      "{M2KC_08_RPL541}"
-    ],
-    "A/A Training": [
-      "{M2KC_AAF}"
-    ],
-    "A/G Training": [
-      "{M2KC_AGF}"
-    ],
-    "BAP-100 x 12": [
-      "{M2KC_BAP100_12_RACK}"
-    ],
-    "BAP-100 x 18": [
-      "{M2KC_BAP100_18_RACK}"
-    ],
-    "BAP-100 x 6": [
-      "{M2KC_BAP100_6_RACK}"
-    ],
-    "AUF2 BLG-66-AC x 2": [
-      "{M2KC_RAFAUT_BLG66}"
-    ],
-    "AUF2 GBU-12 x 2": [
-      "{M2KC_RAFAUT_GBU12}"
-    ],
-    "AUF2 MK-82 Air x 2": [
-      "{M2KC_RAFAUT_MK82A}"
-    ],
-    "AUF2 MK-82 Snakeyes x 2": [
-      "{M2KC_RAFAUT_MK82S}"
-    ],
-    "AUF2 MK-82 x 2": [
-      "{M2KC_RAFAUT_MK82}"
-    ],
-    "AUF2 ROCKEYE x 2": [
-      "{M2KC_RAFAUT_ROCKEYE}"
-    ],
-    "AUF2 SAMP-250 HD x 2": [
-      "{M2KC_RAFAUT_SAMP250HD}"
-    ],
-    "AUF2 SAMP-250 x 2": [
-      "{M2KC_RAFAUT_SAMP250LD}"
-    ],
-    "RPL 522 1300 liters Fuel Tank (Empty)": [
-      "{M2KC_RPL_522_EMPTY}"
-    ],
-    "RPL 522 1300 liters Fuel Tank": [
-      "{M2KC_RPL_522}"
-    ],
-    "4x SB M/71 120kg GP Bomb High-drag": [
-      "{M71BOMBD}"
-    ],
-    "4x SB M/71 120kg GP Bomb Low-drag": [
-      "{M71BOMB}"
-    ],
-    "MAK79 3 BDU-33": [
-      "{MAK79_BDU33 3L}",
-      "{MAK79_BDU33 3R}"
-    ],
-    "MAK79 4 BDU-33": [
-      "{MAK79_BDU33 4}"
-    ],
-    "MAK79 3 BDU-45": [
-      "{MAK79_BDU45 3L}",
-      "{MAK79_BDU45 3R}"
-    ],
-    "MAK79 4 BDU-45": [
-      "{MAK79_BDU45 4}"
-    ],
-    "MAK79 3 BDU-45B": [
-      "{MAK79_BDU45B 3L}",
-      "{MAK79_BDU45B 3R}"
-    ],
-    "MAK79 4 BDU-45B": [
-      "{MAK79_BDU45B 4}"
-    ],
-    "MAK79 CBU-99": [
-      "{MAK79_CBU99 1L}",
-      "{MAK79_CBU99 1R}"
-    ],
-    "MAK79 2 CBU-99": [
-      "{MAK79_CBU99 2L}",
-      "{MAK79_CBU99 2R}"
-    ],
-    "MAK79 MK-20": [
-      "{MAK79_MK20 1L}",
-      "{MAK79_MK20 1R}"
-    ],
-    "MAK79 2 MK-20": [
-      "{MAK79_MK20 2L}",
-      "{MAK79_MK20 2R}"
-    ],
-    "MAK79 3 Mk-81": [
-      "{MAK79_MK81 3L}",
-      "{MAK79_MK81 3R}"
-    ],
-    "MAK79 4 Mk-81": [
-      "{MAK79_MK81 4}"
-    ],
-    "MAK79 3 Mk-82": [
-      "{MAK79_MK82 3L}",
-      "{MAK79_MK82 3R}"
-    ],
-    "MAK79 4 Mk-82": [
-      "{MAK79_MK82 4}"
-    ],
-    "MAK79 3 Mk-82AIR": [
-      "{MAK79_MK82AIR 3L}",
-      "{MAK79_MK82AIR 3R}"
-    ],
-    "MAK79 4 Mk-82AIR": [
-      "{MAK79_MK82AIR 4}"
-    ],
-    "MAK79 3 Mk-82 SnakeEye": [
-      "{MAK79_MK82SE 3L}",
-      "{MAK79_MK82SE 3R}"
-    ],
-    "MAK79 4 Mk-82 SnakeEye": [
-      "{MAK79_MK82SE 4}"
-    ],
-    "MAK79 Mk-83": [
-      "{MAK79_MK83 1L}",
-      "{MAK79_MK83 1R}"
-    ],
-    "MAK79 3 Mk-83": [
-      "{MAK79_MK83 3L}",
-      "{MAK79_MK83 3R}"
-    ],
-    "MAK79 Mk-83AIR": [
-      "{MAK79_MK83AIR 1L}",
-      "{MAK79_MK83AIR 1R}"
-    ],
-    "MAK79 3 Mk-83AIR": [
-      "{MAK79_MK83AIR 3L}",
-      "{MAK79_MK83AIR 3R}"
-    ],
-    "Mark 46": [
-      "{Mark_46}"
-    ],
-    "Matra Type 155 Rocket Pod": [
-      "{Matra155RocketPod}"
-    ],
+    "RPL 541 2000 liters Fuel Tank ": ["{M2KC_02_RPL541}", "{M2KC_08_RPL541}"],
+    "A/A Training": ["{M2KC_AAF}"],
+    "A/G Training": ["{M2KC_AGF}"],
+    "BAP-100 x 12": ["{M2KC_BAP100_12_RACK}"],
+    "BAP-100 x 18": ["{M2KC_BAP100_18_RACK}"],
+    "BAP-100 x 6": ["{M2KC_BAP100_6_RACK}"],
+    "AUF2 BLG-66-AC x 2": ["{M2KC_RAFAUT_BLG66}"],
+    "AUF2 GBU-12 x 2": ["{M2KC_RAFAUT_GBU12}"],
+    "AUF2 MK-82 Air x 2": ["{M2KC_RAFAUT_MK82A}"],
+    "AUF2 MK-82 Snakeyes x 2": ["{M2KC_RAFAUT_MK82S}"],
+    "AUF2 MK-82 x 2": ["{M2KC_RAFAUT_MK82}"],
+    "AUF2 ROCKEYE x 2": ["{M2KC_RAFAUT_ROCKEYE}"],
+    "AUF2 SAMP-250 HD x 2": ["{M2KC_RAFAUT_SAMP250HD}"],
+    "AUF2 SAMP-250 x 2": ["{M2KC_RAFAUT_SAMP250LD}"],
+    "RPL 522 1300 liters Fuel Tank (Empty)": ["{M2KC_RPL_522_EMPTY}"],
+    "RPL 522 1300 liters Fuel Tank": ["{M2KC_RPL_522}"],
+    "4x SB M/71 120kg GP Bomb High-drag": ["{M71BOMBD}"],
+    "4x SB M/71 120kg GP Bomb Low-drag": ["{M71BOMB}"],
+    "MAK79 3 BDU-33": ["{MAK79_BDU33 3L}", "{MAK79_BDU33 3R}"],
+    "MAK79 4 BDU-33": ["{MAK79_BDU33 4}"],
+    "MAK79 3 BDU-45": ["{MAK79_BDU45 3L}", "{MAK79_BDU45 3R}"],
+    "MAK79 4 BDU-45": ["{MAK79_BDU45 4}"],
+    "MAK79 3 BDU-45B": ["{MAK79_BDU45B 3L}", "{MAK79_BDU45B 3R}"],
+    "MAK79 4 BDU-45B": ["{MAK79_BDU45B 4}"],
+    "MAK79 CBU-99": ["{MAK79_CBU99 1L}", "{MAK79_CBU99 1R}"],
+    "MAK79 2 CBU-99": ["{MAK79_CBU99 2L}", "{MAK79_CBU99 2R}"],
+    "MAK79 MK-20": ["{MAK79_MK20 1L}", "{MAK79_MK20 1R}"],
+    "MAK79 2 MK-20": ["{MAK79_MK20 2L}", "{MAK79_MK20 2R}"],
+    "MAK79 3 Mk-81": ["{MAK79_MK81 3L}", "{MAK79_MK81 3R}"],
+    "MAK79 4 Mk-81": ["{MAK79_MK81 4}"],
+    "MAK79 3 Mk-82": ["{MAK79_MK82 3L}", "{MAK79_MK82 3R}"],
+    "MAK79 4 Mk-82": ["{MAK79_MK82 4}"],
+    "MAK79 3 Mk-82AIR": ["{MAK79_MK82AIR 3L}", "{MAK79_MK82AIR 3R}"],
+    "MAK79 4 Mk-82AIR": ["{MAK79_MK82AIR 4}"],
+    "MAK79 3 Mk-82 SnakeEye": ["{MAK79_MK82SE 3L}", "{MAK79_MK82SE 3R}"],
+    "MAK79 4 Mk-82 SnakeEye": ["{MAK79_MK82SE 4}"],
+    "MAK79 Mk-83": ["{MAK79_MK83 1L}", "{MAK79_MK83 1R}"],
+    "MAK79 3 Mk-83": ["{MAK79_MK83 3L}", "{MAK79_MK83 3R}"],
+    "MAK79 Mk-83AIR": ["{MAK79_MK83AIR 1L}", "{MAK79_MK83AIR 1R}"],
+    "MAK79 3 Mk-83AIR": ["{MAK79_MK83AIR 3L}", "{MAK79_MK83AIR 3R}"],
+    "Mark 46": ["{Mark_46}"],
+    "Matra Type 155 Rocket Pod": ["{Matra155RocketPod}"],
     "MATRA F1 - 36 x UnGd Rkts, 68 mm SNEB Type 250 F1B TP-SM": [
       "{MATRA_F1_SNEBT250}"
     ],
@@ -15280,107 +13656,43 @@
     "MATRA F4 - 18 x UnGd Rkts, 68 mm SNEB Type 259E F1B IL": [
       "{MATRA_F4_SNEBT259E}"
     ],
-    "Matra Super 530D": [
-      "{Matra_S530D}"
-    ],
-    "LAU-7 with AIM-9B": [
-      "{MB339_AIM-9B}"
-    ],
-    "LAU-7 with AIM-9J": [
-      "{MB339_AIM-9J}"
-    ],
-    "LAU-7 with AIM-9L": [
-      "{MB339_AIM-9L}"
-    ],
-    "LAU-7 with AIM-9P": [
-      "{MB339_AIM-9P}"
-    ],
-    "AN/M3 Gunpod Left": [
-      "{MB339_ANM3_L}"
-    ],
-    "AN/M3 Gunpod Right": [
-      "{MB339_ANM3_R}"
-    ],
-    "DEFA553 Gunpod Left": [
-      "{MB339_DEFA553_L}"
-    ],
-    "DEFA553 Gunpod Right": [
-      "{MB339_DEFA553_R}"
-    ],
-    "LAU-7 with Magic II": [
-      "{MB339_MagicII}"
-    ],
-    "LAU-7 with Magic I": [
-      "{MB339_MagicI}"
-    ],
-    "Luggage Container": [
-      "{MB339_TRAVELPOD}"
-    ],
-    "Photo-Recon Pod (4*70mm Vinten Cameras)": [
-      "{MB339_VINTEN}"
-    ],
+    "Matra Super 530D": ["{Matra_S530D}"],
+    "LAU-7 with AIM-9B": ["{MB339_AIM-9B}"],
+    "LAU-7 with AIM-9J": ["{MB339_AIM-9J}"],
+    "LAU-7 with AIM-9L": ["{MB339_AIM-9L}"],
+    "LAU-7 with AIM-9P": ["{MB339_AIM-9P}"],
+    "AN/M3 Gunpod Left": ["{MB339_ANM3_L}"],
+    "AN/M3 Gunpod Right": ["{MB339_ANM3_R}"],
+    "DEFA553 Gunpod Left": ["{MB339_DEFA553_L}"],
+    "DEFA553 Gunpod Right": ["{MB339_DEFA553_R}"],
+    "LAU-7 with Magic II": ["{MB339_MagicII}"],
+    "LAU-7 with Magic I": ["{MB339_MagicI}"],
+    "Luggage Container": ["{MB339_TRAVELPOD}"],
+    "Photo-Recon Pod (4*70mm Vinten Cameras)": ["{MB339_VINTEN}"],
     "MBD3-U6-68 - 3 x OFAB-250-270 - 250 kg GP Bomb LD": [
       "{MBD3_U6_3*FAB-250_fwd}"
     ],
     "MBD3-U6-68 - 5 x OFAB-250-270 - 250 kg GP Bomb LD": [
       "{MBD3_U6_5*FAB-250}"
     ],
-    "5 x Mk-82 Snakeye - 500lb GP Bomb HD": [
-      "{MER-5E_Mk82SNAKEYEx5}"
-    ],
-    "5 x Mk-82 - 500lb GP Bombs LD": [
-      "{MER-5E_MK82x5}"
-    ],
-    "Empty Pylon APU-470": [
-      "{MIG-29A_EMPTY_APU-470}"
-    ],
-    "Empty Pylon APU-73": [
-      "{MIG-29A_EMPTY_APU-73}"
-    ],
-    "Smoke - red - 21 /t": [
-      "{MIG21_SMOKE_RED}"
-    ],
-    "Smoke - white - 21": [
-      "{MIG21_SMOKE_WHITE}",
-      "{SMOKE_WHITE}"
-    ],
-    "R-60 (AA-8 Aphid) - IR AAM": [
-      "{MISSILE_R-60_APU-60}",
-      "{R_60}"
-    ],
-    "Mk-82 AIR Ballute - 500lb GP Bomb HD": [
-      "{Mk82AIR}"
-    ],
-    "Mk-82 Snakeye - 500lb GP Bomb HD": [
-      "{Mk82SNAKEYE}"
-    ],
-    "Mk-82Y - 500lb GP Chute Retarded HD": [
-      "{Mk_82Y}"
-    ],
-    "Mk-83 AIR (BSU-85) - 1000 lb GP Chute Retarded Bomb HD": [
-      "{Mk_83AIR}"
-    ],
-    "Mk-83CT": [
-      "{Mk_83CT}"
-    ],
-    "Mk-84 AIR (BSU-50) - 2000 lb GP Chute Retarded Bomb HD": [
-      "{Mk_84AIR_GP}"
-    ],
-    "Mk-84 AIR (BSU-50) - 2000 lb TP Chute Retarded Bomb HD": [
-      "{Mk_84AIR_TP}"
-    ],
-    "Matra Magic II / DDM": [
-      "{MMagicII_DDM}"
-    ],
-    "Matra Magic II": [
-      "{MMagicII}"
-    ],
-    "100 gal. Drop Tank": [
-      "{MOSQUITO_100GAL_SLIPPER_TANK}"
-    ],
-    "50 gal. Drop Tank": [
-      "{MOSQUITO_50GAL_SLIPPER_TANK}"
-    ],
+    "5 x Mk-82 Snakeye - 500lb GP Bomb HD": ["{MER-5E_Mk82SNAKEYEx5}"],
+    "5 x Mk-82 - 500lb GP Bombs LD": ["{MER-5E_MK82x5}"],
+    "Empty Pylon APU-470": ["{MIG-29A_EMPTY_APU-470}"],
+    "Empty Pylon APU-73": ["{MIG-29A_EMPTY_APU-73}"],
+    "Smoke - red - 21 /t": ["{MIG21_SMOKE_RED}"],
+    "Smoke - white - 21": ["{MIG21_SMOKE_WHITE}", "{SMOKE_WHITE}"],
+    "R-60 (AA-8 Aphid) - IR AAM": ["{MISSILE_R-60_APU-60}", "{R_60}"],
+    "Mk-82 AIR Ballute - 500lb GP Bomb HD": ["{Mk82AIR}"],
+    "Mk-82 Snakeye - 500lb GP Bomb HD": ["{Mk82SNAKEYE}"],
+    "Mk-82Y - 500lb GP Chute Retarded HD": ["{Mk_82Y}"],
+    "Mk-83 AIR (BSU-85) - 1000 lb GP Chute Retarded Bomb HD": ["{Mk_83AIR}"],
+    "Mk-83CT": ["{Mk_83CT}"],
+    "Mk-84 AIR (BSU-50) - 2000 lb GP Chute Retarded Bomb HD": ["{Mk_84AIR_GP}"],
+    "Mk-84 AIR (BSU-50) - 2000 lb TP Chute Retarded Bomb HD": ["{Mk_84AIR_TP}"],
+    "Matra Magic II / DDM": ["{MMagicII_DDM}"],
+    "Matra Magic II": ["{MMagicII}"],
+    "100 gal. Drop Tank": ["{MOSQUITO_100GAL_SLIPPER_TANK}"],
+    "50 gal. Drop Tank": ["{MOSQUITO_50GAL_SLIPPER_TANK}"],
     "2 x RP-3 25lb AP Mk.I": [
       "{MOSSIE_2_British_AP_25LBNo1_3INCHNo1_ON_LEFT_WING_RAILS}",
       "{MOSSIE_2_British_AP_25LBNo1_3INCHNo1_ON_RIGHT_WING_RAILS}"
@@ -15405,228 +13717,89 @@
       "{MOSSIE_4_British_HE_60LBSAPNo2_3INCHNo1_ON_LEFT_WING_RAILS}",
       "{MOSSIE_4_British_HE_60LBSAPNo2_3INCHNo1_ON_RIGHT_WING_RAILS}"
     ],
-    "MPRL - 4 x AGM-154A - JSOW CEB (CBU-type)": [
-      "{MPRL_4x_AGM154A}"
-    ],
+    "MPRL - 4 x AGM-154A - JSOW CEB (CBU-type)": ["{MPRL_4x_AGM154A}"],
     "MPRL - 8 x Mk-84 AIR (BSU-50) - 2000 lb GP Chute Retarded Bomb HD": [
       "{MPRL_Mk84AIR}"
     ],
-    "ODAB-500PM - 525 kg, bomb, parachute, simulated aerosol": [
-      "{ODAB-500PM}"
-    ],
-    "OFAB-100-120-TU x 4": [
-      "{OFAB-100-120-TU}"
-    ],
-    "OFAB-100 Jupiter - 100kg GP Bomb HD": [
-      "{OFAB_100_Jupiter}"
-    ],
-    "ORO-57K - S-5M1 HE-FRAG FFAR x 8": [
-      "{ORO57K_S5M1_HEFRAG}"
-    ],
-    "ORO-57K - S-5MO HE-FRAG FFAR x 8": [
-      "{ORO57K_S5MO_HEFRAG}"
-    ],
-    "ORO-57K - S-5M x 8": [
-      "{ORO57K_S5M_HEFRAG}"
-    ],
-    "P-50T - 50kg Practice Bomb LD": [
-      "{P-50T}"
-    ],
+    "ODAB-500PM - 525 kg, bomb, parachute, simulated aerosol": ["{ODAB-500PM}"],
+    "OFAB-100-120-TU x 4": ["{OFAB-100-120-TU}"],
+    "OFAB-100 Jupiter - 100kg GP Bomb HD": ["{OFAB_100_Jupiter}"],
+    "ORO-57K - S-5M1 HE-FRAG FFAR x 8": ["{ORO57K_S5M1_HEFRAG}"],
+    "ORO-57K - S-5MO HE-FRAG FFAR x 8": ["{ORO57K_S5MO_HEFRAG}"],
+    "ORO-57K - S-5M x 8": ["{ORO57K_S5M_HEFRAG}"],
+    "P-50T - 50kg Practice Bomb LD": ["{P-50T}"],
     "5 x HVAR, UnGd Rkt": [
       "{P47_5_HVARS_ON_LEFT_WING_RAILS}",
       "{P47_5_HVARS_ON_RIGHT_WING_RAILS}"
     ],
-    "PK-3 - 7.62mm GPMG": [
-      "{PK-3}"
-    ],
-    "F-5 150Gal Fuel tank": [
-      "{PTB-150GAL}"
-    ],
-    "Fuel Tank 120 gallons": [
-      "{PTB_120_F86F35}"
-    ],
-    "Fuel Tank 150 liters": [
-      "{PTB_150L_L39}"
-    ],
-    "Fuel Tank 200 gallons": [
-      "{PTB_200_F86F35}"
-    ],
-    "Fuel Tank 350 liters": [
-      "{PTB_350L_L39}"
-    ],
-    "Fuel Tank 490 L Central (21)": [
-      "{PTB_490C_MIG21}"
-    ],
-    "Fuel Tank 490 L (21)": [
-      "{PTB_490_MIG21}"
-    ],
-    "Fuel Tank 800 L (21)": [
-      "{PTB_800_MIG21}"
-    ],
-    "APU-13MT with R-13M1 (AA-2 Atoll-D) - IR AAM": [
-      "{R-13M1}"
-    ],
-    "APU-13MT with R-13M (AA-2 Atoll-D) - IR AAM": [
-      "{R-13M}"
-    ],
-    "APU-13U-2 with R-3R (AA-2 Atoll-C) - Semi Active AAM": [
-      "{R-3R}"
-    ],
-    "APU-13U-2 with R-3S (AA-2 Atoll-B) - IR AAM": [
-      "{R-3S}"
-    ],
-    "R-55 - AAM, IR guided": [
-      "{R-55}"
-    ],
-    "R530F EM": [
-      "{R530F_EM}"
-    ],
-    "R530F IR": [
-      "{R530F_IR}"
-    ],
-    "R550 Magic 1 IR AAM": [
-      "{R550_Magic_1}"
-    ],
-    "RB-04E (for A.I.) with launcher": [
-      "{Rb04AI}"
-    ],
-    "Rb-04E Anti-ship Missile": [
-      "{Rb04_HB}"
-    ],
-    "RB-15F (for A.I.) with launcher": [
-      "{Rb15AI}"
-    ],
-    "Rb-15F Programmable Anti-ship Missile": [
-      "{Rb15_HB}"
-    ],
-    "Rb-75B (AGM-65B Maverick) (TV ASM)": [
-      "{RB75B}"
-    ],
-    "Rb-75T (AGM-65A Maverick) (TV ASM Lg HE Whd)": [
-      "{RB75T}"
-    ],
-    "Rb-75A (AGM-65A Maverick) (TV ASM)": [
-      "{RB75}"
-    ],
+    "PK-3 - 7.62mm GPMG": ["{PK-3}"],
+    "F-5 150Gal Fuel tank": ["{PTB-150GAL}"],
+    "Fuel Tank 120 gallons": ["{PTB_120_F86F35}"],
+    "Fuel Tank 150 liters": ["{PTB_150L_L39}"],
+    "Fuel Tank 200 gallons": ["{PTB_200_F86F35}"],
+    "Fuel Tank 350 liters": ["{PTB_350L_L39}"],
+    "Fuel Tank 490 L Central (21)": ["{PTB_490C_MIG21}"],
+    "Fuel Tank 490 L (21)": ["{PTB_490_MIG21}"],
+    "Fuel Tank 800 L (21)": ["{PTB_800_MIG21}"],
+    "APU-13MT with R-13M1 (AA-2 Atoll-D) - IR AAM": ["{R-13M1}"],
+    "APU-13MT with R-13M (AA-2 Atoll-D) - IR AAM": ["{R-13M}"],
+    "APU-13U-2 with R-3R (AA-2 Atoll-C) - Semi Active AAM": ["{R-3R}"],
+    "APU-13U-2 with R-3S (AA-2 Atoll-B) - IR AAM": ["{R-3S}"],
+    "R-55 - AAM, IR guided": ["{R-55}"],
+    "R530F EM": ["{R530F_EM}"],
+    "R530F IR": ["{R530F_IR}"],
+    "R550 Magic 1 IR AAM": ["{R550_Magic_1}"],
+    "RB-04E (for A.I.) with launcher": ["{Rb04AI}"],
+    "Rb-04E Anti-ship Missile": ["{Rb04_HB}"],
+    "RB-15F (for A.I.) with launcher": ["{Rb15AI}"],
+    "Rb-15F Programmable Anti-ship Missile": ["{Rb15_HB}"],
+    "Rb-75B (AGM-65B Maverick) (TV ASM)": ["{RB75B}"],
+    "Rb-75T (AGM-65A Maverick) (TV ASM Lg HE Whd)": ["{RB75T}"],
+    "Rb-75A (AGM-65A Maverick) (TV ASM)": ["{RB75}"],
     "2 x RBK-250 PTAB-2.5M": [
       "{RBK_250_PTAB25M_DUAL_L}",
       "{RBK_250_PTAB25M_DUAL_R}"
     ],
-    "RBK-500U - 126 x OAB-2.5RT, 500kg CBU HE/Frag": [
-      "{RBK_500U_OAB_2_5RT}"
-    ],
+    "RBK-500U - 126 x OAB-2.5RT, 500kg CBU HE/Frag": ["{RBK_500U_OAB_2_5RT}"],
     "2 x RBK-500-255 PTAB-10-5": [
       "{RBK_500_PTAB105_DUAL_L}",
       "{RBK_500_PTAB105_DUAL_R}"
     ],
-    "RB-04E": [
-      "{Rb_04}"
-    ],
-    "RB-24J (AIM-9P3) Sidewinder IR AAM": [
-      "{Rb_24J}"
-    ],
-    "RB-24 (AIM-9B) Sidewinder IR AAM": [
-      "{Rb_24}"
-    ],
-    "RB-74 (AIM-9L) Sidewinder IR AAM": [
-      "{Rb_74}"
-    ],
-    "RKL609 ECM Pod (Left)": [
-      "{RKL609_L}"
-    ],
-    "RKL609 ECM Pod (Right)": [
-      "{RKL609_R}"
-    ],
-    "RN-24 - 470kg, nuclear bomb, free fall": [
-      "{RN-24}"
-    ],
-    "RN-28 - 260 kg, nuclear bomb, free fall": [
-      "{RN-28}"
-    ],
-    "Rb-05A MCLOS ASM/AShM/AAM": [
-      "{Robot05}"
-    ],
-    "LAU-7 - RB-24J (AIM-9P3) Sidewinder IR AAM": [
-      "{Robot24J}"
-    ],
-    "LAU-7 - RB-24 (AIM-9B) Sidewinder IR AAM": [
-      "{Robot24}"
-    ],
-    "LAU-7 - RB-74 (AIM-9L) Sidewinder IR AAM": [
-      "{Robot74}"
-    ],
-    "RS2US - AAM, beam-rider": [
-      "{RS-2US}"
-    ],
-    "R-13M1 (AA-2 Atoll-D) - IR AAM": [
-      "{R_13M1}"
-    ],
-    "R-13M (AA-2 Atoll-D) - IR AAM": [
-      "{R_13M}"
-    ],
-    "R-3R (AA-2 Atoll-C) - Semi Active AAM": [
-      "{R_3R}"
-    ],
-    "R-3S (AA-2 Atoll-B) - IR AAM": [
-      "{R_3S}"
-    ],
-    "S-24A (21) - 180 kg, cumulative unguided rocket": [
-      "{S-24A}"
-    ],
-    "S-24B (21) - 180 kg, fragmented unguided rocket": [
-      "{S-24B}"
-    ],
-    "2 x S-25": [
-      "{S25_DUAL_L}",
-      "{S25_DUAL_R}"
-    ],
-    "S530F": [
-      "{S530F}"
-    ],
-    "Dipole Antanna (aesthetic)": [
-      "{SA342_Dipole}"
-    ],
-    "ATAM - 1 x Mistral": [
-      "{SA342_Mistral_L1}",
-      "{SA342_Mistral_R1}"
-    ],
-    "ATAM - 2 x Mistral": [
-      "{SA342_Mistral_L2}",
-      "{SA342_Mistral_R2}"
-    ],
-    "SAB-250-200 - 200 kg Illumination Bomb": [
-      "{SAB_250_200}"
-    ],
-    "SAMP-125 - 125 kg GP Bomb LD": [
-      "{SAMP125LD}"
-    ],
-    "SAMP-250 - 250 kg GP Chute Retarded Bomb HD": [
-      "{SAMP250HD}"
-    ],
-    "SAMP-250 - 250 kg GP Bomb LD": [
-      "{SAMP250LD}"
-    ],
-    "SAMP-400 - 400 kg GP Chute Retarded Bomb HD": [
-      "{SAMP400HD}"
-    ],
-    "SAMP-400 - 400 kg GP Bomb LD": [
-      "{SAMP400LD}"
-    ],
-    "SC 250 Type 1 L2 - 250kg GP Bomb LD": [
-      "{SC_250_T1_L2}"
-    ],
-    "SC 500 L2 - 500kg GP Bomb LD": [
-      "{SC_500_L2}"
-    ],
-    "SC 50 - 50kg GP Bomb LD": [
-      "{SC_50}"
-    ],
-    "SD 250 Stg - 250kg GP Bomb LD": [
-      "{SD_250_Stg}"
-    ],
-    "SD 500 A - 500kg GP Bomb LD": [
-      "{SD_500_A}"
-    ],
+    "RB-04E": ["{Rb_04}"],
+    "RB-24J (AIM-9P3) Sidewinder IR AAM": ["{Rb_24J}"],
+    "RB-24 (AIM-9B) Sidewinder IR AAM": ["{Rb_24}"],
+    "RB-74 (AIM-9L) Sidewinder IR AAM": ["{Rb_74}"],
+    "RKL609 ECM Pod (Left)": ["{RKL609_L}"],
+    "RKL609 ECM Pod (Right)": ["{RKL609_R}"],
+    "RN-24 - 470kg, nuclear bomb, free fall": ["{RN-24}"],
+    "RN-28 - 260 kg, nuclear bomb, free fall": ["{RN-28}"],
+    "Rb-05A MCLOS ASM/AShM/AAM": ["{Robot05}"],
+    "LAU-7 - RB-24J (AIM-9P3) Sidewinder IR AAM": ["{Robot24J}"],
+    "LAU-7 - RB-24 (AIM-9B) Sidewinder IR AAM": ["{Robot24}"],
+    "LAU-7 - RB-74 (AIM-9L) Sidewinder IR AAM": ["{Robot74}"],
+    "RS2US - AAM, beam-rider": ["{RS-2US}"],
+    "R-13M1 (AA-2 Atoll-D) - IR AAM": ["{R_13M1}"],
+    "R-13M (AA-2 Atoll-D) - IR AAM": ["{R_13M}"],
+    "R-3R (AA-2 Atoll-C) - Semi Active AAM": ["{R_3R}"],
+    "R-3S (AA-2 Atoll-B) - IR AAM": ["{R_3S}"],
+    "S-24A (21) - 180 kg, cumulative unguided rocket": ["{S-24A}"],
+    "S-24B (21) - 180 kg, fragmented unguided rocket": ["{S-24B}"],
+    "2 x S-25": ["{S25_DUAL_L}", "{S25_DUAL_R}"],
+    "S530F": ["{S530F}"],
+    "Dipole Antanna (aesthetic)": ["{SA342_Dipole}"],
+    "ATAM - 1 x Mistral": ["{SA342_Mistral_L1}", "{SA342_Mistral_R1}"],
+    "ATAM - 2 x Mistral": ["{SA342_Mistral_L2}", "{SA342_Mistral_R2}"],
+    "SAB-250-200 - 200 kg Illumination Bomb": ["{SAB_250_200}"],
+    "SAMP-125 - 125 kg GP Bomb LD": ["{SAMP125LD}"],
+    "SAMP-250 - 250 kg GP Chute Retarded Bomb HD": ["{SAMP250HD}"],
+    "SAMP-250 - 250 kg GP Bomb LD": ["{SAMP250LD}"],
+    "SAMP-400 - 400 kg GP Chute Retarded Bomb HD": ["{SAMP400HD}"],
+    "SAMP-400 - 400 kg GP Bomb LD": ["{SAMP400LD}"],
+    "SC 250 Type 1 L2 - 250kg GP Bomb LD": ["{SC_250_T1_L2}"],
+    "SC 500 L2 - 500kg GP Bomb LD": ["{SC_500_L2}"],
+    "SC 50 - 50kg GP Bomb LD": ["{SC_50}"],
+    "SD 250 Stg - 250kg GP Bomb LD": ["{SD_250_Stg}"],
+    "SD 500 A - 500kg GP Bomb LD": ["{SD_500_A}"],
     "SECBM - 3 x GBU-38(V)1/B - JDAM, 500lb GPS Guided Bomb": [
       "{SECBM_3x_GBU38V1}"
     ],
@@ -15639,59 +13812,23 @@
     "SECBM - 6 x GBU-54(V)1/B - LJDAM, 500lb Laser & GPS Guided Bomb LD": [
       "{SECBM_6x_GBU54V1}"
     ],
-    "SECBM - 10 x CBU-103 - 202 x CEM, CBU with WCMD": [
-      "{SECBM_CBU103}"
-    ],
-    "SECBM - 10 x CBU-105 - 10 x SFW, CBU with WCMD": [
-      "{SECBM_CBU105}"
-    ],
-    "MB339 Black Smoke": [
-      "{SMOKE-BLACK-MB339}"
-    ],
-    "MB339 Green Smoke": [
-      "{SMOKE-GREEN-MB339}"
-    ],
-    "MB339 ORANGE Smoke": [
-      "{SMOKE-ORANGE-MB339}"
-    ],
-    "Smoke System red colorant": [
-      "{SMOKE-RED-AVIOJET}"
-    ],
-    "MB339 Red Smoke": [
-      "{SMOKE-RED-MB339}"
-    ],
-    "Smoke System (White Smoke)": [
-      "{SMOKE-SYSTEM-AVIOJET}"
-    ],
-    "MB339 White Smoke": [
-      "{SMOKE-WHITE-MB339}"
-    ],
-    "Smoke System yellow colorant": [
-      "{SMOKE-YELLOW-AVIOJET}"
-    ],
-    "MB339 YELLOW Smoke": [
-      "{SMOKE-YELLOW-MB339}"
-    ],
-    "SPIKE-ER2": [
-      "{SPIKE_ER2}"
-    ],
-    "SPIKE-ER": [
-      "{SPIKE_ER}"
-    ],
-    "SPRD-99": [
-      "{SPRD}"
-    ],
-    "SPS-141-100 (21) - jamming and countermeasures pod": [
-      "{SPS-141-100}"
-    ],
-    "SUU-23": [
-      "{SUU_23_POD_Centerline}",
-      "{SUU_23_POD_Wing}",
-      "{SUU_23_POD}"
-    ],
-    "O-25 - 1 x UnGd Rkts, 420 mm S-25-O Fragmentation": [
-      "{S_25_O}"
-    ],
+    "SECBM - 10 x CBU-103 - 202 x CEM, CBU with WCMD": ["{SECBM_CBU103}"],
+    "SECBM - 10 x CBU-105 - 10 x SFW, CBU with WCMD": ["{SECBM_CBU105}"],
+    "MB339 Black Smoke": ["{SMOKE-BLACK-MB339}"],
+    "MB339 Green Smoke": ["{SMOKE-GREEN-MB339}"],
+    "MB339 ORANGE Smoke": ["{SMOKE-ORANGE-MB339}"],
+    "Smoke System red colorant": ["{SMOKE-RED-AVIOJET}"],
+    "MB339 Red Smoke": ["{SMOKE-RED-MB339}"],
+    "Smoke System (White Smoke)": ["{SMOKE-SYSTEM-AVIOJET}"],
+    "MB339 White Smoke": ["{SMOKE-WHITE-MB339}"],
+    "Smoke System yellow colorant": ["{SMOKE-YELLOW-AVIOJET}"],
+    "MB339 YELLOW Smoke": ["{SMOKE-YELLOW-MB339}"],
+    "SPIKE-ER2": ["{SPIKE_ER2}"],
+    "SPIKE-ER": ["{SPIKE_ER}"],
+    "SPRD-99": ["{SPRD}"],
+    "SPS-141-100 (21) - jamming and countermeasures pod": ["{SPS-141-100}"],
+    "SUU-23": ["{SUU_23_POD_Centerline}", "{SUU_23_POD_Wing}", "{SUU_23_POD}"],
+    "O-25 - 1 x UnGd Rkts, 420 mm S-25-O Fragmentation": ["{S_25_O}"],
     "Telson 8 - 8 x UnGd Rkts, 68 mm SNEB Type 251 H1 HE": [
       "{TELSON8_SNEBT251}"
     ],
@@ -15784,30 +13921,22 @@
       "{TER_9A_2L*MK-82}",
       "{TER_9A_2R*MK-82}"
     ],
-    "TER-9/A - 3 x BDU-33 - 25lb Practice Bomb LD": [
-      "{TER_9A_3*BDU-33}"
-    ],
+    "TER-9/A - 3 x BDU-33 - 25lb Practice Bomb LD": ["{TER_9A_3*BDU-33}"],
     "TER-9/A - 3 x BDU-50HD - 500lb Inert Practice Bomb HD": [
       "{TER_9A_3*BDU-50HD}"
     ],
     "TER-9/A - 3 x BDU-50LD - 500lb Inert Practice Bomb LD": [
       "{TER_9A_3*BDU-50LD}"
     ],
-    "TER-9/A - 3 x CBU-87 - 202 x CEM Cluster Bomb": [
-      "{TER_9A_3*CBU-87}"
-    ],
-    "TER-9/A - 3 x CBU-97 - 10 x SFW Cluster Bomb": [
-      "{TER_9A_3*CBU-97}"
-    ],
+    "TER-9/A - 3 x CBU-87 - 202 x CEM Cluster Bomb": ["{TER_9A_3*CBU-87}"],
+    "TER-9/A - 3 x CBU-97 - 10 x SFW Cluster Bomb": ["{TER_9A_3*CBU-97}"],
     "TER-9/A - 3 x Mk-82 AIR Ballute - 500lb GP Bomb HD": [
       "{TER_9A_3*MK-82AIR}"
     ],
     "TER-9/A - 3 x Mk-82 Snakeye - 500lb GP Bomb HD": [
       "{TER_9A_3*MK-82_Snakeye}"
     ],
-    "TER-9/A - 3 x Mk-82 - 500lb GP Bomb LD": [
-      "{TER_9A_3*MK-82}"
-    ],
+    "TER-9/A - 3 x Mk-82 - 500lb GP Bomb LD": ["{TER_9A_3*MK-82}"],
     "Tiny Tim (Corsair) - 569 kg, unguided rocket": [
       "{Tiny_Tim_Corsair_L}",
       "{Tiny_Tim_Corsair_R}"
@@ -15821,95 +13950,37 @@
     "2 x B-8M1 - 20 x UnGd Rkts, 80 mm S-8TsM SM Orange": [
       "{TWIN_B_8M1_S_8TsM}"
     ],
-    "2 x B-8M1 - 20 x UnGd Rkts, 80 mm S-8OFP2 MPP": [
-      "{TWIN_B_8M1_S_8_OFP2}"
-    ],
-    "2 x O-25 - 1 x UnGd Rkts, 420 mm S-25-O Fragmentation": [
-      "{TWIN_S25_O}"
-    ],
+    "2 x B-8M1 - 20 x UnGd Rkts, 80 mm S-8OFP2 MPP": ["{TWIN_B_8M1_S_8_OFP2}"],
+    "2 x O-25 - 1 x UnGd Rkts, 420 mm S-25-O Fragmentation": ["{TWIN_S25_O}"],
     "2 x O-25 - 1 x UnGd Rkts, 340 mm S-25-OFM Hardened Target Penetrator": [
       "{TWIN_S25}"
     ],
-    "U22/A Jammer": [
-      "{U22A}"
-    ],
-    "U/22 Jammer pod": [
-      "{U22}"
-    ],
-    "UB-16-57UMP - 16 x UnGd Rkts, 57 mm S-5KO HEAT/Frag": [
-      "{UB-16-57UMP}"
-    ],
-    "UB-16UM - 16 S-5M": [
-      "{UB-16_S5M}"
-    ],
-    "UB-32A-24 - 32 x UnGd Rkts, 57 mm S-5KO HEAT/Frag": [
-      "{UB-32A-24}"
-    ],
-    "UB-32M - 32 S-5M": [
-      "{UB-32_S5M}"
-    ],
-    "UB-16-57UMP - 16 x UnGd Rkts, 57 mm S-5KP HEAT/Frag": [
-      "{UB16_S5KP}"
-    ],
-    "UB-16-57UMP - 16 x UnGd Rkts, 57 mm S-5M HE": [
-      "{UB16_S5M}"
-    ],
-    "UB-32A-24 - 32 x UnGd Rkts, 57 mm S-5KP HEAT/Frag": [
-      "{UB32A24_S5KP}"
-    ],
-    "UB-32A-24 - 32 x UnGd Rkts, 57 mm S-5M HE": [
-      "{UB32A24_S5M}"
-    ],
-    "UB-32A - 32 x UnGd Rkts, 57 mm S-5KP HEAT/Frag": [
-      "{UB32A_S5KP}"
-    ],
-    "UB-32A - 32 x UnGd Rkts, 57 mm S-5M HE": [
-      "{UB32A_S5M}"
-    ],
-    "UPK-23-250 - gun pod": [
-      "{UPK-23-250 MiG-21}"
-    ],
-    "108 US gal. Paper Fuel Tank": [
-      "{US_108GAL_PAPER_FUEL_TANK}"
-    ],
-    "110 US gal. Fuel Tank": [
-      "{US_110GAL_FUEL_TANK}"
-    ],
-    "150 US gal. Fuel Tank": [
-      "{US_150GAL_FUEL_TANK}"
-    ],
-    "M10 Smoke Tank - blue": [
-      "{US_M10_SMOKE_TANK_BLUE}"
-    ],
-    "M10 Smoke Tank - green": [
-      "{US_M10_SMOKE_TANK_GREEN}"
-    ],
-    "M10 Smoke Tank - orange": [
-      "{US_M10_SMOKE_TANK_ORANGE}"
-    ],
-    "M10 Smoke Tank - red": [
-      "{US_M10_SMOKE_TANK_RED}"
-    ],
-    "M10 Smoke Tank - white": [
-      "{US_M10_SMOKE_TANK_WHITE}"
-    ],
-    "M10 Smoke Tank - yellow": [
-      "{US_M10_SMOKE_TANK_YELLOW}"
-    ],
-    "AJS External-tank 1013kg fuel": [
-      "{VIGGEN_X-TANK}"
-    ],
-    "Werfer-Granate 21 - 21 cm UnGd air-to-air rocket": [
-      "{WGr21}"
-    ],
-    "White Oil Tank": [
-      "{WHITE-TANK}"
-    ],
-    "Kh-25MR (AS-10 Karen) - 300kg, ASM, RC Guided": [
-      "{X-25MR}"
-    ],
-    "YU-6": [
-      "{Yu_6}"
-    ]
+    "U22/A Jammer": ["{U22A}"],
+    "U/22 Jammer pod": ["{U22}"],
+    "UB-16-57UMP - 16 x UnGd Rkts, 57 mm S-5KO HEAT/Frag": ["{UB-16-57UMP}"],
+    "UB-16UM - 16 S-5M": ["{UB-16_S5M}"],
+    "UB-32A-24 - 32 x UnGd Rkts, 57 mm S-5KO HEAT/Frag": ["{UB-32A-24}"],
+    "UB-32M - 32 S-5M": ["{UB-32_S5M}"],
+    "UB-16-57UMP - 16 x UnGd Rkts, 57 mm S-5KP HEAT/Frag": ["{UB16_S5KP}"],
+    "UB-16-57UMP - 16 x UnGd Rkts, 57 mm S-5M HE": ["{UB16_S5M}"],
+    "UB-32A-24 - 32 x UnGd Rkts, 57 mm S-5KP HEAT/Frag": ["{UB32A24_S5KP}"],
+    "UB-32A-24 - 32 x UnGd Rkts, 57 mm S-5M HE": ["{UB32A24_S5M}"],
+    "UB-32A - 32 x UnGd Rkts, 57 mm S-5KP HEAT/Frag": ["{UB32A_S5KP}"],
+    "UB-32A - 32 x UnGd Rkts, 57 mm S-5M HE": ["{UB32A_S5M}"],
+    "UPK-23-250 - gun pod": ["{UPK-23-250 MiG-21}"],
+    "108 US gal. Paper Fuel Tank": ["{US_108GAL_PAPER_FUEL_TANK}"],
+    "110 US gal. Fuel Tank": ["{US_110GAL_FUEL_TANK}"],
+    "150 US gal. Fuel Tank": ["{US_150GAL_FUEL_TANK}"],
+    "M10 Smoke Tank - blue": ["{US_M10_SMOKE_TANK_BLUE}"],
+    "M10 Smoke Tank - green": ["{US_M10_SMOKE_TANK_GREEN}"],
+    "M10 Smoke Tank - orange": ["{US_M10_SMOKE_TANK_ORANGE}"],
+    "M10 Smoke Tank - red": ["{US_M10_SMOKE_TANK_RED}"],
+    "M10 Smoke Tank - white": ["{US_M10_SMOKE_TANK_WHITE}"],
+    "M10 Smoke Tank - yellow": ["{US_M10_SMOKE_TANK_YELLOW}"],
+    "AJS External-tank 1013kg fuel": ["{VIGGEN_X-TANK}"],
+    "Werfer-Granate 21 - 21 cm UnGd air-to-air rocket": ["{WGr21}"],
+    "White Oil Tank": ["{WHITE-TANK}"],
+    "Kh-25MR (AS-10 Karen) - 300kg, ASM, RC Guided": ["{X-25MR}"],
+    "YU-6": ["{Yu_6}"]
   }
 }
