@@ -800,7 +800,7 @@ Keyed by station number. Each entry names the store on that station by `CLSID`. 
 ```lua
 pylons = {
     [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" }, -- R-73
-    [3] = { CLSID = "{88DAC840-9F75-4531-8689-B46A5C613D43}" }, -- R-27ER
+    [3] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" }, -- R-27ER
     [5] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" }, -- Fuel tank
 },
 ```

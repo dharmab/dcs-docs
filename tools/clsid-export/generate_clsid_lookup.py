@@ -71,9 +71,11 @@ def preprocess_lua_content(content: str) -> str:
     """Preprocess Lua content to handle non-standard syntax.
 
     The datamine contains some patterns that luadata can't parse:
-    1. Table reference markers like <1>, <2>, <table 1> - these are serialization
-       artifacts and should be removed
-    2. Scientific notation like 2e-05 or -1e-05 - replace with decimal
+    1. Serialization markers: <1> labels a table and is removed; <table 1> and
+       <function 1> stand in for a value and become false (luadata
+       rejects nil; none of the fields read here use them)
+    2. Scientific notation like 2e-05 or -1e-05 outside strings - replace with
+       decimal
 
     Args:
         content: Raw Lua table content
@@ -81,23 +83,31 @@ def preprocess_lua_content(content: str) -> str:
     Returns:
         Preprocessed content that luadata can parse
     """
-    # Remove table reference markers: <1>, <2>, <table 1>, etc.
-    # These appear as: attribute = <1>{ ... } or wsTypeOfWeapon = <table 1>
+    # Labels appear as: attribute = <1>{ ... }
+    # Back-references (<table 1>) and functions (<function 1>) stand in for a
+    # whole value, so they become false rather than leaving `key = ` behind.
     content = re.sub(r"<\d+>", "", content)
-    content = re.sub(r"<table \d+>", "", content)
+    content = re.sub(r"<(?:table|function) \d+>", "false", content)
 
-    # Convert scientific notation to decimal
-    # Match patterns like 2e-05, -1e-05, 1.5e+10, 3e10
-    # luadata doesn't parse scientific notation, so convert to decimal format
+    # Convert scientific notation (2e-05, -1e-05, 1.5e+10) to decimal, since
+    # luadata can't parse it. Quoted strings are matched first and left as they
+    # are: CLSIDs and names like "{...-01A03AE6E400}" or "AIM-7E" contain
+    # digit-e-digit runs that would otherwise be rewritten.
     def convert_scientific(match: re.Match[str]) -> str:
+        if match.group("number") is None:
+            return match.group(0)
         try:
-            val = float(match.group(0))
-            # Use fixed-point notation to avoid scientific notation in output
-            return f"{val:f}"
+            return f"{float(match.group('number')):f}"
         except ValueError:
             return match.group(0)
 
-    content = re.sub(r"-?\d+\.?\d*[eE][+-]?\d+", convert_scientific, content)
+    content = re.sub(
+        r'"(?:[^"\\]|\\.)*"'
+        r"|'(?:[^'\\]|\\.)*'"
+        r"|(?<![\w.])(?P<number>-?\d+\.?\d*[eE][+-]?\d+)(?![\w.])",
+        convert_scientific,
+        content,
+    )
 
     return content
 
