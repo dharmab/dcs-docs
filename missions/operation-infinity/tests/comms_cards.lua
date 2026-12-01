@@ -29,6 +29,8 @@ CommsCards.aircraft = {
         radios = { "R-862 V/UHF" },
         firstChannel = 0,
     },
+    ["Su-27"] = { name = "Su-27 Flanker", file = "su-27" },
+    ["Su-33"] = { name = "Su-33 Flanker-D", file = "su-33", refuel = "probe" },
     ["FA-18C_hornet"] = { name = "F/A-18C Hornet", file = "fa-18c", radios = { "COMM1 ARC-210", "COMM2 ARC-210" } },
     ["A-10C_2"] = {
         name = "A-10C Warthog",
