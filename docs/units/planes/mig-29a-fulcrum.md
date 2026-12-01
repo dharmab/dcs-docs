@@ -6,7 +6,7 @@
 
 **Playable:** Yes
 
-**Usage Notes:** Preferred type for AI MiG-29As over the FC3 `MiG-29A`.
+**Usage Notes:** Preferred type for AI MiG-29As over the Flaming Cliffs `MiG-29A`.
 
 ## Background
 
