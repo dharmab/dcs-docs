@@ -172,12 +172,12 @@ mission = {
     },
     ["trig"] = {
         ["actions"] = {
-            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Units\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_EnemyForce\")); a_do_script_file(getValueResourceByKey(\"ResKey_Sites\")); a_do_script_file(getValueResourceByKey(\"ResKey_Ground\")); a_do_script_file(getValueResourceByKey(\"ResKey_Firefight\")); a_do_script_file(getValueResourceByKey(\"ResKey_Scenarios\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasking\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationOverwatch\"));",
+            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Units\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_EnemyForce\")); a_do_script_file(getValueResourceByKey(\"ResKey_Sites\")); a_do_script_file(getValueResourceByKey(\"ResKey_Ground\")); a_do_script_file(getValueResourceByKey(\"ResKey_Firefight\")); a_do_script_file(getValueResourceByKey(\"ResKey_Scenarios\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasking\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationOverwatch\")); mission.trig.func[1]=nil;",
         },
         ["events"] = {},
         ["custom"] = {},
         ["func"] = {
-            [1] = "if mission.trig.flag[1] and mission.trig.conditions[1]() then mission.trig.actions[1](); mission.trig.flag[1]=false end",
+            [1] = "if mission.trig.conditions[1]() then mission.trig.actions[1]() end",
         },
         ["flag"] = {
             [1] = true,
@@ -185,9 +185,7 @@ mission = {
         ["conditions"] = {
             [1] = "return(c_time_after(0) )",
         },
-        ["funcStartup"] = {
-            [1] = "if mission.trig.flag[1] and mission.trig.conditions[1]() then mission.trig.actions[1](); mission.trig.flag[1]=false end",
-        },
+        ["funcStartup"] = {},
     },
     ["goals"] = {},
     ["result"] = {
