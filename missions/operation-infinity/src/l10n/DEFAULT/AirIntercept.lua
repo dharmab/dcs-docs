@@ -47,6 +47,7 @@ AirIntercept.config = {
         ["JF-17"] = 1.5,
         -- Attack/CAS (weight 0.5)
         ["A-10C_2"] = 0.5,
+        ["A-10A"] = 0.5,
         ["Su-25"] = 0.5,
         ["Su-25T"] = 0.5,
     },

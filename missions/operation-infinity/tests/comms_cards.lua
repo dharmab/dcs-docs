@@ -37,6 +37,7 @@ CommsCards.aircraft = {
         file = "a-10c",
         radios = { "ARC-210 V/UHF", "ARC-164 UHF", "ARC-186 FM" },
     },
+    ["A-10A"] = { name = "A-10A Warthog", file = "a-10a", refuel = "boom" },
     ["M-2000C"] = { name = "Mirage 2000C", file = "m-2000c", radios = { "UHF", "V/UHF" } },
     ["Mirage-F1CE"] = { name = "Mirage F1", file = "mirage-f1", radios = { "TRAP-136 V/UHF", "TRAP-137B UHF" } },
     ["F-14A-135-GR"] = {

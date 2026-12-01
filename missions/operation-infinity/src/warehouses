@@ -35,6 +35,7 @@ warehouses = {
                     ["Su-33"] = { ["wsType"] = { 1, 1, 1, 4 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 37 },
                     ["FA-18C_hornet"] = { ["wsType"] = { 1, 1, 1, 280 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 6 },
                     ["A-10C_2"] = { ["wsType"] = { 1, 1, 6, 264 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 7 },
+                    ["A-10A"] = { ["wsType"] = { 1, 1, 6, 17 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 38 },
                     ["M-2000C"] = { ["wsType"] = { 1, 1, 1, 284 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 8 },
                     ["Mirage-F1CE"] = { ["wsType"] = { 1, 1, 1, 302 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 9 },
                     ["F-14A-135-GR"] = { ["wsType"] = { 1, 1, 1, 279 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 10 },

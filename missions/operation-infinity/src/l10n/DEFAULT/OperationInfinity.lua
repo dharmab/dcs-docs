@@ -959,8 +959,8 @@ AUX PRESETS
     3 Civil Guard 121.5, 4-8 Yellow 1-5, 9-13 Orange 1-5
   A-10 FM: 1 Magic 32.1, 2-6 Yellow 1-5, 7-11 Orange 1-5
   F-4E AUX: 1 Texaco, 2 Shell
-  F-15C, MiG-29A/S/G (FC), Su-25, Su-25T, Su-27,
-    Su-33: tune manually in SRS
+  A-10A, F-15C, MiG-29A/S/G (FC), Su-25, Su-25T,
+    Su-27, Su-33: tune manually in SRS
 
 MAGIC (SkyEye GCI): voice on 255.3 AM, 124.1 AM, 32.1 FM
 OVERFLOW INTERFLIGHT: Green 1-5 262.1-262.9

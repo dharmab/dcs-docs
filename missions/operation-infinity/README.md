@@ -30,6 +30,7 @@ The following aircraft are available via Dynamic Spawn at Krymsk:
 - Su-33 Flanker-D
 - F/A-18C Hornet
 - A-10C Warthog
+- A-10A Warthog
 - Mirage 2000C
 - Mirage F1
 - F-14A Tomcat
@@ -64,6 +65,7 @@ The comms card is in the mission briefing and in F10 > Comms Plan. Per-aircraft 
 - [Su-33 Flanker-D](comms/su-33.md)
 - F/A-18C Hornet: [Shore](comms/fa-18c-shore.md), [Carrier](comms/fa-18c-carrier.md)
 - [A-10C Warthog](comms/a-10c.md)
+- [A-10A Warthog](comms/a-10a.md)
 - [Mirage 2000C](comms/m-2000c.md)
 - [Mirage F1](comms/mirage-f1.md)
 - F-14A Tomcat: [Shore](comms/f-14a-shore.md), [Carrier](comms/f-14a-carrier.md)
