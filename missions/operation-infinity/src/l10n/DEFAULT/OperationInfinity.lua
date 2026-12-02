@@ -295,7 +295,9 @@ OperationInfinity.state = {
 
     -- Settings (locked when first player selects both)
     difficulty = nil,
+    -- Target selection: either a playtime (random region) or a region key
     playtime = nil,
+    chosenRegionKey = nil,
     settingsLockedBy = nil,
 
     -- Generated battlefield
@@ -319,6 +321,7 @@ OperationInfinity.state = {
     settingsMenu = nil,
     difficultyMenu = nil,
     playtimeMenu = nil,
+    regionMenu = nil,
 
     -- Player tracking
     knownPlayers = {},
@@ -498,6 +501,34 @@ function OperationInfinity:selectRegionForPlaytime(playtime)
     return matchingRegions[math.random(#matchingRegions)]
 end
 
+-- Region keys ordered by shortest playtime, then name, for the F10 menu
+function OperationInfinity:getRegionKeysInMenuOrder()
+    local regions = self.config.aerodromeRegions
+    local keys = {}
+    for key in pairs(regions) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys, function(a, b)
+        local playtimeA = tonumber(regions[a].playtimes[1])
+        local playtimeB = tonumber(regions[b].playtimes[1])
+        if playtimeA ~= playtimeB then
+            return playtimeA < playtimeB
+        end
+        return regions[a].name < regions[b].name
+    end)
+    return keys
+end
+
+-- The region to generate: the region chosen directly, or a random region for
+-- the chosen playtime
+function OperationInfinity:selectTargetRegion()
+    local regionKey = self.state.chosenRegionKey
+    if regionKey then
+        return { key = regionKey, region = self.config.aerodromeRegions[regionKey] }
+    end
+    return self:selectRegionForPlaytime(self.state.playtime)
+end
+
 -- Generate a random position near a given aerodrome
 -- Optional constraints table can override default angle and distance ranges
 function OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
@@ -550,8 +581,11 @@ function OperationInfinity:setupMenu()
     end
 
     -- Playtime submenu
-    self.state.playtimeMenu =
-        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Target Playtime", self.state.settingsMenu)
+    self.state.playtimeMenu = missionCommands.addSubMenuForCoalition(
+        coalition.side.BLUE,
+        "Select Target by Duration",
+        self.state.settingsMenu
+    )
 
     local playtimes = {
         { key = "45", label = "45 Minutes (Western Caucasus)" },
@@ -562,6 +596,17 @@ function OperationInfinity:setupMenu()
     for _, pt in ipairs(playtimes) do
         missionCommands.addCommandForCoalition(coalition.side.BLUE, pt.label, self.state.playtimeMenu, function()
             OperationInfinity:selectPlaytime(pt.key)
+        end)
+    end
+
+    -- Target aerodrome submenu
+    self.state.regionMenu =
+        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Select Target Aerodrome", self.state.settingsMenu)
+
+    for _, key in ipairs(self:getRegionKeysInMenuOrder()) do
+        local label = self.config.aerodromeRegions[key].name
+        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.regionMenu, function()
+            OperationInfinity:selectRegion(key)
         end)
     end
 end
@@ -585,13 +630,29 @@ function OperationInfinity:selectPlaytime(playtime)
     end
 
     self.state.playtime = playtime
+    self.state.chosenRegionKey = nil
     trigger.action.outTextForCoalition(coalition.side.BLUE, "Playtime set to: " .. playtime .. " minutes", 10)
 
     self:checkAndGenerate()
 end
 
+function OperationInfinity:selectRegion(regionKey)
+    if self.state.missionGenerated then
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
+        return
+    end
+
+    self.state.chosenRegionKey = regionKey
+    self.state.playtime = nil
+    local regionName = self.config.aerodromeRegions[regionKey].name
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Target set to: " .. regionName, 10)
+
+    self:checkAndGenerate()
+end
+
 function OperationInfinity:checkAndGenerate()
-    if self.state.difficulty and self.state.playtime and not self.state.missionGenerated then
+    local targetIsChosen = self.state.playtime ~= nil or self.state.chosenRegionKey ~= nil
+    if self.state.difficulty and targetIsChosen and not self.state.missionGenerated then
         self:lockSettings()
         self:generateBattlefield()
     end
@@ -604,6 +665,7 @@ function OperationInfinity:lockSettings()
         self.state.settingsMenu = nil
         self.state.difficultyMenu = nil
         self.state.playtimeMenu = nil
+        self.state.regionMenu = nil
     end
 end
 
@@ -614,12 +676,11 @@ end
 function OperationInfinity:generateBattlefield()
     self.state.missionGenerated = true
 
-    -- Select a region for this playtime
-    local selected = self:selectRegionForPlaytime(self.state.playtime)
+    local selected = self:selectTargetRegion()
     if not selected then
         trigger.action.outTextForCoalition(
             coalition.side.BLUE,
-            "ERROR: No region available for playtime " .. self.state.playtime,
+            "ERROR: No region available for playtime " .. tostring(self.state.playtime),
             15
         )
         return
@@ -636,9 +697,11 @@ function OperationInfinity:generateBattlefield()
             self.state.aerodromes[name]
     end
 
-    -- Build virtualization notice for longer missions
+    -- Build virtualization notice for longer missions. A region chosen
+    -- directly counts as its shortest playtime.
+    local effectivePlaytime = self.state.playtime or selected.region.playtimes[1]
     local virtNote = ""
-    if self.state.playtime == "90" or self.state.playtime == "180" then
+    if effectivePlaytime == "90" or effectivePlaytime == "180" then
         virtNote = "\n\nNote: For performance, ground units are virtualized "
             .. "and spawn when a player is within 100 nm."
     end
@@ -647,7 +710,7 @@ function OperationInfinity:generateBattlefield()
         "Generating battlefield - Difficulty: "
             .. self.state.difficulty
             .. ", Playtime: "
-            .. self.state.playtime
+            .. tostring(self.state.playtime)
             .. ", Region: "
             .. selected.region.name
     )
@@ -760,13 +823,15 @@ function OperationInfinity:generateBattlefield()
         },
         onComplete = function(ctx)
             -- Display completion message
+            local playtimeLine = ""
+            if OperationInfinity.state.playtime then
+                playtimeLine = "Playtime: " .. OperationInfinity.state.playtime .. " minutes\n"
+            end
             local completionMsg = "=== OPERATION INFINITY ===\n"
                 .. "Difficulty: "
                 .. OperationInfinity.state.difficulty
                 .. "\n"
-                .. "Playtime: "
-                .. OperationInfinity.state.playtime
-                .. " minutes\n"
+                .. playtimeLine
                 .. "Target Area: "
                 .. ctx.selected.region.name
                 .. "\n\n"
@@ -1268,7 +1333,7 @@ function OperationInfinity:checkForNewPlayers()
                                 .. "Welcome to Operation Infinity!\n\n"
                                 .. "Use the F10 menu to select:\n"
                                 .. "  1. Difficulty\n"
-                                .. "  2. Target Playtime\n\n"
+                                .. "  2. Target, by duration or by aerodrome\n\n"
                                 .. "The first player to make both selections locks the settings for all players.\n\n"
                                 .. "Support assets will launch after settings are selected:\n"
                                 .. OperationInfinity:getSupportAssetText()

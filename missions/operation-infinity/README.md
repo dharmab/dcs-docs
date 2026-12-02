@@ -85,7 +85,17 @@ The comms card is in the mission briefing and in F10 > Comms Plan. Per-aircraft 
 
 **Hard:** Erusea 2005 equipment. Layered IADS with SA-10, SA-11, and coordinated radar coverage. Enemy fighters carry active radar missiles.
 
-## Mission Duration Options
+## Target Selection
+
+Choose the target area in one of two ways. **Select Target by Duration** picks a random area for the chosen playtime. **Select Target Aerodrome** picks the area directly.
+
+| Area                         | Playtime         |
+| ---------------------------- | ---------------- |
+| Maykop Area                  | 45 minutes       |
+| Gudauta/Sukhumi Area         | 45 or 90 minutes |
+| Kobuleti/Senaki/Kutaisi Area | 90 minutes       |
+| Mozdok Area                  | 180 minutes      |
+| Tbilisi/Vaziani Area         | 180 minutes      |
 
 **45 Minutes (Western Caucasus):** Short transit, quick action.
 
