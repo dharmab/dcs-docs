@@ -118,11 +118,20 @@ OperationInfinity.config = {
 
     -- Frontline generation parameters
     frontline = {
-        platoonSpacingMin = 3 * METERS_PER_NM, -- 3 nm (minimum between platoons)
-        platoonSpacingMax = 7 * METERS_PER_NM, -- 7 nm (maximum between platoons)
+        platoonSpacingMin = 2 * METERS_PER_NM, -- 2 nm (minimum between platoons)
+        platoonSpacingMax = 8 * METERS_PER_NM, -- 8 nm (maximum between platoons)
         platoonCountMin = 4, -- Minimum platoons along frontline
         platoonCountMax = 8, -- Maximum platoons along frontline
-        wobbleMax = 500, -- Max perpendicular offset for natural variation
+        -- The line bends as the sum of curveWaveCount sine waves along its
+        -- axis, each with a random amplitude, wavelength, and phase
+        curveWaveCount = 2,
+        curveAmplitudeMin = 500, -- Meters toward or away from the enemy, per wave
+        curveAmplitudeMax = 3000,
+        curveWavelengthMin = 25000, -- Meters along the axis
+        curveWavelengthMax = 70000,
+        wobbleMax = 800, -- Max random offset of each platoon off the curve
+        -- Max rotation of each engagement off the curve's local normal
+        engagementSkewMax = math.rad(25),
         terrainSearchRadius = 1000, -- Search radius for flat terrain
         engagementDistanceMin = 300, -- Minimum meters between opposing platoons
         engagementDistanceMax = 1000, -- Maximum meters between opposing platoons
@@ -131,7 +140,7 @@ OperationInfinity.config = {
         fireTargetWanderRadius = 150, -- Meters to randomly wander fire targets
         enemyPlatoonsMin = 2, -- Min enemy platoons per friendly platoon
         enemyPlatoonsMax = 3, -- Max enemy platoons per friendly platoon
-        enemySpreadRadius = 150, -- Meters to spread enemy platoons around engagement area
+        enemySpreadRadius = 150, -- Mean meters to spread enemy platoons around engagement area
     },
 
     -- Behind-lines targets (normal frontline operations)
@@ -309,10 +318,12 @@ OperationInfinity.state = {
         frontline = {
             ---@type Vec2?
             center = nil, -- Center point of the frontline
+            ---@type Vec2?
             axis = nil, -- Direction vector along the frontline
             ---@type Vec2?
             approachDir = nil, -- Direction vector from Krymsk toward enemy
-            isafPositions = {}, -- ISAF platoon positions for FEBA visualization
+            curve = {}, -- Sine waves that bend the line; see BattlefieldGeneration:frontlineDepthAt
+            isafPositions = {}, -- ISAF platoon positions for FEBA visualization, each with an engageDir
         },
         spawnConstraints = nil, -- Region-specific spawn constraints
     },
@@ -441,13 +452,12 @@ function OperationInfinity:addFEBAShape()
         )
     end
 
-    -- Draw arrows from each ISAF position pointing toward enemy (along approach direction)
-    local approachDir = frontline.approachDir or { x = 0, y = 1 } -- Default to east if not set
+    -- Draw arrows from each ISAF position pointing toward its Erusea platoons
     for _, pos in ipairs(positions) do
         self.state.markerCounter = self.state.markerCounter + 1
         local arrowEnd = {
-            x = pos.x + approachDir.x * FEBA_ARROW_LENGTH_METERS,
-            y = pos.y + approachDir.y * FEBA_ARROW_LENGTH_METERS,
+            x = pos.x + pos.engageDir.x * FEBA_ARROW_LENGTH_METERS,
+            y = pos.y + pos.engageDir.y * FEBA_ARROW_LENGTH_METERS,
         }
         trigger.action.arrowToAll(
             coalition.side.BLUE,
@@ -469,9 +479,9 @@ function OperationInfinity:addFEBAShape()
         coalition.side.BLUE,
         self.state.markerCounter,
         {
-            x = centerPos.x - approachDir.x * FEBA_LABEL_OFFSET_METERS,
+            x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
             y = land.getHeight(centerPos),
-            z = centerPos.y - approachDir.y * FEBA_LABEL_OFFSET_METERS,
+            z = centerPos.y - centerPos.engageDir.y * FEBA_LABEL_OFFSET_METERS,
         },
         lineColor,
         { 0, 0, 0, 0 }, -- transparent background

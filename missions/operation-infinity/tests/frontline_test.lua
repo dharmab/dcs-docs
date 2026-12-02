@@ -93,9 +93,7 @@ h.test("supply depots spread across the rear area behind the frontline", functio
                 local label = combo.region .. " seed " .. seed
                 h.ok(#depots > 0, "no depots in " .. label)
                 for _, depot in ipairs(depots) do
-                    local dx = depot.center.x - frontline.center.x
-                    local dy = depot.center.y - frontline.center.y
-                    local behind = dx * frontline.approachDir.x + dy * frontline.approachDir.y
+                    local behind = BattlefieldGeneration:distanceBehindFrontline(depot.center)
                     h.ok(
                         behind >= minRearOffset,
                         depot.name .. " is " .. math.floor(behind) .. " m behind the front in " .. label
