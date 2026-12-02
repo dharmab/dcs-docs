@@ -6,8 +6,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-import check_mission
 import pytest
+from mission_check.cli import run_checks
 
 import pack_mission as pm
 
@@ -66,4 +66,4 @@ def test_packed_minimal_mission_passes_mission_check(
     extracted = tmp_path / "extracted"
     with zipfile.ZipFile(output) as miz:
         miz.extractall(extracted)
-    assert check_mission.run_checks(extracted) == 0
+    assert run_checks(extracted) == 0
