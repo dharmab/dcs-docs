@@ -55,12 +55,22 @@ def is_number(value: object) -> TypeIs[int | float]:
 
 
 def is_key(value: object) -> TypeIs[LuaKey]:
-    """Whether value can key a Lua table here: tables are unhashable in Python."""
+    """Whether value is a scalar rather than a table.
+
+    A Lua table parses to a dict or list, which is not hashable in Python and
+    therefore cannot be a dict key or set member. Before looking up or storing a
+    value from the mission in a dict or set, check it with this, so a malformed
+    mission gets a specific error instead of a TypeError.
+    """
     return isinstance(value, str | int | float | bool)
 
 
 def contains(container: Container[object], value: object) -> bool:
-    """Whether container holds value. A table value is never held: it is unhashable."""
+    """Like ``value in container``, but False for a table instead of raising.
+
+    Use this instead of ``in`` on values from the mission, so a malformed mission
+    gets a specific error instead of a TypeError.
+    """
     return is_key(value) and value in container
 
 
