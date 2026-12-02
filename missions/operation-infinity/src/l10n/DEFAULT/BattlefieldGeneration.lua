@@ -18,6 +18,10 @@ BattlefieldGeneration = {}
 local SHORAD_OFFSET_BASE_METERS = 1000
 local SHORAD_OFFSET_VARIANCE_METERS = 500
 local FIRE_OFFSET_RADIUS_METERS = 50
+-- Enemy platoons after the first are spread at this range of factors of
+-- frontline.enemySpreadRadius
+local ENEMY_SPREAD_MIN_FACTOR = 0.5
+local ENEMY_SPREAD_FACTOR_RANGE = 1.5
 local FIRE_EXPENDITURE_QUANTITY = 200
 local CONVOY_SPACING_METERS = 20
 local ARTILLERY_SPACING_METERS = 40
@@ -122,6 +126,62 @@ function BattlefieldGeneration:generateFrontlineBatched(onComplete)
     end
 end
 
+-- Sine waves for the frontline's bend. Each wave is
+-- { amplitude, wavelength, phase } in meters, meters, and radians.
+local function randomFrontlineCurve(frontlineConfig)
+    local curve = {}
+    for i = 1, frontlineConfig.curveWaveCount do
+        local amplitudeRange = frontlineConfig.curveAmplitudeMax - frontlineConfig.curveAmplitudeMin
+        local wavelengthRange = frontlineConfig.curveWavelengthMax - frontlineConfig.curveWavelengthMin
+        curve[i] = {
+            amplitude = frontlineConfig.curveAmplitudeMin + math.random() * amplitudeRange,
+            wavelength = frontlineConfig.curveWavelengthMin + math.random() * wavelengthRange,
+            phase = math.random() * 2 * math.pi,
+        }
+    end
+    return curve
+end
+
+-- Meters the frontline curve lies toward the enemy (along approachDir) from
+-- the frontline center, at along meters on the frontline axis
+function BattlefieldGeneration:frontlineDepthAt(along)
+    local depth = 0
+    for _, wave in ipairs(OperationInfinity.state.battlefield.frontline.curve) do
+        depth = depth + wave.amplitude * math.sin(2 * math.pi * along / wave.wavelength + wave.phase)
+    end
+    return depth
+end
+
+-- Unit vector across the frontline curve toward the enemy at along meters on
+-- the frontline axis
+function BattlefieldGeneration:frontlineNormalAt(along)
+    local frontline = OperationInfinity.state.battlefield.frontline
+    local slope = 0
+    for _, wave in ipairs(frontline.curve) do
+        local angularFrequency = 2 * math.pi / wave.wavelength
+        slope = slope + wave.amplitude * angularFrequency * math.cos(angularFrequency * along + wave.phase)
+    end
+    -- The tangent is axis + slope * approachDir; the normal is the tangent
+    -- rotated toward approachDir
+    local normal = {
+        x = frontline.approachDir.x - slope * frontline.axis.x,
+        y = frontline.approachDir.y - slope * frontline.axis.y,
+    }
+    local length = math.sqrt(normal.x * normal.x + normal.y * normal.y)
+    return { x = normal.x / length, y = normal.y / length }
+end
+
+-- Meters pos is behind the frontline curve on the Erusean side; negative is
+-- in front
+function BattlefieldGeneration:distanceBehindFrontline(pos)
+    local frontline = OperationInfinity.state.battlefield.frontline
+    local dx = pos.x - frontline.center.x
+    local dy = pos.y - frontline.center.y
+    local along = dx * frontline.axis.x + dy * frontline.axis.y
+    local depth = dx * frontline.approachDir.x + dy * frontline.approachDir.y
+    return depth - self:frontlineDepthAt(along)
+end
+
 function BattlefieldGeneration:generateFrontline()
     local config = OperationInfinity.config
     local state = OperationInfinity.state
@@ -163,40 +223,52 @@ function BattlefieldGeneration:generateFrontline()
     }
 
     -- Store frontline geometry in state
-    state.battlefield.frontline.center = frontlineCenter
-    state.battlefield.frontline.axis = frontlineAxis
-    state.battlefield.frontline.approachDir = approachDir
+    local frontline = state.battlefield.frontline
+    frontline.center = frontlineCenter
+    frontline.axis = frontlineAxis
+    frontline.approachDir = approachDir
+    frontline.curve = randomFrontlineCurve(config.frontline)
 
     -- Determine number of platoons
     local numPlatoons = math.random(config.frontline.platoonCountMin, config.frontline.platoonCountMax)
 
-    log("Generating coherent frontline with " .. numPlatoons .. " platoons")
+    log("Generating frontline with " .. numPlatoons .. " platoons")
     log("Frontline center: (" .. math.floor(frontlineCenter.x) .. ", " .. math.floor(frontlineCenter.y) .. ")")
 
-    -- Calculate total frontline length and starting position
-    -- Use average spacing to estimate total length, then center it
-    local avgSpacing = (config.frontline.platoonSpacingMin + config.frontline.platoonSpacingMax) / 2
-    local totalLength = (numPlatoons - 1) * avgSpacing
-    local currentOffset = -totalLength / 2
+    -- Roll every gap first so the line can be centered on frontlineCenter
+    local offsets = { 0 }
+    for i = 2, numPlatoons do
+        local spacing = math.random(config.frontline.platoonSpacingMin, config.frontline.platoonSpacingMax)
+        offsets[i] = offsets[i - 1] + spacing
+    end
+    local halfLength = offsets[numPlatoons] / 2
 
-    -- Generate platoons along the frontline
     for i = 1, numPlatoons do
-        -- Add random wobble perpendicular to frontline
-        local wobble = (math.random() - 0.5) * 2 * config.frontline.wobbleMax
+        local along = offsets[i] - halfLength
+        local depth = self:frontlineDepthAt(along) + (math.random() - 0.5) * 2 * config.frontline.wobbleMax
 
-        -- Calculate initial position along frontline
         local initialPos = {
-            x = frontlineCenter.x + frontlineAxis.x * currentOffset + approachDir.x * wobble,
-            y = frontlineCenter.y + frontlineAxis.y * currentOffset + approachDir.y * wobble,
+            x = frontlineCenter.x + frontlineAxis.x * along + approachDir.x * depth,
+            y = frontlineCenter.y + frontlineAxis.y * along + approachDir.y * depth,
         }
+
+        -- Engage across the curve's local normal, skewed by a random angle
+        local normal = self:frontlineNormalAt(along)
+        local skew = (math.random() - 0.5) * 2 * config.frontline.engagementSkewMax
+        local engageAngle = math.atan2(normal.y, normal.x) + skew
+        local engageDir = { x = math.cos(engageAngle), y = math.sin(engageAngle) }
 
         -- Search for valid flat terrain
         local validPos, isValid = Terrain:findValidPosition(initialPos, config.frontline.terrainSearchRadius)
 
         if isValid then
-            self:generateFrontlinePlatoon(validPos, i)
+            self:generateFrontlinePlatoon(validPos, i, engageDir)
             -- Store ISAF position for FEBA visualization
-            state.battlefield.frontline.isafPositions[#state.battlefield.frontline.isafPositions + 1] = validPos
+            frontline.isafPositions[#frontline.isafPositions + 1] = {
+                x = validPos.x,
+                y = validPos.y,
+                engageDir = engageDir,
+            }
             log("Platoon " .. i .. " at (" .. math.floor(validPos.x) .. ", " .. math.floor(validPos.y) .. ")")
         else
             log(
@@ -209,36 +281,30 @@ function BattlefieldGeneration:generateFrontline()
                     .. ")"
             )
         end
-
-        -- Advance along frontline by random spacing for next platoon
-        local spacing = math.random(config.frontline.platoonSpacingMin, config.frontline.platoonSpacingMax)
-        currentOffset = currentOffset + spacing
     end
 
     -- Generate SHORAD positions along the frontline (behind enemy lines)
     self:generateFrontlineSHORAD()
 end
 
-function BattlefieldGeneration:generateFrontlinePlatoon(position, index)
+-- engageDir is a unit vector from the ISAF platoon toward the Erusea platoons
+function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageDir)
     local config = OperationInfinity.config
     local state = OperationInfinity.state
-
-    -- Use the stored approach direction to determine engagement orientation
-    local approachDir = state.battlefield.frontline.approachDir
 
     -- Randomized engagement distance (300-1000m)
     local engageDist = math.random(config.frontline.engagementDistanceMin, config.frontline.engagementDistanceMax)
 
     -- ISAF position (friendly side, toward Krymsk)
     local isafPos = {
-        x = position.x - approachDir.x * (engageDist / 2),
-        y = position.y - approachDir.y * (engageDist / 2),
+        x = position.x - engageDir.x * (engageDist / 2),
+        y = position.y - engageDir.y * (engageDist / 2),
     }
 
     -- Erusea position (enemy side, toward targets)
     local eruseaPos = {
-        x = position.x + approachDir.x * (engageDist / 2),
-        y = position.y + approachDir.y * (engageDist / 2),
+        x = position.x + engageDir.x * (engageDist / 2),
+        y = position.y + engageDir.y * (engageDist / 2),
     }
 
     -- Find valid terrain for Erusea platoon
@@ -284,10 +350,11 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index)
         -- spread out from it
         local eruseaSearchPos, eruseaSearchRadius = eruseaValidPos, 100
         if e > 1 then
-            local spreadAngle = (e - 1) * (math.pi / 3)
+            local spreadAngle = math.random() * 2 * math.pi
+            local spreadDistance = spreadRadius * (ENEMY_SPREAD_MIN_FACTOR + math.random() * ENEMY_SPREAD_FACTOR_RANGE)
             eruseaSearchPos = {
-                x = eruseaValidPos.x + spreadRadius * math.cos(spreadAngle),
-                y = eruseaValidPos.y + spreadRadius * 0.5 * math.sin(spreadAngle),
+                x = eruseaValidPos.x + spreadDistance * math.cos(spreadAngle),
+                y = eruseaValidPos.y + spreadDistance * math.sin(spreadAngle),
             }
             eruseaSearchRadius = 50
         end
@@ -376,21 +443,20 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         return
     end
 
-    local frontline = state.battlefield.frontline
-    local approachDir = frontline.approachDir
-    local positions = frontline.isafPositions
+    local positions = state.battlefield.frontline.isafPositions
 
     -- Place SHORAD near every 2nd or 3rd platoon position
     local shoradIndex = 0
     for i = 1, #positions, 2 do
         shoradIndex = shoradIndex + 1
         local pos = positions[i]
+        local engageDir = pos.engageDir
 
         -- Position SHORAD behind Erusean lines
         local offsetDist = SHORAD_OFFSET_BASE_METERS + (math.random() - 0.5) * 2 * SHORAD_OFFSET_VARIANCE_METERS
         local shoradPos = {
-            x = pos.x + approachDir.x * offsetDist,
-            y = pos.y + approachDir.y * offsetDist,
+            x = pos.x + engageDir.x * offsetDist,
+            y = pos.y + engageDir.y * offsetDist,
         }
 
         local template = Formations:randomizeTemplate(shoradTemplate)
@@ -398,7 +464,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         local validPos, units = Terrain:findValidLayout(shoradPos, 200, function(candidate)
             return Formations:buildPlatoonUnits(template, candidate, {
                 formation = formation,
-                facing = math.atan2(-approachDir.y, -approachDir.x),
+                facing = math.atan2(-engageDir.y, -engageDir.x),
             })
         end)
         if validPos then
@@ -425,14 +491,6 @@ local function randomBehindLinesAnchor()
     local aerodromes = battlefield.targetAerodromes
     local aerodrome = aerodromes[math.random(#aerodromes)]
     return OperationInfinity:randomPointNearAerodrome(aerodrome, battlefield.spawnConstraints)
-end
-
--- Meters pos is behind the frontline on the Erusean side; negative is in front
-local function distanceBehindFrontline(pos)
-    local frontline = OperationInfinity.state.battlefield.frontline
-    local dx = pos.x - frontline.center.x
-    local dy = pos.y - frontline.center.y
-    return dx * frontline.approachDir.x + dy * frontline.approachDir.y
 end
 
 -- Random point on the line from a target aerodrome to a few miles behind a
@@ -737,7 +795,7 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         -- Snapping to a road can move a depot toward the front
         local tooCloseToFront = candidatePos ~= nil
             and hasFrontline
-            and distanceBehindFrontline(candidatePos) < minRearOffset
+            and BattlefieldGeneration:distanceBehindFrontline(candidatePos) < minRearOffset
         if tooCloseToFront then
             return nil
         end
