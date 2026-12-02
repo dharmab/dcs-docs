@@ -183,6 +183,30 @@ h.test("F10 menu choices start generation and remove the settings menu", functio
     end
 end)
 
+h.test("F10 target aerodrome choice generates that region", function()
+    local env = h.load()
+    env.runMenu("Gudauta/Sukhumi Area")
+    h.ok(not OperationInfinity.state.missionGenerated, "generated before difficulty was chosen")
+    env.runMenu("Normal (IADS, semi-active radar missiles)")
+    env.advance(600)
+    h.ok(env.logContains(GENERATION_COMPLETE))
+    h.eq(OperationInfinity.state.battlefield.regionKey, "central_coast")
+    h.eq(OperationInfinity.state.playtime, nil)
+end)
+
+h.test("every region has a target aerodrome menu item", function()
+    local env = h.load()
+    for _, region in pairs(OperationInfinity.config.aerodromeRegions) do
+        local found = false
+        for _, m in ipairs(env.menus) do
+            if m.name == region.name and m.fn then
+                found = true
+            end
+        end
+        h.ok(found, "no menu item for " .. region.name)
+    end
+end)
+
 h.test("every playtime in the menu has a region", function()
     h.load()
     for _, playtime in ipairs({ "45", "90", "180" }) do
