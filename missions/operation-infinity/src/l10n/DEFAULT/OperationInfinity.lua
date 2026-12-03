@@ -147,10 +147,9 @@ OperationInfinity.config = {
     behindLines = {
         convoyCount = { 3, 5 }, -- Min/max convoys
         artilleryCount = { 3, 5 }, -- Min/max artillery batteries
-        -- Artillery is placed this far (min/max meters) behind the frontline
-        -- platoon it shells, well inside 2S3 and Grad range, and kept at
-        -- least artilleryMinBehindFrontline behind the frontline curve
-        artilleryRearOffset = { 3 * METERS_PER_NM, 6 * METERS_PER_NM },
+        -- Artillery is kept at least this far behind the frontline curve, out
+        -- of ISAF direct fire. Each battery type's depth behind the platoon
+        -- it shells is in UnitTemplates.ArtilleryBatteries.
         artilleryMinBehindFrontline = 2 * METERS_PER_NM,
         patrolCount = { 16, 22 }, -- Min/max patrol groups (scattered small groups)
         depotCount = { 3, 5 }, -- Supply depots in the rear area

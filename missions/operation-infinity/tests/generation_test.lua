@@ -60,18 +60,23 @@ local function checkGroundPlacement(env)
     end
 end
 
--- Every battlefield has an artillery battery and a supply depot to attack
+-- Every battlefield has at least the minimum artillery count and a supply
+-- depot to attack
 local function checkRequiredTargets(label)
-    local found = { artillery = false, depot = false }
+    local config = OperationInfinity.config
+    local constraints = OperationInfinity.state.battlefield.spawnConstraints
+    local cfg = (constraints and constraints.noFrontline) and config.deepStrike or config.behindLines
+    local artillery, depots = 0, 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         if vGroup.name:find("^Artillery%-") then
-            found.artillery = true
+            artillery = artillery + 1
         elseif vGroup.name:find("^Depot%-") then
-            found.depot = true
+            depots = depots + 1
         end
     end
-    h.ok(found.artillery, "no artillery battery in " .. label)
-    h.ok(found.depot, "no supply depot in " .. label)
+    local minArtillery = cfg.artilleryCount[1]
+    h.ok(artillery >= minArtillery, artillery .. " artillery batteries (want " .. minArtillery .. ") in " .. label)
+    h.ok(depots > 0, "no supply depot in " .. label)
 end
 
 -- Supply depot vehicles and statics are on open ground and off the road
