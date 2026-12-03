@@ -282,6 +282,47 @@ for _, combo in ipairs(combos) do
     end
 end
 
+-- DCS spawns a default vehicle in place of an unknown type string instead of
+-- failing, so a typo turns MANPADS soldiers into tanks. Generation runs only
+-- see the types their seeds roll, so walk every template instead.
+h.test("every ground unit type in UnitTemplates is a DCS type", function()
+    h.load()
+    local doc = h.readFile(h.missionDir .. "/../../../docs/units/ground.md")
+    local known = {}
+    for unitType in doc:gmatch("`([^`]+)`") do
+        known[unitType] = true
+    end
+    local airTables = { Fighters = true, Helicopters = true }
+    local used = {}
+    local function collect(t)
+        -- Statics carry a category; they are checked by spawning, not here
+        if type(t.type) == "string" and t.category == nil then
+            used[t.type] = true
+        end
+        for _, value in pairs(t) do
+            if type(value) == "table" then
+                collect(value)
+            end
+        end
+    end
+    for name, value in pairs(UnitTemplates) do
+        if type(value) == "table" and not airTables[name] then
+            collect(value)
+        end
+    end
+    for unitType, alternatives in pairs(UnitTemplates.Substitutions) do
+        used[unitType] = true
+        for _, alternative in ipairs(alternatives) do
+            used[alternative] = true
+        end
+    end
+    used[UnitTemplates.ISAFAmmoTruck] = true
+    used[UnitTemplates.AmmoTruck] = true
+    for unitType in pairs(used) do
+        h.ok(known[unitType], unitType .. " is not a type in docs/units/ground.md")
+    end
+end)
+
 h.test("settings can only be chosen once", function()
     local env = h.load()
     h.generate(env, "Normal", "45", "northwest")
