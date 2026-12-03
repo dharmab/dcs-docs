@@ -471,7 +471,9 @@ end
 -- Layout in meters from the depot center: forward is toward the nearest road
 -- (the depot's entrance), right is to its right. Vehicles are the target
 -- group; statics are decoration spawned once and never virtualized. Static
--- categories and shape names are as the Mission Editor saves them.
+-- categories and shape names are as the Mission Editor saves them. A static
+-- with a chance spawns in that fraction of depots; the rest always spawn.
+local WATCH_TOWER_CHANCE = 0.3
 UnitTemplates.SupplyDepot = {
     vehicles = {
         -- Front row, noses toward the road
@@ -497,8 +499,16 @@ UnitTemplates.SupplyDepot = {
         { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = 31 },
         { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = 28 },
         { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = 31 },
-        -- Armed watch tower at the entrance corner
-        { type = "house2arm", category = "Fortifications", shape = "ohr-vyshka", forward = 28, right = 36 },
+        -- Armed watch tower at the entrance corner. It stands out from the
+        -- air, so only some depots have one.
+        {
+            type = "house2arm",
+            category = "Fortifications",
+            shape = "ohr-vyshka",
+            forward = 28,
+            right = 36,
+            chance = WATCH_TOWER_CHANCE,
+        },
     },
 }
 

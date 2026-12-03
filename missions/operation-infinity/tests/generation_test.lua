@@ -94,8 +94,16 @@ local function checkDepotPlacement(env)
         end
     end
 
-    local expectedStatics = depotCount * #UnitTemplates.SupplyDepot.statics
-    h.eq(#env.statics, expectedStatics, "static count")
+    -- Statics with a chance may be left out of any depot
+    local requiredStatics = 0
+    for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
+        if not def.chance then
+            requiredStatics = requiredStatics + 1
+        end
+    end
+    local minStatics = depotCount * requiredStatics
+    local maxStatics = depotCount * #UnitTemplates.SupplyDepot.statics
+    h.ok(#env.statics >= minStatics and #env.statics <= maxStatics, #env.statics .. " statics")
     for _, static in ipairs(env.statics) do
         local data = static.data
         h.eq(static.countryId, country.id.CJTF_RED, data.name .. " country")

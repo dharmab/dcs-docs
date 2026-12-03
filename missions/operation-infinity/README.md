@@ -107,7 +107,7 @@ Choose the target area in one of two ways. **Select Target by Duration** picks a
 
 The F10 map marks each target aerodrome, the FEBA, and red circles around artillery batteries, supply depots, and fuel storage. Each circle has its target somewhere inside it, but not at the center, and is removed once the target is destroyed. Patrols, convoys, and air defenses are not marked.
 
-Every target area has at least one artillery battery and one supply depot. A supply depot is a compound beside a road: two rows of parked trucks with tents, a fuel dump, ammo stores, and a watch tower. The trucks are the target; the rest is scenery.
+Every target area has at least one artillery battery and one supply depot. A supply depot is a compound beside a road: two rows of parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery.
 
 ## Support Assets
 

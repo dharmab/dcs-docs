@@ -827,7 +827,9 @@ local function buildSupplyDepotLayout(center, mirror)
         place(def, nil)
     end
     for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
-        place(def, def)
+        if not def.chance or math.random() < def.chance then
+            place(def, def)
+        end
     end
     return layout
 end
