@@ -317,6 +317,25 @@ h.test("road-bound layouts are placed near the road nearest the anchor", functio
     h.ok(Spatial:getDistance2D(pos, road) <= maxRoadDistance, "position is too far from the road")
 end)
 
+h.test("layouts with maxUnitSlope skip positions where a unit is on a slope", function()
+    h.load()
+    -- Flat ground except a 10 degree hillside east of OPEN_GROUND.y + 20
+    local hillStart = OPEN_GROUND.y + 20
+    local grade = math.tan(math.rad(10))
+    rawset(land, "getHeight", function(p)
+        return math.max(0, p.y - hillStart) * grade
+    end)
+    local function buildPair(pos)
+        return { { type = "Ural-375", x = pos.x, y = pos.y }, { type = "FARP Tent", x = pos.x, y = pos.y + 30 } }
+    end
+    local options = { maxUnitSlope = 4 }
+    h.eq(Terrain:findValidLayout(OPEN_GROUND, 0, buildPair, options, 0), nil)
+    -- Without the option, the center check alone accepts it
+    h.ok(Terrain:findValidLayout(OPEN_GROUND, 0, buildPair, {}, 0), "flat center rejected")
+    local west = { x = OPEN_GROUND.x, y = OPEN_GROUND.y - 100 }
+    h.ok(Terrain:findValidLayout(west, 0, buildPair, options, 0), "flat layout rejected")
+end)
+
 h.test("road-bound layouts are skipped when the nearest road is too far", function()
     h.load()
     local farAway = OPEN_GROUND.x - Terrain.config.maxRoadSnapDistance - 1000
