@@ -267,16 +267,33 @@ function Virtualization:spawnGroup(vGroup)
         return nil
     end
 
-    local group = coalition.addGroup(vGroup.countryId, vGroup.category, groupData)
+    local ok, result = pcall(coalition.addGroup, vGroup.countryId, vGroup.category, groupData)
+    local group = ok and result or nil
 
-    if group then
+    if group and group:getSize() > 0 then
         vGroup.isSpawned = true
         vGroup.spawnedGroupName = groupData.name
         log("Spawned group: " .. groupData.name .. " with " .. #groupData.units .. " units")
         return group
-    else
-        log("Failed to spawn group: " .. vGroup.name)
-        return nil
+    end
+
+    local reason = ok and "no units created" or tostring(result)
+    if group and group:isExist() then
+        group:destroy()
+    end
+    self:abandonGroup(vGroup, reason)
+    return nil
+end
+
+-- Give up on a group that failed to spawn. A retry would send the same group
+-- data, so the group is treated as destroyed instead: it is never queued
+-- again, and its onDestroyed removes any map hint pointing at it.
+function Virtualization:abandonGroup(vGroup, reason)
+    log("ERROR: Failed to spawn group " .. vGroup.name .. " (" .. reason .. "); abandoning it")
+    vGroup.spawnFailed = true
+    vGroup.destroyed = true
+    if vGroup.onDestroyed then
+        vGroup.onDestroyed(vGroup)
     end
 end
 
@@ -460,7 +477,7 @@ function Virtualization:updateBatched(playerPositions)
             -- Queue spawn/despawn decisions
             if vGroup.isSpawned and minDist > Virtualization.config.despawnDistance then
                 ctx.despawnQueue[#ctx.despawnQueue + 1] = vGroup
-            elseif not vGroup.isSpawned and minDist < Virtualization.config.spawnDistance then
+            elseif not vGroup.isSpawned and not vGroup.destroyed and minDist < Virtualization.config.spawnDistance then
                 ctx.spawnQueue[#ctx.spawnQueue + 1] = vGroup
             end
         end,
