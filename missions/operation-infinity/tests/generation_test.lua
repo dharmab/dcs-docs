@@ -146,6 +146,37 @@ local function checkTargetSeparation(env)
     end
 end
 
+-- Each artillery or depot SHORAD escort is 1-2 vehicles of the difficulty's
+-- SHORAD types, within about 2 km of the target it guards (layout search can
+-- move it up to 200 m from its anchor)
+local MAX_TARGET_SHORAD_DISTANCE_METERS = 2200
+local function checkTargetSHORAD(difficulty)
+    local shoradTypes = {}
+    for _, def in ipairs(UnitTemplates.SHORAD[difficulty]) do
+        shoradTypes[def.type] = true
+    end
+    local byName = {}
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        byName[vGroup.name] = vGroup
+    end
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        local targetName = vGroup.name:match("^SHORAD%-(%a+%-%d+)$")
+        if targetName then
+            local target = byName[targetName]
+            h.ok(target ~= nil, vGroup.name .. " has no target " .. targetName)
+            h.ok(#vGroup.units >= 1 and #vGroup.units <= 2, vGroup.name .. " has " .. #vGroup.units .. " units")
+            for _, u in ipairs(vGroup.units) do
+                h.ok(shoradTypes[u.type], vGroup.name .. " has non-SHORAD type " .. u.type)
+            end
+            if target then
+                local distance = Spatial:getDistance2D(vGroup.center, target.center)
+                local message = vGroup.name .. " is " .. math.floor(distance) .. " m from its target"
+                h.ok(distance <= MAX_TARGET_SHORAD_DISTANCE_METERS, message)
+            end
+        end
+    end
+end
+
 -- Erusean air defense units face the ISAF side: toward Krymsk, give or take
 -- the frontline's angle and per-unit variance
 local function checkAirDefenseFacing()
@@ -231,6 +262,7 @@ for _, combo in ipairs(combos) do
                 checkRequiredTargets(name .. " seed " .. seed)
                 checkDepotPlacement(env)
                 checkTargetSeparation(env)
+                checkTargetSHORAD(difficulty)
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
