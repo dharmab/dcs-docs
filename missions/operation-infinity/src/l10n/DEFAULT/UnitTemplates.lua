@@ -607,7 +607,7 @@ UnitTemplates.ScatteredPatrols = {
             { { type = "BMP-2", count = 3 } },
             { { type = "BMP-3", count = 2 } },
             { { type = "BTR-80", count = 3 } },
-            { { type = "Warrior", count = 2 } },
+            { { type = "MCV-80", count = 2 } },
         },
     },
 
@@ -642,9 +642,9 @@ UnitTemplates.ScatteredPatrols = {
     MANPADSTeam = {
         weight = 10,
         templates = {
-            { { type = "Igla manridge", count = 1 } },
-            { { type = "Stinger manridge", count = 1 } },
-            { { type = "Igla manridge", count = 2 } },
+            { { type = "SA-18 Igla manpad", count = 1 } },
+            { { type = "Soldier stinger", count = 1 } },
+            { { type = "SA-18 Igla manpad", count = 2 } },
         },
     },
 
@@ -732,8 +732,8 @@ UnitTemplates.Substitutions = {
     ["M-1 Abrams"] = { "M-1 Abrams" },
 
     -- IFVs
-    ["Marder"] = { "Marder", "BMP-3", "Warrior" },
-    ["BMP-3"] = { "BMP-3", "Marder", "Warrior" },
+    ["Marder"] = { "Marder", "BMP-3", "MCV-80" },
+    ["BMP-3"] = { "BMP-3", "Marder", "MCV-80" },
     ["M-2 Bradley"] = { "M-2 Bradley" },
 
     -- SHORAD/AAA
