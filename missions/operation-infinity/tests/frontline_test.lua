@@ -81,6 +81,46 @@ h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", functi
     h.ok(env.logContains("Cease fire for " .. isafGroup.name:gsub("%-", "%%-")), "cease fire not logged")
 end)
 
+h.test("frontline platoons have an ammo truck near every unit", function()
+    local maxTruckDistance = 100
+    local truckTypes = {
+        [UnitTemplates.ISAFAmmoTruck] = true,
+        [UnitTemplates.AmmoTruck] = true,
+    }
+    for _, combo in ipairs(h.regionPlaytimes()) do
+        for _, seed in ipairs(SEEDS) do
+            local env = h.load({ seed = seed })
+            h.generate(env, "Normal", combo.playtime, combo.region)
+            local platoons = frontlineGroups("ISAF%-F")
+            for _, vGroup in ipairs(frontlineGroups("Erusea%-F")) do
+                platoons[#platoons + 1] = vGroup
+            end
+            for _, platoon in ipairs(platoons) do
+                local label = platoon.name .. " in " .. combo.region .. " seed " .. seed
+                local served, trucks = {}, {}
+                for _, unit in ipairs(platoon.units) do
+                    if truckTypes[unit.type] then
+                        trucks[#trucks + 1] = unit
+                    else
+                        served[#served + 1] = unit
+                    end
+                end
+                h.ok(#trucks > 0, label .. " has no ammo truck")
+                for _, unit in ipairs(served) do
+                    local nearest = math.huge
+                    for _, truck in ipairs(trucks) do
+                        nearest = math.min(nearest, Spatial:getDistance2D(unit, truck))
+                    end
+                    h.ok(
+                        nearest <= maxTruckDistance,
+                        label .. " " .. unit.type .. " is " .. math.floor(nearest) .. " m from an ammo truck"
+                    )
+                end
+            end
+        end
+    end
+end)
+
 h.test("supply depots spread across the rear area behind the frontline", function()
     local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
     for _, combo in ipairs(h.regionPlaytimes()) do

@@ -34,6 +34,11 @@ local ARTILLERY_RANGE_MARGIN_METERS = 500
 -- Meters behind the gun line for the ammo truck row, close enough for the
 -- trucks to rearm the guns
 local AMMO_TRUCK_ROW_OFFSET_METERS = 60
+-- Frontline platoon ammo trucks: meters behind the units they serve, and the
+-- farthest a served unit may be. Trucks rearm units within about 100 m
+-- (docs/recipes/ground-firefight.md); the gap leaves room for drift.
+local PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS = 25
+local PLATOON_AMMO_TRUCK_REACH_METERS = 80
 -- Anchor points tried per target group. The layout search only covers a few
 -- hundred meters around each anchor, and anchors near the coast or in forest
 -- often have no valid ground in that radius.
@@ -341,11 +346,20 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     -- Find valid terrain for the ISAF platoon, facing the Erusea platoon
     local isafTemplate = Formations:randomizeTemplate(UnitTemplates.ISAFPlatoon)
     local isafValidPos, isafUnits = Terrain:findValidLayout(isafPos, 100, function(candidate)
-        return Formations:buildPlatoonUnits(isafTemplate, candidate, {
+        local facing = math.atan2(eruseaValidPos.y - candidate.y, eruseaValidPos.x - candidate.x)
+        local units = Formations:buildPlatoonUnits(isafTemplate, candidate, {
             formation = formation,
-            facing = math.atan2(eruseaValidPos.y - candidate.y, eruseaValidPos.x - candidate.x),
+            facing = facing,
             widthMultiplier = 2.5,
         })
+        Formations:addAmmoTrucks(
+            units,
+            UnitTemplates.ISAFAmmoTruck,
+            facing,
+            PLATOON_AMMO_TRUCK_REACH_METERS,
+            PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
+        )
+        return units
     end)
     if not isafValidPos then
         log("Skipping ISAF platoon " .. index .. " - no valid terrain")
@@ -386,11 +400,22 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             eruseaSearchPos,
             eruseaSearchRadius,
             function(candidate)
-                return Formations:buildPlatoonUnits(eruseaTemplate, candidate, {
+                local facing = math.atan2(isafValidPos.y - candidate.y, isafValidPos.x - candidate.x)
+                local units = Formations:buildPlatoonUnits(eruseaTemplate, candidate, {
                     formation = formation,
-                    facing = math.atan2(isafValidPos.y - candidate.y, isafValidPos.x - candidate.x),
+                    facing = facing,
                     widthMultiplier = 2.5,
                 })
+                -- Without resupply the platoon runs dry partway through its
+                -- FireAtPoint task and stops shooting
+                Formations:addAmmoTrucks(
+                    units,
+                    UnitTemplates.AmmoTruck,
+                    facing,
+                    PLATOON_AMMO_TRUCK_REACH_METERS,
+                    PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
+                )
+                return units
             end
         )
 
