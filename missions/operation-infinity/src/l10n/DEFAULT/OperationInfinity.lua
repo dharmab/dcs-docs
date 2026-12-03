@@ -408,7 +408,8 @@ function OperationInfinity:addTargetHint(vGroup)
     vGroup.onDestroyed = function()
         trigger.action.removeMark(circleId)
         trigger.action.removeMark(markId)
-        log("Removed hint for destroyed group " .. vGroup.name)
+        local why = vGroup.spawnFailed and "failed to spawn" or "destroyed"
+        log("Removed hint for " .. vGroup.name .. " (" .. why .. ")")
     end
 end
 
