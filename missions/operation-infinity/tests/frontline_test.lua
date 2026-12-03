@@ -104,6 +104,47 @@ h.test("supply depots spread across the rear area behind the frontline", functio
     end
 end)
 
+-- The UnitTemplates.ArtilleryBatteries entry whose guns a battery has
+local function batteryTemplate(vGroup)
+    for _, unit in ipairs(vGroup.units) do
+        for _, template in ipairs(UnitTemplates.ArtilleryBatteries) do
+            if template.guns[1].type == unit.type then
+                return template
+            end
+        end
+    end
+    return nil
+end
+
+-- Batteries sit behind the frontline platoon they shell, inside their range
+h.test("artillery batteries are behind the frontline within range of their target", function()
+    local minBehind = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+    for _, combo in ipairs(h.regionPlaytimes()) do
+        for _, seed in ipairs(SEEDS) do
+            local env = h.load({ seed = seed })
+            h.generate(env, "Normal", combo.playtime, combo.region)
+            if #OperationInfinity.state.battlefield.frontline.isafPositions > 0 then
+                for _, battery in ipairs(frontlineGroups("Artillery%-")) do
+                    local label = battery.name .. " in " .. combo.region .. " seed " .. seed
+                    local behind = BattlefieldGeneration:distanceBehindFrontline(battery.center)
+                    h.ok(behind >= minBehind, label .. " is " .. math.floor(behind) .. " m behind the front")
+                    local target = battery.options.fireAtPoint
+                    h.ok(target ~= nil, label .. " has no fire target")
+                    local template = batteryTemplate(battery)
+                    h.ok(template ~= nil, label .. " has no known guns")
+                    if target and template then
+                        local distance = Spatial:getDistance2D(battery.center, target)
+                        local distanceText = math.floor(distance) .. " m"
+                        local message = label .. " (" .. template.name .. ") is " .. distanceText .. " from its target"
+                        local inRange = distance >= template.range[1] and distance <= template.range[2]
+                        h.ok(inRange, message)
+                    end
+                end
+            end
+        end
+    end
+end)
+
 h.test("artillery batteries have an ammo truck near every gun", function()
     local maxTruckDistance = 100
     for _, combo in ipairs(h.regionPlaytimes()) do

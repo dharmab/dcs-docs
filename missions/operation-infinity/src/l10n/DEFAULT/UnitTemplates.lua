@@ -435,17 +435,65 @@ UnitTemplates.LogisticsConvoy = {
 -- ARTILLERY BATTERY
 -- =============================================================================
 
--- guns: the firing line. escort: may be missing like other platoon units.
+-- Soviet and Russian self-propelled batteries. Each has:
+--   guns: the firing line; escort: may be missing like other platoon units.
+--   range: { min, max } meters the AI fires at (ThreatRangeMin and
+--     ThreatRange in Quaggles' DCS Lua Datamine).
+--   rearOffset: { min, max } meters behind the frontline platoon it shells,
+--     inside range. Guns sit 5-15 km back and rockets 15-30 km, as in recent
+--     wars; short-ranged systems sit closer.
+--   weight: relative chance of being picked.
 -- Ammo trucks are added separately so a battery never runs dry; see
 -- BattlefieldGeneration:generateArtilleryBattery.
-UnitTemplates.ArtilleryBattery = {
-    guns = { { type = "SAU Akatsia", count = 4 } },
-    escort = { { type = "BRDM-2", count = 1 } },
-}
-
-UnitTemplates.RocketBattery = {
-    guns = { { type = "Grad-URAL", count = 4 } },
-    escort = { { type = "BRDM-2", count = 1 } },
+UnitTemplates.ArtilleryBatteries = {
+    {
+        name = "2S3 Akatsiya",
+        guns = { { type = "SAU Akatsia", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 30, 17000 },
+        rearOffset = { 5000, 15000 },
+        weight = 3,
+    },
+    {
+        name = "2S19 Msta-S",
+        guns = { { type = "SAU Msta", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 30, 23500 },
+        rearOffset = { 5000, 15000 },
+        weight = 3,
+    },
+    {
+        name = "2S1 Gvozdika",
+        guns = { { type = "SAU Gvozdika", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 30, 15000 },
+        rearOffset = { 5000, 12000 },
+        weight = 2,
+    },
+    {
+        name = "BM-21 Grad",
+        guns = { { type = "Grad-URAL", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 5000, 19000 },
+        rearOffset = { 8000, 16000 },
+        weight = 2,
+    },
+    {
+        name = "BM-27 Uragan",
+        guns = { { type = "Uragan_BM-27", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 11500, 35800 },
+        rearOffset = { 15000, 30000 },
+        weight = 2,
+    },
+    {
+        name = "BM-30 Smerch",
+        guns = { { type = "Smerch_HE", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 20000, 70000 },
+        rearOffset = { 22000, 30000 },
+        weight = 1,
+    },
 }
 
 -- Cargo trucks with the warehouse attribute rearm nearby units (docs/units/ground.md)
@@ -453,15 +501,20 @@ UnitTemplates.AmmoTruck = "Ural-375"
 -- Guns served by each ammo truck
 UnitTemplates.GunsPerAmmoTruck = 2
 
--- Chance an artillery battery is a rocket battery instead of tube artillery
-local ROCKET_BATTERY_CHANCE = 0.35
-
+-- Random battery from ArtilleryBatteries, by weight
 function UnitTemplates:getRandomArtilleryBattery()
-    local isRocketBattery = math.random() < ROCKET_BATTERY_CHANCE
-    if isRocketBattery then
-        return self.RocketBattery
+    local totalWeight = 0
+    for _, battery in ipairs(self.ArtilleryBatteries) do
+        totalWeight = totalWeight + battery.weight
     end
-    return self.ArtilleryBattery
+    local roll = math.random() * totalWeight
+    for _, battery in ipairs(self.ArtilleryBatteries) do
+        roll = roll - battery.weight
+        if roll < 0 then
+            return battery
+        end
+    end
+    return self.ArtilleryBatteries[#self.ArtilleryBatteries]
 end
 
 -- =============================================================================
