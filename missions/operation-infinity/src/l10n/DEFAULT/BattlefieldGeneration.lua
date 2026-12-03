@@ -25,6 +25,9 @@ local ENEMY_SPREAD_FACTOR_RANGE = 1.5
 local FIRE_EXPENDITURE_QUANTITY = 200
 local CONVOY_SPACING_METERS = 20
 local ARTILLERY_SPACING_METERS = 40
+-- Max sideways offset of an artillery battery from the line through the
+-- platoon it shells, so batteries on one platoon do not stack up
+local ARTILLERY_LATERAL_SPREAD_METERS = 2000
 -- Meters behind the gun line for the ammo truck row, close enough for the
 -- trucks to rearm the guns
 local AMMO_TRUCK_ROW_OFFSET_METERS = 60
@@ -527,6 +530,20 @@ local function randomRearAreaAnchor()
     }
 end
 
+-- Random point behindLines.artilleryRearOffset behind a frontline platoon,
+-- toward the Erusean side, spread sideways by up to
+-- ARTILLERY_LATERAL_SPREAD_METERS
+local function randomArtilleryAnchor(platoon)
+    local range = OperationInfinity.config.behindLines.artilleryRearOffset
+    local rearOffset = range[1] + math.random() * (range[2] - range[1])
+    local lateral = (math.random() - 0.5) * 2 * ARTILLERY_LATERAL_SPREAD_METERS
+    local dir = platoon.engageDir
+    return {
+        x = platoon.x + dir.x * rearOffset - dir.y * lateral,
+        y = platoon.y + dir.y * rearOffset + dir.x * lateral,
+    }
+end
+
 -- Batched version of generateBehindLinesTargets
 function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     local config = OperationInfinity.config
@@ -666,10 +683,11 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
     -- Find a frontline position to fire at
     local frontlinePositions = state.battlefield.frontline.isafPositions
     local fireTarget = nil
+    local targetPos = nil
     local randomFacing = math.random() * 2 * math.pi
 
     if #frontlinePositions > 0 then
-        local targetPos = frontlinePositions[math.random(#frontlinePositions)]
+        targetPos = frontlinePositions[math.random(#frontlinePositions)]
         fireTarget = {
             x = targetPos.x + (math.random() - 0.5) * 500,
             y = targetPos.y + (math.random() - 0.5) * 500,
@@ -697,9 +715,20 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         lineTemplate[#lineTemplate + 1] = def
     end
 
+    -- With a frontline, the battery is a few miles behind the platoon it
+    -- shells: in gun range, and out of the ISAF platoons' direct fire.
+    -- Without one, it is anywhere near a target aerodrome.
+    local function pickAnchor()
+        if targetPos then
+            return randomArtilleryAnchor(targetPos)
+        end
+        return randomBehindLinesAnchor()
+    end
+    local minBehindFrontline = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+
     -- Artillery needs flatter terrain (8 degree max slope)
-    local pos, units = placeWithRetries(randomBehindLinesAnchor, function(anchor)
-        return Terrain:findValidLayout(anchor, 300, function(candidate)
+    local pos, units = placeWithRetries(pickAnchor, function(anchor)
+        local candidatePos, candidateUnits = Terrain:findValidLayout(anchor, 300, function(candidate)
             -- Face toward the target
             local facing = randomFacing
             if fireTarget then
@@ -735,8 +764,15 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         end, {
             maxSlope = 8,
         })
+        local tooCloseToFront = candidatePos ~= nil
+            and targetPos ~= nil
+            and BattlefieldGeneration:distanceBehindFrontline(candidatePos) < minBehindFrontline
+        if tooCloseToFront then
+            return nil
+        end
+        return candidatePos, candidateUnits
     end)
-    if not pos then
+    if not pos or not units then
         log("Skipping Artillery-" .. index .. " - no valid flat terrain")
         return false
     end

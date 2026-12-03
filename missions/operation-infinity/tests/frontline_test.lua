@@ -104,6 +104,30 @@ h.test("supply depots spread across the rear area behind the frontline", functio
     end
 end)
 
+-- Batteries sit behind the frontline platoon they shell, inside gun range
+local ARTILLERY_MAX_TARGET_DISTANCE_METERS = 15000
+h.test("artillery batteries are behind the frontline within range of their target", function()
+    local minBehind = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+    for _, combo in ipairs(h.regionPlaytimes()) do
+        for _, seed in ipairs(SEEDS) do
+            local env = h.load({ seed = seed })
+            h.generate(env, "Normal", combo.playtime, combo.region)
+            if #OperationInfinity.state.battlefield.frontline.isafPositions > 0 then
+                for _, battery in ipairs(frontlineGroups("Artillery%-")) do
+                    local label = battery.name .. " in " .. combo.region .. " seed " .. seed
+                    local behind = BattlefieldGeneration:distanceBehindFrontline(battery.center)
+                    h.ok(behind >= minBehind, label .. " is " .. math.floor(behind) .. " m behind the front")
+                    local target = battery.options.fireAtPoint
+                    h.ok(target ~= nil, label .. " has no fire target")
+                    local distance = Spatial:getDistance2D(battery.center, target)
+                    local message = label .. " is " .. math.floor(distance) .. " m from its target"
+                    h.ok(distance <= ARTILLERY_MAX_TARGET_DISTANCE_METERS, message)
+                end
+            end
+        end
+    end
+end)
+
 h.test("artillery batteries have an ammo truck near every gun", function()
     local maxTruckDistance = 100
     for _, combo in ipairs(h.regionPlaytimes()) do
