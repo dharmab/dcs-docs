@@ -22,8 +22,10 @@ UnitTemplates.ISAFPlatoon = {
     { type = "M-1 Abrams", count = 2 },
     { type = "M-2 Bradley", count = 2 },
     { type = "Vulcan", count = 1 },
-    { type = "CHAP_M1083", count = 1 },
 }
+-- Placed behind the platoon after its formation is laid out, enough of them
+-- to keep every unit in rearm range (see generateFrontlinePlatoon)
+UnitTemplates.ISAFAmmoTruck = "CHAP_M1083"
 
 -- =============================================================================
 -- ERUSEA PLATOONS BY DIFFICULTY
