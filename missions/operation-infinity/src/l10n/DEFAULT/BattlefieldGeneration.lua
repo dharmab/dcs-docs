@@ -54,6 +54,9 @@ local SAM_CORE_RING_RADIUS_METERS = 40
 local DEPOT_MAX_ROAD_DISTANCE_METERS = 250
 local DEPOT_ROAD_CLEARANCE_METERS = 30
 local DEPOT_MAX_SLOPE_DEGREES = 8
+-- Steepest ground under any one depot vehicle or static. Tents and other
+-- statics stay upright, so on steeper ground they clip into the hillside.
+local DEPOT_MAX_UNIT_SLOPE_DEGREES = 4
 -- Random offset of each depot object from its layout slot, and of its heading
 local DEPOT_POSITION_JITTER_METERS = 1.5
 local DEPOT_HEADING_JITTER_RADIANS = math.rad(8)
@@ -928,6 +931,7 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     -- Depots are on flat ground beside a road, not on it
     local layoutOptions = {
         maxSlope = DEPOT_MAX_SLOPE_DEGREES,
+        maxUnitSlope = DEPOT_MAX_UNIT_SLOPE_DEGREES,
         maxRoadDistance = DEPOT_MAX_ROAD_DISTANCE_METERS,
         minRoadDistance = DEPOT_ROAD_CLEARANCE_METERS,
     }
