@@ -73,6 +73,17 @@ local DEPOT_HEADING_JITTER_RADIANS = math.rad(8)
 -- Each try searches PLACEMENT_ATTEMPTS anchors; the required ones get this
 -- many tries.
 local REQUIRED_TARGET_TRIES = 5
+-- Chance an artillery battery or supply depot has a SHORAD escort of
+-- TARGET_SHORAD_UNITS vehicles from UnitTemplates.SHORAD, within
+-- TARGET_SHORAD_DISTANCE_METERS of it. The target gives up one gun or truck
+-- to keep the unit count about the same. Escorts on the frontline side stay
+-- as far behind the frontline as artillery, out of ISAF direct fire.
+local TARGET_SHORAD_CHANCE = 0.5
+local TARGET_SHORAD_UNITS = { 1, 2 }
+local TARGET_SHORAD_DISTANCE_METERS = { 500, 2000 }
+local TARGET_SHORAD_PLACEMENT_ATTEMPTS = 6
+-- A battery that gives up a gun for its escort keeps at least this many
+local MIN_GUNS_AFTER_SHORAD = 2
 
 local log = Logging:create("BattlefieldGeneration")
 
@@ -618,6 +629,62 @@ local function randomArtilleryAnchor(platoon, rearOffsetRange)
     }
 end
 
+-- True if a new artillery battery or supply depot should get a SHORAD escort.
+-- Always false on difficulties with no SHORAD units.
+local function rollTargetSHORAD()
+    local template = UnitTemplates.SHORAD[OperationInfinity.state.difficulty]
+    return template ~= nil and #template > 0 and math.random() < TARGET_SHORAD_CHANCE
+end
+
+-- Places and registers a SHORAD escort named "SHORAD-<targetName>" within
+-- TARGET_SHORAD_DISTANCE_METERS of a target at center. Its vehicles are drawn
+-- at random from the difficulty's UnitTemplates.SHORAD types.
+local function generateTargetSHORAD(targetName, center)
+    local state = OperationInfinity.state
+    local types = UnitTemplates.SHORAD[state.difficulty]
+    local template = {}
+    for _ = 1, math.random(TARGET_SHORAD_UNITS[1], TARGET_SHORAD_UNITS[2]) do
+        template[#template + 1] = { type = types[math.random(#types)].type, count = 1 }
+    end
+
+    local hasFrontline = #state.battlefield.frontline.isafPositions > 0
+    local minBehindFrontline = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+    local distRange = TARGET_SHORAD_DISTANCE_METERS
+    for _ = 1, TARGET_SHORAD_PLACEMENT_ATTEMPTS do
+        local angle = math.random() * 2 * math.pi
+        local distance = distRange[1] + math.random() * (distRange[2] - distRange[1])
+        local anchor = {
+            x = center.x + distance * math.cos(angle),
+            y = center.y + distance * math.sin(angle),
+        }
+        local facing = math.random() * 2 * math.pi
+        local pos, units = Terrain:findValidLayout(anchor, 200, function(candidate)
+            return Formations:buildPlatoonUnits(template, candidate, { facing = facing })
+        end)
+        local tooCloseToFront = pos ~= nil
+            and hasFrontline
+            and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
+        if pos and not tooCloseToFront then
+            local name = "SHORAD-" .. targetName
+            local vGroup = Virtualization:registerGroup({
+                name = name,
+                center = pos,
+                units = units,
+                countryId = country.id.CJTF_RED,
+                category = Group.Category.GROUND,
+            }, {
+                immortal = false,
+                invisible = false,
+            })
+            if vGroup then
+                log("Generated " .. name .. " with " .. #units .. " units")
+            end
+            return
+        end
+    end
+    log("Skipping SHORAD-" .. targetName .. " - no valid terrain")
+end
+
 -- Batched version of generateBehindLinesTargets
 function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     local config = OperationInfinity.config
@@ -787,6 +854,13 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         lineTemplate[#lineTemplate + 1] = def
         gunCount = gunCount + def.count
     end
+    -- A battery with a SHORAD escort gives up one gun for it
+    local hasSHORAD = rollTargetSHORAD()
+    local lastGuns = lineTemplate[#lineTemplate]
+    if hasSHORAD and gunCount > MIN_GUNS_AFTER_SHORAD and lastGuns.count > 1 then
+        lastGuns.count = lastGuns.count - 1
+        gunCount = gunCount - 1
+    end
     for _, def in ipairs(escort) do
         lineTemplate[#lineTemplate + 1] = def
     end
@@ -870,10 +944,14 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         fireAtPoint = fireTarget,
         hint = "ARTILLERY",
     })
-    if vGroup then
-        log("Generated Artillery-" .. index .. " (" .. battery.name .. ")")
+    if not vGroup then
+        return false
     end
-    return vGroup ~= nil
+    log("Generated Artillery-" .. index .. " (" .. battery.name .. ")")
+    if hasSHORAD then
+        generateTargetSHORAD("Artillery-" .. index, pos)
+    end
+    return true
 end
 
 function BattlefieldGeneration:generatePatrolGroup(index)
@@ -921,8 +999,9 @@ end
 -- Vehicles and statics of a supply depot (UnitTemplates.SupplyDepot) at
 -- center, with its entrance toward the nearest road. mirror is 1 or -1 and
 -- flips the layout left to right. Statics have static set to their layout
--- entry; vehicles have no static field.
-local function buildSupplyDepotLayout(center, mirror)
+-- entry; vehicles have no static field. skipVehicle, if given, is the index
+-- of a UnitTemplates.SupplyDepot vehicle to leave out.
+local function buildSupplyDepotLayout(center, mirror, skipVehicle)
     local facing = math.random() * 2 * math.pi
     local roadPos = Terrain:snapToRoad(center)
     if roadPos then
@@ -943,8 +1022,10 @@ local function buildSupplyDepotLayout(center, mirror)
             static = static,
         }
     end
-    for _, def in ipairs(UnitTemplates.SupplyDepot.vehicles) do
-        place(def, nil)
+    for i, def in ipairs(UnitTemplates.SupplyDepot.vehicles) do
+        if i ~= skipVehicle then
+            place(def, nil)
+        end
     end
     for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
         if not def.chance or math.random() < def.chance then
@@ -992,8 +1073,11 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
 
     local mirror = math.random() < 0.5 and -1 or 1
+    -- A depot with a SHORAD escort gives up one truck for it
+    local hasSHORAD = rollTargetSHORAD()
+    local skipVehicle = hasSHORAD and math.random(#UnitTemplates.SupplyDepot.vehicles) or nil
     local function buildLayout(candidate)
-        return buildSupplyDepotLayout(candidate, mirror)
+        return buildSupplyDepotLayout(candidate, mirror, skipVehicle)
     end
     -- Depots are on flat ground beside a road, not on it
     local layoutOptions = {
@@ -1048,6 +1132,9 @@ function BattlefieldGeneration:generateSupplyDepot(index)
 
     local position = math.floor(pos.x) .. ", " .. math.floor(pos.y)
     log("Generated supply depot at (" .. position .. ") with " .. #statics .. " statics")
+    if hasSHORAD then
+        generateTargetSHORAD(name, pos)
+    end
     return true
 end
 
