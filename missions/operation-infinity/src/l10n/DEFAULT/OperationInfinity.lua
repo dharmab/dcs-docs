@@ -330,6 +330,8 @@ OperationInfinity.state = {
             isafPositions = {}, -- ISAF platoon positions for FEBA visualization, each with an engageDir
         },
         spawnConstraints = nil, -- Region-specific spawn constraints
+        ---@type Vec2[]
+        placedTargets = {}, -- Centers of targets placed so far, kept apart by BattlefieldGeneration
     },
 
     -- Menu tracking
