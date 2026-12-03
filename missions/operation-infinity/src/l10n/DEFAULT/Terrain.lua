@@ -247,6 +247,17 @@ function Terrain:areValidUnitPositions(units)
     return true
 end
 
+-- Check every position in a list with x and y is at least minDistance meters
+-- from the nearest road
+function Terrain:areClearOfRoads(positions, minDistance)
+    for _, pos in ipairs(positions) do
+        if self:getDistanceToNearestRoad(pos) < minDistance then
+            return false
+        end
+    end
+    return true
+end
+
 -- Snap a position to the nearest road, returns nil if there is no road
 function Terrain:snapToRoad(pos)
     local ok, roadX, roadY = pcall(land.getClosestPointOnRoads, "roads", pos.x, pos.y)
@@ -393,6 +404,9 @@ end
 -- usually kilometers from a road, so searching around it rarely finds a
 -- position close enough. Returns nil if the nearest road is more than
 -- config.maxRoadSnapDistance from center.
+--
+-- With options.minRoadDistance, every unit must also be at least that far
+-- from a road, so a group near a road is not parked on it.
 function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempts)
     options = options or {}
     if options.maxRoadDistance then
@@ -407,7 +421,8 @@ function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempt
     end
     return searchPositions(center, radius, options, maxAttempts or self.config.maxSearchAttempts, function(pos)
         local units = buildUnits(pos)
-        if self:areValidUnitPositions(units) then
+        local clearOfRoads = not options.minRoadDistance or self:areClearOfRoads(units, options.minRoadDistance)
+        if self:areValidUnitPositions(units) and clearOfRoads then
             return units
         end
         return nil

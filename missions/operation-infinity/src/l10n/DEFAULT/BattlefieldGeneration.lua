@@ -43,6 +43,17 @@ local SAM_LAUNCHER_PLACEMENT_ATTEMPTS = 6
 -- try is at 60% of the rolled radius
 local SAM_LAUNCHER_RETRY_SHRINK = 0.08
 local SAM_CORE_RING_RADIUS_METERS = 40
+-- Supply depots sit near a road, with every vehicle and static at least
+-- DEPOT_ROAD_CLEARANCE_METERS off it
+local DEPOT_MAX_ROAD_DISTANCE_METERS = 250
+local DEPOT_ROAD_CLEARANCE_METERS = 30
+local DEPOT_MAX_SLOPE_DEGREES = 8
+-- Random offset of each depot object from its layout slot, and of its heading
+local DEPOT_POSITION_JITTER_METERS = 1.5
+local DEPOT_HEADING_JITTER_RADIANS = math.rad(8)
+-- Every battlefield gets one artillery battery and one supply depot. Each try
+-- searches PLACEMENT_ATTEMPTS anchors; the required ones get this many tries.
+local REQUIRED_TARGET_TRIES = 5
 
 local log = Logging:create("BattlefieldGeneration")
 
@@ -535,18 +546,23 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     -- Deep strike adds fuel tanks
     local numFuelTanks = isDeepStrike and math.random(cfg.fuelTankCount[1], cfg.fuelTankCount[2]) or 0
 
-    -- Build work items array
+    -- Every battlefield has at least one artillery battery and one depot
+    numArtillery = math.max(numArtillery, 1)
+    numDepots = math.max(numDepots, 1)
+
+    -- Build work items array. Artillery-1 and Depot-1 are required and
+    -- added after the shuffle.
     local workItems = {}
     for i = 1, numConvoys do
         workItems[#workItems + 1] = { type = "convoy", index = i }
     end
-    for i = 1, numArtillery do
+    for i = 2, numArtillery do
         workItems[#workItems + 1] = { type = "artillery", index = i }
     end
     for i = 1, numPatrols do
         workItems[#workItems + 1] = { type = "patrol", index = i }
     end
-    for i = 1, numDepots do
+    for i = 2, numDepots do
         workItems[#workItems + 1] = { type = "depot", index = i }
     end
     for i = 1, numFuelTanks do
@@ -559,6 +575,16 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
         local j = math.random(i)
         workItems[i], workItems[j] = workItems[j], workItems[i]
     end
+
+    -- Required targets go first, before the unit budget can run out
+    local orderedItems = {
+        { type = "artillery", index = 1, required = true },
+        { type = "depot", index = 1, required = true },
+    }
+    for _, item in ipairs(workItems) do
+        orderedItems[#orderedItems + 1] = item
+    end
+    workItems = orderedItems
 
     local logMsg = "Generating "
         .. (isDeepStrike and "deep strike" or "behind-lines")
@@ -581,12 +607,24 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
         callback = function(item)
             if item.type == "convoy" then
                 BattlefieldGeneration:generateConvoy(item.index)
-            elseif item.type == "artillery" then
-                BattlefieldGeneration:generateArtilleryBattery(item.index)
+            elseif item.type == "artillery" or item.type == "depot" then
+                local generate = BattlefieldGeneration.generateSupplyDepot
+                if item.type == "artillery" then
+                    generate = BattlefieldGeneration.generateArtilleryBattery
+                end
+                local tries = item.required and REQUIRED_TARGET_TRIES or 1
+                local placed = false
+                for _ = 1, tries do
+                    placed = generate(BattlefieldGeneration, item.index)
+                    if placed then
+                        break
+                    end
+                end
+                if item.required and not placed then
+                    log("WARNING: Could not place required " .. item.type .. " after " .. tries .. " tries")
+                end
             elseif item.type == "patrol" then
                 BattlefieldGeneration:generatePatrolGroup(item.index)
-            elseif item.type == "depot" then
-                BattlefieldGeneration:generateSupplyDepot(item.index)
             elseif item.type == "fuel" then
                 BattlefieldGeneration:generateFuelStorage(item.index)
             end
@@ -621,6 +659,7 @@ function BattlefieldGeneration:generateConvoy(index)
     })
 end
 
+-- Returns true if the battery was placed and registered
 function BattlefieldGeneration:generateArtilleryBattery(index)
     local state = OperationInfinity.state
 
@@ -699,10 +738,10 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
     end)
     if not pos then
         log("Skipping Artillery-" .. index .. " - no valid flat terrain")
-        return
+        return false
     end
 
-    Virtualization:registerGroup({
+    local vGroup = Virtualization:registerGroup({
         name = "Artillery-" .. index,
         center = pos,
         units = units,
@@ -714,6 +753,7 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         fireAtPoint = fireTarget,
         hint = "ARTILLERY",
     })
+    return vGroup ~= nil
 end
 
 function BattlefieldGeneration:generatePatrolGroup(index)
@@ -758,6 +798,63 @@ function BattlefieldGeneration:generatePatrolGroup(index)
     log("Generated " .. patrolType .. " at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
 end
 
+-- Vehicles and statics of a supply depot (UnitTemplates.SupplyDepot) at
+-- center, with its entrance toward the nearest road. mirror is 1 or -1 and
+-- flips the layout left to right. Statics have static set to their layout
+-- entry; vehicles have no static field.
+local function buildSupplyDepotLayout(center, mirror)
+    local facing = math.random() * 2 * math.pi
+    local roadPos = Terrain:snapToRoad(center)
+    if roadPos then
+        facing = math.atan2(roadPos.y - center.y, roadPos.x - center.x)
+    end
+
+    local layout = {}
+    local function place(def, static)
+        local jitter = Spatial:randomPointInRadius({ x = 0, y = 0 }, DEPOT_POSITION_JITTER_METERS)
+        local slot = { x = def.forward + jitter.x, y = mirror * def.right + jitter.y }
+        local offset = Formations:rotatePosition(slot, facing)
+        layout[#layout + 1] = {
+            type = def.type,
+            x = center.x + offset.x,
+            y = center.y + offset.y,
+            heading = facing + (math.random() - 0.5) * 2 * DEPOT_HEADING_JITTER_RADIANS,
+            skill = "High",
+            static = static,
+        }
+    end
+    for _, def in ipairs(UnitTemplates.SupplyDepot.vehicles) do
+        place(def, nil)
+    end
+    for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
+        place(def, def)
+    end
+    return layout
+end
+
+-- Spawn a depot's decoration statics. They are not virtualized: statics have
+-- no AI, and they stay as scenery after the depot's vehicles are destroyed.
+local function spawnDepotStatics(depotName, statics)
+    for i, entry in ipairs(statics) do
+        local def = entry.static
+        local ok, result = pcall(coalition.addStaticObject, country.id.CJTF_RED, {
+            name = depotName .. "-Static-" .. i,
+            type = def.type,
+            category = def.category,
+            shape_name = def.shape,
+            x = entry.x,
+            y = entry.y,
+            heading = entry.heading,
+            canCargo = false,
+            dead = false,
+        })
+        if not ok or not result then
+            log("WARNING: Could not spawn " .. def.type .. " at " .. depotName .. ": " .. tostring(result))
+        end
+    end
+end
+
+-- Returns true if the depot was placed and registered
 function BattlefieldGeneration:generateSupplyDepot(index)
     local state = OperationInfinity.state
 
@@ -772,26 +869,20 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     end
     local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
 
-    -- Supply depot: trucks and cargo containers
-    local template = {
-        { type = "Ural-375", count = 4 },
-        { type = "Ural-375 PBU", count = 2 },
-        { type = "KAMAZ Truck", count = 2 },
+    local mirror = math.random() < 0.5 and -1 or 1
+    local function buildLayout(candidate)
+        return buildSupplyDepotLayout(candidate, mirror)
+    end
+    -- Depots are on flat ground beside a road, not on it
+    local layoutOptions = {
+        maxSlope = DEPOT_MAX_SLOPE_DEGREES,
+        maxRoadDistance = DEPOT_MAX_ROAD_DISTANCE_METERS,
+        minRoadDistance = DEPOT_ROAD_CLEARANCE_METERS,
     }
-    local facing = math.random() * 2 * math.pi
 
-    -- Depots should be near roads and on flat ground
-    local pos, units = placeWithRetries(pickAnchor, function(anchor)
-        local candidatePos, candidateUnits = Terrain:findValidLayout(anchor, 300, function(candidate)
-            return Formations:buildPlatoonUnits(template, candidate, {
-                formation = Formations.FormationType.LINE,
-                facing = facing,
-                spacing = 15,
-            })
-        end, {
-            maxSlope = 8,
-            maxRoadDistance = 200,
-        })
+    local pos, layout = placeWithRetries(pickAnchor, function(anchor)
+        local candidatePos, candidateLayout =
+            Terrain:findValidLayout(anchor, DEPOT_MAX_ROAD_DISTANCE_METERS, buildLayout, layoutOptions)
         -- Snapping to a road can move a depot toward the front
         local tooCloseToFront = candidatePos ~= nil
             and hasFrontline
@@ -799,15 +890,25 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         if tooCloseToFront then
             return nil
         end
-        return candidatePos, candidateUnits
+        return candidatePos, candidateLayout
     end)
     if not pos then
         log("Skipping Depot-" .. index .. " - no valid terrain")
-        return
+        return false
     end
 
-    Virtualization:registerGroup({
-        name = "Depot-" .. index,
+    local units, statics = {}, {}
+    for _, entry in ipairs(layout) do
+        if entry.static then
+            statics[#statics + 1] = entry
+        else
+            units[#units + 1] = entry
+        end
+    end
+
+    local name = "Depot-" .. index
+    local vGroup = Virtualization:registerGroup({
+        name = name,
         center = pos,
         units = units,
         countryId = country.id.CJTF_RED,
@@ -817,8 +918,14 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         invisible = false,
         hint = "SUPPLY DEPOT",
     })
+    if not vGroup then
+        return false
+    end
+    spawnDepotStatics(name, statics)
 
-    log("Generated supply depot at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
+    local position = math.floor(pos.x) .. ", " .. math.floor(pos.y)
+    log("Generated supply depot at (" .. position .. ") with " .. #statics .. " statics")
+    return true
 end
 
 function BattlefieldGeneration:generateFuelStorage(index)

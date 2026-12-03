@@ -107,6 +107,8 @@ Choose the target area in one of two ways. **Select Target by Duration** picks a
 
 The F10 map marks each target aerodrome, the FEBA, and red circles around artillery batteries, supply depots, and fuel storage. Each circle has its target somewhere inside it, but not at the center, and is removed once the target is destroyed. Patrols, convoys, and air defenses are not marked.
 
+Every target area has at least one artillery battery and one supply depot. A supply depot is a compound beside a road: two rows of parked trucks with tents, a fuel dump, ammo stores, and a watch tower. The trucks are the target; the rest is scenery.
+
 ## Support Assets
 
 Three tankers fly anchored tracks between Krymsk and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns left onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from Krymsk and the hot leg heading:

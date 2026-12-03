@@ -465,6 +465,44 @@ function UnitTemplates:getRandomArtilleryBattery()
 end
 
 -- =============================================================================
+-- SUPPLY DEPOT
+-- =============================================================================
+
+-- Layout in meters from the depot center: forward is toward the nearest road
+-- (the depot's entrance), right is to its right. Vehicles are the target
+-- group; statics are decoration spawned once and never virtualized. Static
+-- categories and shape names are as the Mission Editor saves them.
+UnitTemplates.SupplyDepot = {
+    vehicles = {
+        -- Front row, noses toward the road
+        { type = "Ural-375", forward = 12, right = -15 },
+        { type = "Ural-375", forward = 12, right = -5 },
+        { type = "Ural-375", forward = 12, right = 5 },
+        { type = "Ural-375", forward = 12, right = 15 },
+        -- Back row
+        { type = "KAMAZ Truck", forward = -8, right = -15 },
+        { type = "KAMAZ Truck", forward = -8, right = -5 },
+        { type = "Ural-375 PBU", forward = -8, right = 5 },
+        { type = "Ural-375 PBU", forward = -8, right = 15 },
+    },
+    statics = {
+        { type = "FARP Fuel Depot", category = "Fortifications", shape = "GSM Rus", forward = 5, right = -42 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = -28 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = -16 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = -4 },
+        { type = "FARP Ammo Dump Coating", category = "Fortifications", shape = "SetkaKP", forward = -32, right = 30 },
+        { type = "ammo_cargo", category = "Cargos", shape = "ammo_box_cargo", forward = -16, right = 36 },
+        { type = "ammo_cargo", category = "Cargos", shape = "ammo_box_cargo", forward = -16, right = 40 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = 28 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = 31 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = 28 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = 31 },
+        -- Armed watch tower at the entrance corner
+        { type = "house2arm", category = "Fortifications", shape = "ohr-vyshka", forward = 28, right = 36 },
+    },
+}
+
+-- =============================================================================
 -- SCATTERED PATROL TYPES
 -- Small groups of units spread across the battlefield
 -- =============================================================================

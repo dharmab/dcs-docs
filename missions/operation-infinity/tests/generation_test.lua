@@ -60,6 +60,50 @@ local function checkGroundPlacement(env)
     end
 end
 
+-- Every battlefield has an artillery battery and a supply depot to attack
+local function checkRequiredTargets(label)
+    local found = { artillery = false, depot = false }
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        if vGroup.name:find("^Artillery%-") then
+            found.artillery = true
+        elseif vGroup.name:find("^Depot%-") then
+            found.depot = true
+        end
+    end
+    h.ok(found.artillery, "no artillery battery in " .. label)
+    h.ok(found.depot, "no supply depot in " .. label)
+end
+
+-- Supply depot vehicles and statics are on open ground and off the road
+local DEPOT_ROAD_CLEARANCE_METERS = 30
+local function checkDepotPlacement(env)
+    local function checkPosition(name, pos)
+        h.ok(Terrain:isValidUnitPosition(pos), name .. " is on forest or water")
+        local roadDistance = Terrain:getDistanceToNearestRoad(pos)
+        local message = name .. " is " .. math.floor(roadDistance) .. " m from a road"
+        h.ok(roadDistance >= DEPOT_ROAD_CLEARANCE_METERS, message)
+    end
+
+    local depotCount = 0
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        if vGroup.name:find("^Depot%-") then
+            depotCount = depotCount + 1
+            for i, unit in ipairs(vGroup.units) do
+                checkPosition(vGroup.name .. " unit " .. i, unit)
+            end
+        end
+    end
+
+    local expectedStatics = depotCount * #UnitTemplates.SupplyDepot.statics
+    h.eq(#env.statics, expectedStatics, "static count")
+    for _, static in ipairs(env.statics) do
+        local data = static.data
+        h.eq(static.countryId, country.id.CJTF_RED, data.name .. " country")
+        h.ok(type(data.category) == "string" and type(data.shape_name) == "string", data.name .. " has no category")
+        checkPosition(data.name, data)
+    end
+end
+
 -- Erusean air defense units face the ISAF side: toward Krymsk, give or take
 -- the frontline's angle and per-unit variance
 local function checkAirDefenseFacing()
@@ -142,6 +186,8 @@ for _, combo in ipairs(combos) do
                 local env = h.load({ seed = seed })
                 h.generate(env, difficulty, combo.playtime, combo.region)
                 h.ok(env.logContains(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
+                checkRequiredTargets(name .. " seed " .. seed)
+                checkDepotPlacement(env)
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()

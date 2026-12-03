@@ -74,6 +74,7 @@ function Mock.install(options)
         groups = {}, -- Array of group records in spawn order
         groupsByName = {},
         unitsByName = {},
+        statics = {}, -- Static objects from coalition.addStaticObject, in spawn order
         players = {},
         detections = {}, -- Group name -> array of detected objects
         eventHandlers = {},
@@ -589,8 +590,17 @@ function Mock.install(options)
         end
         return result
     end
-    coalition.addStaticObject = function()
-        return nil
+    -- Records each static in env.statics as { countryId, data }
+    coalition.addStaticObject = function(countryId, data)
+        env.statics[#env.statics + 1] = { countryId = countryId, data = data }
+        local static = {}
+        function static:getName()
+            return data.name
+        end
+        function static:isExist()
+            return true
+        end
+        return static
     end
 
     Group.getByName = function(name)
