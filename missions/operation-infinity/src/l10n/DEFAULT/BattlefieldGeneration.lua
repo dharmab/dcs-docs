@@ -43,6 +43,10 @@ local PLATOON_AMMO_TRUCK_REACH_METERS = 80
 -- hundred meters around each anchor, and anchors near the coast or in forest
 -- often have no valid ground in that radius.
 local PLACEMENT_ATTEMPTS = 8
+-- Closest two targets placed by placeWithRetries (depots, artillery, convoys,
+-- patrols, fuel storage, approach route groups) should be to each other.
+-- Cramped regions such as Gudauta may fall back to closer spacing.
+local MIN_TARGET_SEPARATION_METERS = 1000
 -- Max deviation of each SAM unit's heading from the site's threat facing
 local SAM_HEADING_VARIANCE_RADIANS = math.rad(45)
 -- SAM site layout: launchers on an outer ring (UnitTemplates.SAMLauncherRings),
@@ -76,16 +80,54 @@ local log = Logging:create("BattlefieldGeneration")
 -- SHARED PLACEMENT HELPERS
 -- =============================================================================
 
+-- Meters from pos to the nearest target already placed by placeWithRetries,
+-- or math.huge if there is none
+local function distanceToNearestPlacedTarget(pos)
+    local nearest = math.huge
+    for _, other in ipairs(OperationInfinity.state.battlefield.placedTargets) do
+        nearest = math.min(nearest, Spatial:getDistance2D(pos, other))
+    end
+    return nearest
+end
+
 -- Calls place(anchor) with a new anchor from pickAnchor() until place returns
--- a position. Returns place's position and units, or nil.
+-- a position at least MIN_TARGET_SEPARATION_METERS from every earlier target.
+-- In a cramped region where no try gets that far, falls back to the position
+-- farthest from its nearest target. Records and returns place's position and
+-- units, or returns nil if no try found a position.
 local function placeWithRetries(pickAnchor, place)
+    local fallbackPos, fallbackUnits
+    local fallbackDistance = -1
     for _ = 1, PLACEMENT_ATTEMPTS do
         local pos, units = place(pickAnchor())
         if pos then
-            return pos, units
+            local distance = distanceToNearestPlacedTarget(pos)
+            if distance >= MIN_TARGET_SEPARATION_METERS then
+                fallbackPos, fallbackUnits, fallbackDistance = pos, units, distance
+                break
+            end
+            if distance > fallbackDistance then
+                fallbackPos, fallbackUnits, fallbackDistance = pos, units, distance
+            end
         end
     end
-    return nil
+    if not fallbackPos then
+        return nil
+    end
+    if fallbackDistance < MIN_TARGET_SEPARATION_METERS then
+        log(
+            "Crowded placement at ("
+                .. math.floor(fallbackPos.x)
+                .. ", "
+                .. math.floor(fallbackPos.y)
+                .. "): "
+                .. math.floor(fallbackDistance)
+                .. " m from the nearest target"
+        )
+    end
+    local placed = OperationInfinity.state.battlefield.placedTargets
+    placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y }
+    return fallbackPos, fallbackUnits
 end
 
 -- Random point minDist-maxDist meters from a random aerodrome in the list

@@ -117,6 +117,35 @@ local function checkDepotPlacement(env)
     end
 end
 
+-- Hinted targets (artillery, depots, fuel storage) are spread out, so two
+-- hints rarely mark the same spot. Closer pairs are allowed only where one of
+-- them was logged as a crowded fallback placement.
+local MIN_TARGET_SEPARATION_METERS = 1000
+local function checkTargetSeparation(env)
+    local function wasCrowded(vGroup)
+        local coords = math.floor(vGroup.center.x) .. ", " .. math.floor(vGroup.center.y)
+        local line = "Crowded placement at (" .. coords .. ")"
+        -- logContains takes a Lua pattern; escape the parentheses and minus signs
+        return env.logContains((line:gsub("%p", "%%%0")))
+    end
+    local targets = {}
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        local name = vGroup.name
+        if name:find("^Artillery%-") or name:find("^Depot%-") or name:find("^FuelStorage%-") then
+            targets[#targets + 1] = vGroup
+        end
+    end
+    for i = 1, #targets do
+        for j = i + 1, #targets do
+            local a, b = targets[i], targets[j]
+            local distance = Spatial:getDistance2D(a.center, b.center)
+            local message = a.name .. " and " .. b.name .. " are " .. math.floor(distance) .. " m apart"
+            local spaced = distance >= MIN_TARGET_SEPARATION_METERS
+            h.ok(spaced or wasCrowded(a) or wasCrowded(b), message .. " without a crowded fallback")
+        end
+    end
+end
+
 -- Erusean air defense units face the ISAF side: toward Krymsk, give or take
 -- the frontline's angle and per-unit variance
 local function checkAirDefenseFacing()
@@ -201,6 +230,7 @@ for _, combo in ipairs(combos) do
                 h.ok(env.logContains(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
                 checkDepotPlacement(env)
+                checkTargetSeparation(env)
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
