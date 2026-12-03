@@ -894,7 +894,7 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         end
         return candidatePos, candidateLayout
     end)
-    if not pos then
+    if not pos or not layout then
         log("Skipping Depot-" .. index .. " - no valid terrain")
         return false
     end
