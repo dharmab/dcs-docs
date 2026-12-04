@@ -70,6 +70,7 @@
     "carrier": ["Stennis", "Krymsk TWR", "Krymsk RDR", "Krymsk GND"]
   },
   "channelLists": {
+    "atc": ["Krymsk TWR", "Krymsk GND", "Krymsk RDR", "Stennis"],
     "boom": ["Texaco 1-1", "Shell 1-1"],
     "probe": ["Arco 1-1", "Arco 2-1"],
     "interflight": [
@@ -363,6 +364,47 @@
       "minMhz": 30,
       "maxMhz": 76,
       "modulation": "FM"
+    },
+    {
+      "name": "EAM UHF",
+      "aircraft": ["EAM"],
+      "minMhz": 225,
+      "maxMhz": 399.975,
+      "modulation": "AM",
+      "channels": [
+        "@atc",
+        "Strike",
+        "@interflight",
+        "Green 1",
+        "@overflow",
+        "Magic",
+        "@boom",
+        "@probe",
+        "Guard"
+      ]
+    },
+    {
+      "name": "EAM FM",
+      "aircraft": ["EAM"],
+      "minMhz": 30,
+      "maxMhz": 76,
+      "modulation": "FM",
+      "channels": ["@yellow", "@orange", "Magic FM"]
     }
-  ]
+  ],
+  "eam": {
+    "guard": "Guard",
+    "radios": [
+      { "name": "EAM UHF 1", "srsRadio": "EAM UHF", "frequency": "Krymsk TWR" },
+      { "name": "EAM UHF 2", "srsRadio": "EAM UHF", "frequency": "Krymsk GND" },
+      { "name": "EAM UHF 3", "srsRadio": "EAM UHF", "frequency": "Krymsk RDR" },
+      { "name": "EAM UHF 4", "srsRadio": "EAM UHF", "frequency": "Stennis" },
+      { "name": "EAM UHF 5", "srsRadio": "EAM UHF", "frequency": "Strike" },
+      { "name": "EAM UHF 6", "srsRadio": "EAM UHF", "frequency": "Red 1" },
+      { "name": "EAM UHF 7", "srsRadio": "EAM UHF", "frequency": "Blue 1" },
+      { "name": "EAM UHF 8", "srsRadio": "EAM UHF", "frequency": "Green 1" },
+      { "name": "EAM FM 1", "srsRadio": "EAM FM", "frequency": "Yellow 1" },
+      { "name": "EAM FM 2", "srsRadio": "EAM FM", "frequency": "Orange 1" }
+    ]
+  }
 }

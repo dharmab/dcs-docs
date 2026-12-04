@@ -15,11 +15,17 @@ Outputs:
 - comms/*.md: one preset card per player template. Carrier-capable types get
   a shore and a carrier card. Flaming Cliffs aircraft have no presets, so
   their card lists the comm plan.
-- srs-presets/*.txt: one file per Flaming Cliffs SRS radio, of "NAME|MHz"
-  lines: the comm plan frequencies it can tune (in range and on its
-  modulation), in comm plan order. The files carry no modulation; SRS uses
-  the radio's. A copy of a frequency for radios that cannot tune the original
-  (copyOf) is left out when the radio can tune the original.
+- srs-presets/*.txt: one file per SRS radio in srsRadios, of "NAME|MHz"
+  lines. A radio with a channels list gets those frequencies in that order.
+  Other radios get every comm plan frequency they can tune (in range and on
+  their modulation), in comm plan order, except a copy of a frequency for
+  radios that cannot tune the original (copyOf) when they can tune the
+  original. The files carry no modulation; SRS uses the radio's.
+- srs-presets/awacs-radios-custom.json: the SRS External AWACS Mode (EAM)
+  radios. Radio 0 is the intercom; radios 1-10 are the eam radios, each
+  starting on its frequency, with the range and modulation of its srsRadio
+  and the eam guard frequency as its guard if the srsRadio tunes it. SRS
+  loads the srsRadio's preset file into it by name prefix.
 
 Channel lists in comms.json name frequencies. An item "@name" inserts the
 channel list of that name, and "@home" inserts the home block of the
@@ -49,6 +55,16 @@ COMMS_FILE = MISSION_DIR / "comms.json"
 MISSION_FILE = MISSION_DIR / "src" / "mission"
 CARDS_DIR = MISSION_DIR / "comms"
 PRESETS_DIR = MISSION_DIR / "srs-presets"
+EAM_FILE = PRESETS_DIR / "awacs-radios-custom.json"
+
+# SRS requires exactly this many EAM radios, the intercom included
+# (Constants.MAX_RADIOS in the SRS source)
+EAM_RADIO_COUNT = 11
+SRS_INTERCOM = 2  # SRS Modulation enum; AM and FM match MODULATIONS
+# SRS DCSRadio FreqMode, VolumeMode, EncryptionMode, and RetransmitMode values
+# used by its default awacs-radios.json
+SRS_OVERLAY = 1
+SRS_RETRANSMIT_DISABLED = 2
 
 FREQ_TOLERANCE_MHZ = 0.001
 HZ_PER_MHZ = 1_000_000
@@ -130,6 +146,19 @@ class SrsRadio(TypedDict):
     minMhz: float
     maxMhz: float
     modulation: Modulation
+    # Preset order; without it, every frequency the radio tunes
+    channels: NotRequired[list[str]]
+
+
+class EamRadio(TypedDict):
+    name: str
+    srsRadio: str
+    frequency: str
+
+
+class Eam(TypedDict):
+    guard: str
+    radios: list[EamRadio]
 
 
 class Comms(TypedDict):
@@ -143,6 +172,7 @@ class Comms(TypedDict):
     tankerNote: str
     carrier: CarrierSpec
     srsRadios: list[SrsRadio]
+    eam: Eam
 
 
 def fail(message: str) -> NoReturn:
@@ -554,6 +584,31 @@ def srs_file_name(radio_name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9]", "", radio_name).lower()
 
 
+def tunes(radio: SrsRadio, entry: Frequency) -> bool:
+    low = radio["minMhz"] - FREQ_TOLERANCE_MHZ
+    high = radio["maxMhz"] + FREQ_TOLERANCE_MHZ
+    in_range = low < entry["mhz"] < high
+    return in_range and entry["modulation"] == radio["modulation"]
+
+
+def preset_frequencies(plan: Plan, radio: SrsRadio) -> list[Frequency]:
+    """The frequencies in an SRS radio's preset file, in order."""
+    if "channels" in radio:
+        # No channel list here uses @home, so the base is unused
+        names = plan.resolve(radio["channels"], "shore")
+        for name in names:
+            if not tunes(radio, plan.frequency(name)):
+                fail(f"{radio['name']} cannot tune {name}")
+        return [plan.frequency(name) for name in names]
+    result = []
+    for entry in plan.frequencies.values():
+        original = entry.get("copyOf")
+        redundant = original is not None and tunes(radio, plan.frequency(original))
+        if tunes(radio, entry) and not redundant:
+            result.append(entry)
+    return result
+
+
 def render_presets(plan: Plan) -> dict[str, str]:
     """Map of file name to SRS preset file for every SRS radio."""
     srs_radios = plan.comms["srsRadios"]
@@ -565,23 +620,79 @@ def render_presets(plan: Plan) -> dict[str, str]:
 
     files = {}
     for radio, name in zip(srs_radios, names, strict=True):
-
-        def tunes(entry: Frequency, radio: SrsRadio = radio) -> bool:
-            low = radio["minMhz"] - FREQ_TOLERANCE_MHZ
-            high = radio["maxMhz"] + FREQ_TOLERANCE_MHZ
-            in_range = low < entry["mhz"] < high
-            return in_range and entry["modulation"] == radio["modulation"]
-
-        lines = []
-        for entry in plan.frequencies.values():
-            original = entry.get("copyOf")
-            redundant = original is not None and tunes(plan.frequency(original))
-            if tunes(entry) and not redundant:
-                lines.append(f"{entry['name'].upper()}|{entry['mhz']:.1f}")
+        lines = [
+            f"{entry['name'].upper()}|{entry['mhz']:.1f}"
+            for entry in preset_frequencies(plan, radio)
+        ]
         if not lines:
             fail(f"{radio['name']} tunes no comm plan frequency")
         files[f"{name}.txt"] = "\n".join(lines) + "\n"
     return files
+
+
+def eam_radio(
+    name: str, modulation: int, freq: float, low: float, high: float, guard: float
+) -> dict[str, object]:
+    """An SRS EAM radio, with the fields and modes of the SRS default
+    awacs-radios.json. Frequencies are in Hz."""
+    return {
+        "enc": False,
+        "encKey": 1,
+        "encMode": SRS_OVERLAY,
+        "freqMax": high,
+        "freqMin": low,
+        "freq": freq,
+        "modulation": modulation,
+        "name": name,
+        "secFreq": guard,
+        "volume": 1.0,
+        "freqMode": SRS_OVERLAY,
+        "volMode": SRS_OVERLAY,
+        "expansion": False,
+        "channel": -1,
+        "simul": False,
+        "rtMode": SRS_OVERLAY,
+    }
+
+
+def render_eam(plan: Plan) -> str:
+    """The SRS awacs-radios-custom.json for the eam radios."""
+    eam = plan.comms["eam"]
+    srs_radios = {radio["name"]: radio for radio in plan.comms["srsRadios"]}
+    guard = plan.frequency(eam["guard"])
+    intercom = eam_radio("Intercom", SRS_INTERCOM, 100.0, 100.0, 100.0, 0.0)
+    intercom.update(encKey=0, encMode=0, freqMode=0, rtMode=SRS_RETRANSMIT_DISABLED)
+    radios = [intercom]
+    for spec in eam["radios"]:
+        name = spec["name"]
+        if spec["srsRadio"] not in srs_radios:
+            fail(f"EAM {name}: no SRS radio {spec['srsRadio']}")
+        srs_radio = srs_radios[spec["srsRadio"]]
+        # SRS loads the first preset file whose name is a prefix
+        reduced = srs_file_name(name)
+        matching = [
+            other for other in srs_radios if reduced.startswith(srs_file_name(other))
+        ]
+        if matching != [srs_radio["name"]]:
+            fail(f"EAM {name} would load the preset files of {matching}")
+        frequency = plan.frequency(spec["frequency"])
+        if not tunes(srs_radio, frequency):
+            fail(f"EAM {name} cannot tune {spec['frequency']}")
+        guard_hz = float(hz(guard["mhz"])) if tunes(srs_radio, guard) else 0.0
+        radios.append(
+            eam_radio(
+                name,
+                MODULATIONS[srs_radio["modulation"]],
+                float(hz(frequency["mhz"])),
+                float(hz(srs_radio["minMhz"])),
+                float(hz(srs_radio["maxMhz"])),
+                guard_hz,
+            )
+        )
+    needed, found = EAM_RADIO_COUNT - 1, len(radios) - 1
+    if found != needed:
+        fail(f"SRS needs {needed} EAM radios, comms.json has {found}")
+    return json.dumps(radios, indent=2) + "\n"
 
 
 # -----------------------------------------------------------------------------
@@ -596,7 +707,7 @@ def relative(path: Path) -> str:
 def sync_file(path: Path, content: str, check: bool) -> bool:
     """Write content to path. With check, change nothing and report a
     difference. Returns whether the file was already up to date."""
-    if path.read_text(encoding="utf-8") == content:
+    if path.exists() and path.read_text(encoding="utf-8") == content:
         return True
     if check:
         print(f"stale: {relative(path)}", file=sys.stderr)
@@ -653,6 +764,7 @@ def main() -> int:
         sync_file(MISSION_FILE, mission, args.check),
         sync(CARDS_DIR, "*.md", render_cards(plan, player_templates), args.check),
         sync(PRESETS_DIR, "*.txt", render_presets(plan), args.check),
+        sync_file(EAM_FILE, render_eam(plan), args.check),
     ]
     if not all(results):
         print("Run: uv run python generate_comms.py", file=sys.stderr)

@@ -44,11 +44,12 @@ Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 - One Magic preset per radio: UHF on any radio that tunes UHF. VHF (F-16 COMM2) or FM (A-10C ARC-186) only on radios that cannot.
 - A-10 ARC-210 preset names go in `channelsNames` beside `channels`; it is the only radio with editable names.
 - Flaming Cliffs aircraft get no mission presets. Their SRS radios get channel preset files in `srs-presets/`.
+- SRS External AWACS Mode (EAM) radios are the `eam` section. SRS needs exactly 10 plus the intercom. Each name must start with the name of its `srsRadio`, and with no other, so SRS loads that radio's preset file. Radios and channel lists are ordered ATC, Strike, then tactical.
 - The in-game AWACS has `communication = false` (datalink only). Voice GCI is SkyEye.
 
 `comms.json` is the source of the comm plan. Change comms data there, not in the Mission Editor or the generated files. A new aircraft type needs an entry in its `aircraft`.
 
-`uv run python generate_comms.py` writes radio, TACAN, ICLS, and Link 4 values into `src/mission` (the rest of the file is kept byte for byte), `comms/*.md` preset cards, and `srs-presets/*.txt`. `make check-comms` fails if any of them is stale.
+`uv run python generate_comms.py` writes radio, TACAN, ICLS, and Link 4 values into `src/mission` (the rest of the file is kept byte for byte), `comms/*.md` preset cards, `srs-presets/*.txt`, and `srs-presets/awacs-radios-custom.json`. `make check-comms` fails if any of them is stale.
 
 Scripts read comms values from the mission file at runtime. The briefing and the welcome message have no comms values; they point to the kneeboard.
 

@@ -79,6 +79,8 @@ Each aircraft's preset card is a page on its kneeboard. Per-aircraft preset card
 
 Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), pushed by the SRS server or installed by each player.
 
+Controllers in SRS External AWACS Mode (EAM) get radios set to the ATC, Strike, and tactical frequencies, with the comm plan as named channels. See [srs-presets](srs-presets/README.md).
+
 ## Difficulty Levels
 
 **Very Easy (Training):** Ground targets only. Nothing shoots back. Good for learning aircraft systems.
