@@ -69,6 +69,12 @@ local DEPOT_MAX_UNIT_SLOPE_DEGREES = 4
 -- Random offset of each depot object from its layout slot, and of its heading
 local DEPOT_POSITION_JITTER_METERS = 1.5
 local DEPOT_HEADING_JITTER_RADIANS = math.rad(8)
+-- ED recommends placing land-based EWRs on ground with a slope of no more
+-- than 1 degree (DCS newsletter, 4 December 2026)
+local EWR_MAX_SLOPE_DEGREES = 1
+-- Flat ground is rarer than the 10 degrees SAM sites accept, so EWRs try
+-- more positions
+local EWR_POSITION_ATTEMPTS = 15
 -- Every battlefield gets the minimum artillery count and one supply depot.
 -- Each try searches PLACEMENT_ATTEMPTS anchors; the required ones get this
 -- many tries.
@@ -1503,11 +1509,24 @@ end
 
 -- Find flat, dry ground for an air defense site minDist-maxDist from center
 -- and lay out its units there with buildUnits(pos). Returns the position and
--- units, or nil.
-local function findAirDefenseLayout(center, minDist, maxDist, searchRadius, buildUnits)
-    local maxPositionAttempts = 5
+-- units, or nil. terrainOptions and positionAttempts override the defaults
+-- for SAM sites.
+local function findAirDefenseLayout(
+    center,
+    minDist,
+    maxDist,
+    searchRadius,
+    buildUnits,
+    terrainOptions,
+    positionAttempts
+)
+    terrainOptions = terrainOptions or {
+        maxSlope = 10,
+        maxRoughness = 5,
+    }
+    positionAttempts = positionAttempts or 5
 
-    for attempt = 1, maxPositionAttempts do
+    for attempt = 1, positionAttempts do
         local angle = math.random() * 2 * math.pi
         local distance = minDist + math.random() * (maxDist - minDist)
 
@@ -1516,10 +1535,7 @@ local function findAirDefenseLayout(center, minDist, maxDist, searchRadius, buil
             y = center.y + distance * math.sin(angle),
         }
 
-        local validPos, units = Terrain:findValidLayout(initialPos, searchRadius, buildUnits, {
-            maxSlope = 10,
-            maxRoughness = 5,
-        })
+        local validPos, units = Terrain:findValidLayout(initialPos, searchRadius, buildUnits, terrainOptions)
 
         if validPos then
             return validPos, units
@@ -1831,7 +1847,13 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
             local minDist = 10000
             local maxDist = 40000
 
-            -- EWRs need flat, dry ground
+            -- EWRs need flat, dry ground. The group center check samples 50 m
+            -- out and maxUnitSlope samples around each radar.
+            local ewrTerrainOptions = {
+                maxSlope = EWR_MAX_SLOPE_DEGREES,
+                maxUnitSlope = EWR_MAX_SLOPE_DEGREES,
+                maxRoughness = 5,
+            }
             local pos, units = findAirDefenseLayout(aerodrome, minDist, maxDist, 3000, function(candidate)
                 local layout = {}
                 for _, def in ipairs(ctx.template) do
@@ -1846,7 +1868,7 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
                     end
                 end
                 return layout
-            end)
+            end, ewrTerrainOptions, EWR_POSITION_ATTEMPTS)
 
             if not pos then
                 log("WARNING: Could not find valid terrain for EWR near aerodrome - skipping")
