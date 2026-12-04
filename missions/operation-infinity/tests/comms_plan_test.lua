@@ -169,19 +169,35 @@ h.test("carrier systems appear in every comms card", function()
     end
 end)
 
-h.test("per-aircraft comms cards match the mission radios", function()
+-- generate_comms.py reads the carrier systems for the comms cards from the
+-- Stennis group's first waypoint; CarrierOps re-applies its own copy after
+-- every route change
+h.test("CarrierOps systems match the Stennis waypoint tasks", function()
     local env = h.load()
-    local CommsCards = require("comms_cards")
-    local listing = io.popen("ls '" .. CommsCards.dir .. "'")
-    local onDisk = {}
-    for file in listing:lines() do
-        onDisk[file] = true
+    local HZ_PER_MHZ = 1000000
+    local function hz(mhz)
+        return math.floor(mhz * HZ_PER_MHZ + 0.5)
     end
-    listing:close()
-    for file, content in pairs(CommsCards.render(env)) do
-        h.ok(onDisk[file], file .. " missing; run luajit tests/comms_cards.lua")
-        h.eq(h.readFile(CommsCards.dir .. "/" .. file), content, file .. " is stale; run luajit tests/comms_cards.lua")
-        onDisk[file] = nil
+    local sys = CarrierOps.config.systems
+    local stennis
+    for _, g in pairs(env.groupsByName) do
+        if g.data.units[1].type == "Stennis" then
+            stennis = g.data
+        end
     end
-    h.eq(next(onDisk), nil, "card with no matching template")
+    h.ok(stennis, "no Stennis group")
+    local actions = {}
+    for _, task in ipairs(stennis.route.points[1].task.params.tasks) do
+        local action = task.params and task.params.action
+        if action then
+            actions[action.id] = action.params
+        end
+    end
+    h.eq(stennis.units[1].frequency, hz(sys.radioFrequency), "radio frequency")
+    h.eq(stennis.units[1].modulation, sys.radioModulation, "radio modulation")
+    h.eq(actions.ActivateBeacon.channel, sys.tacanChannel, "TACAN channel")
+    h.eq(actions.ActivateBeacon.modeChannel, sys.tacanMode, "TACAN mode")
+    h.eq(actions.ActivateBeacon.callsign, sys.tacanCallsign, "TACAN callsign")
+    h.eq(actions.ActivateICLS.channel, sys.iclsChannel, "ICLS channel")
+    h.eq(actions.ActivateLink4.frequency, hz(sys.link4Frequency), "Link 4 frequency")
 end)

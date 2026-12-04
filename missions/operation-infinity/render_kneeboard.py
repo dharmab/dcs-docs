@@ -3,34 +3,30 @@
 Render the comms cards in comms/*.md as kneeboard pages in src/KNEEBOARD.
 
 Usage:
-    uv run python render_kneeboard.py          # write the pages
-    uv run python render_kneeboard.py --check  # fail if a page is stale
+    uv run python render_kneeboard.py
 
 Each card is written to src/KNEEBOARD/<aircraft type>/IMAGES/<NN>-<card>.png, so a
 pilot sees only the cards for their aircraft. DCS stretches a kneeboard image
 to the 2:3 kneeboard, so pages are 1024 x 1536.
 
-Each page stores the SHA-256 of its card, this script, and the logo in a PNG text
-chunk. --check compares that hash instead of the pixels, so the check does not
-depend on the Pillow or FreeType version.
+A page is written only when its pixels differ from the existing page, so
+changes to this script or to oxipng that do not change the pixels leave the
+pages alone. Text renders slightly differently on each platform, so rendering
+on another OS rewrites every page. Pages for removed cards are deleted.
 """
 
 import argparse
-import hashlib
 import io
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
 import oxipng
 from PIL import Image, ImageChops, ImageDraw, ImageFont
-from PIL.PngImagePlugin import PngInfo
 
 MISSION_DIR = Path(__file__).resolve().parent
 COMMS_DIR = MISSION_DIR / "comms"
 KNEEBOARD_DIR = MISSION_DIR / "src" / "KNEEBOARD"
-HASH_KEY = "source-sha256"
 
 # Card file name (without -shore or -carrier) to the unit type DCS uses as the
 # kneeboard folder name
@@ -504,21 +500,11 @@ def page_path(card_path: Path) -> Path:
     return KNEEBOARD_DIR / AIRCRAFT_TYPES[base] / "IMAGES" / file_name
 
 
-def source_hash(card_path: Path) -> str:
-    digest = hashlib.sha256()
-    digest.update(card_path.read_bytes())
-    digest.update(Path(__file__).read_bytes())
-    digest.update(LOGO_PATH.read_bytes())
-    return digest.hexdigest()
-
-
-def encode_png(image: Image.Image, source_sha256: str) -> bytes:
+def encode_png(image: Image.Image) -> bytes:
     """Encode the page as 24-bit RGB PNG, compressed with oxipng. Color type
     and bit depth reductions are off: DCS draws palette PNGs wrongly."""
-    info = PngInfo()
-    info.add_text(HASH_KEY, source_sha256)
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG", pnginfo=info)
+    image.save(buffer, format="PNG")
     return oxipng.optimize_from_memory(
         buffer.getvalue(),
         level=OXIPNG_LEVEL,
@@ -529,19 +515,22 @@ def encode_png(image: Image.Image, source_sha256: str) -> bytes:
     )
 
 
-def stored_hash(path: Path) -> str | None:
+def matches(path: Path, image: Image.Image) -> bool:
+    """Whether the page at path has exactly the pixels of image."""
     if not path.is_file():
-        return None
-    with Image.open(path) as image:
-        return image.info.get(HASH_KEY)
+        return False
+    with Image.open(path) as stored:
+        stored_rgb = stored.convert("RGB")
+    if stored_rgb.size != image.size:
+        return False
+    return ImageChops.difference(stored_rgb, image.convert("RGB")).getbbox() is None
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Render comms cards as kneeboard pages."
     )
-    parser.add_argument("--check", action="store_true", help="fail if a page is stale")
-    args = parser.parse_args()
+    parser.parse_args()
 
     expected: dict[Path, Path] = {}
     for card_path in sorted(COMMS_DIR.glob("*.md")):
@@ -549,32 +538,18 @@ def main() -> int:
     existing = set(KNEEBOARD_DIR.glob("*/IMAGES/*.png"))
     extra = sorted(existing - set(expected))
 
-    problems: list[str] = []
     for page, card_path in expected.items():
-        current = source_hash(card_path)
-        if stored_hash(page) == current:
-            continue
-        if args.check:
-            problems.append(f"stale or missing: {page.relative_to(MISSION_DIR)}")
-            continue
-        page.parent.mkdir(parents=True, exist_ok=True)
         card = parse_card(card_path.read_text())
         card.quote = QUOTES[aircraft_key(card_path)]
         image = render(card)
-        page.write_bytes(encode_png(image, current))
+        if matches(page, image):
+            continue
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_bytes(encode_png(image))
         print(page.relative_to(MISSION_DIR))
     for page in extra:
-        if args.check:
-            problems.append(f"no comms card: {page.relative_to(MISSION_DIR)}")
-        else:
-            page.unlink()
-            print(f"removed {page.relative_to(MISSION_DIR)}")
-
-    for problem in problems:
-        print(problem, file=sys.stderr)
-    if problems:
-        print("Run: uv run python render_kneeboard.py", file=sys.stderr)
-        return 1
+        page.unlink()
+        print(f"removed {page.relative_to(MISSION_DIR)}")
     return 0
 
 

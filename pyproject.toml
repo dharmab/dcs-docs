@@ -11,10 +11,11 @@ dependencies = []
 dev = [
   "humanize>=4.17.0",
   "matplotlib>=3.11.2",
+  "mission-check",
   "numpy",
   "pillow>=13.0.0",
   "psutil",
-  "pyoxipng>=9.1.1",
+  "oxipng-pybind>=10.2.1.post3",
   "rasterio",
   "ruff",
   "structlog>=26.1.0",
@@ -23,6 +24,9 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+mission-check = { path = "tools/mission-check", editable = true }
 
 [tool.ruff]
 line-length = 88
