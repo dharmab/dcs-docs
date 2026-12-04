@@ -3,22 +3,20 @@
 Render the comms cards in comms/*.md as kneeboard pages in src/KNEEBOARD.
 
 Usage:
-    uv run python render_kneeboard.py          # write the pages
-    uv run python render_kneeboard.py --check  # fail if a page is stale
+    uv run python render_kneeboard.py
 
 Each card is written to src/KNEEBOARD/<aircraft type>/IMAGES/<NN>-<card>.png, so a
 pilot sees only the cards for their aircraft. DCS stretches a kneeboard image
 to the 2:3 kneeboard, so pages are 1024 x 1536.
 
-A page is written only when its pixels differ from the committed page, so
+A page is written only when its pixels differ from the existing page, so
 changes to this script or to oxipng that do not change the pixels leave the
-pages alone. --check fails if any page's pixels differ. Fonts are rendered by the
-FreeType bundled with the locked Pillow, so pages match across platforms.
+pages alone. Text renders slightly differently on each platform, so rendering
+on another OS rewrites every page. Pages for removed cards are deleted.
 """
 
 import argparse
 import io
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -532,8 +530,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Render comms cards as kneeboard pages."
     )
-    parser.add_argument("--check", action="store_true", help="fail if a page is stale")
-    args = parser.parse_args()
+    parser.parse_args()
 
     expected: dict[Path, Path] = {}
     for card_path in sorted(COMMS_DIR.glob("*.md")):
@@ -541,31 +538,18 @@ def main() -> int:
     existing = set(KNEEBOARD_DIR.glob("*/IMAGES/*.png"))
     extra = sorted(existing - set(expected))
 
-    problems: list[str] = []
     for page, card_path in expected.items():
         card = parse_card(card_path.read_text())
         card.quote = QUOTES[aircraft_key(card_path)]
         image = render(card)
         if matches(page, image):
             continue
-        if args.check:
-            problems.append(f"stale or missing: {page.relative_to(MISSION_DIR)}")
-            continue
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_bytes(encode_png(image))
         print(page.relative_to(MISSION_DIR))
     for page in extra:
-        if args.check:
-            problems.append(f"no comms card: {page.relative_to(MISSION_DIR)}")
-        else:
-            page.unlink()
-            print(f"removed {page.relative_to(MISSION_DIR)}")
-
-    for problem in problems:
-        print(problem, file=sys.stderr)
-    if problems:
-        print("Run: uv run python render_kneeboard.py", file=sys.stderr)
-        return 1
+        page.unlink()
+        print(f"removed {page.relative_to(MISSION_DIR)}")
     return 0
 
 
