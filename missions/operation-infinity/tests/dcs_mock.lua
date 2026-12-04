@@ -105,6 +105,11 @@ function Mock.install(options)
         error = function(message)
             env.log[#env.log + 1] = "ERROR " .. message
         end,
+        -- env.dictionary is set by env.loadDictionary. A missing key
+        -- returns the key itself, as in DCS.
+        getValueDictByKey = function(key)
+            return (env.dictionary or {})[key] or key
+        end,
     })
 
     namespace(env, "timer", {
@@ -454,13 +459,26 @@ function Mock.install(options)
         return result
     end
 
-    -- Load every group placed in a mission file
-    function env.loadMission(path)
+    -- The assignment in a DCS Lua data file, such as mission or dictionary
+    local function loadDataFile(path, name)
         local chunk = assert(loadfile(path))
         local sandbox = {}
         setfenv(chunk, sandbox)
         chunk()
-        local mission = assert(sandbox.mission, "no mission table in " .. path)
+        return assert(sandbox[name], "no " .. name .. " table in " .. path)
+    end
+
+    -- The mission's dictionary, for env.getValueDictByKey
+    function env.loadDictionary(path)
+        env.dictionary = loadDataFile(path, "dictionary")
+        return env.dictionary
+    end
+
+    -- Load every group placed in a mission file. Scripts see the mission
+    -- table as env.mission, as in DCS.
+    function env.loadMission(path)
+        local mission = loadDataFile(path, "mission")
+        rawset(_G.env, "mission", mission)
         local categories = { plane = 0, helicopter = 1, vehicle = 2, ship = 3 }
         for _, side in pairs(mission.coalition) do
             for _, countryData in ipairs(side.country or {}) do

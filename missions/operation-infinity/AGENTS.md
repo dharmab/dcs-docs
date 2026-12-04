@@ -56,16 +56,27 @@ Dynamic spawn at Krymsk (airdromeId 15) and on the Stennis (ship warehouse keyed
 
 Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 
-- Main radio: every channel means the same thing in every aircraft except ch3-6 (home block, by spawn base) and ch7-8 (tankers, by boom or probe). 18 channels so the F-4E fits.
-- V/UHF second radios: ch1 Magic, ch2 Strike, ch3-20 = main ch3-20. Radios start on ch1, so radio 1 starts on Strike and radio 2 on GCI with no input from the pilot.
+- Primary radio: every channel means the same thing in every aircraft except ch3-6 (home block, by spawn base) and ch7-8 (tankers, by boom or probe). 18 channels so the F-4E fits.
+- V/UHF aux radios: ch1 Magic, ch2 Strike, ch3-20 = primary ch3-20. Radios start on ch1, so radio 1 starts on Strike and radio 2 on GCI with no input from the pilot.
 - One Magic preset per radio: UHF on any radio that tunes UHF. VHF (F-16 COMM2) or FM (A-10C ARC-186) only on radios that cannot.
 - A-10 ARC-210 preset names go in `channelsNames` beside `channels`; it is the only radio with editable names.
 - Flaming Cliffs aircraft get no mission presets. Their SRS radios get channel preset files in `srs-presets/`; `srs-presets/README.md` covers server setup and how SRS matches files to radios.
-- `comms.json` holds the comm plan's named frequencies with modulation, and the Flaming Cliffs SRS radios. The mission's radio presets and the in-game card are not generated from it.
-- `uv run python generate_comms.py` writes `comms/*.md` (per-aircraft preset cards, from `comms.json` and the template radio presets, tankers, and Stennis waypoint tasks in `src/mission`) and `srs-presets/*.txt`. Regenerate after changing presets, tankers, carrier systems, or `comms.json`. `make check-comms` fails if they are stale. A new aircraft type needs an entry in `AIRCRAFT` in that script.
 - The in-game AWACS has `communication = false` (datalink only). Voice GCI is SkyEye.
-- The comms card exists in two places that must match: `displayCommsPlan` in `OperationInfinity.lua` and the shared briefing (`DictKey_descriptionText_1`) in `dictionary`. `tests/comms_plan_test.lua` checks both against the mission radios, and checks `CarrierOps.config.systems` against the Stennis waypoint tasks the cards read.
-- Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. A new aircraft type also needs an entry in `AIRCRAFT_TYPES` in that script. Nothing checks that pages are current, so re-render whenever a card changes. The script only rewrites pages whose pixels change. Text renders slightly differently on each OS, so rendering on a different OS than last time rewrites every page. Page size and format follow `docs/recipes/kneeboard.md`.
+
+`comms.json` is the source of the comm plan. It contains the named frequencies, channel lists, each player aircraft type's radios, the tankers, the carrier systems, and the Flaming Cliffs SRS radios. Change comms data there, not in the Mission Editor or the generated files. A new aircraft type needs an entry in its `aircraft`.
+
+`uv run python generate_comms.py` writes:
+
+- `src/mission`: template radio presets, tanker group frequency and TACAN, and the Stennis radio, TACAN, ICLS, and Link 4. Only those values change; the rest of the file is kept byte for byte (`mission_check.lua_edit`).
+- `dictionary`: the comms card at the end of the briefing (`DictKey_descriptionText_1`), from the heading `=== COMMUNICATIONS PLAN ===` to the end.
+- `comms/*.md`: per-aircraft preset cards.
+- `srs-presets/*.txt`.
+
+`make check-comms` fails if any of them is stale.
+
+Scripts read comms values from the mission file at runtime (`Units:getMissionGroup`, `Units:getWaypointActions`). `CarrierOps` re-issues the Stennis and Arco 2 waypoint-1 actions after route changes. `getSupportAssetText` builds tanker and carrier lines from the mission groups, and copies the SkyEye voice line from the briefing card. `tests/comms_plan_test.lua` checks the support asset text against the mission file.
+
+Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. The unit type is read from `comms.json`. Nothing checks that pages are current, so re-render whenever a card changes. The script only rewrites pages whose pixels change. Text renders slightly differently on each OS, so rendering on a different OS than last time rewrites every page. Page size and format follow `docs/recipes/kneeboard.md`.
 
 ## Factions
 
@@ -76,12 +87,12 @@ Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 
 - Interceptors read their spawn point from the airbase at runtime. A route point off the airdrome makes DCS air-start the group.
 - Interceptor removal can fire DEAD, CRASH, UNIT_LOST, and LAND for one aircraft; removals are de-duplicated by unit name.
-- The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`; it starts at mission load with its tasks on waypoint 1, `CarrierOps` re-tasks it to an Anchored track beside each into-wind leg (offset toward Anapa, turning toward shore, re-activating its TACAN), and `getSupportAssetText` lists it with a hardcoded line.
+- The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`; it starts at mission load with its tasks on waypoint 1, `CarrierOps` re-tasks it to an Anchored track beside each into-wind leg (offset toward Anapa, turning toward shore, re-activating its TACAN), and `getSupportAssetText` lists it on its own line.
 - The `supportAircraft` groups air-start over Krymsk when activated. From parking stands 01-04 they never spawned (server test, 2026-11-22).
 - `supportAircraft` stores altitude in feet and IAS in knots; Orbit TAS is computed at runtime.
 - Support and recovery tankers fly `Anchored` orbits, where `point` is the ARCP at the end of the hot leg, not the start (see `docs/scripting/reference/ai/tasks.md#anchored-pattern-geometry`). `supportRacetracks[region].offset` is the middle of the hot leg. Anchored has not been checked in a server test yet.
 - `CarrierOps.lua` starts at mission load, independent of F10 settings. Carrier radio/TACAN/ICLS/Link 4 are set on waypoint 1 and must be re-applied after every route change.
-- Per-group F10 items (Comms Plan, Mission Info) are added by the late-joiner loop and reply only to that group. Settings items are coalition-wide.
+- The per-group F10 item (Mission Info) is added by the late-joiner loop and replies only to that group. Settings items are coalition-wide.
 
 ## Not Implemented
 

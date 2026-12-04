@@ -1,6 +1,6 @@
 # SRS Channel Presets
 
-Channel lists for the SRS radios in Flaming Cliffs aircraft, which have no in-game presets. Generated from `../comms.json` by `../generate_comms.py`.
+Channel lists for the SRS radios in Flaming Cliffs aircraft, which have no in-game presets. Generated from the frequencies and SRS radios in `../comms.json` by `../generate_comms.py`.
 
 | File              | Radio                         | Aircraft                                 |
 | ----------------- | ----------------------------- | ---------------------------------------- |

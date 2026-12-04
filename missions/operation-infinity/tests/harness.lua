@@ -91,6 +91,7 @@ function Harness.load(options)
     options.terrain = terrain
     local env = Mock.install(options)
     env.mission = env.loadMission(missionDir .. "/mission")
+    env.loadDictionary(scriptsDir .. "/dictionary")
     local scriptEnv = newScriptEnvironment()
     for _, name in ipairs(Harness.scripts) do
         local chunk = assert(loadfile(scriptsDir .. "/" .. name .. ".lua"))

@@ -52,6 +52,7 @@ Controller = {}
 coord = {}
 
 ---@class env
+---@field mission table The mission table loaded from the MIZ file (docs/scripting/reference/singletons/env.md)
 env = {}
 
 ---@class Group

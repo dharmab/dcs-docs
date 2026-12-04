@@ -52,7 +52,7 @@ The warehouse is configured for unlimited weapons.
 
 ## Communications Plan
 
-The comms card is in the mission briefing and in F10 > Comms Plan. Each aircraft's preset card is also a page on its kneeboard. Per-aircraft preset cards:
+The comms card is in the mission briefing. Each aircraft's preset card is also a page on its kneeboard. Per-aircraft preset cards:
 
 - [F-4E Phantom II](comms/f-4e.md)
 - [F-16C Viper](comms/f-16c.md)

@@ -25,17 +25,11 @@ local GRAVITY = 9.81 -- m/s^2
 -- Height at which wind over the deck is sampled (roughly flight deck height)
 local DECK_HEIGHT = 20
 
--- TACAN frequency constants (X mode, channels 64-126)
-local TACAN_X_HIGH_BASE_MHZ = 1151
-local TACAN_X_LOW_BASE_MHZ = 962
-local TACAN_HIGH_CHANNEL_START = 64
 local HZ_PER_MHZ = 1000000
 
--- DCS beacon enums: BEACON_TYPE_TACAN, SystemName.TACAN, and SystemName.TACAN_TANKER_MODE_X
-local BEACON_TYPE_TACAN = 4
-local BEACON_SYSTEM_TACAN = 3
-local BEACON_SYSTEM_TACAN_TANKER_X = 4
-local BEACON_TYPE_ICLS_GLIDESLOPE = 131584
+-- Carrier systems on the Stennis's first waypoint, re-applied after every
+-- route change. generate_comms.py writes their settings from comms.json.
+local CARRIER_SYSTEM_ACTIONS = { "ActivateBeacon", "ActivateICLS", "ActivateLink4", "ActivateACLS" }
 
 -- =============================================================================
 -- CONFIGURATION
@@ -75,18 +69,9 @@ CarrierOps.config = {
         checkInterval = 30,
     },
 
-    -- Systems activated on the carrier (re-applied after every route change,
-    -- because beacons can drop when a ship is given a new route)
-    systems = {
-        tacanChannel = 74,
-        tacanMode = "X",
-        tacanCallsign = "STN",
-        iclsChannel = 4,
-        link4Frequency = 336.0,
-        radioFrequency = 254.7, -- Carrier (Marshal/Approach/LSO) per comm plan
-        radioModulation = 0, -- AM
-        radioPower = 10,
-    },
+    -- Carrier radio transmitter power (W). Frequency and modulation are read
+    -- from the carrier unit in the mission file.
+    radioPower = 10,
 
     -- Escort stations, fixed relative to the into-wind axis so ships run
     -- parallel tracks and never cross during the downwind repositioning leg.
@@ -160,17 +145,6 @@ CarrierOps.config = {
         retaskAngle = math.rad(10),
         -- The track goes on the side of the leg nearest this point (Anapa)
         shoreReference = { x = -13670, y = 239630 },
-        -- Must match waypoint 1 of Arco 2 in the mission file and the comms plan
-        beacon = {
-            type = BEACON_TYPE_TACAN,
-            system = BEACON_SYSTEM_TACAN_TANKER_X,
-            name = "Arco 2",
-            callsign = "AR2",
-            channel = 103,
-            modeChannel = "X",
-            AA = false,
-            bearing = true,
-        },
     },
 }
 
@@ -284,84 +258,64 @@ end
 -- CARRIER SYSTEMS
 -- =============================================================================
 
-local function tacanFrequency(channel, mode)
-    -- Only X mode is used here; Y mode would need different bases
-    if mode ~= "X" then
-        log("WARNING: TACAN mode " .. tostring(mode) .. " not supported, using X")
+-- The carrier group from the mission file and its first-waypoint actions
+function CarrierOps:getCarrierMissionData()
+    local groupData = Units:getMissionGroup(self.config.carrier.groupName)
+    if not groupData then
+        return nil, nil
     end
-    if channel < TACAN_HIGH_CHANNEL_START then
-        return (TACAN_X_LOW_BASE_MHZ + channel - 1) * HZ_PER_MHZ
-    end
-    return (TACAN_X_HIGH_BASE_MHZ + channel - TACAN_HIGH_CHANNEL_START) * HZ_PER_MHZ
+    return groupData, Units:getWaypointActions(groupData)
 end
 
+-- "254.7 MHz AM, TACAN 74X STN, ICLS 4, Link 4 336.0", from the mission file
+function CarrierOps:getSystemsText()
+    local groupData, actions = self:getCarrierMissionData()
+    if not groupData then
+        return "unknown"
+    end
+    local unitData = groupData.units[1]
+    local beacon, icls, link4 = actions.ActivateBeacon, actions.ActivateICLS, actions.ActivateLink4
+    return string.format(
+        "%.1f MHz %s, TACAN %d%s %s, ICLS %d, Link 4 %.1f",
+        unitData.frequency / HZ_PER_MHZ,
+        Units:getModulationName(unitData.modulation),
+        beacon.channel,
+        beacon.modeChannel,
+        beacon.callsign,
+        icls.channel,
+        link4.frequency / HZ_PER_MHZ
+    )
+end
+
+-- Re-issue the carrier systems on the Stennis's first waypoint, and set its radio
 function CarrierOps:activateCarrierSystems(carrierUnit)
     local controller = carrierUnit:getGroup():getController()
-    local unitId = carrierUnit:getID()
-    local sys = self.config.systems
+    local groupData, actions = self:getCarrierMissionData()
+    if not groupData then
+        log("ERROR: Carrier group '" .. self.config.carrier.groupName .. "' not in the mission file")
+        return
+    end
 
-    controller:setCommand({
-        id = "ActivateBeacon",
-        params = {
-            type = BEACON_TYPE_TACAN,
-            system = BEACON_SYSTEM_TACAN,
-            name = "Stennis",
-            callsign = sys.tacanCallsign,
-            frequency = tacanFrequency(sys.tacanChannel, sys.tacanMode),
-            channel = sys.tacanChannel,
-            modeChannel = sys.tacanMode,
-            AA = false,
-            bearing = true,
-            unitId = unitId,
-        },
-    })
-    controller:setCommand({
-        id = "ActivateICLS",
-        params = {
-            type = BEACON_TYPE_ICLS_GLIDESLOPE,
-            channel = sys.iclsChannel,
-            unitId = unitId,
-            name = "Stennis",
-        },
-    })
-    controller:setCommand({
-        id = "ActivateLink4",
-        params = {
-            unitId = unitId,
-            frequency = sys.link4Frequency * HZ_PER_MHZ,
-            name = "Stennis",
-        },
-    })
-    controller:setCommand({
-        id = "ActivateACLS",
-        params = {
-            unitId = unitId,
-            name = "Stennis",
-        },
-    })
+    for _, actionId in ipairs(CARRIER_SYSTEM_ACTIONS) do
+        local params = actions[actionId]
+        if params then
+            params.unitId = carrierUnit:getID()
+            controller:setCommand({ id = actionId, params = params })
+        else
+            log("WARNING: " .. actionId .. " missing from the carrier's first waypoint")
+        end
+    end
+    local unitData = groupData.units[1]
     controller:setCommand({
         id = "SetFrequency",
         params = {
-            frequency = sys.radioFrequency * HZ_PER_MHZ,
-            modulation = sys.radioModulation,
-            power = sys.radioPower,
+            frequency = unitData.frequency,
+            modulation = unitData.modulation,
+            power = self.config.radioPower,
         },
     })
 
-    log(
-        "Carrier systems active: TACAN "
-            .. sys.tacanChannel
-            .. sys.tacanMode
-            .. " "
-            .. sys.tacanCallsign
-            .. ", ICLS "
-            .. sys.iclsChannel
-            .. ", Link 4 "
-            .. sys.link4Frequency
-            .. ", ACLS on, radio "
-            .. sys.radioFrequency
-            .. " AM"
-    )
+    log("Carrier systems active: " .. self:getSystemsText() .. ", ACLS on")
 end
 
 -- =============================================================================
@@ -865,13 +819,15 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
         },
     })
 
-    -- A new route can drop the beacon, as it does on ships
-    local beacon = {}
-    for key, value in pairs(cfg.beacon) do
-        beacon[key] = value
+    -- A new route can drop the beacon, as it does on ships, so re-issue the
+    -- one on the tanker's first waypoint in the mission file
+    local groupData = Units:getMissionGroup(cfg.groupName)
+    local beacon = groupData and Units:getWaypointActions(groupData).ActivateBeacon
+    if beacon then
+        controller:setCommand({ id = "ActivateBeacon", params = beacon })
+    else
+        log("WARNING: no ActivateBeacon on " .. cfg.groupName .. "'s first waypoint in the mission file")
     end
-    beacon.frequency = tacanFrequency(beacon.channel, beacon.modeChannel)
-    controller:setCommand({ id = "ActivateBeacon", params = beacon })
 
     log(
         string.format(
