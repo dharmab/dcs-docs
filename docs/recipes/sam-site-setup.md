@@ -963,6 +963,8 @@ Early warning radars extend detection range and cue SAM batteries. Place them se
 | AN/FPS-117     | `FPS-117`       | US long-range            |
 | AN/TPS-80      | `AN/TPS-80`     | US G/ATOR                |
 
+Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)). To check the slope in the Mission Editor, compare terrain heights about 50 m apart around the position: a 1 degree slope rises about 0.9 m over 50 m.
+
 ---
 
 ## Integrated Air Defense System (IADS) Example
@@ -1238,6 +1240,7 @@ Before finalizing your SAM deployment:
 - [ ] Search radar present (if required by system)
 - [ ] Command post present (if required by system)
 - [ ] EWR offset from main battery
+- [ ] EWR on ground with a slope of 1 degree or less
 - [ ] SHORAD protecting long-range systems
 - [ ] Radar oriented toward expected threat axis
 - [ ] Terrain provides good radar horizon

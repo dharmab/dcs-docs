@@ -420,6 +420,8 @@ Long-range surveillance radars for detecting aircraft:
 | EWR FuMG-401 Freya LZ      | `FuMG-401`      | ~200km | WWII German radar              |
 | EWR FuSe-65 Würzburg-Riese | `FuSe-65`       | ~80km  | WWII German fire control radar |
 
+Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)).
+
 ## Armor
 
 ### Main Battle Tanks (MBTs)
