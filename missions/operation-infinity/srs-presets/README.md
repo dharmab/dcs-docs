@@ -14,7 +14,7 @@ The ARC-186(V) VHF radio has no file. SRS picks a radio's file by prefix match o
 
 ## Server
 
-Needs SRS 2.2.0.4 or later.
+Needs SRS 2.2.0.4 or later. `scripts/deploy_operation_infinity.py` does these steps, finding the SRS server from its running process (or `--srs-config`). To do it by hand:
 
 1. Copy the `.txt` files into a `Presets` folder next to `server.cfg`.
 2. Set `SERVER_PRESETS_ENABLED=true` under `[General Settings]` in `server.cfg`.

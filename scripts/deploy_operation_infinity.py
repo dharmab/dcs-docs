@@ -10,9 +10,15 @@ Pull the latest repo, repack Operation Infinity, and restart the DCS server.
 
 1. git pull (fast-forward only)
 2. Pack the mission to a temp file (the server stays up if this fails)
-3. Stop any running DCS server
-4. Move the packed mission to Saved Games/DCS.dcs_serverrelease/Missions
-5. Start the DCS server
+3. Install the SRS channel presets and restart the SRS server if they changed
+4. Stop any running DCS server
+5. Move the packed mission to Saved Games/DCS.dcs_serverrelease/Missions
+6. Start the DCS server
+
+The SRS server is found from its running process, or from --srs-config. SRS
+reads presets from a Presets folder next to its config file and pushes them to
+clients when SERVER_PRESETS_ENABLED is true. If no SRS server is found, step 3
+is skipped.
 
 Requires git and uv on PATH. Run as the same user as the DCS server:
 
@@ -20,6 +26,7 @@ Requires git and uv on PATH. Run as the same user as the DCS server:
 """
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +39,10 @@ import structlog
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
 MISSION_SRC = REPO_ROOT / "missions" / "operation-infinity" / "src"
+SRS_PRESETS = REPO_ROOT / "missions" / "operation-infinity" / "srs-presets"
+SRS_SETTINGS_SECTION = "General Settings"
+SRS_PRESETS_KEY = "SERVER_PRESETS_ENABLED"
+SRS_DEFAULT_CONFIG = "server.cfg"
 DEFAULT_SERVER_EXE = Path(
     r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
 )
@@ -49,6 +60,120 @@ def find_server_processes() -> list[psutil.Process]:
         if name in SERVER_PROCESS_NAMES and "server" in exe.lower():
             found.append(proc)
     return found
+
+
+def find_srs_processes() -> list[psutil.Process]:
+    """Find running SRS servers (SR-Server.exe, SRS-Server.exe, and their
+    command line variants)."""
+    found = []
+    for proc in psutil.process_iter(["name"]):
+        name = (proc.info["name"] or "").lower()
+        if name.startswith(("sr-server", "srs-server")):
+            found.append(proc)
+    return found
+
+
+def srs_config_path(proc: psutil.Process) -> Path:
+    """The config file a running SRS server uses: -cfg=<path>, or server.cfg,
+    relative to its working directory."""
+    config = SRS_DEFAULT_CONFIG
+    for arg in proc.cmdline()[1:]:
+        if arg.lower().startswith("-cfg="):
+            config = arg.split("=", 1)[1].strip('"')
+    return Path(proc.cwd()) / config
+
+
+def enable_srs_presets(config: Path) -> bool:
+    """Set SERVER_PRESETS_ENABLED=true in the SRS config. Returns whether the
+    file changed. Edits lines in place so the rest of the file is untouched."""
+    lines = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
+    setting = f"{SRS_PRESETS_KEY}=true"
+    header = f"[{SRS_SETTINGS_SECTION}]"
+    key = re.compile(rf"^\s*{SRS_PRESETS_KEY}\s*=", re.IGNORECASE)
+
+    start = next((i for i, line in enumerate(lines) if line.strip() == header), None)
+    if start is None:
+        lines += [header, setting]
+    else:
+        end = next(
+            (
+                i
+                for i in range(start + 1, len(lines))
+                if lines[i].strip().startswith("[")
+            ),
+            len(lines),
+        )
+        existing = next((i for i in range(start + 1, end) if key.match(lines[i])), None)
+        if existing is None:
+            lines.insert(start + 1, setting)
+        elif lines[existing].split("=", 1)[1].strip().lower() == "true":
+            return False
+        else:
+            lines[existing] = setting
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return True
+
+
+def install_srs_presets(config: Path) -> bool:
+    """Copy the preset files next to the SRS config and enable server presets.
+    Returns whether anything changed."""
+    presets_dir = config.parent / "Presets"
+    presets_dir.mkdir(exist_ok=True)
+    changed = False
+    for source in sorted(SRS_PRESETS.glob("*.txt")):
+        target = presets_dir / source.name
+        if target.exists() and target.read_bytes() == source.read_bytes():
+            continue
+        shutil.copyfile(source, target)
+        log.info("installed SRS preset", path=str(target))
+        changed = True
+    if enable_srs_presets(config):
+        log.info("enabled SRS server presets", config=str(config))
+        changed = True
+    return changed
+
+
+def restart_srs(proc: psutil.Process, timeout: int) -> None:
+    """Restart a running SRS server with the same command line and directory."""
+    command, cwd = proc.cmdline(), proc.cwd()
+    log.info("restarting SRS server", pid=proc.pid)
+    proc.kill()
+    psutil.wait_procs([proc], timeout=timeout)
+    if proc.is_running():
+        raise RuntimeError(f"SRS server did not exit within {timeout}s")
+    started = subprocess.Popen(
+        command,
+        cwd=cwd,
+        creationflags=getattr(subprocess, "DETACHED_PROCESS", 0)
+        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        close_fds=True,
+    )
+    log.info("started SRS server", pid=started.pid)
+
+
+def deploy_srs_presets(config_arg: Path | None, timeout: int) -> None:
+    procs = find_srs_processes()
+    if len(procs) > 1:
+        log.warning(
+            "several SRS servers running; using the first", pids=[p.pid for p in procs]
+        )
+    proc = procs[0] if procs else None
+    if proc is not None:
+        config = srs_config_path(proc)
+    elif config_arg is not None:
+        config = config_arg
+    else:
+        log.warning("no SRS server found; skipping presets", hint="pass --srs-config")
+        return
+    log.info("using SRS config", config=str(config))
+    if not install_srs_presets(config):
+        log.info("SRS presets up to date")
+        return
+    if proc is None:
+        log.info("SRS server not running; presets apply when it starts")
+        return
+    restart_srs(proc, timeout)
 
 
 def stop_server(timeout: int) -> Path | None:
@@ -80,6 +205,11 @@ def main() -> int:
     parser.add_argument("--write-dir", default="DCS.dcs_serverrelease")
     parser.add_argument("--saved-games", type=Path, default=Path.home() / "Saved Games")
     parser.add_argument("--stop-timeout", type=int, default=60)
+    parser.add_argument(
+        "--srs-config",
+        type=Path,
+        help="SRS server config file, used only when no SRS server is running",
+    )
     args = parser.parse_args()
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
 
@@ -95,6 +225,8 @@ def main() -> int:
         log.info("packing mission")
         pack_command = ["uv", "run", "--directory", str(PACK_TOOL), "pack-mission"]
         subprocess.run([*pack_command, str(MISSION_SRC), str(staging)], check=True)
+
+        deploy_srs_presets(args.srs_config, args.stop_timeout)
 
         log.info("looking for running server")
         running_exe = stop_server(args.stop_timeout)

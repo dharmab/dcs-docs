@@ -8,7 +8,6 @@
 local CommsCards = {}
 
 local FM = 1
-local FM_BAND_TOP_MHZ = 88
 
 local FREQ_TOLERANCE = 0.001
 
@@ -83,16 +82,20 @@ CommsCards.tankers = {
 }
 
 -- Named frequencies in the comm plan (comms.json), in the order Flaming
--- Cliffs cards list them, as { mhz, name, copyOf }. copyOf marks a copy of a
--- UHF frequency for radios that cannot tune UHF. Flaming Cliffs aircraft have
--- a UHF radio in SRS, so their cards leave copies out.
+-- Cliffs cards list them, as { mhz, name, copyOf, modulation }. copyOf marks a
+-- copy of a UHF frequency for radios that cannot tune UHF. Flaming Cliffs
+-- aircraft have a UHF radio in SRS, so their cards leave copies out.
+local MODULATIONS = { AM = 0, FM = FM }
+
 local function planFrequencies()
     local handle = assert(io.open(missionDir .. "/comms.json", "r"))
     local data = Json.decode(handle:read("*a"))
     handle:close()
     local plan = {}
     for _, entry in ipairs(data.frequencies) do
-        plan[#plan + 1] = { entry.mhz, entry.name, entry.copyOf }
+        local modulation = MODULATIONS[entry.modulation]
+        assert(modulation, "bad modulation for " .. entry.name)
+        plan[#plan + 1] = { entry.mhz, entry.name, entry.copyOf, modulation }
     end
     return plan
 end
@@ -219,7 +222,7 @@ local function render(env, template, plan, title, carrierCapable)
         local rows = {}
         for _, entry in ipairs(plan) do
             if not entry[3] then
-                local modulation = entry[1] < FM_BAND_TOP_MHZ and FM or 0
+                local modulation = entry[4]
                 rows[#rows + 1] = { formatFreq(entry[1], modulation), entry[2]:upper() }
                 presetFreqs[#presetFreqs + 1] = entry[1]
             end

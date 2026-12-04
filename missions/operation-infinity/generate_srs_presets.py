@@ -7,8 +7,9 @@ Usage:
     uv run python generate_srs_presets.py --check  # fail if a file is stale
 
 Reads the comm plan and the SRS radios from comms.json. Each radio gets one
-file of "NAME|MHz" lines: the comm plan frequencies it can tune, in comm plan
-order. A copy of a frequency for radios that cannot tune the original (copyOf)
+file of "NAME|MHz" lines: the comm plan frequencies it can tune (in range and
+on its modulation), in comm plan order. The files carry no modulation; SRS uses
+the radio's. A copy of a frequency for radios that cannot tune the original (copyOf)
 is left out when the radio can tune the original.
 
 SRS loads a preset file into a radio when the file name, reduced to lowercase
@@ -37,7 +38,7 @@ def srs_file_name(radio_name: str) -> str:
 def render(comms: dict) -> dict[str, str]:
     """Map of file name to file content for every SRS radio."""
     frequencies = comms["frequencies"]
-    by_name = {entry["name"]: entry["mhz"] for entry in frequencies}
+    by_name = {entry["name"]: entry for entry in frequencies}
     names = [srs_file_name(radio["name"]) for radio in comms["srsRadios"]]
     for name in names:
         for other in names:
@@ -47,16 +48,17 @@ def render(comms: dict) -> dict[str, str]:
     files = {}
     for radio, name in zip(comms["srsRadios"], names, strict=True):
 
-        def tunes(mhz: float, radio: dict = radio) -> bool:
+        def tunes(entry: dict, radio: dict = radio) -> bool:
             low = radio["minMhz"] - FREQ_TOLERANCE_MHZ
             high = radio["maxMhz"] + FREQ_TOLERANCE_MHZ
-            return low < mhz < high
+            in_range = low < entry["mhz"] < high
+            return in_range and entry["modulation"] == radio["modulation"]
 
         lines = []
         for entry in frequencies:
             original = entry.get("copyOf")
             redundant = original is not None and tunes(by_name[original])
-            if tunes(entry["mhz"]) and not redundant:
+            if tunes(entry) and not redundant:
                 lines.append(f"{entry['name'].upper()}|{entry['mhz']:.1f}")
         if not lines:
             sys.exit(f"{radio['name']} tunes no comm plan frequency")
