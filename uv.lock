@@ -116,6 +116,7 @@ source = { virtual = "." }
 dev = [
     { name = "humanize" },
     { name = "matplotlib" },
+    { name = "mission-check" },
     { name = "numpy" },
     { name = "oxipng-pybind" },
     { name = "pillow" },
@@ -132,6 +133,7 @@ dev = [
 dev = [
     { name = "humanize", specifier = ">=4.17.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
+    { name = "mission-check", editable = "tools/mission-check" },
     { name = "numpy" },
     { name = "oxipng-pybind", specifier = ">=10.2.1.post3" },
     { name = "pillow", specifier = ">=13.0.0" },
@@ -271,6 +273,15 @@ wheels = [
 ]
 
 [[package]]
+name = "luadata"
+version = "1.0.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ec/e5/28449a81d76660d42058d095dad77c88e046423277c803b2bf35fd457e06/luadata-1.0.5.tar.gz", hash = "sha256:7cffdfe889fd42b9de44c786c3cfd6591d35ff66ccf1812d0cbd2a3bbc6ddaf0", size = 7112, upload-time = "2021-04-08T15:10:43.739Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/33/15/d8db71cf0af4577e4f86d9d7dc230fb6cb5cd354a26ff524651521b8e8fb/luadata-1.0.5-py3-none-any.whl", hash = "sha256:e0ff43e65fb7dada87cdfc0e5b0f089de2e1080f6857f866b377a485c0694edf", size = 9190, upload-time = "2021-04-08T15:10:42.637Z" },
+]
+
+[[package]]
 name = "matplotlib"
 version = "3.11.2"
 source = { registry = "https://pypi.org/simple" }
@@ -315,6 +326,28 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/7b/30/687ccce22f66a57fed85942450e88062773bcbf1a42914e70c7148ec71dc/matplotlib-3.11.2-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:75b6d88402770e181b5d06a67dda4129c31da7d05004d63a21c310ec78d1b83c", size = 10824960, upload-time = "2026-09-11T19:05:13.9Z" },
     { url = "https://files.pythonhosted.org/packages/d3/34/117fe35a8d05054b4b34d2d29287099927c24c3841d36e06d9fa2f20c1cf/matplotlib-3.11.2-cp315-cp315t-win_amd64.whl", hash = "sha256:a6939df7567114b6bac7f4c5e06c84a67f197c1b2f2e4b234d4eecb3bfec9482", size = 9551204, upload-time = "2026-09-11T19:05:16.48Z" },
     { url = "https://files.pythonhosted.org/packages/63/5a/9f440e7bec8b80d0af2a65d1165b2f4e718982dad785531f62255d9ff19b/matplotlib-3.11.2-cp315-cp315t-win_arm64.whl", hash = "sha256:d480038c83691532ed52ff3147db51fa902fc78cb2d8349993a1cdb684435bff", size = 9233946, upload-time = "2026-09-11T19:05:19.063Z" },
+]
+
+[[package]]
+name = "mission-check"
+version = "0.1.0"
+source = { editable = "tools/mission-check" }
+dependencies = [
+    { name = "luadata" },
+    { name = "structlog" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "luadata", specifier = ">=1.0.5" },
+    { name = "structlog", specifier = ">=26.1.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff" },
+    { name = "ty", specifier = ">=1.0.0" },
 ]
 
 [[package]]

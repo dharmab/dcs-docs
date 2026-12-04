@@ -11,6 +11,7 @@ dependencies = []
 dev = [
   "humanize>=4.17.0",
   "matplotlib>=3.11.2",
+  "mission-check",
   "numpy",
   "pillow>=13.0.0",
   "psutil",
@@ -23,6 +24,9 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+mission-check = { path = "tools/mission-check", editable = true }
 
 [tool.ruff]
 line-length = 88
