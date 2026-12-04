@@ -63,7 +63,7 @@ typecheck-python: ## Type check Python
 	uv run ty check scripts missions
 	set -e; for dir in $(PY_TOOLS); do uv run --directory $$dir ty check; done
 
-check-comms: ## Check the mission, briefing, comms cards, and SRS presets match comms.json
+check-comms: ## Check the mission, comms cards, and SRS presets match comms.json
 	uv run python missions/operation-infinity/generate_comms.py --check
 
 check-missions: ## Validate mission sources

@@ -68,13 +68,12 @@ Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 `uv run python generate_comms.py` writes:
 
 - `src/mission`: template radio presets, tanker group frequency and TACAN, and the Stennis radio, TACAN, ICLS, and Link 4. Only those values change; the rest of the file is kept byte for byte (`mission_check.lua_edit`).
-- `dictionary`: the comms card at the end of the briefing (`DictKey_descriptionText_1`), from the heading `=== COMMUNICATIONS PLAN ===` to the end.
 - `comms/*.md`: per-aircraft preset cards.
 - `srs-presets/*.txt`.
 
 `make check-comms` fails if any of them is stale.
 
-Scripts read comms values from the mission file at runtime (`Units:getMissionGroup`, `Units:getWaypointActions`). `CarrierOps` re-issues the Stennis and Arco 2 waypoint-1 actions after route changes. `getSupportAssetText` builds tanker and carrier lines from the mission groups, and copies the SkyEye voice line from the briefing card. `tests/comms_plan_test.lua` checks the support asset text against the mission file.
+Scripts read comms values from the mission file at runtime (`Units:getMissionGroup`, `Units:getWaypointActions`). `CarrierOps` re-issues the Stennis and Arco 2 waypoint-1 actions after route changes. `getSupportAssetText` (in Mission Info) builds tanker and carrier lines from the mission groups. The briefing and the welcome message have no comms values; they point to the kneeboard. `tests/comms_plan_test.lua` checks the support asset text against the mission file.
 
 Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. The unit type is read from `comms.json`. Nothing checks that pages are current, so re-render whenever a card changes. The script only rewrites pages whose pixels change. Text renders slightly differently on each OS, so rendering on a different OS than last time rewrites every page. Page size and format follow `docs/recipes/kneeboard.md`.
 

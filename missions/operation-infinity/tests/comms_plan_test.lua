@@ -1,5 +1,5 @@
--- generate_comms.py writes the comm plan in comms.json into the mission file
--- and the briefing; `make check-comms` fails if they are stale. This test
+-- generate_comms.py writes the comm plan in comms.json into the mission file;
+-- `make check-comms` fails if it is stale. This test
 -- covers the support asset text, which scripts build at runtime from the
 -- mission file.
 local h = require("harness")
@@ -42,7 +42,7 @@ local function carrierFacts(env)
     }
 end
 
-h.test("support asset text lists mission radios, TACANs, and GCI voice", function()
+h.test("support asset text lists mission radios and TACANs", function()
     local env = h.load()
     local text = OperationInfinity:getSupportAssetText()
     for _, name in ipairs(TANKERS) do
@@ -53,5 +53,4 @@ h.test("support asset text lists mission radios, TACANs, and GCI voice", functio
     for label, fact in pairs(carrierFacts(env)) do
         h.ok(text:find(fact, 1, true), "carrier " .. label)
     end
-    h.ok(text:find("(SkyEye GCI): voice on ", 1, true), "GCI voice line from the briefing")
 end)

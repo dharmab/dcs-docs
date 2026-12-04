@@ -1,12 +1,7 @@
 {
   "frequencies": [
     { "name": "Strike", "mhz": 255.1, "modulation": "AM" },
-    {
-      "name": "Magic",
-      "mhz": 255.3,
-      "modulation": "AM",
-      "description": "SkyEye GCI"
-    },
+    { "name": "Magic", "mhz": 255.3, "modulation": "AM" },
     {
       "name": "Magic VHF",
       "mhz": 124.1,
@@ -318,13 +313,11 @@
   "carrier": {
     "group": "CVN-74 Stennis",
     "name": "CVN-74 Stennis",
-    "location": "~50 nm SW of Krymsk",
     "frequency": "Stennis",
     "tacan": { "channel": 74, "mode": "X", "callsign": "STN" },
     "icls": 4,
     "link4Mhz": 336.0
   },
-  "cardNotes": ["MAGIC (in-game E-3A AWACS): datalink only, no voice"],
   "srsRadios": [
     {
       "name": "AN/ARC-164 UHF",

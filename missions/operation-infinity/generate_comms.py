@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Write the comm plan in comms.json into the mission and its documents.
+Write the comm plan in comms.json into the mission, the preset cards, and the
+SRS presets.
 
 Usage:
     uv run python generate_comms.py          # write the files
@@ -11,7 +12,6 @@ Outputs:
 - src/mission: radio presets of every player template, frequency and TACAN of
   the tanker groups, and the Stennis radio, TACAN, ICLS, and Link 4. Only
   these values change; the rest of the file is left as it is.
-- src/l10n/DEFAULT/dictionary: the comms card at the end of the briefing.
 - comms/*.md: one preset card per player template. Carrier-capable types get
   a shore and a carrier card. Flaming Cliffs aircraft have no presets, so
   their card lists the comm plan.
@@ -47,12 +47,9 @@ from mission_check.lua_edit import LuaEditor, ScalarNode, TableNode
 MISSION_DIR = Path(__file__).resolve().parent
 COMMS_FILE = MISSION_DIR / "comms.json"
 MISSION_FILE = MISSION_DIR / "src" / "mission"
-DICTIONARY_FILE = MISSION_DIR / "src" / "l10n" / "DEFAULT" / "dictionary"
 CARDS_DIR = MISSION_DIR / "comms"
 PRESETS_DIR = MISSION_DIR / "srs-presets"
 
-BRIEFING_KEY = "DictKey_descriptionText_1"
-CARD_HEADING = "=== COMMUNICATIONS PLAN ==="
 FREQ_TOLERANCE_MHZ = 0.001
 HZ_PER_MHZ = 1_000_000
 MODULATIONS = {"AM": 0, "FM": 1}  # DCS modulation enum
@@ -65,7 +62,6 @@ PRIMARY_FIRST = "Strike"  # the primary radio is the one with Strike on channel 
 TACAN_X_LOW_BASE_MHZ = 962
 TACAN_X_HIGH_BASE_MHZ = 1151
 TACAN_HIGH_CHANNEL_START = 64
-BRIEFING_COLUMN_GAP = 2
 
 type Modulation = Literal["AM", "FM"]
 
@@ -78,8 +74,6 @@ class Frequency(TypedDict):
     copyOf: NotRequired[str]
     # ARC-210 preset name, if not the upper-case name
     presetName: NotRequired[str]
-    # Voice service on this frequency and its copies, for the briefing
-    description: NotRequired[str]
 
 
 class RadioSpec(TypedDict):
@@ -124,7 +118,6 @@ class TankerSpec(TypedDict):
 class CarrierSpec(TypedDict):
     group: str
     name: str
-    location: str
     frequency: str
     tacan: Tacan
     icls: int
@@ -149,7 +142,6 @@ class Comms(TypedDict):
     tankers: list[TankerSpec]
     tankerNote: str
     carrier: CarrierSpec
-    cardNotes: NotRequired[list[str]]
     srsRadios: list[SrsRadio]
 
 
@@ -443,16 +435,11 @@ def carrier_line(plan: Plan) -> str:
     )
 
 
-def primary_radio(radios: list[Radio]) -> Radio | None:
+def primary_channels(radios: list[Radio]) -> list[str] | None:
     for radio in radios:
         if radio.channels and radio.channels[0] == PRIMARY_FIRST:
-            return radio
+            return radio.channels
     return None
-
-
-def primary_channels(radios: list[Radio]) -> list[str] | None:
-    radio = primary_radio(radios)
-    return radio.channels if radio else None
 
 
 def listed_tankers(
@@ -558,223 +545,6 @@ def render_cards(plan: Plan, player_templates: list[Template]) -> dict[str, str]
 
 
 # -----------------------------------------------------------------------------
-# Briefing card
-# -----------------------------------------------------------------------------
-
-
-def text_table(rows: list[list[str]]) -> list[str]:
-    """Rows padded into columns, for the fixed-width briefing."""
-    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
-    gap = " " * BRIEFING_COLUMN_GAP
-    return [
-        gap.join(
-            cell.ljust(width) for cell, width in zip(row, widths, strict=True)
-        ).rstrip()
-        for row in rows
-    ]
-
-
-def numbered(name: str) -> tuple[str, int] | None:
-    """("Red", 1) for "Red 1"."""
-    match = re.fullmatch(r"(.+) (\d+)", name)
-    return (match.group(1), int(match.group(2))) if match else None
-
-
-def span(first: str, last: str) -> str:
-    return first if first == last else f"{first}-{last}"
-
-
-@dataclass
-class Run:
-    """Consecutive numbered frequencies (Red 1, Red 2, ...) on consecutive
-    channels, written as one row. channels holds the first channel in each
-    channel column, or None for a column the frequencies are not on."""
-
-    first: str
-    last: str
-    channels: tuple[int | None, ...]
-    count: int = 1
-
-    def name(self) -> str:
-        if self.count == 1:
-            return self.first
-        prefix, low = numbered(self.first) or (self.first, 0)
-        _, high = numbered(self.last) or (self.last, 0)
-        return f"{prefix} {low}-{high}"
-
-    def channel_spans(self) -> list[str]:
-        return [
-            "-" if ch is None else span(str(ch), str(ch + self.count - 1))
-            for ch in self.channels
-        ]
-
-
-# A frequency name and its channel in each channel column (None if not on it)
-type ChannelRow = tuple[str, tuple[int | None, ...]]
-
-
-def runs(rows: list[ChannelRow]) -> list[Run]:
-    result: list[Run] = []
-    for name, channels in rows:
-        if result:
-            run = result[-1]
-            previous, current = numbered(run.last), numbered(name)
-            next_channels = tuple(
-                None if ch is None else ch + run.count for ch in run.channels
-            )
-            next_number = (
-                previous is not None
-                and current is not None
-                and previous[0] == current[0]
-                and current[1] == previous[1] + 1
-            )
-            if next_number and channels == next_channels:
-                run.last = name
-                run.count += 1
-                continue
-        result.append(Run(name, name, channels))
-    return result
-
-
-def freq_span(plan: Plan, run: Run) -> str:
-    return span(f"{plan.mhz(run.first):.1f}", f"{plan.mhz(run.last):.1f}")
-
-
-def primary_rows(primaries: dict[str, list[list[str]]]) -> list[ChannelRow]:
-    """(name, (shore channel, carrier channel)) for every frequency on a
-    primary radio, in shore channel order."""
-    channels: dict[str, dict[str, int]] = {}
-    for base, lists in primaries.items():
-        for names in lists:
-            for ch, name in enumerate(names, 1):
-                previous = channels.setdefault(name, {}).get(base)
-                if previous is not None and previous != ch:
-                    fail(f"{name} is on {base} primary channels {previous} and {ch}")
-                channels[name][base] = ch
-
-    def order(name: str) -> int:
-        return channels[name].get("shore", channels[name].get("carrier", 0))
-
-    return [
-        (name, (channels[name].get("shore"), channels[name].get("carrier")))
-        for name in sorted(channels, key=order)
-    ]
-
-
-def render_briefing_card(plan: Plan, player_templates: list[Template]) -> str:
-    """The comms card. Its preset table lists the primary radio of every
-    aircraft that numbers presets from 1; a footnote covers the others."""
-    primaries: dict[str, list[list[str]]] = {"shore": [], "carrier": []}
-    lengths: dict[str, int] = {}
-    footnotes = []
-    no_presets = []
-    for template in player_templates:
-        info = plan.aircraft[template.type]
-        radios = plan.radios(template.type, template.base)
-        if not radios:
-            if template.base == "shore":
-                no_presets.append(info["name"])
-            continue
-        primary = primary_radio(radios)
-        if primary is None or primary.channels is None:
-            fail(f"{template.group} has no primary radio")
-        first_channel = info.get("firstChannel", 1)
-        if first_channel == 1:
-            primaries[template.base].append(primary.channels)
-            if template.base == "shore":
-                lengths[info["name"]] = len(primary.channels)
-        elif template.base == "shore":
-            last = first_channel + len(primary.channels) - 1
-            footnotes.append(
-                f"{info['name']} {primary.label} numbers presets "
-                f"{first_channel}-{last}."
-            )
-    longest = max(lengths.values())
-    short = [
-        f"{name} has presets 1-{length} only."
-        for name, length in lengths.items()
-        if length < longest
-    ]
-
-    out = [CARD_HEADING, "", "PRIMARY PRESETS"]
-    rows = [["NAME", "FREQ", "SHORE CH", "CVN-74 CH"]]
-    for run in runs(primary_rows(primaries)):
-        rows.append([run.name(), freq_span(plan, run), *run.channel_spans()])
-    out += text_table(rows)
-    out += short + footnotes
-    out.append("Other radios: see the preset cards on your kneeboard.")
-    if no_presets:
-        out.append(
-            f"No presets in {', '.join(no_presets)}: use SRS presets or tune manually."
-        )
-
-    for name, entry in plan.frequencies.items():
-        if "description" not in entry:
-            continue
-        copies = [
-            other for other, e in plan.frequencies.items() if e.get("copyOf") == name
-        ]
-        voice = ", ".join(plan.format(f) for f in [name, *copies])
-        out += ["", f"{name.upper()} ({entry['description']}): voice on {voice}"]
-
-    on_primary = {
-        name for lists in primaries.values() for names in lists for name in names
-    }
-    others: list[ChannelRow] = [
-        (name, ())
-        for name, entry in plan.frequencies.items()
-        if name not in on_primary and "copyOf" not in entry
-    ]
-    if others:
-        out += ["", "OTHER FREQUENCIES"]
-        rows = [
-            [
-                run.name(),
-                f"{freq_span(plan, run)} {plan.frequency(run.first)['modulation']}",
-            ]
-            for run in runs(others)
-        ]
-        out += text_table(rows)
-
-    carrier = plan.comms["carrier"]
-    out += [
-        "",
-        f"{carrier['name'].upper()} ({carrier['location']})",
-        f"  {carrier_line(plan)}",
-    ]
-
-    out += ["", "TANKERS"]
-    rows = [["CALLSIGN", "TYPE", "NOTE", "FREQ", "TACAN"]]
-    for tanker in plan.comms["tankers"]:
-        rows.append(
-            [
-                tanker["frequency"],
-                tanker["type"],
-                tanker["note"],
-                plan.format(tanker["frequency"]),
-                tacan_text(tanker["tacan"]),
-            ]
-        )
-    out += text_table(rows)
-    out.append(f"Note: {plan.comms['tankerNote']}")
-
-    for note in plan.comms.get("cardNotes", []):
-        out += ["", note]
-    return "\n".join(out)
-
-
-def write_briefing(plan: Plan, player_templates: list[Template], text: str) -> str:
-    editor = LuaEditor(text)
-    node = scalar(editor.root, BRIEFING_KEY, "dictionary")
-    briefing = str(node.value)
-    if CARD_HEADING not in briefing:
-        fail(f"{BRIEFING_KEY} has no {CARD_HEADING}")
-    intro = briefing[: briefing.index(CARD_HEADING)]
-    editor.set(node, intro + render_briefing_card(plan, player_templates))
-    return editor.text()
-
-
-# -----------------------------------------------------------------------------
 # SRS presets
 # -----------------------------------------------------------------------------
 
@@ -869,7 +639,9 @@ def load_plan() -> Plan:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser = argparse.ArgumentParser(
+        description="Write the comm plan in comms.json into the mission and documents."
+    )
     parser.add_argument("--check", action="store_true", help="fail if a file is stale")
     args = parser.parse_args()
 
@@ -877,12 +649,8 @@ def main() -> int:
     mission, player_templates = write_mission(
         plan, MISSION_FILE.read_text(encoding="utf-8")
     )
-    dictionary = write_briefing(
-        plan, player_templates, DICTIONARY_FILE.read_text(encoding="utf-8")
-    )
     results = [
         sync_file(MISSION_FILE, mission, args.check),
-        sync_file(DICTIONARY_FILE, dictionary, args.check),
         sync(CARDS_DIR, "*.md", render_cards(plan, player_templates), args.check),
         sync(PRESETS_DIR, "*.txt", render_presets(plan), args.check),
     ]

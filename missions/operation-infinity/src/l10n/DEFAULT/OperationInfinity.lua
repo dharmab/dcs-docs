@@ -22,8 +22,6 @@ OperationInfinity = {}
 
 local METERS_PER_NM = 1852
 local METERS_PER_FOOT = 0.3048
--- The briefing, which ends with the comms card from generate_comms.py
-local BRIEFING_DICT_KEY = "DictKey_descriptionText_1"
 -- CarrierOps.config.recoveryTanker.speed is the TAS for this IAS
 local RECOVERY_TANKER_KIAS = 250
 
@@ -965,24 +963,11 @@ local function missionCommsText(groupName)
     return Units:getAircraftCommsText(groupData)
 end
 
--- Voice frequencies of services outside the mission (SkyEye GCI), from the
--- briefing's comms card, which generate_comms.py writes from comms.json
-local function voiceServiceLines()
-    local lines = {}
-    local briefing = env.getValueDictByKey(BRIEFING_DICT_KEY)
-    for line in briefing:gmatch("[^\n]+") do
-        if line:find(": voice on ", 1, true) then
-            lines[#lines + 1] = "  " .. line
-        end
-    end
-    return lines
-end
-
 -- Callsigns and frequencies of all support assets, one per line. Once a
 -- region is selected, also the tanker track and each tanker's ARCP.
 function OperationInfinity:getSupportAssetText()
     local regionKey = self.state.battlefield.regionKey
-    local lines = voiceServiceLines()
+    local lines = {}
     for i, aircraft in ipairs(self.config.supportAircraft) do
         if aircraft.tankerType then
             local line = string.format(
@@ -1313,9 +1298,7 @@ function OperationInfinity:checkForNewPlayers()
                                 .. "  1. Difficulty\n"
                                 .. "  2. Target, by duration or by aerodrome\n\n"
                                 .. "The first player to make both selections locks the settings for all players.\n\n"
-                                .. "Support assets will launch after settings are selected:\n"
-                                .. OperationInfinity:getSupportAssetText()
-                                .. "\n\n"
+                                .. "Support assets will launch after settings are selected.\n\n"
                                 .. "See your kneeboard for comms plan",
                             30
                         )
