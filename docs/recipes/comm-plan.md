@@ -110,7 +110,7 @@ Every jet above except the Flaming Cliffs types has at least one 225-400 MHz rad
 
 Use one main-radio layout in every aircraft, capped at 18 channels for the F-4E. Fill it in priority order: Strike, SkyEye GCI, the ATC frequencies (Tower, Ground, Radar; they're used by human controllers on SRS), Carrier, tankers, then flight tactical with whatever slots remain. Drop interflight channels before anything above them. Don't preset an in-game AI AWACS voice frequency; it is kept only for datalink, and voice GCI is SkyEye.
 
-Use the second radio for SkyEye ("radio 1 to talk, radio 2 on GCI"): put SkyEye VHF 124.1 on channel 1 of every second radio that can tune VHF, followed by the main list. For VHF/FM-only radios, add 32.1 FM and the FM flight tactical channels. Dynamic spawn templates only apply their presets at a base whose warehouse stock links the template with `linkDynTempl` (see [player-slots.md](player-slots.md)).
+Use the second radio for SkyEye ("radio 1 to talk, radio 2 on GCI"). Radios start on channel 1, and players rarely change channels before they need to, so put SkyEye on channel 1 of every second radio. On a second radio that can tune UHF, use the main list with Strike and SkyEye swapped: SkyEye UHF on 1, Strike on 2, and main channels 3-20 on the same numbers. Put one SkyEye preset on each radio. On a VHF/FM-only radio, put SkyEye on channel 1: 124.1 VHF if it tunes VHF, otherwise 32.1 FM. Follow it with the FM flight tactical channels. Dynamic spawn templates only apply their presets at a base whose warehouse stock links the template with `linkDynTempl` (see [player-slots.md](player-slots.md)).
 
 ### Multiple Bases and Tanker Types
 

@@ -36,6 +36,7 @@ The [recipes/](recipes/) directory contains step-by-step guides for editing the 
 | [recipes/weather-time.md](recipes/weather-time.md)                 | Weather, fog, haze, and time of day                        |
 | [recipes/player-slots.md](recipes/player-slots.md)                 | Player aircraft slots at an airfield                       |
 | [recipes/comm-plan.md](recipes/comm-plan.md)                       | Standard UHF frequency plan                                |
+| [recipes/kneeboard.md](recipes/kneeboard.md)                       | Kneeboard pages: folder layout, size, and format           |
 | [recipes/tanker-setup.md](recipes/tanker-setup.md)                 | Aerial refueling tankers with TACAN                        |
 | [recipes/awacs-setup.md](recipes/awacs-setup.md)                   | AWACS and AEW&C aircraft                                   |
 | [recipes/air-to-air-setup.md](recipes/air-to-air-setup.md)         | AI fighters for CAP, sweep, intercept, and escort          |

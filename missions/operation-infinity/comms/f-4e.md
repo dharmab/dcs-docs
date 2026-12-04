@@ -4,37 +4,27 @@
 
 | Ch  | Freq     | Name       |
 | --- | -------- | ---------- |
-| 1   | 255.1 AM | Strike     |
-| 2   | 255.3 AM | Magic      |
-| 3   | 254.1 AM | Krymsk TWR |
-| 4   | 254.3 AM | Krymsk GND |
-| 5   | 254.5 AM | Krymsk RDR |
-| 6   | 254.7 AM | Stennis    |
-| 7   | 270.5 AM | Texaco 1-1 |
-| 8   | 270.7 AM | Shell 1-1  |
-| 9   | 260.1 AM | Red 1      |
-| 10  | 260.3 AM | Red 2      |
-| 11  | 260.5 AM | Red 3      |
-| 12  | 260.7 AM | Red 4      |
-| 13  | 260.9 AM | Red 5      |
-| 14  | 261.1 AM | Blue 1     |
-| 15  | 261.3 AM | Blue 2     |
-| 16  | 261.5 AM | Blue 3     |
-| 17  | 261.7 AM | Blue 4     |
-| 18  | 261.9 AM | Blue 5     |
-
-## Aux receiver
-
-| Ch  | Freq     | Name       |
-| --- | -------- | ---------- |
-| 1   | 270.5 AM | Texaco 1-1 |
-| 2   | 270.7 AM | Shell 1-1  |
-
-Unlisted presets keep their DCS defaults.
+| 1   | 255.1 AM | STRIKE     |
+| 2   | 255.3 AM | MAGIC      |
+| 3   | 254.1 AM | KRYMSK TWR |
+| 4   | 254.3 AM | KRYMSK GND |
+| 5   | 254.5 AM | KRYMSK RDR |
+| 6   | 254.7 AM | STENNIS    |
+| 7   | 270.5 AM | TEXACO 1-1 |
+| 8   | 270.7 AM | SHELL 1-1  |
+| 9   | 260.1 AM | RED 1      |
+| 10  | 260.3 AM | RED 2      |
+| 11  | 260.5 AM | RED 3      |
+| 12  | 260.7 AM | RED 4      |
+| 13  | 260.9 AM | RED 5      |
+| 14  | 261.1 AM | BLUE 1     |
+| 15  | 261.3 AM | BLUE 2     |
+| 16  | 261.5 AM | BLUE 3     |
+| 17  | 261.7 AM | BLUE 4     |
+| 18  | 261.9 AM | BLUE 5     |
 
 ## Tankers
 
 | Callsign   | Type   | Note      | Freq     | TACAN | Preset |
 | ---------- | ------ | --------- | -------- | ----- | ------ |
-| Texaco 1-1 | KC-135 | Fast boom | 270.5 AM | 100X  | 7      |
-| Shell 1-1  | KC-135 | Slow boom | 270.7 AM | 102X  | 8      |
+| TEXACO 1-1 | KC-135 | Fast boom | 270.5 AM | 100X  | 7      |

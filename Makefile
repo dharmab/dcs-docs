@@ -10,14 +10,14 @@ export UV_PYTHON := 3.14
 
 .DEFAULT_GOAL := help
 
-.PHONY: help format check test format-bun check-format-bun format-lua check-format-lua lint-lua test-lua test-python format-python check-format-python lint-python typecheck-python check-missions pack-missions
+.PHONY: help format check test format-bun check-format-bun format-lua check-format-lua lint-lua test-lua test-python format-python check-format-python lint-python typecheck-python check-missions pack-missions check-kneeboards
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-22s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 format: format-bun format-lua format-python ## Format all files
 
-check: check-format-bun check-format-lua lint-lua test check-format-python lint-python typecheck-python check-missions pack-missions ## Run all checks (CI)
+check: check-format-bun check-format-lua lint-lua test check-format-python lint-python typecheck-python check-missions pack-missions check-kneeboards ## Run all checks (CI)
 
 test: test-lua test-python ## Run all tests
 
@@ -62,6 +62,9 @@ lint-python: ## Lint Python
 typecheck-python: ## Type check Python
 	uv run ty check scripts missions
 	set -e; for dir in $(PY_TOOLS); do uv run --directory $$dir ty check; done
+
+check-kneeboards: ## Check kneeboard pages match their comms cards
+	uv run python missions/operation-infinity/render_kneeboard.py --check
 
 check-missions: ## Validate mission sources
 	set -e; for dir in $(MISSIONS); do uv run --directory tools/mission-check check-mission check --strict $$dir; done
