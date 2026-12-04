@@ -63,7 +63,7 @@ Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 - Flaming Cliffs aircraft get no presets.
 - The in-game AWACS has `communication = false` (datalink only). Voice GCI is SkyEye.
 - The comms card exists in two places that must match: `displayCommsPlan` in `OperationInfinity.lua` and the shared briefing (`DictKey_descriptionText_1`) in `dictionary`. `comms/*.md` are per-aircraft preset cards generated from the mission by `luajit tests/comms_cards.lua`; regenerate after changing presets, tankers, or carrier systems. `tests/comms_plan_test.lua` fails if they are stale.
-- Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. A new aircraft type needs an entry in `AIRCRAFT_TYPES` in that script. `make check-kneeboards` fails if a page is stale; it compares a hash of the card and the script stored in the PNG, not the pixels. Page size and format follow `docs/recipes/kneeboard.md`.
+- Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. A new aircraft type needs an entry in `AIRCRAFT_TYPES` in that script. `make check-kneeboards` fails if a page is stale; it compares a hash of the card, the script, and `assets/isaf-logo.png` stored in the PNG, not the pixels. Page size and format follow `docs/recipes/kneeboard.md`.
 
 ## Factions
 

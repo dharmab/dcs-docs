@@ -10,7 +10,7 @@ Each card is written to src/KNEEBOARD/<aircraft type>/IMAGES/<NN>-<card>.png, so
 pilot sees only the cards for their aircraft. DCS stretches a kneeboard image
 to the 2:3 kneeboard, so pages are 1024 x 1536.
 
-Each page stores the SHA-256 of its card and of this script in a PNG text
+Each page stores the SHA-256 of its card, this script, and the logo in a PNG text
 chunk. --check compares that hash instead of the pixels, so the check does not
 depend on the Pillow or FreeType version.
 """
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import matplotlib
 import oxipng
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from PIL.PngImagePlugin import PngInfo
 
 MISSION_DIR = Path(__file__).resolve().parent
@@ -57,6 +57,31 @@ AIRCRAFT_TYPES = {
     "su-25": "Su-25",
     "su-25t": "Su-25T",
 }
+# Card file name (as in AIRCRAFT_TYPES) to the quote drawn in italics after
+# the card title
+QUOTES = {
+    "f-4e": "World's Leading Supplier of MiG Parts.",
+    "f-16c": "First In, Last Out.",
+    "f-15e": "Fortune Favors the Bold.",
+    "f-15c": "Not a Pound for Air-to-Ground.",
+    "mig-29a": "Knights of the Air.",
+    "mig-29s": "Knights of the Air.",
+    "mig-29g": "Knights of the Air.",
+    "mig-29-fulcrum": "Knights of the Air.",
+    "su-27": "Altitude, Speed, Maneuver, Fire.",
+    "su-33": "Altitude, Speed, Maneuver, Fire.",
+    "fa-18c": "Don't Think. Just Do.",
+    "a-10c": "Old Iron, New Battles.",
+    "a-10a": "Old Iron, New Battles.",
+    "m-2000c": "For an Aircraft to Fly Well, It Must Be Beautiful.",
+    "mirage-f1": "Speed Is Life.",
+    "f-14a": "Defender of the Fleet.",
+    "f-14b": "Defender of the Fleet.",
+    "f-14bu": "Defender of the Fleet.",
+    "jf-17": "Bring the Thunder.",
+    "su-25": "Fighter Pilots Make Movies. Attack Pilots Make History.",
+    "su-25t": "Fighter Pilots Make Movies. Attack Pilots Make History.",
+}
 BASE_SUFFIXES = ("-shore", "-carrier")
 # File name prefix by card suffix: shore and single-base cards come first
 PAGE_ORDER = {"": 1, "-carrier": 2}
@@ -77,14 +102,24 @@ COLUMN_GAP = 40
 FONT_DIR = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
 BODY_FONT = "DejaVuSans.ttf"
 BOLD_FONT = "DejaVuSans-Bold.ttf"
+ITALIC_FONT = "DejaVuSans-Oblique.ttf"
 MONO_FONT = "DejaVuSansMono.ttf"
 # Columns drawn in the monospace font, right-aligned so decimal points line up
 MONO_COLUMNS = {"Freq"}
 # Preset tables have a channel column; they are scanned top to bottom in flight
 CHANNEL_COLUMN = "Ch"
 
-# Page title; the card title (module and spawn base) is drawn below it in gray
+# Page title; the card title (module and spawn base) and the aircraft's quote
+# are drawn below it in gray
 TITLE = "OPERATION INFINITY"
+QUOTE_SEPARATOR = " — "
+
+# Logo watermark, centered in the free space below the page content and sized
+# to fit it. The source is white on transparent; its alpha channel is the mask.
+LOGO_PATH = MISSION_DIR / "assets" / "isaf-logo.png"
+WATERMARK_MAX_HEIGHT = 240
+WATERMARK_PADDING = 24  # above and below the logo
+WATERMARK_SHADE = 180  # gray level of the logo on a white page
 
 # oxipng level 6 is 3% smaller than the default level 2; zopfli saves 2% more
 # at 15 times the time
@@ -125,6 +160,7 @@ class Paragraph:
 class Card:
     title: str
     blocks: list[Table | Paragraph]
+    quote: str = ""
 
 
 def cells(line: str) -> list[str]:
@@ -163,6 +199,7 @@ class Fonts:
         self.size = size
         self.body = ImageFont.truetype(FONT_DIR / BODY_FONT, size)
         self.bold = ImageFont.truetype(FONT_DIR / BOLD_FONT, size)
+        self.italic = ImageFont.truetype(FONT_DIR / ITALIC_FONT, size)
         self.mono = ImageFont.truetype(FONT_DIR / MONO_FONT, size)
         self.title = ImageFont.truetype(FONT_DIR / BOLD_FONT, round(size * TITLE_SCALE))
         self.line = round(size * LINE_SPACING)
@@ -188,15 +225,31 @@ class Fonts:
             widths.append(round(widest) + 2 * self.pad)
         return widths
 
-    def wrap(self, text: str, width: int) -> list[str]:
+    def wrap(
+        self, text: str, width: int, font: ImageFont.FreeTypeFont | None = None
+    ) -> list[str]:
+        font = font or self.body
         lines: list[str] = []
         for word in text.split():
             candidate = f"{lines[-1]} {word}" if lines else word
-            if lines and self.width(candidate) <= width:
+            if lines and font.getlength(candidate) <= width:
                 lines[-1] = candidate
             else:
                 lines.append(word)
         return lines
+
+    def subtitle(self, card: Card, width: int) -> list[list[tuple[str, bool]]]:
+        """Lines of (text, is_italic) runs below the page title: the card title,
+        then the quote on the same line if it fits, otherwise wrapped below."""
+        if not card.quote:
+            return [[(card.title, False)]]
+        title_with_separator = card.title + QUOTE_SEPARATOR
+        one_line_width = self.width(title_with_separator)
+        one_line_width += self.italic.getlength(card.quote)
+        if one_line_width <= width:
+            return [[(title_with_separator, False), (card.quote, True)]]
+        quote_lines = self.wrap(card.quote, width, self.italic)
+        return [[(card.title, False)]] + [[(line, True)] for line in quote_lines]
 
 
 # A row of a table in a column region: the table, the row index (-1 for the
@@ -277,7 +330,8 @@ def layout(
     """Place the blocks at one font size, or return None if they do not fit."""
     content_width = PAGE_WIDTH - MARGIN_LEFT - MARGIN_RIGHT
     column_width = (content_width - COLUMN_GAP) // 2
-    header_height = fonts.title_line + fonts.line
+    subtitle_lines = len(fonts.subtitle(card, content_width))
+    header_height = fonts.title_line + subtitle_lines * fonts.line
     available = PAGE_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM - header_height
     available -= fonts.gap
 
@@ -357,6 +411,22 @@ def draw_column(
             y += fonts.gap
 
 
+def add_watermark(image: Image.Image, content_bottom: int) -> Image.Image:
+    with Image.open(LOGO_PATH) as source:
+        alpha = source.convert("RGBA").getchannel("A")
+    alpha = alpha.crop(alpha.getbbox())
+    free_height = PAGE_HEIGHT - content_bottom
+    height = min(WATERMARK_MAX_HEIGHT, free_height - 2 * WATERMARK_PADDING)
+    width = round(alpha.width * height / alpha.height)
+    mask = alpha.resize((width, height), Image.Resampling.LANCZOS)
+    layer = Image.new("RGB", image.size, WHITE)
+    shade = (WATERMARK_SHADE,) * 3
+    x = (PAGE_WIDTH - width) // 2
+    y = content_bottom + (free_height - height) // 2
+    layer.paste(shade, (x, y, x + width, y + height), mask)
+    return ImageChops.multiply(image, layer)
+
+
 def draw_page(card: Card, fonts: Fonts, placed: list[Placed]) -> Image.Image:
     image = Image.new("RGB", (PAGE_WIDTH, PAGE_HEIGHT), WHITE)
     draw = ImageDraw.Draw(image)
@@ -366,8 +436,14 @@ def draw_page(card: Card, fonts: Fonts, placed: list[Placed]) -> Image.Image:
     y = MARGIN_TOP
     draw.text((x, y), TITLE, font=fonts.title, fill=BLACK)
     y += fonts.title_line
-    draw.text((x, y), card.title, font=fonts.body, fill=SUBTITLE_GRAY)
-    y += fonts.line + fonts.gap
+    for line in fonts.subtitle(card, content_width):
+        run_x = x
+        for text, is_italic in line:
+            font = fonts.italic if is_italic else fonts.body
+            draw.text((run_x, y), text, font=font, fill=SUBTITLE_GRAY)
+            run_x += font.getlength(text)
+        y += fonts.line
+    y += fonts.gap
     for p in placed:
         if p.columns:
             draw_column(draw, fonts, x, y, p.columns[0])
@@ -389,7 +465,7 @@ def draw_page(card: Card, fonts: Fonts, placed: list[Placed]) -> Image.Image:
                     draw.text((x, line_y), line, font=fonts.body, fill=BLACK)
                     line_y += fonts.line
         y += p.height
-    return image
+    return add_watermark(image, y)
 
 
 def render(card: Card) -> Image.Image:
@@ -404,13 +480,22 @@ def render(card: Card) -> Image.Image:
     raise ValueError(f"{card.title} does not fit on a page at {MIN_FONT_SIZE} px")
 
 
-def page_path(card_path: Path) -> Path:
-    name = card_path.stem
-    base = name
+def aircraft_key(card_path: Path) -> str:
+    """The card's key in AIRCRAFT_TYPES and QUOTES: its name without a base
+    suffix."""
+    base = card_path.stem
     for suffix in BASE_SUFFIXES:
         base = base.removesuffix(suffix)
     if base not in AIRCRAFT_TYPES:
         raise KeyError(f"{card_path.name}: no aircraft type in AIRCRAFT_TYPES")
+    if base not in QUOTES:
+        raise KeyError(f"{card_path.name}: no quote in QUOTES")
+    return base
+
+
+def page_path(card_path: Path) -> Path:
+    name = card_path.stem
+    base = aircraft_key(card_path)
     # DCS orders kneeboard pages by file name; the prefix puts shore first
     order = PAGE_ORDER["-carrier"] if name.endswith("-carrier") else PAGE_ORDER[""]
     file_name = f"{order:02d}-{name}.png"
@@ -421,6 +506,7 @@ def source_hash(card_path: Path) -> str:
     digest = hashlib.sha256()
     digest.update(card_path.read_bytes())
     digest.update(Path(__file__).read_bytes())
+    digest.update(LOGO_PATH.read_bytes())
     return digest.hexdigest()
 
 
@@ -470,7 +556,9 @@ def main() -> int:
             problems.append(f"stale or missing: {page.relative_to(MISSION_DIR)}")
             continue
         page.parent.mkdir(parents=True, exist_ok=True)
-        image = render(parse_card(card_path.read_text()))
+        card = parse_card(card_path.read_text())
+        card.quote = QUOTES[aircraft_key(card_path)]
+        image = render(card)
         page.write_bytes(encode_png(image, current))
         print(page.relative_to(MISSION_DIR))
     for page in extra:
