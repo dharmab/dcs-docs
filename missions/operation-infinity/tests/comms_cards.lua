@@ -44,6 +44,7 @@ CommsCards.aircraft = {
         boom = "slow",
     },
     ["A-10A"] = { name = "A-10A Warthog", file = "a-10a", refuel = "boom", boom = "slow" },
+    ["AJS37"] = { name = "AJS37 Viggen", file = "ajs37", radios = { "FR 22 V/UHF" }, firstChannel = 100 },
     ["M-2000C"] = { name = "Mirage 2000C", file = "m-2000c", radios = { "UHF", "V/UHF" } },
     ["Mirage-F1CE"] = { name = "Mirage F1", file = "mirage-f1", radios = { "TRAP-136 V/UHF", "TRAP-137B UHF" } },
     ["F-14A-135-GR"] = {

@@ -112,7 +112,7 @@ warehouses = {
 | `MiG-29G`       | 1, 1, 1, 49  | `Su-25T`         | 1, 1, 6, 54  |
 | `MiG-29S`       | 1, 1, 1, 50  | `MiG-29 Fulcrum` | 1, 1, 1, 343 |
 | `Su-27`         | 1, 1, 1, 3   | `Su-33`          | 1, 1, 1, 4   |
-| `A-10A`         | 1, 1, 6, 17  |                  |              |
+| `A-10A`         | 1, 1, 6, 17  | `AJS37`          | 1, 1, 1, 265 |
 
 Module aircraft get the fourth number assigned at load time (`WSTYPE_PLACEHOLDER`), so re-check it against a fresh ME save after a major DCS update. `mission-check` warns about any stock entry missing `wsType`, and fails it with `--strict`.
 
