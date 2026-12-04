@@ -79,6 +79,16 @@ local function checkRequiredTargets(label)
     h.ok(depots > 0, "no supply depot in " .. label)
 end
 
+local function countEWRs()
+    local ewrs = 0
+    for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
+        if pGroup.name:find("^EWR%-") then
+            ewrs = ewrs + 1
+        end
+    end
+    return ewrs
+end
+
 -- Supply depot vehicles and statics are on open ground and off the road
 local DEPOT_ROAD_CLEARANCE_METERS = 30
 local function checkDepotPlacement(env)
@@ -260,6 +270,11 @@ for _, combo in ipairs(combos) do
                 h.generate(env, difficulty, combo.playtime, combo.region)
                 h.ok(env.logContains(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
+                -- Very Easy has no air defenses
+                local hasAirDefenses = difficulty ~= "VeryEasy"
+                if hasAirDefenses then
+                    h.ok(countEWRs() > 0, "no EWR in " .. name .. " seed " .. seed)
+                end
                 checkDepotPlacement(env)
                 checkTargetSeparation(env)
                 checkTargetSHORAD(difficulty)
@@ -354,6 +369,30 @@ h.test("F10 target aerodrome choice generates that region", function()
     h.ok(env.logContains(GENERATION_COMPLETE))
     h.eq(OperationInfinity.state.battlefield.regionKey, "central_coast")
     h.eq(OperationInfinity.state.playtime, nil)
+end)
+
+-- Run one generation with every terrain slope reported as slopeDegrees
+local function generateWithSlope(slopeDegrees)
+    local combo = combos[1]
+    local env = h.load()
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.calculateMaxSlope = function()
+        return slopeDegrees
+    end
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    return env
+end
+
+h.test("first EWR is placed on a steeper slope when no ground is flat enough", function()
+    local env = generateWithSlope(2)
+    h.eq(countEWRs(), 1)
+    h.ok(env.logContains("placed it on a slope of up to 3 degrees"))
+end)
+
+h.test("first EWR is placed without terrain checks when no ground is valid", function()
+    local env = generateWithSlope(45)
+    h.eq(countEWRs(), 1)
+    h.ok(env.logContains("placing it without terrain checks"))
 end)
 
 h.test("every region has a target aerodrome menu item", function()
