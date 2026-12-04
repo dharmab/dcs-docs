@@ -21,6 +21,9 @@ OperationInfinity = {}
 -- =============================================================================
 
 local METERS_PER_NM = 1852
+local METERS_PER_FOOT = 0.3048
+-- CarrierOps.config.recoveryTanker.speed is the TAS for this IAS
+local RECOVERY_TANKER_KIAS = 250
 
 OperationInfinity.config = {
     -- Ground unit budget. The scripting engine becomes unreliable above about
@@ -264,9 +267,10 @@ OperationInfinity.config = {
             altitudeFt = 30000,
             iasKnots = 280,
         },
-        { name = "Texaco", altitudeFt = 20000, iasKnots = 280, radio = 270.5, tacan = "100X", tankerType = "boom" },
-        { name = "Arco", altitudeFt = 18000, iasKnots = 250, radio = 270.1, tacan = "101X", tankerType = "drogue" },
-        { name = "Shell", altitudeFt = 15000, iasKnots = 200, radio = 270.7, tacan = "102X", tankerType = "slow boom" },
+        -- Tanker radio and TACAN are read from the group in the mission file
+        { name = "Texaco", altitudeFt = 20000, iasKnots = 280, tankerType = "boom" },
+        { name = "Arco", altitudeFt = 18000, iasKnots = 250, tankerType = "drogue" },
+        { name = "Shell", altitudeFt = 15000, iasKnots = 200, tankerType = "slow boom" },
     },
 
     -- SAM site counts by difficulty
@@ -950,21 +954,27 @@ function OperationInfinity:formatFromHome(point)
     return string.format("%03d/%d", headingDegrees(math.atan2(dy, dx)), rangeNm)
 end
 
+-- Radio and TACAN of a mission-file group, or "unknown"
+local function missionCommsText(groupName)
+    local groupData = Units:getMissionGroup(groupName)
+    if not groupData then
+        return "unknown"
+    end
+    return Units:getAircraftCommsText(groupData)
+end
+
 -- Callsigns and frequencies of all support assets, one per line. Once a
 -- region is selected, also the tanker track and each tanker's ARCP.
 function OperationInfinity:getSupportAssetText()
     local regionKey = self.state.battlefield.regionKey
-    local lines = {
-        "  Magic (SkyEye GCI): 255.3 MHz AM, 124.1 MHz VHF, 32.1 MHz FM",
-    }
+    local lines = {}
     for i, aircraft in ipairs(self.config.supportAircraft) do
         if aircraft.tankerType then
             local line = string.format(
-                "  %s (%s): %.1f MHz AM, TACAN %s, %d ft, %d KIAS",
+                "  %s (%s): %s, %d ft, %d KIAS",
                 aircraft.name,
                 aircraft.tankerType,
-                aircraft.radio,
-                aircraft.tacan,
+                missionCommsText(aircraft.name),
                 aircraft.altitudeFt,
                 aircraft.iasKnots
             )
@@ -985,10 +995,15 @@ function OperationInfinity:getSupportAssetText()
             math.floor(orbit.legLength / METERS_PER_NM + 0.5)
         )
     end
-    lines[#lines + 1] = "  CVN-74 Stennis: 254.7 MHz AM, TACAN 74X STN, ICLS 4, Link 4 336.0"
+    lines[#lines + 1] = "  CVN-74 Stennis: " .. CarrierOps:getSystemsText()
     -- Arco 2-1 is a mission-file group steered by CarrierOps, not on the regional racetrack
-    lines[#lines + 1] =
-        "  Arco 2-1 (S-3B basket): 270.3 MHz AM, TACAN 103X, 8000 ft, 250 KIAS beside the carrier's into-wind leg"
+    local recovery = CarrierOps.config.recoveryTanker
+    lines[#lines + 1] = string.format(
+        "  Arco 2-1 (S-3B basket): %s, %d ft, %d KIAS beside the carrier's into-wind leg",
+        missionCommsText(recovery.groupName),
+        math.floor(recovery.altitude / METERS_PER_FOOT + 0.5),
+        RECOVERY_TANKER_KIAS
+    )
     return table.concat(lines, "\n")
 end
 
@@ -1005,72 +1020,8 @@ function OperationInfinity:setupMissionInfoMenu()
     end
 end
 
--- =============================================================================
--- COMMS PLAN DISPLAY
--- =============================================================================
-
-function OperationInfinity:displayCommsPlan(groupId)
-    local msg = [[=== COMMUNICATIONS PLAN ===
-
-PRIMARY PRESETS
-NAME          FREQ          SHORE CH   CVN-74 CH
-Strike        255.1         1          1
-Magic         255.3         2          2
-Krymsk TWR    254.1         3          4
-Krymsk GND    254.3         4          6
-Krymsk RDR    254.5         5          5
-Stennis       254.7         6          3
-Texaco 1-1    270.5         7          -
-Shell 1-1     270.7         8          -
-Arco 1-1      270.1         7          7
-Arco 2-1      270.3         8          8
-Red 1-5       260.1-260.9   9-13       9-13
-Blue 1-5      261.1-261.9   14-18      14-18
-Guard         243.0         19         19
-Green 1       262.1         20         20
-F-4E has presets 1-18 only.
-MiG-29A (full fidelity) R-862 numbers presets 0-19.
-AJS37 FR 22 numbers presets 100-119.
-
-AUX PRESETS
-  V/UHF radios: 1 Magic, 2 Strike, 3-20 = PRIMARY 3-20
-    F-14, F-15E, A-10 ARC-210: 21-24 Green 2-5
-    F-14: 25-29 Yellow 1-5, 30 Civil Guard 121.5
-    F-15E: 25-29 Yellow 1-5, 30-34 Orange 1-5,
-      35 Civil Guard 121.5
-    A-10 ARC-210: 25 Civil Guard 121.5
-  F-16 COMM2: 1 Magic 124.1, 2 Civil Guard 121.5,
-    3-7 Yellow 1-5, 8-12 Orange 1-5
-  A-10 FM: 1 Magic 32.1, 2-6 Yellow 1-5, 7-11 Orange 1-5
-  A-10A, F-15C, MiG-29A/S/G (FC), Su-25, Su-25T,
-    Su-27, Su-33: tune manually in SRS
-
-MAGIC (SkyEye GCI): voice on 255.3 AM, 124.1 AM, 32.1 FM
-OVERFLOW INTERFLIGHT: Green 1-5 262.1-262.9
-FM INTERFLIGHT: Yellow 1-5 30.1-30.9, Orange 1-5 31.1-31.9
-
-CVN-74 STENNIS (~50 nm SW of Krymsk)
-  TACAN 74X STN, ICLS 4, Link 4 336.0, ACLS
-
-TANKERS
-CALLSIGN   TYPE        NOTE        TACAN
-Texaco 1-1 KC-135      Fast boom   100X
-Shell 1-1  KC-135      Slow boom   102X
-Arco 1-1   KC-135MPRS  Basket      101X
-Arco 2-1   S-3B        Recovery    103X
-Note: DCS bug shows Arco 1-1 and Arco 2-1 both as Arco 1 in the radio menu.
-
-MAGIC (in-game E-3A AWACS): datalink only, no voice
-
-GUARD
-  Military: 243.0 MHz AM
-  Civil: 121.5 MHz VHF]]
-
-    trigger.action.outTextForGroup(groupId, msg, 45)
-end
-
--- Comms Plan and Mission Info are per-group so replies go only to the
--- requesting group. Called for every player group by checkForNewPlayers.
+-- Mission Info is per-group so replies go only to the requesting group.
+-- Called for every player group by checkForNewPlayers.
 function OperationInfinity:setupGroupMenus(group)
     local groupName = group:getName()
     if self.state.menuGroups[groupName] then
@@ -1079,11 +1030,6 @@ function OperationInfinity:setupGroupMenus(group)
     local groupId = group:getID()
     self.state.menuGroups[groupName] = groupId
 
-    -- Dynamic spawn can reuse a group ID, so clear any items left from an earlier group
-    missionCommands.removeItemForGroup(groupId, { "Comms Plan" })
-    missionCommands.addCommandForGroup(groupId, "Comms Plan", nil, function()
-        OperationInfinity:displayCommsPlan(groupId)
-    end)
     if self.state.missionGenerated then
         self:addMissionInfoMenu(groupId)
     end
@@ -1173,7 +1119,6 @@ function OperationInfinity:getRacetrackPosition(regionKey)
     }
 end
 
-local METERS_PER_FOOT = 0.3048
 local MPS_PER_KNOT = 0.514444
 local ISA_SEA_LEVEL_DENSITY = 1.225 -- kg/m^3
 local ISA_LAPSE_FACTOR = 2.25577e-5 -- per meter, troposphere
@@ -1353,10 +1298,8 @@ function OperationInfinity:checkForNewPlayers()
                                 .. "  1. Difficulty\n"
                                 .. "  2. Target, by duration or by aerodrome\n\n"
                                 .. "The first player to make both selections locks the settings for all players.\n\n"
-                                .. "Support assets will launch after settings are selected:\n"
-                                .. OperationInfinity:getSupportAssetText()
-                                .. "\n\n"
-                                .. "Full comms plan: F10 > Comms Plan",
+                                .. "Support assets will launch after settings are selected.\n\n"
+                                .. "See your kneeboard for comms plan",
                             30
                         )
                     end

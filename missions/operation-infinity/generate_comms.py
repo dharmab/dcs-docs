@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
 """
-Write the per-aircraft comms cards (comms/*.md) and the SRS channel preset
-files (srs-presets/*.txt) from comms.json and the mission's radio presets.
+Write the comm plan in comms.json into the mission, the preset cards, and the
+SRS presets.
 
 Usage:
     uv run python generate_comms.py          # write the files
     uv run python generate_comms.py --check  # fail if a file is stale
 
-Comms cards: one per player template, from its radio presets. Carrier-capable
-types get a shore and a carrier card. Flaming Cliffs aircraft have no presets,
-so their card lists the comm plan.
+Outputs:
 
-SRS presets: one file per Flaming Cliffs SRS radio in comms.json, of "NAME|MHz"
-lines: the comm plan frequencies it can tune (in range and on its modulation),
-in comm plan order. The files carry no modulation; SRS uses the radio's. A copy
-of a frequency for radios that cannot tune the original (copyOf) is left out
-when the radio can tune the original.
+- src/mission: radio presets of every player template, frequency and TACAN of
+  the tanker groups, and the Stennis radio, TACAN, ICLS, and Link 4. Only
+  these values change; the rest of the file is left as it is.
+- comms/*.md: one preset card per player template. Carrier-capable types get
+  a shore and a carrier card. Flaming Cliffs aircraft have no presets, so
+  their card lists the comm plan.
+- srs-presets/*.txt: one file per Flaming Cliffs SRS radio, of "NAME|MHz"
+  lines: the comm plan frequencies it can tune (in range and on its
+  modulation), in comm plan order. The files carry no modulation; SRS uses
+  the radio's. A copy of a frequency for radios that cannot tune the original
+  (copyOf) is left out when the radio can tune the original.
+
+Channel lists in comms.json name frequencies. An item "@name" inserts the
+channel list of that name, and "@home" inserts the home block of the
+template's base: "carrier" for templates named "... Stennis Template",
+"shore" for other templates. Presets after the end of a list keep their
+values in the mission.
 
 SRS loads a preset file into a radio when the file name, reduced to lowercase
 letters and digits, is a prefix of the radio name reduced the same way. Files
@@ -30,9 +40,9 @@ import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Literal, NoReturn, NotRequired, TypedDict, cast
 
-from mission_check.lua import parse_lua_assignment
+from mission_check.lua_edit import LuaEditor, ScalarNode, TableNode
 
 MISSION_DIR = Path(__file__).resolve().parent
 COMMS_FILE = MISSION_DIR / "comms.json"
@@ -42,158 +52,357 @@ PRESETS_DIR = MISSION_DIR / "srs-presets"
 
 FREQ_TOLERANCE_MHZ = 0.001
 HZ_PER_MHZ = 1_000_000
-FM = 1  # DCS modulation enum; AM is 0
-STRIKE_MHZ = 255.1  # the main radio has Strike on channel 1
+MODULATIONS = {"AM": 0, "FM": 1}  # DCS modulation enum
 MIN_COLUMN_WIDTH = 3  # the repo's Markdown formatter pads table columns to this
 GROUP_CATEGORIES = ("plane", "helicopter", "vehicle", "ship")
-CARRIER_TYPE = "Stennis"
+CARRIER_SUFFIX = " Stennis Template"
+TEMPLATE_SUFFIX = " Template"
+PRIMARY_FIRST = "Strike"  # the primary radio is the one with Strike on channel 1
+# TACAN X channels 1-63 start at 962 MHz, 64-126 at 1151 MHz
+TACAN_X_LOW_BASE_MHZ = 962
+TACAN_X_HIGH_BASE_MHZ = 1151
+TACAN_HIGH_CHANNEL_START = 64
 
-type Lua = Any  # a table parsed from the mission file
+type Modulation = Literal["AM", "FM"]
 
 
-@dataclass(frozen=True)
-class Aircraft:
-    """Card details for a player aircraft type.
+class Frequency(TypedDict):
+    name: str
+    mhz: float
+    modulation: Modulation
+    # A copy of another frequency for radios that cannot tune it
+    copyOf: NotRequired[str]
+    # ARC-210 preset name, if not the upper-case name
+    presetName: NotRequired[str]
 
-    radios: card heading for each mission radio, in mission index order.
-    first_channel: cockpit number of mission channel 1.
-    refuel: "boom", "probe", or "none"; Flaming Cliffs cards list tankers by
-    it, and "none" lists no tankers on any card.
-    boom: the fastest boom the aircraft can use. Fast-boom aircraft list both
-    boom tankers.
-    """
+
+class RadioSpec(TypedDict):
+    label: str
+    # Without channels, the radio keeps its presets in the mission
+    channels: NotRequired[list[str]]
+    presetNames: NotRequired[bool]
+
+
+class AircraftSpec(TypedDict):
+    """A player aircraft type. firstChannel is the cockpit number of mission
+    channel 1. refuel ("boom", "probe", or "none") lists the tankers on
+    Flaming Cliffs cards; "none" lists no tankers on any card. boom is the
+    fastest boom the aircraft can use; fast-boom aircraft list both boom
+    tankers."""
 
     name: str
     file: str
-    radios: tuple[str, ...] = ()
-    first_channel: int = 1
-    refuel: str | None = None
-    boom: str = "fast"
+    radios: NotRequired[list[RadioSpec]]
+    firstChannel: NotRequired[int]
+    refuel: NotRequired[Literal["boom", "probe", "none"]]
+    boom: NotRequired[Literal["fast", "slow"]]
 
 
-AIRCRAFT = {
-    "F-4E-45MC": Aircraft("F-4E Phantom II", "f-4e", ("ARC-164 UHF", "Aux receiver")),
-    "F-16C_50": Aircraft(
-        "F-16C Viper", "f-16c", ("COMM1 ARC-164 UHF", "COMM2 ARC-222 VHF/FM")
-    ),
-    "F-15ESE": Aircraft(
-        "F-15E Strike Eagle", "f-15e", ("Radio 1 UHF", "Radio 2 V/UHF")
-    ),
-    "F-15C": Aircraft("F-15C Eagle", "f-15c", refuel="boom"),
-    "MiG-29A": Aircraft("MiG-29A Fulcrum (FC)", "mig-29a"),
-    "MiG-29S": Aircraft("MiG-29S Fulcrum", "mig-29s"),
-    "MiG-29G": Aircraft("MiG-29G Fulcrum", "mig-29g"),
-    "MiG-29 Fulcrum": Aircraft(
-        "MiG-29A Fulcrum",
-        "mig-29-fulcrum",
-        ("R-862 V/UHF",),
-        first_channel=0,
-        refuel="none",
-    ),
-    "Su-27": Aircraft("Su-27 Flanker", "su-27"),
-    "Su-33": Aircraft("Su-33 Flanker-D", "su-33", refuel="probe"),
-    "FA-18C_hornet": Aircraft(
-        "F/A-18C Hornet", "fa-18c", ("COMM1 ARC-210", "COMM2 ARC-210")
-    ),
-    "A-10C_2": Aircraft(
-        "A-10C Warthog",
-        "a-10c",
-        ("ARC-210 V/UHF", "ARC-164 UHF", "ARC-186 FM"),
-        boom="slow",
-    ),
-    "A-10A": Aircraft("A-10A Warthog", "a-10a", refuel="boom", boom="slow"),
-    "AJS37": Aircraft(
-        "AJS37 Viggen", "ajs37", ("FR 22 V/UHF",), first_channel=100, refuel="none"
-    ),
-    "M-2000C": Aircraft("Mirage 2000C", "m-2000c", ("UHF", "V/UHF")),
-    "Mirage-F1CE": Aircraft(
-        "Mirage F1", "mirage-f1", ("TRAP-136 V/UHF", "TRAP-137B UHF")
-    ),
-    "F-14A-135-GR": Aircraft(
-        "F-14A Tomcat", "f-14a", ("ARC-159 UHF (Pilot)", "ARC-182 V/UHF (RIO)")
-    ),
-    "F-14B": Aircraft(
-        "F-14B Tomcat", "f-14b", ("ARC-159 UHF (Pilot)", "ARC-182 V/UHF (RIO)")
-    ),
-    "F-14BU": Aircraft(
-        "F-14B(U) Tomcat", "f-14bu", ("ARC-159 UHF (Pilot)", "ARC-182 V/UHF (RIO)")
-    ),
-    "JF-17": Aircraft("JF-17 Thunder", "jf-17", ("COMM1 and COMM2",)),
-    "Su-25": Aircraft("Su-25 Frogfoot", "su-25"),
-    "Su-25T": Aircraft("Su-25T Frogfoot", "su-25t"),
-}
+class Tacan(TypedDict):
+    channel: int
+    mode: str
+    callsign: str
+
+
+class TankerSpec(TypedDict):
+    group: str
+    frequency: str
+    tacan: Tacan
+    type: str
+    note: str
+    refuel: Literal["boom", "probe"]
+    boom: NotRequired[Literal["fast", "slow"]]
+    carrierCapableOnly: NotRequired[bool]
+
+
+class CarrierSpec(TypedDict):
+    group: str
+    name: str
+    frequency: str
+    tacan: Tacan
+    icls: int
+    link4Mhz: float
+
+
+class SrsRadio(TypedDict):
+    name: str
+    aircraft: list[str]
+    minMhz: float
+    maxMhz: float
+    modulation: Modulation
+
+
+class Comms(TypedDict):
+    """comms.json"""
+
+    frequencies: list[Frequency]
+    home: dict[str, list[str]]
+    channelLists: dict[str, list[str]]
+    aircraft: dict[str, AircraftSpec]
+    tankers: list[TankerSpec]
+    tankerNote: str
+    carrier: CarrierSpec
+    srsRadios: list[SrsRadio]
+
+
+def fail(message: str) -> NoReturn:
+    sys.exit(message)
 
 
 @dataclass(frozen=True)
-class Tanker:
+class Radio:
+    """A template radio. channels is None for a radio left on its mission
+    presets."""
+
+    label: str
+    channels: list[str] | None
+    preset_names: bool
+
+
+@dataclass(frozen=True)
+class Template:
+    """A player template group: its unit type and spawn base."""
+
     group: str
     type: str
-    note: str
-    refuel: str
-    boom: str | None = None
-    carrier_capable_only: bool = False
+    base: str
 
 
-# Tanker groups in card order. Flaming Cliffs aircraft have no presets, so their
-# tankers come from the aircraft's refuel field; others get the tankers on
-# their presets. The recovery tanker is listed only for aircraft that can
-# recover aboard, on both their shore and carrier cards. Slow-boom aircraft
-# do not list the fast boom tanker.
-TANKERS = (
-    Tanker("Texaco", "KC-135", "Fast boom", "boom", boom="fast"),
-    Tanker("Shell", "KC-135", "Slow boom", "boom", boom="slow"),
-    Tanker("Arco", "KC-135MPRS", "Basket", "probe"),
-    Tanker("Arco 2", "S-3B", "Recovery", "probe", carrier_capable_only=True),
-)
+class Plan:
+    """The comm plan in comms.json."""
 
-ARCO_NOTE = (
-    "DCS shows ARCO 1-1 (KC-135MPRS) and ARCO 2-1 (S-3B) both as Arco 1 in the "
-    "radio menu."
-)
+    def __init__(self, comms: Comms):
+        self.comms = comms
+        self.frequencies: dict[str, Frequency] = {}
+        for entry in comms["frequencies"]:
+            if entry["modulation"] not in MODULATIONS:
+                fail(f"{entry['name']}: unknown modulation {entry['modulation']}")
+            self.frequencies[entry["name"]] = entry
+        self.aircraft = comms["aircraft"]
+
+    def frequency(self, name: str) -> Frequency:
+        if name not in self.frequencies:
+            fail(f"{name} is not in the comms.json frequencies")
+        return self.frequencies[name]
+
+    def resolve(
+        self, items: list[str], base: str, seen: tuple[str, ...] = ()
+    ) -> list[str]:
+        """Frequency names of a channel list, with @ references expanded."""
+        names: list[str] = []
+        for item in items:
+            if item == "@home":
+                names += self.comms["home"][base]
+            elif item.startswith("@"):
+                list_name = item[1:]
+                if list_name in seen:
+                    fail(f"channel list {list_name} includes itself")
+                if list_name not in self.comms["channelLists"]:
+                    fail(f"no channel list {list_name}")
+                lists = self.comms["channelLists"]
+                names += self.resolve(lists[list_name], base, (*seen, list_name))
+            else:
+                names.append(item)
+        for name in names:
+            self.frequency(name)
+        return names
+
+    def radios(self, unit_type: str, base: str) -> list[Radio]:
+        info = self.aircraft[unit_type]
+        return [
+            Radio(
+                radio["label"],
+                self.resolve(radio["channels"], base) if "channels" in radio else None,
+                radio.get("presetNames", False),
+            )
+            for radio in info.get("radios", [])
+        ]
+
+    def mhz(self, name: str) -> float:
+        return self.frequency(name)["mhz"]
+
+    def modulation(self, name: str) -> int:
+        return MODULATIONS[self.frequency(name)["modulation"]]
+
+    def format(self, name: str) -> str:
+        entry = self.frequency(name)
+        return f"{entry['mhz']:.1f} {entry['modulation']}"
 
 
-def indexed(table: Lua) -> dict[int, Any]:
-    """A Lua sequence or integer-keyed table as {1-based index: value}."""
-    if isinstance(table, list):
-        return {i + 1: value for i, value in enumerate(table)}
-    return {int(key): value for key, value in table.items()}
+# -----------------------------------------------------------------------------
+# Mission file
+# -----------------------------------------------------------------------------
 
 
-def mission_groups(mission: Lua) -> Iterator[Lua]:
-    for side in mission["coalition"].values():
-        for country in side.get("country") or []:
+def table(node: TableNode, key: str | int, where: str) -> TableNode:
+    if key not in node or not isinstance(node[key], TableNode):
+        fail(f"{where}: no table {key!r}")
+    return node.table(key)
+
+
+def scalar(node: TableNode, key: str | int, where: str) -> ScalarNode:
+    if key not in node or not isinstance(node[key], ScalarNode):
+        fail(f"{where}: no value {key!r}")
+    return node.scalar(key)
+
+
+def tables(node: TableNode) -> Iterator[TableNode]:
+    for item in node.sequence():
+        if isinstance(item, TableNode):
+            yield item
+
+
+def mission_groups(root: TableNode) -> dict[str, TableNode]:
+    groups = {}
+    for side in root.table("coalition").entries.values():
+        if not isinstance(side, TableNode) or "country" not in side:
+            continue
+        for country in tables(side.table("country")):
             for category in GROUP_CATEGORIES:
                 if category in country:
-                    yield from country[category]["group"]
+                    for group in tables(country.table(category).table("group")):
+                        groups[str(group.scalar("name").value)] = group
+    return groups
 
 
-def same_freq(a: float, b: float) -> bool:
-    return abs(a - b) < FREQ_TOLERANCE_MHZ
+def templates(groups: dict[str, TableNode]) -> list[Template]:
+    result = []
+    for name, group in groups.items():
+        if not name.endswith(TEMPLATE_SUFFIX):
+            continue
+        base = "carrier" if name.endswith(CARRIER_SUFFIX) else "shore"
+        unit = group.table("units").table(1)
+        result.append(Template(name, str(unit.scalar("type").value), base))
+    return result
 
 
-def format_freq(mhz: float, modulation: int | None) -> str:
-    return f"{mhz:.1f} {'FM' if modulation == FM else 'AM'}"
+def first_unit(group: TableNode, where: str) -> TableNode:
+    return table(table(group, "units", where), 1, where)
 
 
-def route_actions(group: Lua) -> Iterator[Lua]:
-    """Actions of the wrapped tasks on a group's first waypoint."""
-    for task in indexed(group["route"]["points"])[1]["task"]["params"]["tasks"]:
-        # luadata parses an empty table as a list
+def waypoint_action(group: TableNode, action_id: str, where: str) -> TableNode:
+    """Params of an action on the group's first waypoint."""
+    point = table(table(table(group, "route", where), "points", where), 1, where)
+    tasks = table(table(table(point, "task", where), "params", where), "tasks", where)
+    for task in tables(tasks):
         params = task.get("params")
-        if isinstance(params, dict) and params.get("action"):
-            yield params["action"]
+        if isinstance(params, TableNode) and "action" in params:
+            action = params.table("action")
+            if action.scalar("id").value == action_id:
+                return table(action, "params", where)
+    fail(f"{where} has no {action_id} on its first waypoint")
 
 
-def action_params(group: Lua, action_id: str) -> Lua:
-    for action in route_actions(group):
-        if action["id"] == action_id:
-            return action["params"]
-    sys.exit(f"{group['name']} has no {action_id} on its first waypoint")
+def tacan_hz(tacan: Tacan) -> int:
+    if tacan["mode"] != "X":
+        fail(f"TACAN mode {tacan['mode']} is not supported")
+    channel = tacan["channel"]
+    if channel < TACAN_HIGH_CHANNEL_START:
+        mhz = TACAN_X_LOW_BASE_MHZ + channel - 1
+    else:
+        mhz = TACAN_X_HIGH_BASE_MHZ + channel - TACAN_HIGH_CHANNEL_START
+    return mhz * HZ_PER_MHZ
 
 
-def tacan(group: Lua) -> str:
-    params = action_params(group, "ActivateBeacon")
-    return f"{params['channel']}{params['modeChannel']}"
+def hz(mhz: float) -> int:
+    return round(mhz * HZ_PER_MHZ)
+
+
+def write_tacan(editor: LuaEditor, beacon: TableNode, tacan: Tacan, where: str):
+    editor.set(scalar(beacon, "channel", where), tacan["channel"])
+    editor.set(scalar(beacon, "modeChannel", where), tacan["mode"])
+    editor.set(scalar(beacon, "callsign", where), tacan["callsign"])
+    editor.set(scalar(beacon, "frequency", where), tacan_hz(tacan))
+
+
+def write_presets(
+    editor: LuaEditor, plan: Plan, template: Template, group: TableNode
+) -> None:
+    where = template.group
+    unit = first_unit(group, where)
+    radios = plan.radios(template.type, template.base)
+    mission_radios = list(tables(unit.table("Radio"))) if "Radio" in unit else []
+    if len(mission_radios) != len(radios):
+        fail(
+            f"{where}: {len(mission_radios)} radios in the mission, "
+            f"{len(radios)} in comms.json"
+        )
+    for i, (radio, mission_radio) in enumerate(
+        zip(radios, mission_radios, strict=True), 1
+    ):
+        if radio.channels is None:
+            continue
+        radio_where = f"{where} radio {i}"
+        channels = table(mission_radio, "channels", radio_where)
+        if len(radio.channels) > len(channels.sequence()):
+            fail(
+                f"{radio_where}: {len(radio.channels)} channels in comms.json, "
+                f"{len(channels.sequence())} in the mission"
+            )
+        modulations = (
+            mission_radio.table("modulations")
+            if "modulations" in mission_radio
+            else None
+        )
+        names = (
+            table(mission_radio, "channelsNames", radio_where)
+            if radio.preset_names
+            else None
+        )
+        for ch, name in enumerate(radio.channels, 1):
+            editor.set(scalar(channels, ch, radio_where), plan.mhz(name))
+            if modulations is not None:
+                editor.set(scalar(modulations, ch, radio_where), plan.modulation(name))
+            elif plan.modulation(name) != MODULATIONS["AM"]:
+                fail(f"{radio_where} has no modulations for {name}")
+            if names is not None:
+                preset_name = plan.frequency(name).get("presetName", name.upper())
+                editor.set(scalar(names, ch, radio_where), preset_name)
+
+
+def write_mission(plan: Plan, text: str) -> tuple[str, list[Template]]:
+    """The mission file with the comm plan's values, and its player templates."""
+    editor = LuaEditor(text)
+    groups = mission_groups(editor.root)
+    player_templates = templates(groups)
+    for template in player_templates:
+        if template.type not in plan.aircraft:
+            fail(f"{template.type} ({template.group}) is not in comms.json aircraft")
+        write_presets(editor, plan, template, groups[template.group])
+
+    for tanker in plan.comms["tankers"]:
+        name = tanker["group"]
+        if name not in groups:
+            fail(f"no tanker group {name}")
+        group = groups[name]
+        editor.set(scalar(group, "frequency", name), plan.mhz(tanker["frequency"]))
+        editor.set(
+            scalar(group, "modulation", name), plan.modulation(tanker["frequency"])
+        )
+        beacon = waypoint_action(group, "ActivateBeacon", name)
+        write_tacan(editor, beacon, tanker["tacan"], name)
+
+    carrier = plan.comms["carrier"]
+    name = carrier["group"]
+    if name not in groups:
+        fail(f"no carrier group {name}")
+    group = groups[name]
+    unit = first_unit(group, name)
+    editor.set(scalar(unit, "frequency", name), hz(plan.mhz(carrier["frequency"])))
+    editor.set(scalar(unit, "modulation", name), plan.modulation(carrier["frequency"]))
+    write_tacan(
+        editor, waypoint_action(group, "ActivateBeacon", name), carrier["tacan"], name
+    )
+    icls = waypoint_action(group, "ActivateICLS", name)
+    editor.set(scalar(icls, "channel", name), carrier["icls"])
+    link4 = waypoint_action(group, "ActivateLink4", name)
+    editor.set(scalar(link4, "frequency", name), hz(carrier["link4Mhz"]))
+    return editor.text(), player_templates
+
+
+# -----------------------------------------------------------------------------
+# Preset cards
+# -----------------------------------------------------------------------------
 
 
 def add_table(out: list[str], header: list[str], rows: list[list[str]]) -> None:
@@ -212,123 +421,96 @@ def add_table(out: list[str], header: list[str], rows: list[list[str]]) -> None:
     out.extend(line(row) for row in rows)
 
 
-class Plan:
-    """The comm plan's named frequencies, in comms.json order."""
-
-    def __init__(self, frequencies: list[dict]):
-        self.frequencies = frequencies
-
-    def name_of(self, mhz: float) -> str | None:
-        for entry in self.frequencies:
-            if same_freq(entry["mhz"], mhz):
-                return entry["name"].upper()
-        return None
+def tacan_text(tacan: Tacan) -> str:
+    return f"{tacan['channel']}{tacan['mode']}"
 
 
-def radio_rows(plan: Plan, radio: Lua, first_channel: int) -> list[list[str]]:
-    """Rows for a radio's presets. Presets outside the comm plan keep their DCS
-    defaults and are not listed."""
-    channels = indexed(radio["channels"])
-    modulations = indexed(radio.get("modulations") or [])
-    rows = []
-    for ch in range(1, max(channels, default=0) + 1):
-        mhz = channels.get(ch)
-        name = None if mhz is None else plan.name_of(mhz)
-        if mhz is not None and name is not None:
-            channel = str(ch - 1 + first_channel)
-            rows.append([channel, format_freq(mhz, modulations.get(ch)), name])
-    return rows
-
-
-def main_radio(unit: Lua) -> dict[int, float] | None:
-    for radio in unit.get("Radio") or []:
-        channels = indexed(radio["channels"])
-        if 1 in channels and same_freq(channels[1], STRIKE_MHZ):
-            return channels
-    return None
-
-
-def carrier_line(groups: dict[str, Lua]) -> str:
-    carrier = next(g for g in groups.values() if g["units"][0]["type"] == CARRIER_TYPE)
-    unit = carrier["units"][0]
-    beacon = action_params(carrier, "ActivateBeacon")
-    icls = action_params(carrier, "ActivateICLS")
-    link4 = action_params(carrier, "ActivateLink4")
-    radio = format_freq(unit["frequency"] / HZ_PER_MHZ, unit["modulation"])
+def carrier_line(plan: Plan) -> str:
+    carrier = plan.comms["carrier"]
+    tacan = carrier["tacan"]
     return (
-        f"{radio}, TACAN {beacon['channel']}{beacon['modeChannel']} "
-        f"{beacon['callsign']}, ICLS {icls['channel']}, "
-        f"Link 4 {link4['frequency'] / HZ_PER_MHZ:.1f}, ACLS"
+        f"{plan.format(carrier['frequency'])}, TACAN {tacan_text(tacan)} "
+        f"{tacan['callsign']}, ICLS {carrier['icls']}, "
+        f"Link 4 {carrier['link4Mhz']:.1f}, ACLS"
     )
 
 
-def render_card(
-    unit: Lua,
-    title: str,
-    plan: Plan,
-    groups: dict[str, Lua],
-    carrier_capable: bool,
-) -> str:
-    info = AIRCRAFT[unit["type"]]
-    out = [f"# {title}", ""]
-    preset_freqs: list[float] = []
+def primary_channels(radios: list[Radio]) -> list[str] | None:
+    for radio in radios:
+        if radio.channels and radio.channels[0] == PRIMARY_FIRST:
+            return radio.channels
+    return None
 
-    if not unit.get("Radio"):
+
+def listed_tankers(
+    plan: Plan, info: AircraftSpec, radios: list[Radio], carrier_capable: bool
+) -> list[TankerSpec]:
+    """Tankers on the aircraft's card. Aircraft with presets list the tankers
+    on their presets; Flaming Cliffs aircraft list them by refuel type. The
+    recovery tanker is listed only for aircraft that can recover aboard, on
+    both their shore and carrier cards. Slow-boom aircraft do not list the
+    fast boom tanker."""
+    on_presets = {name for radio in radios for name in radio.channels or []}
+    result = []
+    for tanker in plan.comms["tankers"]:
+        if radios:
+            listed = tanker["frequency"] in on_presets
+        else:
+            listed = info.get("refuel") == tanker["refuel"]
+        recovery_only = tanker.get("carrierCapableOnly", False) and not carrier_capable
+        too_fast = info.get("boom") == "slow" and tanker.get("boom") == "fast"
+        no_refuel = info.get("refuel") == "none"
+        if listed and not (recovery_only or too_fast or no_refuel):
+            result.append(tanker)
+    return result
+
+
+def render_card(
+    plan: Plan, template: Template, title: str, carrier_capable: bool
+) -> str:
+    info = plan.aircraft[template.type]
+    first_channel = info.get("firstChannel", 1)
+    radios = plan.radios(template.type, template.base)
+    out = [f"# {title}", ""]
+
+    if not radios:
         rows = [
-            [
-                format_freq(e["mhz"], FM if e["modulation"] == "FM" else 0),
-                e["name"].upper(),
-            ]
-            for e in plan.frequencies
-            if "copyOf" not in e
+            [plan.format(name), name.upper()]
+            for name, entry in plan.frequencies.items()
+            if "copyOf" not in entry
         ]
         add_table(out, ["Freq", "Name"], rows)
         out.append("")
-    else:
-        for i, radio in enumerate(unit["Radio"]):
-            # A radio left on its DCS defaults gets no table
-            rows = radio_rows(plan, radio, info.first_channel)
-            if rows:
-                out += [f"## {info.radios[i]}", ""]
-                add_table(out, ["Ch", "Freq", "Name"], rows)
-                out.append("")
-            preset_freqs += indexed(radio["channels"]).values()
-
-    main = main_radio(unit)
-    rows = []
-    for tanker in TANKERS:
-        group = groups[tanker.group]
-        if unit.get("Radio"):
-            listed = any(same_freq(f, group["frequency"]) for f in preset_freqs)
-        else:
-            listed = info.refuel == tanker.refuel
-        if tanker.carrier_capable_only and not carrier_capable:
-            listed = False
-        if info.boom == "slow" and tanker.boom == "fast":
-            listed = False
-        if info.refuel == "none":
-            listed = False
-        if not listed:
+    for radio in radios:
+        if radio.channels is None:
             continue
-        row = [
-            plan.name_of(group["frequency"]) or "",
-            tanker.type,
-            tanker.note,
-            format_freq(group["frequency"], group["modulation"]),
-            tacan(group),
+        rows = [
+            [str(ch - 1 + first_channel), plan.format(name), name.upper()]
+            for ch, name in enumerate(radio.channels, 1)
         ]
-        if main is not None:
-            channel = min(
-                (ch for ch, f in main.items() if same_freq(f, group["frequency"])),
-                default=None,
-            )
-            if channel is None:
-                sys.exit(f"{tanker.group} not on the {info.name} main radio")
-            row.append(str(channel - 1 + info.first_channel))
+        out += [f"## {radio.label}", ""]
+        add_table(out, ["Ch", "Freq", "Name"], rows)
+        out.append("")
+
+    primary = primary_channels(radios)
+    rows = []
+    for tanker in listed_tankers(plan, info, radios, carrier_capable):
+        frequency = tanker["frequency"]
+        row = [
+            frequency.upper(),
+            tanker["type"],
+            tanker["note"],
+            plan.format(frequency),
+            tacan_text(tanker["tacan"]),
+        ]
+        if primary is not None:
+            if frequency not in primary:
+                fail(f"{tanker['group']} not on the {info['name']} primary radio")
+            row.append(str(primary.index(frequency) + first_channel))
         rows.append(row)
 
     header = ["Callsign", "Type", "Note", "Freq", "TACAN"]
-    if main is not None:
+    if primary is not None:
         header.append("Preset")
     if rows:
         out += ["## Tankers", ""]
@@ -337,43 +519,34 @@ def render_card(
     # The radio menu lists both Arco tankers to every pilot, so every card with
     # a probe tanker needs the note
     if any(row[0].startswith("ARCO") for row in rows):
-        out += [ARCO_NOTE, ""]
+        out += [plan.comms["tankerNote"], ""]
 
     # Only types that can recover aboard need the carrier
     if carrier_capable:
-        out += ["## CVN-74 Stennis", "", carrier_line(groups)]
+        out += [f"## {plan.comms['carrier']['name']}", "", carrier_line(plan)]
     elif out[-1] == "":
         out.pop()
     return "\n".join(out) + "\n"
 
 
-def render_cards(comms: dict, mission: Lua) -> dict[str, str]:
+def render_cards(plan: Plan, player_templates: list[Template]) -> dict[str, str]:
     """Map of file name to Markdown for every player template."""
-    plan = Plan(comms["frequencies"])
-    groups = {g["name"]: g for g in mission_groups(mission)}
-    templates = []
-    for name, group in groups.items():
-        if name.endswith(" Stennis Template"):
-            templates.append((group, "carrier"))
-        elif name.endswith(" Template"):
-            templates.append((group, "shore"))
-    carrier_types = {
-        g["units"][0]["type"] for g, base in templates if base == "carrier"
-    }
-
+    carrier_types = {t.type for t in player_templates if t.base == "carrier"}
     cards = {}
-    for group, base in templates:
-        unit = group["units"][0]
-        if unit["type"] not in AIRCRAFT:
-            sys.exit(f"no comms card info for {unit['type']}")
-        info = AIRCRAFT[unit["type"]]
-        file, title = info.file, info.name
-        carrier_capable = unit["type"] in carrier_types
+    for template in player_templates:
+        info = plan.aircraft[template.type]
+        file, title = info["file"], info["name"]
+        carrier_capable = template.type in carrier_types
         if carrier_capable:
-            file += f"-{base}"
-            title += " (Carrier)" if base == "carrier" else " (Shore)"
-        cards[f"{file}.md"] = render_card(unit, title, plan, groups, carrier_capable)
+            file += f"-{template.base}"
+            title += " (Carrier)" if template.base == "carrier" else " (Shore)"
+        cards[f"{file}.md"] = render_card(plan, template, title, carrier_capable)
     return cards
+
+
+# -----------------------------------------------------------------------------
+# SRS presets
+# -----------------------------------------------------------------------------
 
 
 def srs_file_name(radio_name: str) -> str:
@@ -381,35 +554,56 @@ def srs_file_name(radio_name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9]", "", radio_name).lower()
 
 
-def render_presets(comms: dict) -> dict[str, str]:
+def render_presets(plan: Plan) -> dict[str, str]:
     """Map of file name to SRS preset file for every SRS radio."""
-    frequencies = comms["frequencies"]
-    by_name = {entry["name"]: entry for entry in frequencies}
-    names = [srs_file_name(radio["name"]) for radio in comms["srsRadios"]]
+    srs_radios = plan.comms["srsRadios"]
+    names = [srs_file_name(radio["name"]) for radio in srs_radios]
     for name in names:
         for other in names:
             if other != name and other.startswith(name):
-                sys.exit(f"{name}.txt would also load into {other}")
+                fail(f"{name}.txt would also load into {other}")
 
     files = {}
-    for radio, name in zip(comms["srsRadios"], names, strict=True):
+    for radio, name in zip(srs_radios, names, strict=True):
 
-        def tunes(entry: dict, radio: dict = radio) -> bool:
+        def tunes(entry: Frequency, radio: SrsRadio = radio) -> bool:
             low = radio["minMhz"] - FREQ_TOLERANCE_MHZ
             high = radio["maxMhz"] + FREQ_TOLERANCE_MHZ
             in_range = low < entry["mhz"] < high
             return in_range and entry["modulation"] == radio["modulation"]
 
         lines = []
-        for entry in frequencies:
+        for entry in plan.frequencies.values():
             original = entry.get("copyOf")
-            redundant = original is not None and tunes(by_name[original])
+            redundant = original is not None and tunes(plan.frequency(original))
             if tunes(entry) and not redundant:
                 lines.append(f"{entry['name'].upper()}|{entry['mhz']:.1f}")
         if not lines:
-            sys.exit(f"{radio['name']} tunes no comm plan frequency")
+            fail(f"{radio['name']} tunes no comm plan frequency")
         files[f"{name}.txt"] = "\n".join(lines) + "\n"
     return files
+
+
+# -----------------------------------------------------------------------------
+# Output
+# -----------------------------------------------------------------------------
+
+
+def relative(path: Path) -> str:
+    return str(path.relative_to(MISSION_DIR))
+
+
+def sync_file(path: Path, content: str, check: bool) -> bool:
+    """Write content to path. With check, change nothing and report a
+    difference. Returns whether the file was already up to date."""
+    if path.read_text(encoding="utf-8") == content:
+        return True
+    if check:
+        print(f"stale: {relative(path)}", file=sys.stderr)
+        return False
+    path.write_text(content, encoding="utf-8", newline="\n")
+    print(relative(path))
+    return True
 
 
 def sync(directory: Path, pattern: str, files: dict[str, str], check: bool) -> bool:
@@ -440,16 +634,27 @@ def sync(directory: Path, pattern: str, files: dict[str, str], check: bool) -> b
     return True
 
 
+def load_plan() -> Plan:
+    return Plan(cast(Comms, json.loads(COMMS_FILE.read_text(encoding="utf-8"))))
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser = argparse.ArgumentParser(
+        description="Write the comm plan in comms.json into the mission and documents."
+    )
     parser.add_argument("--check", action="store_true", help="fail if a file is stale")
     args = parser.parse_args()
 
-    comms = json.loads(COMMS_FILE.read_text(encoding="utf-8"))
-    mission = parse_lua_assignment(MISSION_FILE.read_text(encoding="utf-8"))
-    cards_ok = sync(CARDS_DIR, "*.md", render_cards(comms, mission), args.check)
-    presets_ok = sync(PRESETS_DIR, "*.txt", render_presets(comms), args.check)
-    if not (cards_ok and presets_ok):
+    plan = load_plan()
+    mission, player_templates = write_mission(
+        plan, MISSION_FILE.read_text(encoding="utf-8")
+    )
+    results = [
+        sync_file(MISSION_FILE, mission, args.check),
+        sync(CARDS_DIR, "*.md", render_cards(plan, player_templates), args.check),
+        sync(PRESETS_DIR, "*.txt", render_presets(plan), args.check),
+    ]
+    if not all(results):
         print("Run: uv run python generate_comms.py", file=sys.stderr)
         return 1
     return 0

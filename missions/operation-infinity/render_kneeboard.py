@@ -22,6 +22,7 @@ from pathlib import Path
 
 import matplotlib
 import oxipng
+from generate_comms import load_plan
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 MISSION_DIR = Path(__file__).resolve().parent
@@ -29,30 +30,9 @@ COMMS_DIR = MISSION_DIR / "comms"
 KNEEBOARD_DIR = MISSION_DIR / "src" / "KNEEBOARD"
 
 # Card file name (without -shore or -carrier) to the unit type DCS uses as the
-# kneeboard folder name
+# kneeboard folder name, from the aircraft in comms.json
 AIRCRAFT_TYPES = {
-    "f-4e": "F-4E-45MC",
-    "f-16c": "F-16C_50",
-    "f-15e": "F-15ESE",
-    "f-15c": "F-15C",
-    "mig-29a": "MiG-29A",
-    "mig-29s": "MiG-29S",
-    "mig-29g": "MiG-29G",
-    "mig-29-fulcrum": "MiG-29 Fulcrum",
-    "su-27": "Su-27",
-    "su-33": "Su-33",
-    "fa-18c": "FA-18C_hornet",
-    "a-10c": "A-10C_2",
-    "a-10a": "A-10A",
-    "ajs37": "AJS37",
-    "m-2000c": "M-2000C",
-    "mirage-f1": "Mirage-F1CE",
-    "f-14a": "F-14A-135-GR",
-    "f-14b": "F-14B",
-    "f-14bu": "F-14BU",
-    "jf-17": "JF-17",
-    "su-25": "Su-25",
-    "su-25t": "Su-25T",
+    info["file"]: unit_type for unit_type, info in load_plan().aircraft.items()
 }
 # Card file name (as in AIRCRAFT_TYPES) to the quote drawn in italics after
 # the card title

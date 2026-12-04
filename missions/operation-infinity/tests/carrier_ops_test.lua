@@ -22,19 +22,31 @@ local function angleBetween(a, b)
     return math.min(diff, 2 * math.pi - diff)
 end
 
-h.test("carrier systems match the comms plan", function()
+-- CarrierOps re-issues the systems on the Stennis's first waypoint, which
+-- generate_comms.py writes from comms.json
+h.test("carrier systems are re-issued from the mission file", function()
     local env = h.load()
+    local group = env.groupsByName["CVN-74 Stennis"]
     local commands = {}
-    for _, c in ipairs(env.groupsByName["CVN-74 Stennis"].commands) do
+    for _, c in ipairs(group.commands) do
         commands[c.id] = c.params
     end
-    -- TACAN 74X: X channels 64-126 start at 1151 MHz
-    h.eq(commands.ActivateBeacon.frequency, 1161 * 1e6, "TACAN frequency")
-    h.eq(commands.ActivateBeacon.callsign, "STN")
-    h.eq(commands.ActivateICLS.channel, 4)
-    h.eq(commands.ActivateLink4.frequency, 336 * 1e6, "Link 4 frequency")
-    h.near(commands.SetFrequency.frequency, 254.7 * 1e6, 1, "radio frequency")
+    local unitId = Unit.getByName(CARRIER):getID()
+    for _, task in ipairs(group.data.route.points[1].task.params.tasks) do
+        local action = task.params and task.params.action
+        if action then
+            local command = commands[action.id]
+            h.ok(command, action.id .. " not issued")
+            for key, value in pairs(action.params) do
+                local expected = key == "unitId" and unitId or value
+                h.eq(command[key], expected, action.id .. "." .. key)
+            end
+        end
+    end
     h.ok(commands.ActivateACLS, "ACLS not activated")
+    local unitData = group.data.units[1]
+    h.eq(commands.SetFrequency.frequency, unitData.frequency, "radio frequency")
+    h.eq(commands.SetFrequency.modulation, unitData.modulation, "radio modulation")
 end)
 
 h.test("into-wind course is offset for the angled deck", function()

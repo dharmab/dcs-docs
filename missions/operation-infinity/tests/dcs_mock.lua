@@ -454,13 +454,15 @@ function Mock.install(options)
         return result
     end
 
-    -- Load every group placed in a mission file
+    -- Load every group placed in a mission file. Scripts see the mission
+    -- table as env.mission, as in DCS.
     function env.loadMission(path)
         local chunk = assert(loadfile(path))
         local sandbox = {}
         setfenv(chunk, sandbox)
         chunk()
         local mission = assert(sandbox.mission, "no mission table in " .. path)
+        rawset(_G.env, "mission", mission)
         local categories = { plane = 0, helicopter = 1, vehicle = 2, ship = 3 }
         for _, side in pairs(mission.coalition) do
             for _, countryData in ipairs(side.country or {}) do

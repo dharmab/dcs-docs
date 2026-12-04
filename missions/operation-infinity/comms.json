@@ -17,9 +17,24 @@
     { "name": "Krymsk TWR", "mhz": 254.1, "modulation": "AM" },
     { "name": "Krymsk GND", "mhz": 254.3, "modulation": "AM" },
     { "name": "Krymsk RDR", "mhz": 254.5, "modulation": "AM" },
-    { "name": "Stennis", "mhz": 254.7, "modulation": "AM" },
-    { "name": "Texaco 1-1", "mhz": 270.5, "modulation": "AM" },
-    { "name": "Shell 1-1", "mhz": 270.7, "modulation": "AM" },
+    {
+      "name": "Stennis",
+      "mhz": 254.7,
+      "modulation": "AM",
+      "presetName": "CVN-74"
+    },
+    {
+      "name": "Texaco 1-1",
+      "mhz": 270.5,
+      "modulation": "AM",
+      "presetName": "TEXACO"
+    },
+    {
+      "name": "Shell 1-1",
+      "mhz": 270.7,
+      "modulation": "AM",
+      "presetName": "SHELL"
+    },
     { "name": "Arco 1-1", "mhz": 270.1, "modulation": "AM" },
     { "name": "Arco 2-1", "mhz": 270.3, "modulation": "AM" },
     { "name": "Red 1", "mhz": 260.1, "modulation": "AM" },
@@ -50,6 +65,259 @@
     { "name": "Guard", "mhz": 243.0, "modulation": "AM" },
     { "name": "Civil Guard", "mhz": 121.5, "modulation": "AM" }
   ],
+  "home": {
+    "shore": ["Krymsk TWR", "Krymsk GND", "Krymsk RDR", "Stennis"],
+    "carrier": ["Stennis", "Krymsk TWR", "Krymsk RDR", "Krymsk GND"]
+  },
+  "channelLists": {
+    "boom": ["Texaco 1-1", "Shell 1-1"],
+    "probe": ["Arco 1-1", "Arco 2-1"],
+    "interflight": [
+      "Red 1",
+      "Red 2",
+      "Red 3",
+      "Red 4",
+      "Red 5",
+      "Blue 1",
+      "Blue 2",
+      "Blue 3",
+      "Blue 4",
+      "Blue 5"
+    ],
+    "primary-boom": [
+      "Strike",
+      "Magic",
+      "@home",
+      "@boom",
+      "@interflight",
+      "Guard",
+      "Green 1"
+    ],
+    "primary-probe": [
+      "Strike",
+      "Magic",
+      "@home",
+      "@probe",
+      "@interflight",
+      "Guard",
+      "Green 1"
+    ],
+    "aux-boom": [
+      "Magic",
+      "Strike",
+      "@home",
+      "@boom",
+      "@interflight",
+      "Guard",
+      "Green 1"
+    ],
+    "aux-probe": [
+      "Magic",
+      "Strike",
+      "@home",
+      "@probe",
+      "@interflight",
+      "Guard",
+      "Green 1"
+    ],
+    "overflow": ["Green 2", "Green 3", "Green 4", "Green 5"],
+    "yellow": ["Yellow 1", "Yellow 2", "Yellow 3", "Yellow 4", "Yellow 5"],
+    "orange": ["Orange 1", "Orange 2", "Orange 3", "Orange 4", "Orange 5"]
+  },
+  "aircraft": {
+    "F-4E-45MC": {
+      "name": "F-4E Phantom II",
+      "file": "f-4e",
+      "radios": [
+        {
+          "label": "ARC-164 UHF",
+          "channels": ["Strike", "Magic", "@home", "@boom", "@interflight"]
+        },
+        { "label": "Aux receiver" }
+      ]
+    },
+    "F-16C_50": {
+      "name": "F-16C Viper",
+      "file": "f-16c",
+      "radios": [
+        { "label": "COMM1 ARC-164 UHF", "channels": ["@primary-boom"] },
+        {
+          "label": "COMM2 ARC-222 VHF/FM",
+          "channels": ["Magic VHF", "Civil Guard", "@yellow", "@orange"]
+        }
+      ]
+    },
+    "F-15ESE": {
+      "name": "F-15E Strike Eagle",
+      "file": "f-15e",
+      "radios": [
+        { "label": "Radio 1 UHF", "channels": ["@primary-boom"] },
+        {
+          "label": "Radio 2 V/UHF",
+          "channels": [
+            "@aux-boom",
+            "@overflow",
+            "@yellow",
+            "@orange",
+            "Civil Guard"
+          ]
+        }
+      ]
+    },
+    "F-15C": { "name": "F-15C Eagle", "file": "f-15c", "refuel": "boom" },
+    "MiG-29A": { "name": "MiG-29A Fulcrum (FC)", "file": "mig-29a" },
+    "MiG-29S": { "name": "MiG-29S Fulcrum", "file": "mig-29s" },
+    "MiG-29G": { "name": "MiG-29G Fulcrum", "file": "mig-29g" },
+    "MiG-29 Fulcrum": {
+      "name": "MiG-29A Fulcrum",
+      "file": "mig-29-fulcrum",
+      "firstChannel": 0,
+      "refuel": "none",
+      "radios": [{ "label": "R-862 V/UHF", "channels": ["@primary-boom"] }]
+    },
+    "Su-27": { "name": "Su-27 Flanker", "file": "su-27" },
+    "Su-33": { "name": "Su-33 Flanker-D", "file": "su-33", "refuel": "probe" },
+    "FA-18C_hornet": {
+      "name": "F/A-18C Hornet",
+      "file": "fa-18c",
+      "radios": [
+        { "label": "COMM1 ARC-210", "channels": ["@primary-probe"] },
+        { "label": "COMM2 ARC-210", "channels": ["@aux-probe"] }
+      ]
+    },
+    "A-10C_2": {
+      "name": "A-10C Warthog",
+      "file": "a-10c",
+      "boom": "slow",
+      "radios": [
+        {
+          "label": "ARC-210 V/UHF",
+          "channels": ["@aux-boom", "@overflow", "Civil Guard"],
+          "presetNames": true
+        },
+        { "label": "ARC-164 UHF", "channels": ["@primary-boom"] },
+        {
+          "label": "ARC-186 FM",
+          "channels": ["Magic FM", "@yellow", "@orange"]
+        }
+      ]
+    },
+    "A-10A": {
+      "name": "A-10A Warthog",
+      "file": "a-10a",
+      "refuel": "boom",
+      "boom": "slow"
+    },
+    "AJS37": {
+      "name": "AJS37 Viggen",
+      "file": "ajs37",
+      "firstChannel": 100,
+      "refuel": "none",
+      "radios": [{ "label": "FR 22 V/UHF", "channels": ["@primary-boom"] }]
+    },
+    "M-2000C": {
+      "name": "Mirage 2000C",
+      "file": "m-2000c",
+      "radios": [
+        { "label": "UHF", "channels": ["@primary-probe"] },
+        { "label": "V/UHF", "channels": ["@aux-probe"] }
+      ]
+    },
+    "Mirage-F1CE": {
+      "name": "Mirage F1",
+      "file": "mirage-f1",
+      "radios": [
+        { "label": "TRAP-136 V/UHF", "channels": ["@aux-probe"] },
+        { "label": "TRAP-137B UHF", "channels": ["@primary-probe"] }
+      ]
+    },
+    "F-14A-135-GR": {
+      "name": "F-14A Tomcat",
+      "file": "f-14a",
+      "radios": [
+        { "label": "ARC-159 UHF (Pilot)", "channels": ["@primary-probe"] },
+        {
+          "label": "ARC-182 V/UHF (RIO)",
+          "channels": ["@aux-probe", "@overflow", "@yellow", "Civil Guard"]
+        }
+      ]
+    },
+    "F-14B": {
+      "name": "F-14B Tomcat",
+      "file": "f-14b",
+      "radios": [
+        { "label": "ARC-159 UHF (Pilot)", "channels": ["@primary-probe"] },
+        {
+          "label": "ARC-182 V/UHF (RIO)",
+          "channels": ["@aux-probe", "@overflow", "@yellow", "Civil Guard"]
+        }
+      ]
+    },
+    "F-14BU": {
+      "name": "F-14B(U) Tomcat",
+      "file": "f-14bu",
+      "radios": [
+        { "label": "ARC-159 UHF (Pilot)", "channels": ["@primary-probe"] },
+        {
+          "label": "ARC-182 V/UHF (RIO)",
+          "channels": ["@aux-probe", "@overflow", "@yellow", "Civil Guard"]
+        }
+      ]
+    },
+    "JF-17": {
+      "name": "JF-17 Thunder",
+      "file": "jf-17",
+      "radios": [{ "label": "COMM1 and COMM2", "channels": ["@primary-probe"] }]
+    },
+    "Su-25": { "name": "Su-25 Frogfoot", "file": "su-25" },
+    "Su-25T": { "name": "Su-25T Frogfoot", "file": "su-25t" }
+  },
+  "tankers": [
+    {
+      "group": "Texaco",
+      "frequency": "Texaco 1-1",
+      "tacan": { "channel": 100, "mode": "X", "callsign": "TXC" },
+      "type": "KC-135",
+      "note": "Fast boom",
+      "refuel": "boom",
+      "boom": "fast"
+    },
+    {
+      "group": "Shell",
+      "frequency": "Shell 1-1",
+      "tacan": { "channel": 102, "mode": "X", "callsign": "SHL" },
+      "type": "KC-135",
+      "note": "Slow boom",
+      "refuel": "boom",
+      "boom": "slow"
+    },
+    {
+      "group": "Arco",
+      "frequency": "Arco 1-1",
+      "tacan": { "channel": 101, "mode": "X", "callsign": "ARC" },
+      "type": "KC-135MPRS",
+      "note": "Basket",
+      "refuel": "probe"
+    },
+    {
+      "group": "Arco 2",
+      "frequency": "Arco 2-1",
+      "tacan": { "channel": 103, "mode": "X", "callsign": "AR2" },
+      "type": "S-3B",
+      "note": "Recovery",
+      "refuel": "probe",
+      "carrierCapableOnly": true
+    }
+  ],
+  "tankerNote": "DCS shows ARCO 1-1 (KC-135MPRS) and ARCO 2-1 (S-3B) both as Arco 1 in the radio menu.",
+  "carrier": {
+    "group": "CVN-74 Stennis",
+    "name": "CVN-74 Stennis",
+    "frequency": "Stennis",
+    "tacan": { "channel": 74, "mode": "X", "callsign": "STN" },
+    "icls": 4,
+    "link4Mhz": 336.0
+  },
   "srsRadios": [
     {
       "name": "AN/ARC-164 UHF",
