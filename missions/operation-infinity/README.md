@@ -77,6 +77,8 @@ The comms card is in the mission briefing and in F10 > Comms Plan. Each aircraft
 - [Su-25 Frogfoot](comms/su-25.md)
 - [Su-25T Frogfoot](comms/su-25t.md)
 
+Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), pushed by the SRS server or installed by each player.
+
 ## Difficulty Levels
 
 **Very Easy (Training):** Ground targets only. Nothing shoots back. Good for learning aircraft systems.

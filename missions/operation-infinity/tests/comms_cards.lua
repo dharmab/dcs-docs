@@ -10,12 +10,11 @@ local CommsCards = {}
 local FM = 1
 local FM_BAND_TOP_MHZ = 88
 
--- Copies of UHF frequencies for radios that cannot tune UHF. Flaming Cliffs
--- aircraft have a UHF radio in SRS, so their cards leave these out.
-local UHF_ALTERNATES = { ["Magic VHF"] = true, ["Magic FM"] = true }
-local STEP = 0.2
-local GROUP_SIZE = 5
 local FREQ_TOLERANCE = 0.001
+
+local testsDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "."
+local missionDir = testsDir .. "/.."
+local Json = dofile(testsDir .. "/json.lua")
 
 -- Display name, file name, and radio names in mission index order.
 -- firstChannel is the cockpit number of mission channel 1 (default 1).
@@ -83,36 +82,18 @@ CommsCards.tankers = {
     { group = "Arco 2", type = "S-3B", note = "Recovery", refuel = "probe", carrierCapableOnly = true },
 }
 
--- Named frequencies in the comm plan, in the order Flaming Cliffs cards list them
+-- Named frequencies in the comm plan (comms.json), in the order Flaming
+-- Cliffs cards list them, as { mhz, name, copyOf }. copyOf marks a copy of a
+-- UHF frequency for radios that cannot tune UHF. Flaming Cliffs aircraft have
+-- a UHF radio in SRS, so their cards leave copies out.
 local function planFrequencies()
-    local plan = {
-        { 255.1, "Strike" },
-        { 255.3, "Magic" },
-        { 124.1, "Magic VHF" },
-        { 32.1, "Magic FM" },
-        { 254.1, "Krymsk TWR" },
-        { 254.3, "Krymsk GND" },
-        { 254.5, "Krymsk RDR" },
-        { 254.7, "Stennis" },
-        { 270.5, "Texaco 1-1" },
-        { 270.7, "Shell 1-1" },
-        { 270.1, "Arco 1-1" },
-        { 270.3, "Arco 2-1" },
-    }
-    local blocks = {
-        { "Red", 260.1 },
-        { "Blue", 261.1 },
-        { "Green", 262.1 },
-        { "Yellow", 30.1 },
-        { "Orange", 31.1 },
-    }
-    for _, block in ipairs(blocks) do
-        for i = 1, GROUP_SIZE do
-            plan[#plan + 1] = { block[2] + (i - 1) * STEP, block[1] .. " " .. i }
-        end
+    local handle = assert(io.open(missionDir .. "/comms.json", "r"))
+    local data = Json.decode(handle:read("*a"))
+    handle:close()
+    local plan = {}
+    for _, entry in ipairs(data.frequencies) do
+        plan[#plan + 1] = { entry.mhz, entry.name, entry.copyOf }
     end
-    plan[#plan + 1] = { 243.0, "Guard" }
-    plan[#plan + 1] = { 121.5, "Civil Guard" }
     return plan
 end
 
@@ -237,7 +218,7 @@ local function render(env, template, plan, title, carrierCapable)
     if not unit.Radio then
         local rows = {}
         for _, entry in ipairs(plan) do
-            if not UHF_ALTERNATES[entry[2]] then
+            if not entry[3] then
                 local modulation = entry[1] < FM_BAND_TOP_MHZ and FM or 0
                 rows[#rows + 1] = { formatFreq(entry[1], modulation), entry[2]:upper() }
                 presetFreqs[#presetFreqs + 1] = entry[1]
@@ -359,7 +340,7 @@ function CommsCards.render(env)
     return cards
 end
 
-CommsCards.dir = (debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or ".") .. "/../comms"
+CommsCards.dir = missionDir .. "/comms"
 
 if arg and arg[0] and arg[0]:match("comms_cards%.lua$") then
     package.path = arg[0]:match("^(.*)/[^/]*$") .. "/?.lua;" .. package.path

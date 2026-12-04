@@ -107,6 +107,8 @@ Not yet verified against the datamine:
 
 Every jet above except the Flaming Cliffs types has at least one 225-400 MHz radio, so an all-UHF main preset list works everywhere. The constraints are the second radios: F-16 COMM2 and the A-10's ARC-186 cannot tune UHF, which is why SkyEye also listens on 124.1 VHF and 32.1 FM.
 
+The Flaming Cliffs radios can still get named channels from SRS channel preset files, one per SRS radio, which the SRS server can push to players. `missions/operation-infinity/srs-presets/README.md` has a complete set with the server setup and the file matching rules.
+
 ## Radio Presets
 
 Use one main-radio layout in every aircraft, capped at 18 channels for the F-4E. Fill it in priority order: Strike, SkyEye GCI, the ATC frequencies (Tower, Ground, Radar; they're used by human controllers on SRS), Carrier, tankers, then flight tactical with whatever slots remain. Drop interflight channels before anything above them. Don't preset an in-game AI AWACS voice frequency; it is kept only for datalink, and voice GCI is SkyEye.

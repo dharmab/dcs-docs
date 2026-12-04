@@ -60,10 +60,11 @@ Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 - V/UHF second radios: ch1 Magic, ch2 Strike, ch3-20 = main ch3-20. Radios start on ch1, so radio 1 starts on Strike and radio 2 on GCI with no input from the pilot.
 - One Magic preset per radio: UHF on any radio that tunes UHF. VHF (F-16 COMM2) or FM (A-10C ARC-186) only on radios that cannot.
 - A-10 ARC-210 preset names go in `channelsNames` beside `channels`; it is the only radio with editable names.
-- Flaming Cliffs aircraft get no presets.
+- Flaming Cliffs aircraft get no mission presets. Their SRS radios get channel preset files in `srs-presets/`, generated from `comms.json` by `uv run python generate_srs_presets.py`; `make check-srs-presets` fails if they are stale. `srs-presets/README.md` covers server setup and how SRS matches files to radios.
+- `comms.json` holds the comm plan's named frequencies (read by `tests/comms_cards.lua` and `generate_srs_presets.py`) and the Flaming Cliffs SRS radios. The mission's radio presets and the in-game card are not generated from it.
 - The in-game AWACS has `communication = false` (datalink only). Voice GCI is SkyEye.
 - The comms card exists in two places that must match: `displayCommsPlan` in `OperationInfinity.lua` and the shared briefing (`DictKey_descriptionText_1`) in `dictionary`. `comms/*.md` are per-aircraft preset cards generated from the mission by `luajit tests/comms_cards.lua`; regenerate after changing presets, tankers, or carrier systems. `tests/comms_plan_test.lua` fails if they are stale.
-- Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. A new aircraft type needs an entry in `AIRCRAFT_TYPES` in that script. `make check-kneeboards` fails if a page is stale; it compares a hash of the card, the script, and `assets/isaf-logo.png` stored in the PNG, not the pixels. Page size and format follow `docs/recipes/kneeboard.md`.
+- Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. A new aircraft type needs an entry in `AIRCRAFT_TYPES` in that script. `make check-kneeboards` fails if a page is stale; it re-renders every page and compares pixels with the committed PNG. The script only rewrites pages whose pixels change, so script or oxipng changes that don't change the output leave the PNGs alone. Page size and format follow `docs/recipes/kneeboard.md`.
 
 ## Factions
 

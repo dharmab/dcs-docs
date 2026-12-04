@@ -14,7 +14,7 @@ dev = [
   "numpy",
   "pillow>=13.0.0",
   "psutil",
-  "pyoxipng>=9.1.1",
+  "oxipng-pybind>=10.2.1.post3",
   "rasterio",
   "ruff",
   "structlog>=26.1.0",
