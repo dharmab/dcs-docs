@@ -17,6 +17,8 @@ dev = [
   "pyoxipng>=9.1.1",
   "rasterio",
   "ruff",
+  "scipy>=1.18.1",
+  "shapely>=2.2.0",
   "structlog>=26.1.0",
   "ty>=1.0.0",
 ]
