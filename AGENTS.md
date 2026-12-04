@@ -15,7 +15,7 @@ Documentation for AI agents building tools and content for DCS World.
   - `mission-check/` - Validates a mission directory or `.miz`: `uv run check-mission check --strict <path>`. Use `--strict` for missions in this repo; without it, things a working mission can have are only warnings
   - `pack-mission/` - Packs a mission directory into a `.miz`: `uv run pack-mission <src> <output.miz>`
   - `acmi-query/` - Queries Tacview recordings; see `tools/acmi-query/README.md`
-  - `terrain-geodata/` - Exports terrain GIS files from the DCS install to `docs/data/terrains/`. Its README documents the output: projection, places, map features, land cover, elevation
+  - `terrain-geodata/` - Exports terrain GIS files from the DCS install to `docs/data/terrains/`. Its README documents the output
 - `missions/` - Extracted `.miz` source directories; `missions/*/tests/` hold offline Lua tests (`make test`)
 - `lua-types/dcs.lua` - lua-language-server stubs for the SSE API. `make lint-lua` checks mission Lua against them, one mission at a time; each mission needs a `.luarc.json`
 
