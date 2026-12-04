@@ -16,7 +16,7 @@ The ARC-186(V) VHF radio has no file. SRS picks a radio's file by prefix match o
 
 ## External AWACS Mode
 
-`awacs-radios-custom.json` sets the EAM radios: an intercom, eight UHF radios, and two FM radios. Each radio starts on a different frequency, in this order: Krymsk Tower, Ground, and Radar, Stennis, Strike, then the Red 1, Blue 1, Green 1, Yellow 1, and Orange 1 tactical frequencies. The UHF radios monitor Guard.
+`awacs-radios-custom.json` sets the EAM radios: an intercom, eight UHF radios, and two FM radios. Each radio starts on a different frequency, in this order: Krymsk Ground, Tower, and Radar, Stennis, Strike, then the Red 1, Blue 1, Green 1, Yellow 1, and Orange 1 tactical frequencies. The UHF radios monitor Guard.
 
 The EAM channel lists are in the same order: ATC, Strike, tactical, then SkyEye, tankers, and Guard.
 

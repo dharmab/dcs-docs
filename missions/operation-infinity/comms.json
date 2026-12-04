@@ -70,7 +70,7 @@
     "carrier": ["Stennis", "Krymsk TWR", "Krymsk RDR", "Krymsk GND"]
   },
   "channelLists": {
-    "atc": ["Krymsk TWR", "Krymsk GND", "Krymsk RDR", "Stennis"],
+    "atc": ["Krymsk GND", "Krymsk TWR", "Krymsk RDR", "Stennis"],
     "boom": ["Texaco 1-1", "Shell 1-1"],
     "probe": ["Arco 1-1", "Arco 2-1"],
     "interflight": [
@@ -395,8 +395,8 @@
   "eam": {
     "guard": "Guard",
     "radios": [
-      { "name": "EAM UHF 1", "srsRadio": "EAM UHF", "frequency": "Krymsk TWR" },
-      { "name": "EAM UHF 2", "srsRadio": "EAM UHF", "frequency": "Krymsk GND" },
+      { "name": "EAM UHF 1", "srsRadio": "EAM UHF", "frequency": "Krymsk GND" },
+      { "name": "EAM UHF 2", "srsRadio": "EAM UHF", "frequency": "Krymsk TWR" },
       { "name": "EAM UHF 3", "srsRadio": "EAM UHF", "frequency": "Krymsk RDR" },
       { "name": "EAM UHF 4", "srsRadio": "EAM UHF", "frequency": "Stennis" },
       { "name": "EAM UHF 5", "srsRadio": "EAM UHF", "frequency": "Strike" },
