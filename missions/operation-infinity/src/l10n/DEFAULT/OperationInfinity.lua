@@ -1032,15 +1032,15 @@ F-4E has presets 1-18 only.
 MiG-29A (full fidelity) R-862 numbers presets 0-19.
 
 AUX PRESETS
-  V/UHF radios: 1 Magic 124.1 VHF, 2-20 = PRIMARY 1-19
-    F-14, F-15E, A-10 ARC-210: 21-25 Green 1-5
-    F-14: 26 Magic 32.1 FM, 27-30 Yellow 1-4
-    F-15E: 26 Magic 32.1 FM, 27-31 Yellow 1-5,
-      32-36 Orange 1-5, 37 Civil Guard 121.5
-  F-16 COMM2: 1 Magic 124.1, 2 Magic 32.1 FM,
-    3 Civil Guard 121.5, 4-8 Yellow 1-5, 9-13 Orange 1-5
+  V/UHF radios: 1 Magic, 2 Strike, 3-20 = PRIMARY 3-20
+    F-14, F-15E, A-10 ARC-210: 21-24 Green 2-5
+    F-14: 25-29 Yellow 1-5, 30 Civil Guard 121.5
+    F-15E: 25-29 Yellow 1-5, 30-34 Orange 1-5,
+      35 Civil Guard 121.5
+    A-10 ARC-210: 25 Civil Guard 121.5
+  F-16 COMM2: 1 Magic 124.1, 2 Civil Guard 121.5,
+    3-7 Yellow 1-5, 8-12 Orange 1-5
   A-10 FM: 1 Magic 32.1, 2-6 Yellow 1-5, 7-11 Orange 1-5
-  F-4E AUX: 1 Texaco, 2 Shell
   A-10A, F-15C, MiG-29A/S/G (FC), Su-25, Su-25T,
     Su-27, Su-33: tune manually in SRS
 

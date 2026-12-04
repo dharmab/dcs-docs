@@ -392,7 +392,7 @@ The briefing panel includes:
 - **Situation text**: General mission briefing
 - **RED/BLUE Task text**: Coalition-specific objective descriptions
 
-Custom kneeboard cards can be added by placing images in the `Saved Games\DCS\Kneeboard\[aircraft_name]\` folder.
+A mission can add kneeboard pages in a `KNEEBOARD` folder inside the `.miz`. See [recipes/kneeboard.md](recipes/kneeboard.md).
 
 ## Mission Options
 
