@@ -48,7 +48,7 @@ The mock has no AI. Units only move when a test moves them. Enum values come fro
 
 ## Player Slots
 
-Dynamic spawn at Krymsk (airdromeId 15) and on the Stennis (ship warehouse keyed by unitId 20, carrier types only). Templates only apply when the warehouse stock entry links them with `linkDynTempl`, so both bases stock each type explicitly (`unlimitedAircrafts = false`, per-type `unlimited = true`). Krymsk templates are groups 1-14, 29, 31-33, and 36-38; Stennis templates are 25-28.
+Dynamic spawn at Krymsk (airdromeId 15) and on the Stennis (ship warehouse keyed by unitId 20, carrier types only). Templates only apply when the warehouse stock entry links them with `linkDynTempl`, so both bases stock each type explicitly (`unlimitedAircrafts = false`, per-type `unlimited = true`). Krymsk templates are groups 1-14, 29, 31-33, and 36-39; Stennis templates are 25-28.
 
 `F-14BU` is a real type string (Quaggles' datamine, `F-14BU.lua`, display name "F-14B(U)").
 
@@ -57,11 +57,13 @@ Dynamic spawn at Krymsk (airdromeId 15) and on the Stennis (ship warehouse keyed
 Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 
 - Main radio: every channel means the same thing in every aircraft except ch3-6 (home block, by spawn base) and ch7-8 (tankers, by boom or probe). 18 channels so the F-4E fits.
-- V/UHF second radios: ch1 SkyEye VHF, ch2-20 = main ch1-19.
+- V/UHF second radios: ch1 Magic, ch2 Strike, ch3-20 = main ch3-20. Radios start on ch1, so radio 1 starts on Strike and radio 2 on GCI with no input from the pilot.
+- One Magic preset per radio: UHF on any radio that tunes UHF. VHF (F-16 COMM2) or FM (A-10C ARC-186) only on radios that cannot.
 - A-10 ARC-210 preset names go in `channelsNames` beside `channels`; it is the only radio with editable names.
 - Flaming Cliffs aircraft get no presets.
 - The in-game AWACS has `communication = false` (datalink only). Voice GCI is SkyEye.
 - The comms card exists in two places that must match: `displayCommsPlan` in `OperationInfinity.lua` and the shared briefing (`DictKey_descriptionText_1`) in `dictionary`. `comms/*.md` are per-aircraft preset cards generated from the mission by `luajit tests/comms_cards.lua`; regenerate after changing presets, tankers, or carrier systems. `tests/comms_plan_test.lua` fails if they are stale.
+- Each preset card is also a kneeboard page, `src/KNEEBOARD/<unit type>/IMAGES/<NN>-<card>.png`, rendered by `uv run python render_kneeboard.py` after regenerating the cards. DCS orders pages by file name, so `NN` is 01 for shore and single-base cards and 02 for carrier cards. A new aircraft type needs an entry in `AIRCRAFT_TYPES` in that script. `make check-kneeboards` fails if a page is stale; it compares a hash of the card, the script, and `assets/isaf-logo.png` stored in the PNG, not the pixels. Page size and format follow `docs/recipes/kneeboard.md`.
 
 ## Factions
 

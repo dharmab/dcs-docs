@@ -22,8 +22,10 @@ UnitTemplates.ISAFPlatoon = {
     { type = "M-1 Abrams", count = 2 },
     { type = "M-2 Bradley", count = 2 },
     { type = "Vulcan", count = 1 },
-    { type = "CHAP_M1083", count = 1 },
 }
+-- Placed behind the platoon after its formation is laid out, enough of them
+-- to keep every unit in rearm range (see generateFrontlinePlatoon)
+UnitTemplates.ISAFAmmoTruck = "CHAP_M1083"
 
 -- =============================================================================
 -- ERUSEA PLATOONS BY DIFFICULTY
@@ -435,17 +437,65 @@ UnitTemplates.LogisticsConvoy = {
 -- ARTILLERY BATTERY
 -- =============================================================================
 
--- guns: the firing line. escort: may be missing like other platoon units.
+-- Soviet and Russian self-propelled batteries. Each has:
+--   guns: the firing line; escort: may be missing like other platoon units.
+--   range: { min, max } meters the AI fires at (ThreatRangeMin and
+--     ThreatRange in Quaggles' DCS Lua Datamine).
+--   rearOffset: { min, max } meters behind the frontline platoon it shells,
+--     inside range. Guns sit 5-15 km back and rockets 15-30 km, as in recent
+--     wars; short-ranged systems sit closer.
+--   weight: relative chance of being picked.
 -- Ammo trucks are added separately so a battery never runs dry; see
 -- BattlefieldGeneration:generateArtilleryBattery.
-UnitTemplates.ArtilleryBattery = {
-    guns = { { type = "SAU Akatsia", count = 4 } },
-    escort = { { type = "BRDM-2", count = 1 } },
-}
-
-UnitTemplates.RocketBattery = {
-    guns = { { type = "Grad-URAL", count = 4 } },
-    escort = { { type = "BRDM-2", count = 1 } },
+UnitTemplates.ArtilleryBatteries = {
+    {
+        name = "2S3 Akatsiya",
+        guns = { { type = "SAU Akatsia", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 30, 17000 },
+        rearOffset = { 5000, 15000 },
+        weight = 3,
+    },
+    {
+        name = "2S19 Msta-S",
+        guns = { { type = "SAU Msta", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 30, 23500 },
+        rearOffset = { 5000, 15000 },
+        weight = 3,
+    },
+    {
+        name = "2S1 Gvozdika",
+        guns = { { type = "SAU Gvozdika", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 30, 15000 },
+        rearOffset = { 5000, 12000 },
+        weight = 2,
+    },
+    {
+        name = "BM-21 Grad",
+        guns = { { type = "Grad-URAL", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 5000, 19000 },
+        rearOffset = { 8000, 16000 },
+        weight = 2,
+    },
+    {
+        name = "BM-27 Uragan",
+        guns = { { type = "Uragan_BM-27", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 11500, 35800 },
+        rearOffset = { 15000, 30000 },
+        weight = 2,
+    },
+    {
+        name = "BM-30 Smerch",
+        guns = { { type = "Smerch_HE", count = 4 } },
+        escort = { { type = "BRDM-2", count = 1 } },
+        range = { 20000, 70000 },
+        rearOffset = { 22000, 30000 },
+        weight = 1,
+    },
 }
 
 -- Cargo trucks with the warehouse attribute rearm nearby units (docs/units/ground.md)
@@ -453,16 +503,69 @@ UnitTemplates.AmmoTruck = "Ural-375"
 -- Guns served by each ammo truck
 UnitTemplates.GunsPerAmmoTruck = 2
 
--- Chance an artillery battery is a rocket battery instead of tube artillery
-local ROCKET_BATTERY_CHANCE = 0.35
-
+-- Random battery from ArtilleryBatteries, by weight
 function UnitTemplates:getRandomArtilleryBattery()
-    local isRocketBattery = math.random() < ROCKET_BATTERY_CHANCE
-    if isRocketBattery then
-        return self.RocketBattery
+    local totalWeight = 0
+    for _, battery in ipairs(self.ArtilleryBatteries) do
+        totalWeight = totalWeight + battery.weight
     end
-    return self.ArtilleryBattery
+    local roll = math.random() * totalWeight
+    for _, battery in ipairs(self.ArtilleryBatteries) do
+        roll = roll - battery.weight
+        if roll < 0 then
+            return battery
+        end
+    end
+    return self.ArtilleryBatteries[#self.ArtilleryBatteries]
 end
+
+-- =============================================================================
+-- SUPPLY DEPOT
+-- =============================================================================
+
+-- Layout in meters from the depot center: forward is toward the nearest road
+-- (the depot's entrance), right is to its right. Vehicles are the target
+-- group; statics are decoration spawned once and never virtualized. Static
+-- categories and shape names are as the Mission Editor saves them. A static
+-- with a chance spawns in that fraction of depots; the rest always spawn.
+local WATCH_TOWER_CHANCE = 0.3
+UnitTemplates.SupplyDepot = {
+    vehicles = {
+        -- Front row, noses toward the road
+        { type = "Ural-375", forward = 12, right = -15 },
+        { type = "Ural-375", forward = 12, right = -5 },
+        { type = "Ural-375", forward = 12, right = 5 },
+        { type = "Ural-375", forward = 12, right = 15 },
+        -- Back row
+        { type = "KAMAZ Truck", forward = -8, right = -15 },
+        { type = "KAMAZ Truck", forward = -8, right = -5 },
+        { type = "Ural-375 PBU", forward = -8, right = 5 },
+        { type = "Ural-375 PBU", forward = -8, right = 15 },
+    },
+    statics = {
+        { type = "FARP Fuel Depot", category = "Fortifications", shape = "GSM Rus", forward = 5, right = -42 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = -28 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = -16 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = -4 },
+        { type = "FARP Ammo Dump Coating", category = "Fortifications", shape = "SetkaKP", forward = -32, right = 30 },
+        { type = "ammo_cargo", category = "Cargos", shape = "ammo_box_cargo", forward = -16, right = 36 },
+        { type = "ammo_cargo", category = "Cargos", shape = "ammo_box_cargo", forward = -16, right = 40 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = 28 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = 31 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = 28 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = 31 },
+        -- Armed watch tower at the entrance corner. It stands out from the
+        -- air, so only some depots have one.
+        {
+            type = "house2arm",
+            category = "Fortifications",
+            shape = "ohr-vyshka",
+            forward = 28,
+            right = 36,
+            chance = WATCH_TOWER_CHANCE,
+        },
+    },
+}
 
 -- =============================================================================
 -- SCATTERED PATROL TYPES
@@ -504,7 +607,7 @@ UnitTemplates.ScatteredPatrols = {
             { { type = "BMP-2", count = 3 } },
             { { type = "BMP-3", count = 2 } },
             { { type = "BTR-80", count = 3 } },
-            { { type = "Warrior", count = 2 } },
+            { { type = "MCV-80", count = 2 } },
         },
     },
 
@@ -539,9 +642,9 @@ UnitTemplates.ScatteredPatrols = {
     MANPADSTeam = {
         weight = 10,
         templates = {
-            { { type = "Igla manridge", count = 1 } },
-            { { type = "Stinger manridge", count = 1 } },
-            { { type = "Igla manridge", count = 2 } },
+            { { type = "SA-18 Igla manpad", count = 1 } },
+            { { type = "Soldier stinger", count = 1 } },
+            { { type = "SA-18 Igla manpad", count = 2 } },
         },
     },
 
@@ -629,8 +732,8 @@ UnitTemplates.Substitutions = {
     ["M-1 Abrams"] = { "M-1 Abrams" },
 
     -- IFVs
-    ["Marder"] = { "Marder", "BMP-3", "Warrior" },
-    ["BMP-3"] = { "BMP-3", "Marder", "Warrior" },
+    ["Marder"] = { "Marder", "BMP-3", "MCV-80" },
+    ["BMP-3"] = { "BMP-3", "Marder", "MCV-80" },
     ["M-2 Bradley"] = { "M-2 Bradley" },
 
     -- SHORAD/AAA

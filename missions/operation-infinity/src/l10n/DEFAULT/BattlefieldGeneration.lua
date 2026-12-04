@@ -18,16 +18,35 @@ BattlefieldGeneration = {}
 local SHORAD_OFFSET_BASE_METERS = 1000
 local SHORAD_OFFSET_VARIANCE_METERS = 500
 local FIRE_OFFSET_RADIUS_METERS = 50
+-- Enemy platoons after the first are spread at this range of factors of
+-- frontline.enemySpreadRadius
+local ENEMY_SPREAD_MIN_FACTOR = 0.5
+local ENEMY_SPREAD_FACTOR_RANGE = 1.5
 local FIRE_EXPENDITURE_QUANTITY = 200
 local CONVOY_SPACING_METERS = 20
 local ARTILLERY_SPACING_METERS = 40
+-- Max sideways offset of an artillery battery from the line through the
+-- platoon it shells, so batteries on one platoon do not stack up
+local ARTILLERY_LATERAL_SPREAD_METERS = 2000
+-- A battery's distance to its fire target stays this far inside its range,
+-- leaving room for the spread of the gun line and the target circle
+local ARTILLERY_RANGE_MARGIN_METERS = 500
 -- Meters behind the gun line for the ammo truck row, close enough for the
 -- trucks to rearm the guns
 local AMMO_TRUCK_ROW_OFFSET_METERS = 60
+-- Frontline platoon ammo trucks: meters behind the units they serve, and the
+-- farthest a served unit may be. Trucks rearm units within about 100 m
+-- (docs/recipes/ground-firefight.md); the gap leaves room for drift.
+local PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS = 25
+local PLATOON_AMMO_TRUCK_REACH_METERS = 80
 -- Anchor points tried per target group. The layout search only covers a few
 -- hundred meters around each anchor, and anchors near the coast or in forest
 -- often have no valid ground in that radius.
 local PLACEMENT_ATTEMPTS = 8
+-- Closest two targets placed by placeWithRetries (depots, artillery, convoys,
+-- patrols, fuel storage, approach route groups) should be to each other.
+-- Cramped regions such as Gudauta may fall back to closer spacing.
+local MIN_TARGET_SEPARATION_METERS = 1000
 -- Max deviation of each SAM unit's heading from the site's threat facing
 local SAM_HEADING_VARIANCE_RADIANS = math.rad(45)
 -- SAM site layout: launchers on an outer ring (UnitTemplates.SAMLauncherRings),
@@ -39,6 +58,32 @@ local SAM_LAUNCHER_PLACEMENT_ATTEMPTS = 6
 -- try is at 60% of the rolled radius
 local SAM_LAUNCHER_RETRY_SHRINK = 0.08
 local SAM_CORE_RING_RADIUS_METERS = 40
+-- Supply depots sit near a road, with every vehicle and static at least
+-- DEPOT_ROAD_CLEARANCE_METERS off it
+local DEPOT_MAX_ROAD_DISTANCE_METERS = 250
+local DEPOT_ROAD_CLEARANCE_METERS = 30
+local DEPOT_MAX_SLOPE_DEGREES = 8
+-- Steepest ground under any one depot vehicle or static. Tents and other
+-- statics stay upright, so on steeper ground they clip into the hillside.
+local DEPOT_MAX_UNIT_SLOPE_DEGREES = 4
+-- Random offset of each depot object from its layout slot, and of its heading
+local DEPOT_POSITION_JITTER_METERS = 1.5
+local DEPOT_HEADING_JITTER_RADIANS = math.rad(8)
+-- Every battlefield gets the minimum artillery count and one supply depot.
+-- Each try searches PLACEMENT_ATTEMPTS anchors; the required ones get this
+-- many tries.
+local REQUIRED_TARGET_TRIES = 5
+-- Chance an artillery battery or supply depot has a SHORAD escort of
+-- TARGET_SHORAD_UNITS vehicles from UnitTemplates.SHORAD, within
+-- TARGET_SHORAD_DISTANCE_METERS of it. The target gives up one gun or truck
+-- to keep the unit count about the same. Escorts on the frontline side stay
+-- as far behind the frontline as artillery, out of ISAF direct fire.
+local TARGET_SHORAD_CHANCE = 0.5
+local TARGET_SHORAD_UNITS = { 1, 2 }
+local TARGET_SHORAD_DISTANCE_METERS = { 500, 2000 }
+local TARGET_SHORAD_PLACEMENT_ATTEMPTS = 6
+-- A battery that gives up a gun for its escort keeps at least this many
+local MIN_GUNS_AFTER_SHORAD = 2
 
 local log = Logging:create("BattlefieldGeneration")
 
@@ -46,16 +91,54 @@ local log = Logging:create("BattlefieldGeneration")
 -- SHARED PLACEMENT HELPERS
 -- =============================================================================
 
+-- Meters from pos to the nearest target already placed by placeWithRetries,
+-- or math.huge if there is none
+local function distanceToNearestPlacedTarget(pos)
+    local nearest = math.huge
+    for _, other in ipairs(OperationInfinity.state.battlefield.placedTargets) do
+        nearest = math.min(nearest, Spatial:getDistance2D(pos, other))
+    end
+    return nearest
+end
+
 -- Calls place(anchor) with a new anchor from pickAnchor() until place returns
--- a position. Returns place's position and units, or nil.
+-- a position at least MIN_TARGET_SEPARATION_METERS from every earlier target.
+-- In a cramped region where no try gets that far, falls back to the position
+-- farthest from its nearest target. Records and returns place's position and
+-- units, or returns nil if no try found a position.
 local function placeWithRetries(pickAnchor, place)
+    local fallbackPos, fallbackUnits
+    local fallbackDistance = -1
     for _ = 1, PLACEMENT_ATTEMPTS do
         local pos, units = place(pickAnchor())
         if pos then
-            return pos, units
+            local distance = distanceToNearestPlacedTarget(pos)
+            if distance >= MIN_TARGET_SEPARATION_METERS then
+                fallbackPos, fallbackUnits, fallbackDistance = pos, units, distance
+                break
+            end
+            if distance > fallbackDistance then
+                fallbackPos, fallbackUnits, fallbackDistance = pos, units, distance
+            end
         end
     end
-    return nil
+    if not fallbackPos then
+        return nil
+    end
+    if fallbackDistance < MIN_TARGET_SEPARATION_METERS then
+        log(
+            "Crowded placement at ("
+                .. math.floor(fallbackPos.x)
+                .. ", "
+                .. math.floor(fallbackPos.y)
+                .. "): "
+                .. math.floor(fallbackDistance)
+                .. " m from the nearest target"
+        )
+    end
+    local placed = OperationInfinity.state.battlefield.placedTargets
+    placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y }
+    return fallbackPos, fallbackUnits
 end
 
 -- Random point minDist-maxDist meters from a random aerodrome in the list
@@ -122,6 +205,62 @@ function BattlefieldGeneration:generateFrontlineBatched(onComplete)
     end
 end
 
+-- Sine waves for the frontline's bend. Each wave is
+-- { amplitude, wavelength, phase } in meters, meters, and radians.
+local function randomFrontlineCurve(frontlineConfig)
+    local curve = {}
+    for i = 1, frontlineConfig.curveWaveCount do
+        local amplitudeRange = frontlineConfig.curveAmplitudeMax - frontlineConfig.curveAmplitudeMin
+        local wavelengthRange = frontlineConfig.curveWavelengthMax - frontlineConfig.curveWavelengthMin
+        curve[i] = {
+            amplitude = frontlineConfig.curveAmplitudeMin + math.random() * amplitudeRange,
+            wavelength = frontlineConfig.curveWavelengthMin + math.random() * wavelengthRange,
+            phase = math.random() * 2 * math.pi,
+        }
+    end
+    return curve
+end
+
+-- Meters the frontline curve lies toward the enemy (along approachDir) from
+-- the frontline center, at along meters on the frontline axis
+function BattlefieldGeneration:frontlineDepthAt(along)
+    local depth = 0
+    for _, wave in ipairs(OperationInfinity.state.battlefield.frontline.curve) do
+        depth = depth + wave.amplitude * math.sin(2 * math.pi * along / wave.wavelength + wave.phase)
+    end
+    return depth
+end
+
+-- Unit vector across the frontline curve toward the enemy at along meters on
+-- the frontline axis
+function BattlefieldGeneration:frontlineNormalAt(along)
+    local frontline = OperationInfinity.state.battlefield.frontline
+    local slope = 0
+    for _, wave in ipairs(frontline.curve) do
+        local angularFrequency = 2 * math.pi / wave.wavelength
+        slope = slope + wave.amplitude * angularFrequency * math.cos(angularFrequency * along + wave.phase)
+    end
+    -- The tangent is axis + slope * approachDir; the normal is the tangent
+    -- rotated toward approachDir
+    local normal = {
+        x = frontline.approachDir.x - slope * frontline.axis.x,
+        y = frontline.approachDir.y - slope * frontline.axis.y,
+    }
+    local length = math.sqrt(normal.x * normal.x + normal.y * normal.y)
+    return { x = normal.x / length, y = normal.y / length }
+end
+
+-- Meters pos is behind the frontline curve on the Erusean side; negative is
+-- in front
+function BattlefieldGeneration:distanceBehindFrontline(pos)
+    local frontline = OperationInfinity.state.battlefield.frontline
+    local dx = pos.x - frontline.center.x
+    local dy = pos.y - frontline.center.y
+    local along = dx * frontline.axis.x + dy * frontline.axis.y
+    local depth = dx * frontline.approachDir.x + dy * frontline.approachDir.y
+    return depth - self:frontlineDepthAt(along)
+end
+
 function BattlefieldGeneration:generateFrontline()
     local config = OperationInfinity.config
     local state = OperationInfinity.state
@@ -163,40 +302,52 @@ function BattlefieldGeneration:generateFrontline()
     }
 
     -- Store frontline geometry in state
-    state.battlefield.frontline.center = frontlineCenter
-    state.battlefield.frontline.axis = frontlineAxis
-    state.battlefield.frontline.approachDir = approachDir
+    local frontline = state.battlefield.frontline
+    frontline.center = frontlineCenter
+    frontline.axis = frontlineAxis
+    frontline.approachDir = approachDir
+    frontline.curve = randomFrontlineCurve(config.frontline)
 
     -- Determine number of platoons
     local numPlatoons = math.random(config.frontline.platoonCountMin, config.frontline.platoonCountMax)
 
-    log("Generating coherent frontline with " .. numPlatoons .. " platoons")
+    log("Generating frontline with " .. numPlatoons .. " platoons")
     log("Frontline center: (" .. math.floor(frontlineCenter.x) .. ", " .. math.floor(frontlineCenter.y) .. ")")
 
-    -- Calculate total frontline length and starting position
-    -- Use average spacing to estimate total length, then center it
-    local avgSpacing = (config.frontline.platoonSpacingMin + config.frontline.platoonSpacingMax) / 2
-    local totalLength = (numPlatoons - 1) * avgSpacing
-    local currentOffset = -totalLength / 2
+    -- Roll every gap first so the line can be centered on frontlineCenter
+    local offsets = { 0 }
+    for i = 2, numPlatoons do
+        local spacing = math.random(config.frontline.platoonSpacingMin, config.frontline.platoonSpacingMax)
+        offsets[i] = offsets[i - 1] + spacing
+    end
+    local halfLength = offsets[numPlatoons] / 2
 
-    -- Generate platoons along the frontline
     for i = 1, numPlatoons do
-        -- Add random wobble perpendicular to frontline
-        local wobble = (math.random() - 0.5) * 2 * config.frontline.wobbleMax
+        local along = offsets[i] - halfLength
+        local depth = self:frontlineDepthAt(along) + (math.random() - 0.5) * 2 * config.frontline.wobbleMax
 
-        -- Calculate initial position along frontline
         local initialPos = {
-            x = frontlineCenter.x + frontlineAxis.x * currentOffset + approachDir.x * wobble,
-            y = frontlineCenter.y + frontlineAxis.y * currentOffset + approachDir.y * wobble,
+            x = frontlineCenter.x + frontlineAxis.x * along + approachDir.x * depth,
+            y = frontlineCenter.y + frontlineAxis.y * along + approachDir.y * depth,
         }
+
+        -- Engage across the curve's local normal, skewed by a random angle
+        local normal = self:frontlineNormalAt(along)
+        local skew = (math.random() - 0.5) * 2 * config.frontline.engagementSkewMax
+        local engageAngle = math.atan2(normal.y, normal.x) + skew
+        local engageDir = { x = math.cos(engageAngle), y = math.sin(engageAngle) }
 
         -- Search for valid flat terrain
         local validPos, isValid = Terrain:findValidPosition(initialPos, config.frontline.terrainSearchRadius)
 
         if isValid then
-            self:generateFrontlinePlatoon(validPos, i)
+            self:generateFrontlinePlatoon(validPos, i, engageDir)
             -- Store ISAF position for FEBA visualization
-            state.battlefield.frontline.isafPositions[#state.battlefield.frontline.isafPositions + 1] = validPos
+            frontline.isafPositions[#frontline.isafPositions + 1] = {
+                x = validPos.x,
+                y = validPos.y,
+                engageDir = engageDir,
+            }
             log("Platoon " .. i .. " at (" .. math.floor(validPos.x) .. ", " .. math.floor(validPos.y) .. ")")
         else
             log(
@@ -209,36 +360,30 @@ function BattlefieldGeneration:generateFrontline()
                     .. ")"
             )
         end
-
-        -- Advance along frontline by random spacing for next platoon
-        local spacing = math.random(config.frontline.platoonSpacingMin, config.frontline.platoonSpacingMax)
-        currentOffset = currentOffset + spacing
     end
 
     -- Generate SHORAD positions along the frontline (behind enemy lines)
     self:generateFrontlineSHORAD()
 end
 
-function BattlefieldGeneration:generateFrontlinePlatoon(position, index)
+-- engageDir is a unit vector from the ISAF platoon toward the Erusea platoons
+function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageDir)
     local config = OperationInfinity.config
     local state = OperationInfinity.state
-
-    -- Use the stored approach direction to determine engagement orientation
-    local approachDir = state.battlefield.frontline.approachDir
 
     -- Randomized engagement distance (300-1000m)
     local engageDist = math.random(config.frontline.engagementDistanceMin, config.frontline.engagementDistanceMax)
 
     -- ISAF position (friendly side, toward Krymsk)
     local isafPos = {
-        x = position.x - approachDir.x * (engageDist / 2),
-        y = position.y - approachDir.y * (engageDist / 2),
+        x = position.x - engageDir.x * (engageDist / 2),
+        y = position.y - engageDir.y * (engageDist / 2),
     }
 
     -- Erusea position (enemy side, toward targets)
     local eruseaPos = {
-        x = position.x + approachDir.x * (engageDist / 2),
-        y = position.y + approachDir.y * (engageDist / 2),
+        x = position.x + engageDir.x * (engageDist / 2),
+        y = position.y + engageDir.y * (engageDist / 2),
     }
 
     -- Find valid terrain for Erusea platoon
@@ -254,11 +399,20 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index)
     -- Find valid terrain for the ISAF platoon, facing the Erusea platoon
     local isafTemplate = Formations:randomizeTemplate(UnitTemplates.ISAFPlatoon)
     local isafValidPos, isafUnits = Terrain:findValidLayout(isafPos, 100, function(candidate)
-        return Formations:buildPlatoonUnits(isafTemplate, candidate, {
+        local facing = math.atan2(eruseaValidPos.y - candidate.y, eruseaValidPos.x - candidate.x)
+        local units = Formations:buildPlatoonUnits(isafTemplate, candidate, {
             formation = formation,
-            facing = math.atan2(eruseaValidPos.y - candidate.y, eruseaValidPos.x - candidate.x),
+            facing = facing,
             widthMultiplier = 2.5,
         })
+        Formations:addAmmoTrucks(
+            units,
+            UnitTemplates.ISAFAmmoTruck,
+            facing,
+            PLATOON_AMMO_TRUCK_REACH_METERS,
+            PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
+        )
+        return units
     end)
     if not isafValidPos then
         log("Skipping ISAF platoon " .. index .. " - no valid terrain")
@@ -284,10 +438,11 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index)
         -- spread out from it
         local eruseaSearchPos, eruseaSearchRadius = eruseaValidPos, 100
         if e > 1 then
-            local spreadAngle = (e - 1) * (math.pi / 3)
+            local spreadAngle = math.random() * 2 * math.pi
+            local spreadDistance = spreadRadius * (ENEMY_SPREAD_MIN_FACTOR + math.random() * ENEMY_SPREAD_FACTOR_RANGE)
             eruseaSearchPos = {
-                x = eruseaValidPos.x + spreadRadius * math.cos(spreadAngle),
-                y = eruseaValidPos.y + spreadRadius * 0.5 * math.sin(spreadAngle),
+                x = eruseaValidPos.x + spreadDistance * math.cos(spreadAngle),
+                y = eruseaValidPos.y + spreadDistance * math.sin(spreadAngle),
             }
             eruseaSearchRadius = 50
         end
@@ -298,11 +453,22 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index)
             eruseaSearchPos,
             eruseaSearchRadius,
             function(candidate)
-                return Formations:buildPlatoonUnits(eruseaTemplate, candidate, {
+                local facing = math.atan2(isafValidPos.y - candidate.y, isafValidPos.x - candidate.x)
+                local units = Formations:buildPlatoonUnits(eruseaTemplate, candidate, {
                     formation = formation,
-                    facing = math.atan2(isafValidPos.y - candidate.y, isafValidPos.x - candidate.x),
+                    facing = facing,
                     widthMultiplier = 2.5,
                 })
+                -- Without resupply the platoon runs dry partway through its
+                -- FireAtPoint task and stops shooting
+                Formations:addAmmoTrucks(
+                    units,
+                    UnitTemplates.AmmoTruck,
+                    facing,
+                    PLATOON_AMMO_TRUCK_REACH_METERS,
+                    PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
+                )
+                return units
             end
         )
 
@@ -376,21 +542,20 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         return
     end
 
-    local frontline = state.battlefield.frontline
-    local approachDir = frontline.approachDir
-    local positions = frontline.isafPositions
+    local positions = state.battlefield.frontline.isafPositions
 
     -- Place SHORAD near every 2nd or 3rd platoon position
     local shoradIndex = 0
     for i = 1, #positions, 2 do
         shoradIndex = shoradIndex + 1
         local pos = positions[i]
+        local engageDir = pos.engageDir
 
         -- Position SHORAD behind Erusean lines
         local offsetDist = SHORAD_OFFSET_BASE_METERS + (math.random() - 0.5) * 2 * SHORAD_OFFSET_VARIANCE_METERS
         local shoradPos = {
-            x = pos.x + approachDir.x * offsetDist,
-            y = pos.y + approachDir.y * offsetDist,
+            x = pos.x + engageDir.x * offsetDist,
+            y = pos.y + engageDir.y * offsetDist,
         }
 
         local template = Formations:randomizeTemplate(shoradTemplate)
@@ -398,7 +563,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         local validPos, units = Terrain:findValidLayout(shoradPos, 200, function(candidate)
             return Formations:buildPlatoonUnits(template, candidate, {
                 formation = formation,
-                facing = math.atan2(-approachDir.y, -approachDir.x),
+                facing = math.atan2(-engageDir.y, -engageDir.x),
             })
         end)
         if validPos then
@@ -427,14 +592,6 @@ local function randomBehindLinesAnchor()
     return OperationInfinity:randomPointNearAerodrome(aerodrome, battlefield.spawnConstraints)
 end
 
--- Meters pos is behind the frontline on the Erusean side; negative is in front
-local function distanceBehindFrontline(pos)
-    local frontline = OperationInfinity.state.battlefield.frontline
-    local dx = pos.x - frontline.center.x
-    local dy = pos.y - frontline.center.y
-    return dx * frontline.approachDir.x + dy * frontline.approachDir.y
-end
-
 -- Random point on the line from a target aerodrome to a few miles behind a
 -- random frontline platoon, so depots spread across the Erusean rear area
 local function randomRearAreaAnchor()
@@ -458,6 +615,76 @@ local function randomRearAreaAnchor()
     }
 end
 
+-- Random point rearOffsetRange ({ min, max } meters) behind a frontline
+-- platoon, toward the Erusean side, spread sideways by up to
+-- ARTILLERY_LATERAL_SPREAD_METERS
+local function randomArtilleryAnchor(platoon, rearOffsetRange)
+    local range = rearOffsetRange
+    local rearOffset = range[1] + math.random() * (range[2] - range[1])
+    local lateral = (math.random() - 0.5) * 2 * ARTILLERY_LATERAL_SPREAD_METERS
+    local dir = platoon.engageDir
+    return {
+        x = platoon.x + dir.x * rearOffset - dir.y * lateral,
+        y = platoon.y + dir.y * rearOffset + dir.x * lateral,
+    }
+end
+
+-- True if a new artillery battery or supply depot should get a SHORAD escort.
+-- Always false on difficulties with no SHORAD units.
+local function rollTargetSHORAD()
+    local template = UnitTemplates.SHORAD[OperationInfinity.state.difficulty]
+    return template ~= nil and #template > 0 and math.random() < TARGET_SHORAD_CHANCE
+end
+
+-- Places and registers a SHORAD escort named "SHORAD-<targetName>" within
+-- TARGET_SHORAD_DISTANCE_METERS of a target at center. Its vehicles are drawn
+-- at random from the difficulty's UnitTemplates.SHORAD types.
+local function generateTargetSHORAD(targetName, center)
+    local state = OperationInfinity.state
+    local types = UnitTemplates.SHORAD[state.difficulty]
+    local template = {}
+    for _ = 1, math.random(TARGET_SHORAD_UNITS[1], TARGET_SHORAD_UNITS[2]) do
+        template[#template + 1] = { type = types[math.random(#types)].type, count = 1 }
+    end
+
+    local hasFrontline = #state.battlefield.frontline.isafPositions > 0
+    local minBehindFrontline = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+    local distRange = TARGET_SHORAD_DISTANCE_METERS
+    for _ = 1, TARGET_SHORAD_PLACEMENT_ATTEMPTS do
+        local angle = math.random() * 2 * math.pi
+        local distance = distRange[1] + math.random() * (distRange[2] - distRange[1])
+        local anchor = {
+            x = center.x + distance * math.cos(angle),
+            y = center.y + distance * math.sin(angle),
+        }
+        local facing = math.random() * 2 * math.pi
+        local pos, units = Terrain:findValidLayout(anchor, 200, function(candidate)
+            return Formations:buildPlatoonUnits(template, candidate, { facing = facing })
+        end)
+        local tooCloseToFront = pos ~= nil
+            and hasFrontline
+            and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
+        if pos and not tooCloseToFront then
+            local name = "SHORAD-" .. targetName
+            local vGroup = Virtualization:registerGroup({
+                name = name,
+                center = pos,
+                units = units,
+                countryId = country.id.CJTF_RED,
+                category = Group.Category.GROUND,
+            }, {
+                immortal = false,
+                invisible = false,
+            })
+            if vGroup then
+                log("Generated " .. name .. " with " .. #units .. " units")
+            end
+            return
+        end
+    end
+    log("Skipping SHORAD-" .. targetName .. " - no valid terrain")
+end
+
 -- Batched version of generateBehindLinesTargets
 function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     local config = OperationInfinity.config
@@ -477,18 +704,24 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     -- Deep strike adds fuel tanks
     local numFuelTanks = isDeepStrike and math.random(cfg.fuelTankCount[1], cfg.fuelTankCount[2]) or 0
 
-    -- Build work items array
+    -- Every battlefield has at least the minimum artillery count and one
+    -- depot, so players always have batteries to hunt
+    local requiredArtillery = math.max(cfg.artilleryCount[1], 1)
+    numDepots = math.max(numDepots, 1)
+
+    -- Build work items array. The required artillery and Depot-1 are added
+    -- after the shuffle.
     local workItems = {}
     for i = 1, numConvoys do
         workItems[#workItems + 1] = { type = "convoy", index = i }
     end
-    for i = 1, numArtillery do
+    for i = requiredArtillery + 1, numArtillery do
         workItems[#workItems + 1] = { type = "artillery", index = i }
     end
     for i = 1, numPatrols do
         workItems[#workItems + 1] = { type = "patrol", index = i }
     end
-    for i = 1, numDepots do
+    for i = 2, numDepots do
         workItems[#workItems + 1] = { type = "depot", index = i }
     end
     for i = 1, numFuelTanks do
@@ -501,6 +734,17 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
         local j = math.random(i)
         workItems[i], workItems[j] = workItems[j], workItems[i]
     end
+
+    -- Required targets go first, before the unit budget can run out
+    local orderedItems = {}
+    for i = 1, requiredArtillery do
+        orderedItems[#orderedItems + 1] = { type = "artillery", index = i, required = true }
+    end
+    orderedItems[#orderedItems + 1] = { type = "depot", index = 1, required = true }
+    for _, item in ipairs(workItems) do
+        orderedItems[#orderedItems + 1] = item
+    end
+    workItems = orderedItems
 
     local logMsg = "Generating "
         .. (isDeepStrike and "deep strike" or "behind-lines")
@@ -523,12 +767,24 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
         callback = function(item)
             if item.type == "convoy" then
                 BattlefieldGeneration:generateConvoy(item.index)
-            elseif item.type == "artillery" then
-                BattlefieldGeneration:generateArtilleryBattery(item.index)
+            elseif item.type == "artillery" or item.type == "depot" then
+                local generate = BattlefieldGeneration.generateSupplyDepot
+                if item.type == "artillery" then
+                    generate = BattlefieldGeneration.generateArtilleryBattery
+                end
+                local tries = item.required and REQUIRED_TARGET_TRIES or 1
+                local placed = false
+                for _ = 1, tries do
+                    placed = generate(BattlefieldGeneration, item.index)
+                    if placed then
+                        break
+                    end
+                end
+                if item.required and not placed then
+                    log("WARNING: Could not place required " .. item.type .. " after " .. tries .. " tries")
+                end
             elseif item.type == "patrol" then
                 BattlefieldGeneration:generatePatrolGroup(item.index)
-            elseif item.type == "depot" then
-                BattlefieldGeneration:generateSupplyDepot(item.index)
             elseif item.type == "fuel" then
                 BattlefieldGeneration:generateFuelStorage(item.index)
             end
@@ -563,16 +819,18 @@ function BattlefieldGeneration:generateConvoy(index)
     })
 end
 
+-- Returns true if the battery was placed and registered
 function BattlefieldGeneration:generateArtilleryBattery(index)
     local state = OperationInfinity.state
 
     -- Find a frontline position to fire at
     local frontlinePositions = state.battlefield.frontline.isafPositions
     local fireTarget = nil
+    local targetPos = nil
     local randomFacing = math.random() * 2 * math.pi
 
     if #frontlinePositions > 0 then
-        local targetPos = frontlinePositions[math.random(#frontlinePositions)]
+        targetPos = frontlinePositions[math.random(#frontlinePositions)]
         fireTarget = {
             x = targetPos.x + (math.random() - 0.5) * 500,
             y = targetPos.y + (math.random() - 0.5) * 500,
@@ -596,13 +854,33 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         lineTemplate[#lineTemplate + 1] = def
         gunCount = gunCount + def.count
     end
+    -- A battery with a SHORAD escort gives up one gun for it
+    local hasSHORAD = rollTargetSHORAD()
+    local lastGuns = lineTemplate[#lineTemplate]
+    if hasSHORAD and gunCount > MIN_GUNS_AFTER_SHORAD and lastGuns.count > 1 then
+        lastGuns.count = lastGuns.count - 1
+        gunCount = gunCount - 1
+    end
     for _, def in ipairs(escort) do
         lineTemplate[#lineTemplate + 1] = def
     end
 
+    -- With a frontline, the battery is battery.rearOffset behind the platoon
+    -- it shells: in range, and out of the ISAF platoons' direct fire.
+    -- Without one, it is anywhere near a target aerodrome.
+    local function pickAnchor()
+        if targetPos then
+            return randomArtilleryAnchor(targetPos, battery.rearOffset)
+        end
+        return randomBehindLinesAnchor()
+    end
+    local minBehindFrontline = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+    local minRange = battery.range[1] + ARTILLERY_RANGE_MARGIN_METERS
+    local maxRange = battery.range[2] - ARTILLERY_RANGE_MARGIN_METERS
+
     -- Artillery needs flatter terrain (8 degree max slope)
-    local pos, units = placeWithRetries(randomBehindLinesAnchor, function(anchor)
-        return Terrain:findValidLayout(anchor, 300, function(candidate)
+    local pos, units = placeWithRetries(pickAnchor, function(anchor)
+        local candidatePos, candidateUnits = Terrain:findValidLayout(anchor, 300, function(candidate)
             -- Face toward the target
             local facing = randomFacing
             if fireTarget then
@@ -638,13 +916,23 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         end, {
             maxSlope = 8,
         })
+        if not candidatePos or not fireTarget then
+            return candidatePos, candidateUnits
+        end
+        local tooCloseToFront = BattlefieldGeneration:distanceBehindFrontline(candidatePos) < minBehindFrontline
+        local targetDistance = Spatial:getDistance2D(candidatePos, fireTarget)
+        local outOfRange = targetDistance < minRange or targetDistance > maxRange
+        if tooCloseToFront or outOfRange then
+            return nil
+        end
+        return candidatePos, candidateUnits
     end)
-    if not pos then
-        log("Skipping Artillery-" .. index .. " - no valid flat terrain")
-        return
+    if not pos or not units then
+        log("Skipping Artillery-" .. index .. " (" .. battery.name .. ") - no valid flat terrain")
+        return false
     end
 
-    Virtualization:registerGroup({
+    local vGroup = Virtualization:registerGroup({
         name = "Artillery-" .. index,
         center = pos,
         units = units,
@@ -656,6 +944,14 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         fireAtPoint = fireTarget,
         hint = "ARTILLERY",
     })
+    if not vGroup then
+        return false
+    end
+    log("Generated Artillery-" .. index .. " (" .. battery.name .. ")")
+    if hasSHORAD then
+        generateTargetSHORAD("Artillery-" .. index, pos)
+    end
+    return true
 end
 
 function BattlefieldGeneration:generatePatrolGroup(index)
@@ -700,6 +996,68 @@ function BattlefieldGeneration:generatePatrolGroup(index)
     log("Generated " .. patrolType .. " at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
 end
 
+-- Vehicles and statics of a supply depot (UnitTemplates.SupplyDepot) at
+-- center, with its entrance toward the nearest road. mirror is 1 or -1 and
+-- flips the layout left to right. Statics have static set to their layout
+-- entry; vehicles have no static field. skipVehicle, if given, is the index
+-- of a UnitTemplates.SupplyDepot vehicle to leave out.
+local function buildSupplyDepotLayout(center, mirror, skipVehicle)
+    local facing = math.random() * 2 * math.pi
+    local roadPos = Terrain:snapToRoad(center)
+    if roadPos then
+        facing = math.atan2(roadPos.y - center.y, roadPos.x - center.x)
+    end
+
+    local layout = {}
+    local function place(def, static)
+        local jitter = Spatial:randomPointInRadius({ x = 0, y = 0 }, DEPOT_POSITION_JITTER_METERS)
+        local slot = { x = def.forward + jitter.x, y = mirror * def.right + jitter.y }
+        local offset = Formations:rotatePosition(slot, facing)
+        layout[#layout + 1] = {
+            type = def.type,
+            x = center.x + offset.x,
+            y = center.y + offset.y,
+            heading = facing + (math.random() - 0.5) * 2 * DEPOT_HEADING_JITTER_RADIANS,
+            skill = "High",
+            static = static,
+        }
+    end
+    for i, def in ipairs(UnitTemplates.SupplyDepot.vehicles) do
+        if i ~= skipVehicle then
+            place(def, nil)
+        end
+    end
+    for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
+        if not def.chance or math.random() < def.chance then
+            place(def, def)
+        end
+    end
+    return layout
+end
+
+-- Spawn a depot's decoration statics. They are not virtualized: statics have
+-- no AI, and they stay as scenery after the depot's vehicles are destroyed.
+local function spawnDepotStatics(depotName, statics)
+    for i, entry in ipairs(statics) do
+        local def = entry.static
+        local ok, result = pcall(coalition.addStaticObject, country.id.CJTF_RED, {
+            name = depotName .. "-Static-" .. i,
+            type = def.type,
+            category = def.category,
+            shape_name = def.shape,
+            x = entry.x,
+            y = entry.y,
+            heading = entry.heading,
+            canCargo = false,
+            dead = false,
+        })
+        if not ok or not result then
+            log("WARNING: Could not spawn " .. def.type .. " at " .. depotName .. ": " .. tostring(result))
+        end
+    end
+end
+
+-- Returns true if the depot was placed and registered
 function BattlefieldGeneration:generateSupplyDepot(index)
     local state = OperationInfinity.state
 
@@ -714,42 +1072,50 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     end
     local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
 
-    -- Supply depot: trucks and cargo containers
-    local template = {
-        { type = "Ural-375", count = 4 },
-        { type = "Ural-375 PBU", count = 2 },
-        { type = "KAMAZ Truck", count = 2 },
+    local mirror = math.random() < 0.5 and -1 or 1
+    -- A depot with a SHORAD escort gives up one truck for it
+    local hasSHORAD = rollTargetSHORAD()
+    local skipVehicle = hasSHORAD and math.random(#UnitTemplates.SupplyDepot.vehicles) or nil
+    local function buildLayout(candidate)
+        return buildSupplyDepotLayout(candidate, mirror, skipVehicle)
+    end
+    -- Depots are on flat ground beside a road, not on it
+    local layoutOptions = {
+        maxSlope = DEPOT_MAX_SLOPE_DEGREES,
+        maxUnitSlope = DEPOT_MAX_UNIT_SLOPE_DEGREES,
+        maxRoadDistance = DEPOT_MAX_ROAD_DISTANCE_METERS,
+        minRoadDistance = DEPOT_ROAD_CLEARANCE_METERS,
     }
-    local facing = math.random() * 2 * math.pi
 
-    -- Depots should be near roads and on flat ground
-    local pos, units = placeWithRetries(pickAnchor, function(anchor)
-        local candidatePos, candidateUnits = Terrain:findValidLayout(anchor, 300, function(candidate)
-            return Formations:buildPlatoonUnits(template, candidate, {
-                formation = Formations.FormationType.LINE,
-                facing = facing,
-                spacing = 15,
-            })
-        end, {
-            maxSlope = 8,
-            maxRoadDistance = 200,
-        })
+    local pos, layout = placeWithRetries(pickAnchor, function(anchor)
+        local candidatePos, candidateLayout =
+            Terrain:findValidLayout(anchor, DEPOT_MAX_ROAD_DISTANCE_METERS, buildLayout, layoutOptions)
         -- Snapping to a road can move a depot toward the front
         local tooCloseToFront = candidatePos ~= nil
             and hasFrontline
-            and distanceBehindFrontline(candidatePos) < minRearOffset
+            and BattlefieldGeneration:distanceBehindFrontline(candidatePos) < minRearOffset
         if tooCloseToFront then
             return nil
         end
-        return candidatePos, candidateUnits
+        return candidatePos, candidateLayout
     end)
-    if not pos then
+    if not pos or not layout then
         log("Skipping Depot-" .. index .. " - no valid terrain")
-        return
+        return false
     end
 
-    Virtualization:registerGroup({
-        name = "Depot-" .. index,
+    local units, statics = {}, {}
+    for _, entry in ipairs(layout) do
+        if entry.static then
+            statics[#statics + 1] = entry
+        else
+            units[#units + 1] = entry
+        end
+    end
+
+    local name = "Depot-" .. index
+    local vGroup = Virtualization:registerGroup({
+        name = name,
         center = pos,
         units = units,
         countryId = country.id.CJTF_RED,
@@ -759,8 +1125,17 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         invisible = false,
         hint = "SUPPLY DEPOT",
     })
+    if not vGroup then
+        return false
+    end
+    spawnDepotStatics(name, statics)
 
-    log("Generated supply depot at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
+    local position = math.floor(pos.x) .. ", " .. math.floor(pos.y)
+    log("Generated supply depot at (" .. position .. ") with " .. #statics .. " statics")
+    if hasSHORAD then
+        generateTargetSHORAD(name, pos)
+    end
+    return true
 end
 
 function BattlefieldGeneration:generateFuelStorage(index)

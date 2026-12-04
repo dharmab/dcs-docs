@@ -60,6 +60,123 @@ local function checkGroundPlacement(env)
     end
 end
 
+-- Every battlefield has at least the minimum artillery count and a supply
+-- depot to attack
+local function checkRequiredTargets(label)
+    local config = OperationInfinity.config
+    local constraints = OperationInfinity.state.battlefield.spawnConstraints
+    local cfg = (constraints and constraints.noFrontline) and config.deepStrike or config.behindLines
+    local artillery, depots = 0, 0
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        if vGroup.name:find("^Artillery%-") then
+            artillery = artillery + 1
+        elseif vGroup.name:find("^Depot%-") then
+            depots = depots + 1
+        end
+    end
+    local minArtillery = cfg.artilleryCount[1]
+    h.ok(artillery >= minArtillery, artillery .. " artillery batteries (want " .. minArtillery .. ") in " .. label)
+    h.ok(depots > 0, "no supply depot in " .. label)
+end
+
+-- Supply depot vehicles and statics are on open ground and off the road
+local DEPOT_ROAD_CLEARANCE_METERS = 30
+local function checkDepotPlacement(env)
+    local function checkPosition(name, pos)
+        h.ok(Terrain:isValidUnitPosition(pos), name .. " is on forest or water")
+        local roadDistance = Terrain:getDistanceToNearestRoad(pos)
+        local message = name .. " is " .. math.floor(roadDistance) .. " m from a road"
+        h.ok(roadDistance >= DEPOT_ROAD_CLEARANCE_METERS, message)
+    end
+
+    local depotCount = 0
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        if vGroup.name:find("^Depot%-") then
+            depotCount = depotCount + 1
+            for i, unit in ipairs(vGroup.units) do
+                checkPosition(vGroup.name .. " unit " .. i, unit)
+            end
+        end
+    end
+
+    -- Statics with a chance may be left out of any depot
+    local requiredStatics = 0
+    for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
+        if not def.chance then
+            requiredStatics = requiredStatics + 1
+        end
+    end
+    local minStatics = depotCount * requiredStatics
+    local maxStatics = depotCount * #UnitTemplates.SupplyDepot.statics
+    h.ok(#env.statics >= minStatics and #env.statics <= maxStatics, #env.statics .. " statics")
+    for _, static in ipairs(env.statics) do
+        local data = static.data
+        h.eq(static.countryId, country.id.CJTF_RED, data.name .. " country")
+        h.ok(type(data.category) == "string" and type(data.shape_name) == "string", data.name .. " has no category")
+        checkPosition(data.name, data)
+    end
+end
+
+-- Hinted targets (artillery, depots, fuel storage) are spread out, so two
+-- hints rarely mark the same spot. Closer pairs are allowed only where one of
+-- them was logged as a crowded fallback placement.
+local MIN_TARGET_SEPARATION_METERS = 1000
+local function checkTargetSeparation(env)
+    local function wasCrowded(vGroup)
+        local coords = math.floor(vGroup.center.x) .. ", " .. math.floor(vGroup.center.y)
+        local line = "Crowded placement at (" .. coords .. ")"
+        -- logContains takes a Lua pattern; escape the parentheses and minus signs
+        return env.logContains((line:gsub("%p", "%%%0")))
+    end
+    local targets = {}
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        local name = vGroup.name
+        if name:find("^Artillery%-") or name:find("^Depot%-") or name:find("^FuelStorage%-") then
+            targets[#targets + 1] = vGroup
+        end
+    end
+    for i = 1, #targets do
+        for j = i + 1, #targets do
+            local a, b = targets[i], targets[j]
+            local distance = Spatial:getDistance2D(a.center, b.center)
+            local message = a.name .. " and " .. b.name .. " are " .. math.floor(distance) .. " m apart"
+            local spaced = distance >= MIN_TARGET_SEPARATION_METERS
+            h.ok(spaced or wasCrowded(a) or wasCrowded(b), message .. " without a crowded fallback")
+        end
+    end
+end
+
+-- Each artillery or depot SHORAD escort is 1-2 vehicles of the difficulty's
+-- SHORAD types, within about 2 km of the target it guards (layout search can
+-- move it up to 200 m from its anchor)
+local MAX_TARGET_SHORAD_DISTANCE_METERS = 2200
+local function checkTargetSHORAD(difficulty)
+    local shoradTypes = {}
+    for _, def in ipairs(UnitTemplates.SHORAD[difficulty]) do
+        shoradTypes[def.type] = true
+    end
+    local byName = {}
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        byName[vGroup.name] = vGroup
+    end
+    for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
+        local targetName = vGroup.name:match("^SHORAD%-(%a+%-%d+)$")
+        if targetName then
+            local target = byName[targetName]
+            h.ok(target ~= nil, vGroup.name .. " has no target " .. targetName)
+            h.ok(#vGroup.units >= 1 and #vGroup.units <= 2, vGroup.name .. " has " .. #vGroup.units .. " units")
+            for _, u in ipairs(vGroup.units) do
+                h.ok(shoradTypes[u.type], vGroup.name .. " has non-SHORAD type " .. u.type)
+            end
+            if target then
+                local distance = Spatial:getDistance2D(vGroup.center, target.center)
+                local message = vGroup.name .. " is " .. math.floor(distance) .. " m from its target"
+                h.ok(distance <= MAX_TARGET_SHORAD_DISTANCE_METERS, message)
+            end
+        end
+    end
+end
+
 -- Erusean air defense units face the ISAF side: toward Krymsk, give or take
 -- the frontline's angle and per-unit variance
 local function checkAirDefenseFacing()
@@ -142,6 +259,10 @@ for _, combo in ipairs(combos) do
                 local env = h.load({ seed = seed })
                 h.generate(env, difficulty, combo.playtime, combo.region)
                 h.ok(env.logContains(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
+                checkRequiredTargets(name .. " seed " .. seed)
+                checkDepotPlacement(env)
+                checkTargetSeparation(env)
+                checkTargetSHORAD(difficulty)
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
@@ -160,6 +281,47 @@ for _, combo in ipairs(combos) do
         end)
     end
 end
+
+-- DCS spawns a default vehicle in place of an unknown type string instead of
+-- failing, so a typo turns MANPADS soldiers into tanks. Generation runs only
+-- see the types their seeds roll, so walk every template instead.
+h.test("every ground unit type in UnitTemplates is a DCS type", function()
+    h.load()
+    local doc = h.readFile(h.missionDir .. "/../../../docs/units/ground.md")
+    local known = {}
+    for unitType in doc:gmatch("`([^`]+)`") do
+        known[unitType] = true
+    end
+    local airTables = { Fighters = true, Helicopters = true }
+    local used = {}
+    local function collect(t)
+        -- Statics carry a category; they are checked by spawning, not here
+        if type(t.type) == "string" and t.category == nil then
+            used[t.type] = true
+        end
+        for _, value in pairs(t) do
+            if type(value) == "table" then
+                collect(value)
+            end
+        end
+    end
+    for name, value in pairs(UnitTemplates) do
+        if type(value) == "table" and not airTables[name] then
+            collect(value)
+        end
+    end
+    for unitType, alternatives in pairs(UnitTemplates.Substitutions) do
+        used[unitType] = true
+        for _, alternative in ipairs(alternatives) do
+            used[alternative] = true
+        end
+    end
+    used[UnitTemplates.ISAFAmmoTruck] = true
+    used[UnitTemplates.AmmoTruck] = true
+    for unitType in pairs(used) do
+        h.ok(known[unitType], unitType .. " is not a type in docs/units/ground.md")
+    end
+end)
 
 h.test("settings can only be chosen once", function()
     local env = h.load()
@@ -180,6 +342,30 @@ h.test("F10 menu choices start generation and remove the settings menu", functio
     h.ok(env.logContains(GENERATION_COMPLETE))
     for _, m in ipairs(env.menus) do
         h.ok(m.name ~= "Mission Settings", "settings menu still present")
+    end
+end)
+
+h.test("F10 target aerodrome choice generates that region", function()
+    local env = h.load()
+    env.runMenu("Gudauta/Sukhumi Area")
+    h.ok(not OperationInfinity.state.missionGenerated, "generated before difficulty was chosen")
+    env.runMenu("Normal (IADS, semi-active radar missiles)")
+    env.advance(600)
+    h.ok(env.logContains(GENERATION_COMPLETE))
+    h.eq(OperationInfinity.state.battlefield.regionKey, "central_coast")
+    h.eq(OperationInfinity.state.playtime, nil)
+end)
+
+h.test("every region has a target aerodrome menu item", function()
+    local env = h.load()
+    for _, region in pairs(OperationInfinity.config.aerodromeRegions) do
+        local found = false
+        for _, m in ipairs(env.menus) do
+            if m.name == region.name and m.fn then
+                found = true
+            end
+        end
+        h.ok(found, "no menu item for " .. region.name)
     end
 end)
 

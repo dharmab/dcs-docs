@@ -17,6 +17,7 @@ Terrain.config = {
     defaultMaxRoughness = 5, -- Meters standard deviation
     maxSearchAttempts = 20, -- Attempts to find valid position; land cover rejects most bad points cheaply
     sampleRadius = 50, -- Meters for slope sampling
+    unitSampleRadius = 8, -- Meters for slope sampling around a single object, about half a tent's length
     sceneryClearance = 100, -- Meters around a position that must be free of buildings and other scenery
     roadProbeDistance = 60, -- Meters from a road point to probe for the road's direction
     roadProbeDirections = 8, -- Evenly spaced probes when looking for the road's direction
@@ -247,6 +248,29 @@ function Terrain:areValidUnitPositions(units)
     return true
 end
 
+-- Check the ground under every unit in a list with x and y is no steeper than
+-- maxSlope degrees within config.unitSampleRadius. The group center check
+-- samples 50 m out, so it misses a local slope under one object.
+function Terrain:areOnFlatGround(units, maxSlope)
+    for _, unit in ipairs(units) do
+        if self:calculateMaxSlope(unit, self.config.unitSampleRadius) > maxSlope then
+            return false
+        end
+    end
+    return true
+end
+
+-- Check every position in a list with x and y is at least minDistance meters
+-- from the nearest road
+function Terrain:areClearOfRoads(positions, minDistance)
+    for _, pos in ipairs(positions) do
+        if self:getDistanceToNearestRoad(pos) < minDistance then
+            return false
+        end
+    end
+    return true
+end
+
 -- Snap a position to the nearest road, returns nil if there is no road
 function Terrain:snapToRoad(pos)
     local ok, roadX, roadY = pcall(land.getClosestPointOnRoads, "roads", pos.x, pos.y)
@@ -393,6 +417,13 @@ end
 -- usually kilometers from a road, so searching around it rarely finds a
 -- position close enough. Returns nil if the nearest road is more than
 -- config.maxRoadSnapDistance from center.
+--
+-- With options.minRoadDistance, every unit must also be at least that far
+-- from a road, so a group near a road is not parked on it.
+--
+-- With options.maxUnitSlope, the ground under every unit must be no steeper
+-- than that many degrees (areOnFlatGround). Statics do not tilt with the
+-- ground, so on a slope they float on one side and sink on the other.
 function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempts)
     options = options or {}
     if options.maxRoadDistance then
@@ -407,10 +438,16 @@ function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempt
     end
     return searchPositions(center, radius, options, maxAttempts or self.config.maxSearchAttempts, function(pos)
         local units = buildUnits(pos)
-        if self:areValidUnitPositions(units) then
-            return units
+        if not self:areValidUnitPositions(units) then
+            return nil
         end
-        return nil
+        if options.minRoadDistance and not self:areClearOfRoads(units, options.minRoadDistance) then
+            return nil
+        end
+        if options.maxUnitSlope and not self:areOnFlatGround(units, options.maxUnitSlope) then
+            return nil
+        end
+        return units
     end)
 end
 

@@ -63,7 +63,7 @@ With `--strict`, warnings are errors. Use it for missions you write.
 ## Usage
 
 You must use [uv](https://docs.astral.sh/uv/) to run this tool. Trying to run it
-with just `python check_mission.py` will not work.
+with plain `python` will not work.
 
 ```bash
 # Check an extracted mission directory

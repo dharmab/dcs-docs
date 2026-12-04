@@ -9,12 +9,18 @@ local CommsCards = {}
 
 local FM = 1
 local FM_BAND_TOP_MHZ = 88
+
+-- Copies of UHF frequencies for radios that cannot tune UHF. Flaming Cliffs
+-- aircraft have a UHF radio in SRS, so their cards leave these out.
+local UHF_ALTERNATES = { ["Magic VHF"] = true, ["Magic FM"] = true }
 local STEP = 0.2
 local GROUP_SIZE = 5
 local FREQ_TOLERANCE = 0.001
 
 -- Display name, file name, and radio names in mission index order.
 -- firstChannel is the cockpit number of mission channel 1 (default 1).
+-- boom is the fastest boom the aircraft can use, "fast" (default) or "slow".
+-- Fast-boom aircraft list both boom tankers. refuel = "none" lists no tankers.
 CommsCards.aircraft = {
     ["F-4E-45MC"] = { name = "F-4E Phantom II", file = "f-4e", radios = { "ARC-164 UHF", "Aux receiver" } },
     ["F-16C_50"] = { name = "F-16C Viper", file = "f-16c", radios = { "COMM1 ARC-164 UHF", "COMM2 ARC-222 VHF/FM" } },
@@ -28,6 +34,7 @@ CommsCards.aircraft = {
         file = "mig-29-fulcrum",
         radios = { "R-862 V/UHF" },
         firstChannel = 0,
+        refuel = "none",
     },
     ["Su-27"] = { name = "Su-27 Flanker", file = "su-27" },
     ["Su-33"] = { name = "Su-33 Flanker-D", file = "su-33", refuel = "probe" },
@@ -36,20 +43,28 @@ CommsCards.aircraft = {
         name = "A-10C Warthog",
         file = "a-10c",
         radios = { "ARC-210 V/UHF", "ARC-164 UHF", "ARC-186 FM" },
+        boom = "slow",
     },
-    ["A-10A"] = { name = "A-10A Warthog", file = "a-10a", refuel = "boom" },
+    ["A-10A"] = { name = "A-10A Warthog", file = "a-10a", refuel = "boom", boom = "slow" },
+    ["AJS37"] = {
+        name = "AJS37 Viggen",
+        file = "ajs37",
+        radios = { "FR 22 V/UHF" },
+        firstChannel = 100,
+        refuel = "none",
+    },
     ["M-2000C"] = { name = "Mirage 2000C", file = "m-2000c", radios = { "UHF", "V/UHF" } },
     ["Mirage-F1CE"] = { name = "Mirage F1", file = "mirage-f1", radios = { "TRAP-136 V/UHF", "TRAP-137B UHF" } },
     ["F-14A-135-GR"] = {
         name = "F-14A Tomcat",
         file = "f-14a",
-        radios = { "ARC-159 UHF (pilot)", "ARC-182 V/UHF (RIO)" },
+        radios = { "ARC-159 UHF (Pilot)", "ARC-182 V/UHF (RIO)" },
     },
-    ["F-14B"] = { name = "F-14B Tomcat", file = "f-14b", radios = { "ARC-159 UHF (pilot)", "ARC-182 V/UHF (RIO)" } },
+    ["F-14B"] = { name = "F-14B Tomcat", file = "f-14b", radios = { "ARC-159 UHF (Pilot)", "ARC-182 V/UHF (RIO)" } },
     ["F-14BU"] = {
         name = "F-14B(U) Tomcat",
         file = "f-14bu",
-        radios = { "ARC-159 UHF (pilot)", "ARC-182 V/UHF (RIO)" },
+        radios = { "ARC-159 UHF (Pilot)", "ARC-182 V/UHF (RIO)" },
     },
     ["JF-17"] = { name = "JF-17 Thunder", file = "jf-17", radios = { "COMM1 and COMM2" } },
     ["Su-25"] = { name = "Su-25 Frogfoot", file = "su-25" },
@@ -58,12 +73,14 @@ CommsCards.aircraft = {
 
 -- Tanker groups in card order. Flaming Cliffs aircraft have no presets, so their
 -- tankers come from the aircraft's refuel field; others get the tankers on
--- their presets. The recovery tanker is listed only on carrier cards.
+-- their presets. The recovery tanker is listed only for aircraft that can
+-- recover aboard, on both their shore and carrier cards. Slow-boom aircraft
+-- do not list the fast boom tanker.
 CommsCards.tankers = {
-    { group = "Texaco", type = "KC-135", note = "Fast boom", refuel = "boom" },
-    { group = "Shell", type = "KC-135", note = "Slow boom", refuel = "boom" },
+    { group = "Texaco", type = "KC-135", note = "Fast boom", refuel = "boom", boom = "fast" },
+    { group = "Shell", type = "KC-135", note = "Slow boom", refuel = "boom", boom = "slow" },
     { group = "Arco", type = "KC-135MPRS", note = "Basket", refuel = "probe" },
-    { group = "Arco 2", type = "S-3B", note = "Recovery", refuel = "probe", carrierOnly = true },
+    { group = "Arco 2", type = "S-3B", note = "Recovery", refuel = "probe", carrierCapableOnly = true },
 }
 
 -- Named frequencies in the comm plan, in the order Flaming Cliffs cards list them
@@ -102,7 +119,7 @@ end
 local function nameOf(plan, freq)
     for _, entry in ipairs(plan) do
         if math.abs(entry[1] - freq) < FREQ_TOLERANCE then
-            return entry[2]
+            return entry[2]:upper()
         end
     end
     return nil
@@ -171,9 +188,9 @@ local function addTable(out, header, rows)
     end
 end
 
-local function radioTable(out, plan, radio, firstChannel)
+-- Presets outside the comm plan keep their DCS defaults and are not listed
+local function radioRows(plan, radio, firstChannel)
     local rows = {}
-    local skipped = false
     local count = 0
     for ch in pairs(radio.channels) do
         count = math.max(count, ch)
@@ -184,12 +201,9 @@ local function radioTable(out, plan, radio, firstChannel)
         if name then
             local modulation = radio.modulations and radio.modulations[ch]
             rows[#rows + 1] = { tostring(ch - 1 + firstChannel), formatFreq(freq, modulation), name }
-        elseif freq then
-            skipped = true
         end
     end
-    addTable(out, { "Ch", "Freq", "Name" }, rows)
-    return skipped
+    return rows
 end
 
 -- The main radio has Strike on channel 1
@@ -221,30 +235,29 @@ local function render(env, template, plan, title, carrierCapable)
     local firstChannel = info.firstChannel or 1
 
     if not unit.Radio then
-        out[#out + 1] = "No mission presets. Tune these in SRS."
-        out[#out + 1] = ""
         local rows = {}
         for _, entry in ipairs(plan) do
-            local modulation = entry[1] < FM_BAND_TOP_MHZ and FM or 0
-            rows[#rows + 1] = { formatFreq(entry[1], modulation), entry[2] }
-            presetFreqs[#presetFreqs + 1] = entry[1]
+            if not UHF_ALTERNATES[entry[2]] then
+                local modulation = entry[1] < FM_BAND_TOP_MHZ and FM or 0
+                rows[#rows + 1] = { formatFreq(entry[1], modulation), entry[2]:upper() }
+                presetFreqs[#presetFreqs + 1] = entry[1]
+            end
         end
         addTable(out, { "Freq", "Name" }, rows)
         out[#out + 1] = ""
     else
-        local skipped = false
         for i, radio in ipairs(unit.Radio) do
-            out[#out + 1] = "## " .. info.radios[i]
-            out[#out + 1] = ""
-            skipped = radioTable(out, plan, radio, firstChannel) or skipped
-            out[#out + 1] = ""
+            -- A radio left on its DCS defaults gets no table
+            local rows = radioRows(plan, radio, firstChannel)
+            if #rows > 0 then
+                out[#out + 1] = "## " .. info.radios[i]
+                out[#out + 1] = ""
+                addTable(out, { "Ch", "Freq", "Name" }, rows)
+                out[#out + 1] = ""
+            end
             for _, freq in pairs(radio.channels) do
                 presetFreqs[#presetFreqs + 1] = freq
             end
-        end
-        if skipped then
-            out[#out + 1] = "Unlisted presets keep their DCS defaults."
-            out[#out + 1] = ""
         end
     end
 
@@ -260,7 +273,15 @@ local function render(env, template, plan, title, carrierCapable)
         else
             listed = info.refuel == tanker.refuel
         end
-        if tanker.carrierOnly and template.base ~= "carrier" then
+        if tanker.carrierCapableOnly and not carrierCapable then
+            listed = false
+        end
+        local aircraftIsSlowBoom = info.boom == "slow"
+        local tankerIsFastBoom = tanker.boom == "fast"
+        if aircraftIsSlowBoom and tankerIsFastBoom then
+            listed = false
+        end
+        if info.refuel == "none" then
             listed = false
         end
         if listed then
@@ -288,8 +309,14 @@ local function render(env, template, plan, title, carrierCapable)
         addTable(out, header, rows)
         out[#out + 1] = ""
     end
-    if #rows > 0 and rows[#rows][1] == "Arco 2-1" then
-        out[#out + 1] = "DCS shows Arco 1-1 and Arco 2-1 both as Arco 1 in the radio menu."
+    -- The radio menu lists both Arco tankers to every pilot, so every card with
+    -- a probe tanker needs the note
+    local listsArco = false
+    for _, row in ipairs(rows) do
+        listsArco = listsArco or row[1]:find("^ARCO") ~= nil
+    end
+    if listsArco then
+        out[#out + 1] = "DCS shows ARCO 1-1 (KC-135MPRS) and ARCO 2-1 (S-3B) both as Arco 1 in the radio menu."
         out[#out + 1] = ""
     end
 

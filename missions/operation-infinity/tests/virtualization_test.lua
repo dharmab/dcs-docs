@@ -120,3 +120,68 @@ h.test("registerGroup rejects groups past the unit budget", function()
     h.ok(accepted, "group within the budget was rejected")
     h.eq(Virtualization:getRegisteredUnitCount(), #vGroup.units + 1)
 end)
+
+-- Replace coalition.addGroup with fn and count the calls
+local function stubAddGroup(fn)
+    local calls = { count = 0 }
+    coalition.addGroup = function(...)
+        calls.count = calls.count + 1
+        return fn(...)
+    end
+    return calls
+end
+
+local function checkAbandoned(env, vGroup, calls)
+    local player = env.addPlayer("Viper", 0, 0)
+    placePlayer(player, 50)
+    nextUpdate(env)
+    h.ok(not vGroup.isSpawned, "failed group marked spawned")
+    h.ok(vGroup.spawnFailed, "failed group not marked spawnFailed")
+    h.ok(vGroup.destroyed, "failed group not marked destroyed")
+    h.eq(calls.count, 1)
+
+    nextUpdate(env)
+    h.eq(calls.count, 1, "failed group was retried")
+end
+
+h.test("group abandoned when addGroup raises an error", function()
+    local env, vGroup = setup()
+    local calls = stubAddGroup(function()
+        error("bad group data")
+    end)
+    checkAbandoned(env, vGroup, calls)
+end)
+
+h.test("group abandoned when addGroup returns nil", function()
+    local env, vGroup = setup()
+    local calls = stubAddGroup(function()
+        return nil
+    end)
+    checkAbandoned(env, vGroup, calls)
+end)
+
+h.test("group abandoned when addGroup creates no units", function()
+    local env, vGroup = setup()
+    local calls = stubAddGroup(function(countryId, category, data)
+        local empty = {}
+        for k, v in pairs(data) do
+            empty[k] = v
+        end
+        empty.units = {}
+        return env.addGroup(countryId, category, empty)
+    end)
+    checkAbandoned(env, vGroup, calls)
+end)
+
+h.test("abandoned group calls onDestroyed once", function()
+    local env, vGroup = setup()
+    local destroyedCalls = 0
+    vGroup.onDestroyed = function()
+        destroyedCalls = destroyedCalls + 1
+    end
+    local calls = stubAddGroup(function()
+        return nil
+    end)
+    checkAbandoned(env, vGroup, calls)
+    h.eq(destroyedCalls, 1)
+end)

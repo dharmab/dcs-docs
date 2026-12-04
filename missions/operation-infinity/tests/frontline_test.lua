@@ -81,6 +81,46 @@ h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", functi
     h.ok(env.logContains("Cease fire for " .. isafGroup.name:gsub("%-", "%%-")), "cease fire not logged")
 end)
 
+h.test("frontline platoons have an ammo truck near every unit", function()
+    local maxTruckDistance = 100
+    local truckTypes = {
+        [UnitTemplates.ISAFAmmoTruck] = true,
+        [UnitTemplates.AmmoTruck] = true,
+    }
+    for _, combo in ipairs(h.regionPlaytimes()) do
+        for _, seed in ipairs(SEEDS) do
+            local env = h.load({ seed = seed })
+            h.generate(env, "Normal", combo.playtime, combo.region)
+            local platoons = frontlineGroups("ISAF%-F")
+            for _, vGroup in ipairs(frontlineGroups("Erusea%-F")) do
+                platoons[#platoons + 1] = vGroup
+            end
+            for _, platoon in ipairs(platoons) do
+                local label = platoon.name .. " in " .. combo.region .. " seed " .. seed
+                local served, trucks = {}, {}
+                for _, unit in ipairs(platoon.units) do
+                    if truckTypes[unit.type] then
+                        trucks[#trucks + 1] = unit
+                    else
+                        served[#served + 1] = unit
+                    end
+                end
+                h.ok(#trucks > 0, label .. " has no ammo truck")
+                for _, unit in ipairs(served) do
+                    local nearest = math.huge
+                    for _, truck in ipairs(trucks) do
+                        nearest = math.min(nearest, Spatial:getDistance2D(unit, truck))
+                    end
+                    h.ok(
+                        nearest <= maxTruckDistance,
+                        label .. " " .. unit.type .. " is " .. math.floor(nearest) .. " m from an ammo truck"
+                    )
+                end
+            end
+        end
+    end
+end)
+
 h.test("supply depots spread across the rear area behind the frontline", function()
     local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
     for _, combo in ipairs(h.regionPlaytimes()) do
@@ -93,13 +133,52 @@ h.test("supply depots spread across the rear area behind the frontline", functio
                 local label = combo.region .. " seed " .. seed
                 h.ok(#depots > 0, "no depots in " .. label)
                 for _, depot in ipairs(depots) do
-                    local dx = depot.center.x - frontline.center.x
-                    local dy = depot.center.y - frontline.center.y
-                    local behind = dx * frontline.approachDir.x + dy * frontline.approachDir.y
+                    local behind = BattlefieldGeneration:distanceBehindFrontline(depot.center)
                     h.ok(
                         behind >= minRearOffset,
                         depot.name .. " is " .. math.floor(behind) .. " m behind the front in " .. label
                     )
+                end
+            end
+        end
+    end
+end)
+
+-- The UnitTemplates.ArtilleryBatteries entry whose guns a battery has
+local function batteryTemplate(vGroup)
+    for _, unit in ipairs(vGroup.units) do
+        for _, template in ipairs(UnitTemplates.ArtilleryBatteries) do
+            if template.guns[1].type == unit.type then
+                return template
+            end
+        end
+    end
+    return nil
+end
+
+-- Batteries sit behind the frontline platoon they shell, inside their range
+h.test("artillery batteries are behind the frontline within range of their target", function()
+    local minBehind = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
+    for _, combo in ipairs(h.regionPlaytimes()) do
+        for _, seed in ipairs(SEEDS) do
+            local env = h.load({ seed = seed })
+            h.generate(env, "Normal", combo.playtime, combo.region)
+            if #OperationInfinity.state.battlefield.frontline.isafPositions > 0 then
+                for _, battery in ipairs(frontlineGroups("Artillery%-")) do
+                    local label = battery.name .. " in " .. combo.region .. " seed " .. seed
+                    local behind = BattlefieldGeneration:distanceBehindFrontline(battery.center)
+                    h.ok(behind >= minBehind, label .. " is " .. math.floor(behind) .. " m behind the front")
+                    local target = battery.options.fireAtPoint
+                    h.ok(target ~= nil, label .. " has no fire target")
+                    local template = batteryTemplate(battery)
+                    h.ok(template ~= nil, label .. " has no known guns")
+                    if target and template then
+                        local distance = Spatial:getDistance2D(battery.center, target)
+                        local distanceText = math.floor(distance) .. " m"
+                        local message = label .. " (" .. template.name .. ") is " .. distanceText .. " from its target"
+                        local inRange = distance >= template.range[1] and distance <= template.range[2]
+                        h.ok(inRange, message)
+                    end
                 end
             end
         end

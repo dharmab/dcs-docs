@@ -89,3 +89,26 @@ h.test("hint is removed when the last unit of the group dies", function()
     h.eq(#circles(env), circleCount - 1, "hint circle not removed")
     h.eq(#env.markers, markCount - 1, "hint mark not removed")
 end)
+
+h.test("hint is removed when the group fails to spawn", function()
+    local env = h.load()
+    h.generate(env, "Normal", "180", "southeast")
+    local vGroup = hintedGroups()[1]
+    local circleCount = #circles(env)
+    local markCount = #env.markers
+
+    local addGroup = coalition.addGroup
+    coalition.addGroup = function(countryId, category, data)
+        if data.name:find(vGroup.name .. "-", 1, true) == 1 then
+            error("bad group data")
+        end
+        return addGroup(countryId, category, data)
+    end
+
+    env.addPlayer("Spawner", vGroup.center.x, vGroup.center.y)
+    env.advance(120)
+    h.ok(not vGroup.isSpawned, vGroup.name .. " spawned")
+    h.ok(vGroup.spawnFailed, vGroup.name .. " not marked spawnFailed")
+    h.eq(#circles(env), circleCount - 1, "hint circle not removed")
+    h.eq(#env.markers, markCount - 1, "hint mark not removed")
+end)

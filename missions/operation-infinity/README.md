@@ -31,6 +31,7 @@ The following aircraft are available via Dynamic Spawn at Krymsk:
 - F/A-18C Hornet
 - A-10C Warthog
 - A-10A Warthog
+- AJS37 Viggen
 - Mirage 2000C
 - Mirage F1
 - F-14A Tomcat
@@ -51,7 +52,7 @@ The warehouse is configured for unlimited weapons.
 
 ## Communications Plan
 
-The comms card is in the mission briefing and in F10 > Comms Plan. Per-aircraft preset cards:
+The comms card is in the mission briefing and in F10 > Comms Plan. Each aircraft's preset card is also a page on its kneeboard. Per-aircraft preset cards:
 
 - [F-4E Phantom II](comms/f-4e.md)
 - [F-16C Viper](comms/f-16c.md)
@@ -66,6 +67,7 @@ The comms card is in the mission briefing and in F10 > Comms Plan. Per-aircraft 
 - F/A-18C Hornet: [Shore](comms/fa-18c-shore.md), [Carrier](comms/fa-18c-carrier.md)
 - [A-10C Warthog](comms/a-10c.md)
 - [A-10A Warthog](comms/a-10a.md)
+- [AJS37 Viggen](comms/ajs37.md)
 - [Mirage 2000C](comms/m-2000c.md)
 - [Mirage F1](comms/mirage-f1.md)
 - F-14A Tomcat: [Shore](comms/f-14a-shore.md), [Carrier](comms/f-14a-carrier.md)
@@ -85,7 +87,17 @@ The comms card is in the mission briefing and in F10 > Comms Plan. Per-aircraft 
 
 **Hard:** Erusea 2005 equipment. Layered IADS with SA-10, SA-11, and coordinated radar coverage. Enemy fighters carry active radar missiles.
 
-## Mission Duration Options
+## Target Selection
+
+Choose the target area in one of two ways. **Select Target by Duration** picks a random area for the chosen playtime. **Select Target Aerodrome** picks the area directly.
+
+| Area                         | Playtime         |
+| ---------------------------- | ---------------- |
+| Maykop Area                  | 45 minutes       |
+| Gudauta/Sukhumi Area         | 45 or 90 minutes |
+| Kobuleti/Senaki/Kutaisi Area | 90 minutes       |
+| Mozdok Area                  | 180 minutes      |
+| Tbilisi/Vaziani Area         | 180 minutes      |
 
 **45 Minutes (Western Caucasus):** Short transit, quick action.
 
@@ -96,6 +108,8 @@ The comms card is in the mission briefing and in F10 > Comms Plan. Per-aircraft 
 ## Map Hints
 
 The F10 map marks each target aerodrome, the FEBA, and red circles around artillery batteries, supply depots, and fuel storage. Each circle has its target somewhere inside it, but not at the center, and is removed once the target is destroyed. Patrols, convoys, and air defenses are not marked.
+
+Every target area has at least three artillery batteries and one supply depot. Batteries are Soviet self-propelled guns 3-8 nm (5-15 km) behind the frontline, or rocket launchers (Grad, Uragan, Smerch) up to 16 nm (30 km) back. A supply depot is a compound beside a road: two rows of parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery. On Easy and above, about half the batteries and depots have one or two SHORAD vehicles (AAA or short-range SAMs) within about 1 nm (2 km).
 
 ## Support Assets
 

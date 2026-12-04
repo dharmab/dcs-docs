@@ -244,4 +244,60 @@ function Formations:buildPlatoonUnits(template, center, options)
     return units
 end
 
+-- Appends trucks of truckType to units until every unit is within maxDistance
+-- of one. Each truck sits rearOffset meters behind (against facing) the first
+-- unit not yet in reach, or behind the midpoint of that unit and its nearest
+-- unserved neighbor when both stay in reach. Returns the number of trucks.
+function Formations:addAmmoTrucks(units, truckType, facing, maxDistance, rearOffset)
+    local behindX = -math.cos(facing) * rearOffset
+    local behindY = -math.sin(facing) * rearOffset
+    local unitCount = #units
+    local served = {}
+    local trucks = 0
+
+    for i = 1, unitCount do
+        if not served[i] then
+            local unit = units[i]
+            local truck = {
+                type = truckType,
+                x = unit.x + behindX,
+                y = unit.y + behindY,
+                heading = facing,
+                skill = "High",
+            }
+
+            local partner, partnerDistance
+            for j = i + 1, unitCount do
+                if not served[j] then
+                    local distance = Spatial:getDistance2D(unit, units[j])
+                    if not partnerDistance or distance < partnerDistance then
+                        partner, partnerDistance = units[j], distance
+                    end
+                end
+            end
+            if partner then
+                local shared = {
+                    x = (unit.x + partner.x) / 2 + behindX,
+                    y = (unit.y + partner.y) / 2 + behindY,
+                }
+                local reachesBoth = Spatial:getDistance2D(shared, unit) <= maxDistance
+                    and Spatial:getDistance2D(shared, partner) <= maxDistance
+                if reachesBoth then
+                    truck.x, truck.y = shared.x, shared.y
+                end
+            end
+
+            units[#units + 1] = truck
+            trucks = trucks + 1
+            for j = i, unitCount do
+                if Spatial:getDistance2D(truck, units[j]) <= maxDistance then
+                    served[j] = true
+                end
+            end
+        end
+    end
+
+    return trucks
+end
+
 env.info("[Formations] Loaded successfully")

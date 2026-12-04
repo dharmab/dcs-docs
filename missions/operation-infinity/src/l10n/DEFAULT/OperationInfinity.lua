@@ -118,11 +118,20 @@ OperationInfinity.config = {
 
     -- Frontline generation parameters
     frontline = {
-        platoonSpacingMin = 3 * METERS_PER_NM, -- 3 nm (minimum between platoons)
-        platoonSpacingMax = 7 * METERS_PER_NM, -- 7 nm (maximum between platoons)
+        platoonSpacingMin = 2 * METERS_PER_NM, -- 2 nm (minimum between platoons)
+        platoonSpacingMax = 8 * METERS_PER_NM, -- 8 nm (maximum between platoons)
         platoonCountMin = 4, -- Minimum platoons along frontline
         platoonCountMax = 8, -- Maximum platoons along frontline
-        wobbleMax = 500, -- Max perpendicular offset for natural variation
+        -- The line bends as the sum of curveWaveCount sine waves along its
+        -- axis, each with a random amplitude, wavelength, and phase
+        curveWaveCount = 2,
+        curveAmplitudeMin = 500, -- Meters toward or away from the enemy, per wave
+        curveAmplitudeMax = 3000,
+        curveWavelengthMin = 25000, -- Meters along the axis
+        curveWavelengthMax = 70000,
+        wobbleMax = 800, -- Max random offset of each platoon off the curve
+        -- Max rotation of each engagement off the curve's local normal
+        engagementSkewMax = math.rad(25),
         terrainSearchRadius = 1000, -- Search radius for flat terrain
         engagementDistanceMin = 300, -- Minimum meters between opposing platoons
         engagementDistanceMax = 1000, -- Maximum meters between opposing platoons
@@ -131,13 +140,17 @@ OperationInfinity.config = {
         fireTargetWanderRadius = 150, -- Meters to randomly wander fire targets
         enemyPlatoonsMin = 2, -- Min enemy platoons per friendly platoon
         enemyPlatoonsMax = 3, -- Max enemy platoons per friendly platoon
-        enemySpreadRadius = 150, -- Meters to spread enemy platoons around engagement area
+        enemySpreadRadius = 150, -- Mean meters to spread enemy platoons around engagement area
     },
 
     -- Behind-lines targets (normal frontline operations)
     behindLines = {
         convoyCount = { 3, 5 }, -- Min/max convoys
         artilleryCount = { 3, 5 }, -- Min/max artillery batteries
+        -- Artillery is kept at least this far behind the frontline curve, out
+        -- of ISAF direct fire. Each battery type's depth behind the platoon
+        -- it shells is in UnitTemplates.ArtilleryBatteries.
+        artilleryMinBehindFrontline = 2 * METERS_PER_NM,
         patrolCount = { 16, 22 }, -- Min/max patrol groups (scattered small groups)
         depotCount = { 3, 5 }, -- Supply depots in the rear area
         -- Depots are placed between a target aerodrome and this far behind
@@ -295,7 +308,9 @@ OperationInfinity.state = {
 
     -- Settings (locked when first player selects both)
     difficulty = nil,
+    -- Target selection: either a playtime (random region) or a region key
     playtime = nil,
+    chosenRegionKey = nil,
     settingsLockedBy = nil,
 
     -- Generated battlefield
@@ -307,18 +322,23 @@ OperationInfinity.state = {
         frontline = {
             ---@type Vec2?
             center = nil, -- Center point of the frontline
+            ---@type Vec2?
             axis = nil, -- Direction vector along the frontline
             ---@type Vec2?
             approachDir = nil, -- Direction vector from Krymsk toward enemy
-            isafPositions = {}, -- ISAF platoon positions for FEBA visualization
+            curve = {}, -- Sine waves that bend the line; see BattlefieldGeneration:frontlineDepthAt
+            isafPositions = {}, -- ISAF platoon positions for FEBA visualization, each with an engageDir
         },
         spawnConstraints = nil, -- Region-specific spawn constraints
+        ---@type Vec2[]
+        placedTargets = {}, -- Centers of targets placed so far, kept apart by BattlefieldGeneration
     },
 
     -- Menu tracking
     settingsMenu = nil,
     difficultyMenu = nil,
     playtimeMenu = nil,
+    regionMenu = nil,
 
     -- Player tracking
     knownPlayers = {},
@@ -390,7 +410,8 @@ function OperationInfinity:addTargetHint(vGroup)
     vGroup.onDestroyed = function()
         trigger.action.removeMark(circleId)
         trigger.action.removeMark(markId)
-        log("Removed hint for destroyed group " .. vGroup.name)
+        local why = vGroup.spawnFailed and "failed to spawn" or "destroyed"
+        log("Removed hint for " .. vGroup.name .. " (" .. why .. ")")
     end
 end
 
@@ -438,13 +459,12 @@ function OperationInfinity:addFEBAShape()
         )
     end
 
-    -- Draw arrows from each ISAF position pointing toward enemy (along approach direction)
-    local approachDir = frontline.approachDir or { x = 0, y = 1 } -- Default to east if not set
+    -- Draw arrows from each ISAF position pointing toward its Erusea platoons
     for _, pos in ipairs(positions) do
         self.state.markerCounter = self.state.markerCounter + 1
         local arrowEnd = {
-            x = pos.x + approachDir.x * FEBA_ARROW_LENGTH_METERS,
-            y = pos.y + approachDir.y * FEBA_ARROW_LENGTH_METERS,
+            x = pos.x + pos.engageDir.x * FEBA_ARROW_LENGTH_METERS,
+            y = pos.y + pos.engageDir.y * FEBA_ARROW_LENGTH_METERS,
         }
         trigger.action.arrowToAll(
             coalition.side.BLUE,
@@ -466,9 +486,9 @@ function OperationInfinity:addFEBAShape()
         coalition.side.BLUE,
         self.state.markerCounter,
         {
-            x = centerPos.x - approachDir.x * FEBA_LABEL_OFFSET_METERS,
+            x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
             y = land.getHeight(centerPos),
-            z = centerPos.y - approachDir.y * FEBA_LABEL_OFFSET_METERS,
+            z = centerPos.y - centerPos.engageDir.y * FEBA_LABEL_OFFSET_METERS,
         },
         lineColor,
         { 0, 0, 0, 0 }, -- transparent background
@@ -496,6 +516,34 @@ function OperationInfinity:selectRegionForPlaytime(playtime)
         return nil
     end
     return matchingRegions[math.random(#matchingRegions)]
+end
+
+-- Region keys ordered by shortest playtime, then name, for the F10 menu
+function OperationInfinity:getRegionKeysInMenuOrder()
+    local regions = self.config.aerodromeRegions
+    local keys = {}
+    for key in pairs(regions) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys, function(a, b)
+        local playtimeA = tonumber(regions[a].playtimes[1])
+        local playtimeB = tonumber(regions[b].playtimes[1])
+        if playtimeA ~= playtimeB then
+            return playtimeA < playtimeB
+        end
+        return regions[a].name < regions[b].name
+    end)
+    return keys
+end
+
+-- The region to generate: the region chosen directly, or a random region for
+-- the chosen playtime
+function OperationInfinity:selectTargetRegion()
+    local regionKey = self.state.chosenRegionKey
+    if regionKey then
+        return { key = regionKey, region = self.config.aerodromeRegions[regionKey] }
+    end
+    return self:selectRegionForPlaytime(self.state.playtime)
 end
 
 -- Generate a random position near a given aerodrome
@@ -550,8 +598,11 @@ function OperationInfinity:setupMenu()
     end
 
     -- Playtime submenu
-    self.state.playtimeMenu =
-        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Target Playtime", self.state.settingsMenu)
+    self.state.playtimeMenu = missionCommands.addSubMenuForCoalition(
+        coalition.side.BLUE,
+        "Select Target by Duration",
+        self.state.settingsMenu
+    )
 
     local playtimes = {
         { key = "45", label = "45 Minutes (Western Caucasus)" },
@@ -562,6 +613,17 @@ function OperationInfinity:setupMenu()
     for _, pt in ipairs(playtimes) do
         missionCommands.addCommandForCoalition(coalition.side.BLUE, pt.label, self.state.playtimeMenu, function()
             OperationInfinity:selectPlaytime(pt.key)
+        end)
+    end
+
+    -- Target aerodrome submenu
+    self.state.regionMenu =
+        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Select Target Aerodrome", self.state.settingsMenu)
+
+    for _, key in ipairs(self:getRegionKeysInMenuOrder()) do
+        local label = self.config.aerodromeRegions[key].name
+        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.regionMenu, function()
+            OperationInfinity:selectRegion(key)
         end)
     end
 end
@@ -585,13 +647,29 @@ function OperationInfinity:selectPlaytime(playtime)
     end
 
     self.state.playtime = playtime
+    self.state.chosenRegionKey = nil
     trigger.action.outTextForCoalition(coalition.side.BLUE, "Playtime set to: " .. playtime .. " minutes", 10)
 
     self:checkAndGenerate()
 end
 
+function OperationInfinity:selectRegion(regionKey)
+    if self.state.missionGenerated then
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
+        return
+    end
+
+    self.state.chosenRegionKey = regionKey
+    self.state.playtime = nil
+    local regionName = self.config.aerodromeRegions[regionKey].name
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Target set to: " .. regionName, 10)
+
+    self:checkAndGenerate()
+end
+
 function OperationInfinity:checkAndGenerate()
-    if self.state.difficulty and self.state.playtime and not self.state.missionGenerated then
+    local targetIsChosen = self.state.playtime ~= nil or self.state.chosenRegionKey ~= nil
+    if self.state.difficulty and targetIsChosen and not self.state.missionGenerated then
         self:lockSettings()
         self:generateBattlefield()
     end
@@ -604,6 +682,7 @@ function OperationInfinity:lockSettings()
         self.state.settingsMenu = nil
         self.state.difficultyMenu = nil
         self.state.playtimeMenu = nil
+        self.state.regionMenu = nil
     end
 end
 
@@ -614,12 +693,11 @@ end
 function OperationInfinity:generateBattlefield()
     self.state.missionGenerated = true
 
-    -- Select a region for this playtime
-    local selected = self:selectRegionForPlaytime(self.state.playtime)
+    local selected = self:selectTargetRegion()
     if not selected then
         trigger.action.outTextForCoalition(
             coalition.side.BLUE,
-            "ERROR: No region available for playtime " .. self.state.playtime,
+            "ERROR: No region available for playtime " .. tostring(self.state.playtime),
             15
         )
         return
@@ -636,9 +714,11 @@ function OperationInfinity:generateBattlefield()
             self.state.aerodromes[name]
     end
 
-    -- Build virtualization notice for longer missions
+    -- Build virtualization notice for longer missions. A region chosen
+    -- directly counts as its shortest playtime.
+    local effectivePlaytime = self.state.playtime or selected.region.playtimes[1]
     local virtNote = ""
-    if self.state.playtime == "90" or self.state.playtime == "180" then
+    if effectivePlaytime == "90" or effectivePlaytime == "180" then
         virtNote = "\n\nNote: For performance, ground units are virtualized "
             .. "and spawn when a player is within 100 nm."
     end
@@ -647,7 +727,7 @@ function OperationInfinity:generateBattlefield()
         "Generating battlefield - Difficulty: "
             .. self.state.difficulty
             .. ", Playtime: "
-            .. self.state.playtime
+            .. tostring(self.state.playtime)
             .. ", Region: "
             .. selected.region.name
     )
@@ -760,13 +840,15 @@ function OperationInfinity:generateBattlefield()
         },
         onComplete = function(ctx)
             -- Display completion message
+            local playtimeLine = ""
+            if OperationInfinity.state.playtime then
+                playtimeLine = "Playtime: " .. OperationInfinity.state.playtime .. " minutes\n"
+            end
             local completionMsg = "=== OPERATION INFINITY ===\n"
                 .. "Difficulty: "
                 .. OperationInfinity.state.difficulty
                 .. "\n"
-                .. "Playtime: "
-                .. OperationInfinity.state.playtime
-                .. " minutes\n"
+                .. playtimeLine
                 .. "Target Area: "
                 .. ctx.selected.region.name
                 .. "\n\n"
@@ -948,17 +1030,18 @@ Guard         243.0         19         19
 Green 1       262.1         20         20
 F-4E has presets 1-18 only.
 MiG-29A (full fidelity) R-862 numbers presets 0-19.
+AJS37 FR 22 numbers presets 100-119.
 
 AUX PRESETS
-  V/UHF radios: 1 Magic 124.1 VHF, 2-20 = PRIMARY 1-19
-    F-14, F-15E, A-10 ARC-210: 21-25 Green 1-5
-    F-14: 26 Magic 32.1 FM, 27-30 Yellow 1-4
-    F-15E: 26 Magic 32.1 FM, 27-31 Yellow 1-5,
-      32-36 Orange 1-5, 37 Civil Guard 121.5
-  F-16 COMM2: 1 Magic 124.1, 2 Magic 32.1 FM,
-    3 Civil Guard 121.5, 4-8 Yellow 1-5, 9-13 Orange 1-5
+  V/UHF radios: 1 Magic, 2 Strike, 3-20 = PRIMARY 3-20
+    F-14, F-15E, A-10 ARC-210: 21-24 Green 2-5
+    F-14: 25-29 Yellow 1-5, 30 Civil Guard 121.5
+    F-15E: 25-29 Yellow 1-5, 30-34 Orange 1-5,
+      35 Civil Guard 121.5
+    A-10 ARC-210: 25 Civil Guard 121.5
+  F-16 COMM2: 1 Magic 124.1, 2 Civil Guard 121.5,
+    3-7 Yellow 1-5, 8-12 Orange 1-5
   A-10 FM: 1 Magic 32.1, 2-6 Yellow 1-5, 7-11 Orange 1-5
-  F-4E AUX: 1 Texaco, 2 Shell
   A-10A, F-15C, MiG-29A/S/G (FC), Su-25, Su-25T,
     Su-27, Su-33: tune manually in SRS
 
@@ -1268,7 +1351,7 @@ function OperationInfinity:checkForNewPlayers()
                                 .. "Welcome to Operation Infinity!\n\n"
                                 .. "Use the F10 menu to select:\n"
                                 .. "  1. Difficulty\n"
-                                .. "  2. Target Playtime\n\n"
+                                .. "  2. Target, by duration or by aerodrome\n\n"
                                 .. "The first player to make both selections locks the settings for all players.\n\n"
                                 .. "Support assets will launch after settings are selected:\n"
                                 .. OperationInfinity:getSupportAssetText()
