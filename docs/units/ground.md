@@ -419,9 +419,8 @@ Long-range surveillance radars for detecting aircraft:
 | EWR Dog Ear (9S80M1)       | `Dog Ear radar` | ~80km  | Soviet mobile radar            |
 | EWR FuMG-401 Freya LZ      | `FuMG-401`      | ~200km | WWII German radar              |
 | EWR FuSe-65 Würzburg-Riese | `FuSe-65`       | ~80km  | WWII German fire control radar |
-| SAM Roland EWR             | `Roland Radar`  | N/A    | Roland search radar            |
 
-Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)). The 55G6 is three semi-trailers and needs a large flat area.
+Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)).
 
 ## Armor
 

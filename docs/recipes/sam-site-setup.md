@@ -962,9 +962,8 @@ Early warning radars extend detection range and cue SAM batteries. Place them se
 | 55G6 EWR       | `55G6 EWR`      | Modern Russian           |
 | AN/FPS-117     | `FPS-117`       | US long-range            |
 | AN/TPS-80      | `AN/TPS-80`     | US G/ATOR                |
-| Roland EWR     | `Roland Radar`  | Roland search radar      |
 
-Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)). The 55G6 is three semi-trailers and needs a large flat area. To check the slope in the Mission Editor, compare terrain heights about 50 m apart around the position: a 1 degree slope rises about 0.9 m over 50 m.
+Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)). To check the slope in the Mission Editor, compare terrain heights about 50 m apart around the position: a 1 degree slope rises about 0.9 m over 50 m.
 
 ---
 
