@@ -1030,6 +1030,7 @@ Guard         243.0         19         19
 Green 1       262.1         20         20
 F-4E has presets 1-18 only.
 MiG-29A (full fidelity) R-862 numbers presets 0-19.
+AJS37 FR 22 numbers presets 100-119.
 
 AUX PRESETS
   V/UHF radios: 1 Magic, 2 Strike, 3-20 = PRIMARY 3-20
