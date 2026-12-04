@@ -24,9 +24,3 @@
 | 117 | 261.9 AM | BLUE 5     |
 | 118 | 243.0 AM | GUARD      |
 | 119 | 262.1 AM | GREEN 1    |
-
-## Tankers
-
-| Callsign   | Type   | Note      | Freq     | TACAN | Preset |
-| ---------- | ------ | --------- | -------- | ----- | ------ |
-| TEXACO 1-1 | KC-135 | Fast boom | 270.5 AM | 100X  | 106    |

@@ -19,7 +19,8 @@ local FREQ_TOLERANCE = 0.001
 
 -- Display name, file name, and radio names in mission index order.
 -- firstChannel is the cockpit number of mission channel 1 (default 1).
--- boom is the boom tanker the card lists, "fast" (default) or "slow".
+-- boom is the fastest boom the aircraft can use, "fast" (default) or "slow".
+-- Fast-boom aircraft list both boom tankers. refuel = "none" lists no tankers.
 CommsCards.aircraft = {
     ["F-4E-45MC"] = { name = "F-4E Phantom II", file = "f-4e", radios = { "ARC-164 UHF", "Aux receiver" } },
     ["F-16C_50"] = { name = "F-16C Viper", file = "f-16c", radios = { "COMM1 ARC-164 UHF", "COMM2 ARC-222 VHF/FM" } },
@@ -33,6 +34,7 @@ CommsCards.aircraft = {
         file = "mig-29-fulcrum",
         radios = { "R-862 V/UHF" },
         firstChannel = 0,
+        refuel = "none",
     },
     ["Su-27"] = { name = "Su-27 Flanker", file = "su-27" },
     ["Su-33"] = { name = "Su-33 Flanker-D", file = "su-33", refuel = "probe" },
@@ -44,7 +46,13 @@ CommsCards.aircraft = {
         boom = "slow",
     },
     ["A-10A"] = { name = "A-10A Warthog", file = "a-10a", refuel = "boom", boom = "slow" },
-    ["AJS37"] = { name = "AJS37 Viggen", file = "ajs37", radios = { "FR 22 V/UHF" }, firstChannel = 100 },
+    ["AJS37"] = {
+        name = "AJS37 Viggen",
+        file = "ajs37",
+        radios = { "FR 22 V/UHF" },
+        firstChannel = 100,
+        refuel = "none",
+    },
     ["M-2000C"] = { name = "Mirage 2000C", file = "m-2000c", radios = { "UHF", "V/UHF" } },
     ["Mirage-F1CE"] = { name = "Mirage F1", file = "mirage-f1", radios = { "TRAP-136 V/UHF", "TRAP-137B UHF" } },
     ["F-14A-135-GR"] = {
@@ -66,8 +74,8 @@ CommsCards.aircraft = {
 -- Tanker groups in card order. Flaming Cliffs aircraft have no presets, so their
 -- tankers come from the aircraft's refuel field; others get the tankers on
 -- their presets. The recovery tanker is listed only for aircraft that can
--- recover aboard, on both their shore and carrier cards, and only the boom
--- tanker named by the aircraft's boom field is listed.
+-- recover aboard, on both their shore and carrier cards. Slow-boom aircraft
+-- do not list the fast boom tanker.
 CommsCards.tankers = {
     { group = "Texaco", type = "KC-135", note = "Fast boom", refuel = "boom", boom = "fast" },
     { group = "Shell", type = "KC-135", note = "Slow boom", refuel = "boom", boom = "slow" },
@@ -268,8 +276,12 @@ local function render(env, template, plan, title, carrierCapable)
         if tanker.carrierCapableOnly and not carrierCapable then
             listed = false
         end
-        local isOtherBoom = tanker.boom and tanker.boom ~= (info.boom or "fast")
-        if isOtherBoom then
+        local aircraftIsSlowBoom = info.boom == "slow"
+        local tankerIsFastBoom = tanker.boom == "fast"
+        if aircraftIsSlowBoom and tankerIsFastBoom then
+            listed = false
+        end
+        if info.refuel == "none" then
             listed = false
         end
         if listed then
