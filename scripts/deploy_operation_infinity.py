@@ -16,7 +16,9 @@ Pull the latest repo, repack Operation Infinity, and restart the DCS server.
 6. Start the DCS server
 
 SRS reads presets from a Presets folder next to its config file and pushes them
-to clients when SERVER_PRESETS_ENABLED is true. The config file is, in order:
+to clients: the channel preset files (*.txt) when SERVER_PRESETS_ENABLED is
+true, and the External AWACS Mode radios (awacs-radios-custom.json) when
+SERVER_EAM_RADIO_PRESET_ENABLED is true. The config file is, in order:
 the running SRS server's (-cfg=, or server.cfg in its working directory),
 --srs-config, or Server/server.cfg under the install folder the SRS installer
 records in the registry. If none is found, step 3 is skipped.
@@ -42,7 +44,8 @@ PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
 MISSION_SRC = REPO_ROOT / "missions" / "operation-infinity" / "src"
 SRS_PRESETS = REPO_ROOT / "missions" / "operation-infinity" / "srs-presets"
 SRS_SETTINGS_SECTION = "General Settings"
-SRS_PRESETS_KEY = "SERVER_PRESETS_ENABLED"
+SRS_PRESET_PATTERNS = ("*.txt", "awacs-radios-custom.json")
+SRS_PRESET_KEYS = ("SERVER_PRESETS_ENABLED", "SERVER_EAM_RADIO_PRESET_ENABLED")
 SRS_DEFAULT_CONFIG = "server.cfg"
 # From the SRS source: AssemblyName in Server/Server.csproj and
 # ServerCommandLine/ServerCommandLine.csproj
@@ -105,13 +108,13 @@ def srs_config_path(proc: psutil.Process) -> Path:
     return Path(proc.cwd()) / config
 
 
-def enable_srs_presets(config: Path) -> bool:
-    """Set SERVER_PRESETS_ENABLED=true in the SRS config. Returns whether the
-    file changed. Edits lines in place so the rest of the file is untouched."""
+def enable_srs_setting(config: Path, name: str) -> bool:
+    """Set name=true in the SRS config. Returns whether the file changed.
+    Edits lines in place so the rest of the file is untouched."""
     lines = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
-    setting = f"{SRS_PRESETS_KEY}=true"
+    setting = f"{name}=true"
     header = f"[{SRS_SETTINGS_SECTION}]"
-    key = re.compile(rf"^\s*{SRS_PRESETS_KEY}\s*=", re.IGNORECASE)
+    key = re.compile(rf"^\s*{name}\s*=", re.IGNORECASE)
 
     start = next((i for i, line in enumerate(lines) if line.strip() == header), None)
     if start is None:
@@ -143,16 +146,20 @@ def install_srs_presets(config: Path) -> bool:
     presets_dir = config.parent / "Presets"
     presets_dir.mkdir(exist_ok=True)
     changed = False
-    for source in sorted(SRS_PRESETS.glob("*.txt")):
+    sources = sorted(
+        path for pattern in SRS_PRESET_PATTERNS for path in SRS_PRESETS.glob(pattern)
+    )
+    for source in sources:
         target = presets_dir / source.name
         if target.exists() and target.read_bytes() == source.read_bytes():
             continue
         shutil.copyfile(source, target)
         log.info("installed SRS preset", path=str(target))
         changed = True
-    if enable_srs_presets(config):
-        log.info("enabled SRS server presets", config=str(config))
-        changed = True
+    for name in SRS_PRESET_KEYS:
+        if enable_srs_setting(config, name):
+            log.info("enabled SRS setting", config=str(config), setting=name)
+            changed = True
     return changed
 
 
