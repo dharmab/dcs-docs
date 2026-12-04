@@ -15,10 +15,11 @@ Pull the latest repo, repack Operation Infinity, and restart the DCS server.
 5. Move the packed mission to Saved Games/DCS.dcs_serverrelease/Missions
 6. Start the DCS server
 
-The SRS server is found from its running process, or from --srs-config. SRS
-reads presets from a Presets folder next to its config file and pushes them to
-clients when SERVER_PRESETS_ENABLED is true. If no SRS server is found, step 3
-is skipped.
+SRS reads presets from a Presets folder next to its config file and pushes them
+to clients when SERVER_PRESETS_ENABLED is true. The config file is, in order:
+the running SRS server's (-cfg=, or server.cfg in its working directory),
+--srs-config, or Server/server.cfg under the install folder the SRS installer
+records in the registry. If none is found, step 3 is skipped.
 
 Requires git and uv on PATH. Run as the same user as the DCS server:
 
@@ -43,6 +44,13 @@ SRS_PRESETS = REPO_ROOT / "missions" / "operation-infinity" / "srs-presets"
 SRS_SETTINGS_SECTION = "General Settings"
 SRS_PRESETS_KEY = "SERVER_PRESETS_ENABLED"
 SRS_DEFAULT_CONFIG = "server.cfg"
+# From the SRS source: AssemblyName in Server/Server.csproj and
+# ServerCommandLine/ServerCommandLine.csproj
+SRS_PROCESS_NAMES = {"srs-server.exe", "srs-server-commandline.exe"}
+# The SRS installer stores its install folder here and moves server.cfg into
+# its Server subfolder (Installer/MainWindow.xaml.cs)
+SRS_REGISTRY_KEY = r"SOFTWARE\DCS-SR-Standalone"
+SRS_REGISTRY_VALUE = "SRPathStandalone"
 DEFAULT_SERVER_EXE = Path(
     r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
 )
@@ -63,14 +71,28 @@ def find_server_processes() -> list[psutil.Process]:
 
 
 def find_srs_processes() -> list[psutil.Process]:
-    """Find running SRS servers (SR-Server.exe, SRS-Server.exe, and their
-    command line variants)."""
+    """Find running SRS servers, GUI or command line."""
     found = []
     for proc in psutil.process_iter(["name"]):
-        name = (proc.info["name"] or "").lower()
-        if name.startswith(("sr-server", "srs-server")):
+        if (proc.info["name"] or "").lower() in SRS_PROCESS_NAMES:
             found.append(proc)
     return found
+
+
+def installed_srs_config() -> Path | None:
+    """server.cfg in the SRS install folder recorded by the SRS installer."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SRS_REGISTRY_KEY) as key:
+            install_dir, _ = winreg.QueryValueEx(key, SRS_REGISTRY_VALUE)
+    except OSError:
+        return None
+    if not install_dir:
+        return None
+    return Path(install_dir) / "Server" / SRS_DEFAULT_CONFIG
 
 
 def srs_config_path(proc: psutil.Process) -> Path:
@@ -163,6 +185,8 @@ def deploy_srs_presets(config_arg: Path | None, timeout: int) -> None:
         config = srs_config_path(proc)
     elif config_arg is not None:
         config = config_arg
+    elif (installed := installed_srs_config()) is not None:
+        config = installed
     else:
         log.warning("no SRS server found; skipping presets", hint="pass --srs-config")
         return
@@ -208,7 +232,8 @@ def main() -> int:
     parser.add_argument(
         "--srs-config",
         type=Path,
-        help="SRS server config file, used only when no SRS server is running",
+        help="SRS server config file, used only when no SRS server is running; "
+        "defaults to Server/server.cfg in the SRS install folder",
     )
     args = parser.parse_args()
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
