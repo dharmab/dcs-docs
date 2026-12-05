@@ -1,10 +1,14 @@
 # terrain-geodata
 
 Reads terrain data from a DCS World install and exports it to
-[`docs/data/terrains/<theatre>/`](../../docs/data/terrains/): land cover
-classes such as forest, town and water, ground elevation, named places, map
-features such as roads, railways, rivers and borders, and the terrain's
-projection, which converts lat/long to DCS coordinates.
+[`docs/data/terrains/<theatre>/`](../../docs/data/terrains/) as standard GIS
+files.
+
+Scripts and AI agents can use these files to find positions on a map without
+running DCS. For example, a mission generator can place a SAM site on a hill
+near a town, route a convoy along a road, or find open ground
+clear of forest for a FARP. For medium to large scale spatial data, an agent can query these
+files faster than it can inspect the map in the Mission Editor.
 
 ## Usage
 
@@ -53,7 +57,7 @@ All geometry is in the terrain's own transverse Mercator projection. Each
 position in the files is an easting and northing in metres, and these equal DCS
 coordinates: **easting is DCS `z` and northing is DCS `x`**. A point at
 `(E, N)` in a file is DCS `x = N`, `z = E` (Vec2 `{x = N, y = E}`).
-These files can be read in tools like QGIS, GDAL, `rasterio` and `geopandas`.
+These files can be read in tools like QGIS, GDAL, `rasterio` and `pyogrio`.
 
 ### Coordinate System
 
@@ -150,16 +154,21 @@ records the pixel size and the lowest and highest values under `elevation`.
 Use it for planning at map scale: which areas are mountains, valleys or
 plains, where low ground lies between ridges, and the approximate height of a
 region. For anything that depends on the exact spot, such as slope under a unit
-or line of sight, query the terrain at runtime with `land.getHeight`, `land.getIP` and
-`land.isVisible`.
+or line of sight, query the terrain at runtime with
+[`land.getHeight`](../../docs/scripting/reference/singletons/land.md#landgetheight),
+[`land.getIP`](../../docs/scripting/reference/singletons/land.md#landgetip) and
+[`land.isVisible`](../../docs/scripting/reference/singletons/land.md#landisvisible).
 
-The committed files use the 1 km default to keep the repository small. For finer
-heights, re-export a terrain with a smaller pixel; the mesh has vertices
-about 50 m apart in detailed areas, so a smaller pixel adds no detail:
+The committed files use the 1 km default to keep the repository small. For
+higher resolutions up to 50 m, re-export a terrain with a smaller
+`--elevation-resolution`:
 
 ```bash
 uv run terrain-geodata export --out /tmp/terrains --terrain Caucasus --elevation-resolution 50
 ```
+
+The limit is 50 m because the mesh vertices are about 50 m apart in detailed
+areas.
 
 Things to keep in mind:
 
@@ -219,8 +228,7 @@ merged into one polygon.
 These layers are the lines and polygons the Mission Editor draws over its map.
 Not every terrain's map has every feature type. For example, the Mariana
 Islands map has no roads, rivers or borders. A layer can therefore be empty on
-some terrains. For water, forest and built-up areas, use `landcover.tif`, which
-has data for every terrain.
+some terrains.
 
 The `roads` layer may not include every road in the 3D terrain.
 
@@ -231,15 +239,16 @@ sqlite3 docs/data/terrains/Caucasus/features.gpkg \
   "SELECT count(*), round(sum(length_m) / 1000) AS km FROM railways"
 ```
 
-Use a GIS library such as `geopandas` to read geometry:
+Use `pyogrio` to read geometry and `shapely` to work with it:
 
 ```python
-import geopandas as gpd
-from shapely import Point
+import shapely
+from pyogrio.raw import read
 
-roads = gpd.read_file("docs/data/terrains/Caucasus/features.gpkg", layer="roads")
+_, _, wkb, _ = read("docs/data/terrains/Caucasus/features.gpkg", layer="roads")
+roads = shapely.from_wkb(wkb)
 x, z = -276848.2, 646568.0  # Senaki, from places.csv
-print(roads.distance(Point(z, x)).min())  # metres to the nearest road in the layer
+print(shapely.distance(roads, shapely.Point(z, x)).min())  # metres to the nearest road
 ```
 
 ### Places
@@ -248,13 +257,13 @@ print(roads.distance(Point(z, x)).min())  # metres to the nearest road in the la
 `latitude`, `longitude`, `x`, `z`. `latitude` and
 `longitude` are read from the terrain's `Map/towns.lua`. `x` and `z` are the
 position of the place's label on the Mission Editor map. The list includes
-cities, villages and some landmarks, and does not rank places by size.
+cities, villages and some landmarks.
 
 ## Adding or updating terrains
 
 Re-run the export after installing a new terrain and after any DCS update that
-patches a terrain, then review the diff of each `terrain.json`. `terrain.json`
-records the DCS version used for the export.
+patches a terrain. `terrain.json` records the feature counts, land cover areas
+and projection fit error of each export. Its diff shows what the update changed.
 
 After exporting a new terrain, check the export log for
 `skipped map materials`: these are overlay line or polygon sets the tool could
