@@ -527,6 +527,14 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     else
         log("ISAF platoon " .. index .. " has no Erusea platoons; it will not fire")
     end
+
+    -- The Erusea platoons facing one ISAF platoon form one buildup on the
+    -- F10 map; see OperationInfinity:addEnemyConcentration
+    if #eruseaGroups > 0 then
+        local concentrations = state.battlefield.frontline.enemyConcentrations
+        concentrations[#concentrations + 1] = { groups = eruseaGroups }
+    end
+
     local isafGroup = Virtualization:registerGroup({
         name = "ISAF-F" .. index,
         center = isafValidPos,

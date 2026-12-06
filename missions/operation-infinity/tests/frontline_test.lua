@@ -81,6 +81,80 @@ h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", functi
     h.ok(env.logContains("Cease fire for " .. isafGroup.name:gsub("%-", "%%-")), "cease fire not logged")
 end)
 
+local function markedConcentrations()
+    local result = {}
+    for _, concentration in ipairs(OperationInfinity.state.battlefield.frontline.enemyConcentrations) do
+        if concentration.center then
+            result[#result + 1] = concentration
+        end
+    end
+    return result
+end
+
+local function countMarks(env, text)
+    local count = 0
+    for _, m in ipairs(env.markers) do
+        if m.text == text then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+h.test("frontline buildups of Erusea platoons get circles that contain them", function()
+    local cfg = OperationInfinity.config.enemyConcentrations
+    for _, seed in ipairs(SEEDS) do
+        local env = h.load({ seed = seed })
+        h.generate(env, "Normal", "180", "northeast")
+        local concentrations = OperationInfinity.state.battlefield.frontline.enemyConcentrations
+        h.ok(#concentrations > 0, "no enemy concentrations (seed " .. seed .. ")")
+        local expected = 0
+        for _, concentration in ipairs(concentrations) do
+            local dense = #concentration.groups >= cfg.minPlatoons
+            h.eq(concentration.center ~= nil, dense, "only buildups of minPlatoons are marked")
+            if dense then
+                expected = expected + 1
+                for _, vGroup in ipairs(concentration.groups) do
+                    h.ok(vGroup.name:find("^Erusea%-F") ~= nil, vGroup.name .. " is not a frontline platoon")
+                    for _, u in ipairs(vGroup.units) do
+                        local dx, dy = u.x - concentration.center.x, u.y - concentration.center.y
+                        h.ok(
+                            math.sqrt(dx * dx + dy * dy) <= concentration.radius,
+                            vGroup.name .. " unit outside its concentration circle"
+                        )
+                    end
+                end
+            end
+        end
+        h.eq(countMarks(env, cfg.label), expected, "one mark per marked buildup (seed " .. seed .. ")")
+    end
+end)
+
+h.test("concentration marker is removed once all of its platoons are destroyed", function()
+    local cfg = OperationInfinity.config.enemyConcentrations
+    local env = h.load()
+    h.generate(env, "Normal", "180", "northeast")
+    local concentration = markedConcentrations()[1]
+    h.ok(concentration ~= nil, "no marked enemy concentration")
+    local markCount = countMarks(env, cfg.label)
+    local circleCount = #env.drawings
+
+    local first = concentration.groups[1]
+    env.addPlayer("Spawner", first.center.x, first.center.y)
+    env.advance(120)
+    for i, vGroup in ipairs(concentration.groups) do
+        h.ok(vGroup.isSpawned, vGroup.name .. " did not spawn")
+        killGroup(env, vGroup)
+        h.ok(vGroup.destroyed, vGroup.name .. " not marked destroyed")
+        if i < #concentration.groups then
+            h.eq(countMarks(env, cfg.label), markCount, "marker removed with platoons left")
+        end
+    end
+
+    h.eq(countMarks(env, cfg.label), markCount - 1, "concentration mark not removed")
+    h.eq(#env.drawings, circleCount - 1, "concentration circle not removed")
+end)
+
 h.test("frontline platoons have an ammo truck near every unit", function()
     local maxTruckDistance = 100
     local truckTypes = {
