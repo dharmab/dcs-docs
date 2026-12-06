@@ -181,6 +181,19 @@ OperationInfinity.config = {
         maxOffsetFraction = 0.8,
     },
 
+    -- F10 map circles over the frontline where Erusea platoons are massed:
+    -- one per ISAF platoon facing at least minPlatoons of them. The circle
+    -- holds every unit of those platoons, centered off their middle so it
+    -- shows the general area only. Removed when all of them are destroyed.
+    enemyConcentrations = {
+        minPlatoons = 2,
+        radius = 1500,
+        -- The circle center is at most this fraction of the slack (radius
+        -- minus the buildup's own extent) from the middle of the buildup
+        maxOffsetFraction = 0.8,
+        label = "ARMOR",
+    },
+
     -- Approach route targets - enemies along flight path to deep strike zones
     -- Only applies to regions with noFrontline = true
     approachRoute = {
@@ -332,6 +345,8 @@ OperationInfinity.state = {
             approachDir = nil, -- Direction vector from Krymsk toward enemy
             curve = {}, -- Sine waves that bend the line; see BattlefieldGeneration:frontlineDepthAt
             isafPositions = {}, -- ISAF platoon positions for FEBA visualization, each with an engageDir
+            -- Erusea platoons facing each ISAF platoon: { groups = vGroup[] }
+            enemyConcentrations = {},
         },
         spawnConstraints = nil, -- Region-specific spawn constraints
         ---@type Vec2[]
@@ -365,6 +380,9 @@ local FEBA_ARROW_LENGTH_METERS = 400
 local FEBA_LABEL_OFFSET_METERS = 200
 local HINT_LINE_COLOR = { 0.9, 0.2, 0.2, 1.0 }
 local HINT_FILL_COLOR = { 0.9, 0.2, 0.2, 0.15 }
+local CONCENTRATION_LINE_COLOR = { 1.0, 0.5, 0.0, 1.0 }
+local CONCENTRATION_FILL_COLOR = { 1.0, 0.5, 0.0, 0.2 }
+local LINE_TYPE_SOLID = 1
 local LINE_TYPE_DASHED = 2
 
 local log = Logging:create("OperationInfinity")
@@ -416,6 +434,72 @@ function OperationInfinity:addTargetHint(vGroup)
         trigger.action.removeMark(markId)
         local why = vGroup.spawnFailed and "failed to spawn" or "destroyed"
         log("Removed hint for " .. vGroup.name .. " (" .. why .. ")")
+    end
+end
+
+-- Draw a circle over a frontline buildup of Erusea platoons, plus a labelled
+-- mark at its center. Both are removed once every platoon in it is destroyed.
+function OperationInfinity:addEnemyConcentration(concentration)
+    local cfg = self.config.enemyConcentrations
+    local groups = concentration.groups
+
+    local middle = { x = 0, y = 0 }
+    for _, vGroup in ipairs(groups) do
+        middle.x = middle.x + vGroup.center.x / #groups
+        middle.y = middle.y + vGroup.center.y / #groups
+    end
+    local extent = 0
+    for _, vGroup in ipairs(groups) do
+        for _, unit in ipairs(vGroup.units) do
+            extent = math.max(extent, Spatial:getDistance2D(middle, unit))
+        end
+    end
+
+    -- A buildup wider than the configured radius gets a circle just big enough
+    local radius = math.max(cfg.radius, extent)
+    local offset = (radius - extent) * cfg.maxOffsetFraction * math.sqrt(math.random())
+    local angle = math.random() * 2 * math.pi
+    local center = {
+        x = middle.x + offset * math.cos(angle),
+        y = middle.y + offset * math.sin(angle),
+    }
+
+    self.state.markerCounter = self.state.markerCounter + 1
+    local circleId = self.state.markerCounter
+    trigger.action.circleToAll(
+        coalition.side.BLUE,
+        circleId,
+        { x = center.x, y = land.getHeight(center), z = center.y },
+        radius,
+        CONCENTRATION_LINE_COLOR,
+        CONCENTRATION_FILL_COLOR,
+        LINE_TYPE_SOLID,
+        true, -- readOnly
+        ""
+    )
+    self:addMarker(cfg.label, center)
+    local markId = self.state.markerCounter
+    concentration.center = center
+    concentration.radius = radius
+
+    local function removeIfAllDestroyed()
+        for _, vGroup in ipairs(groups) do
+            if not vGroup.destroyed then
+                return
+            end
+        end
+        trigger.action.removeMark(circleId)
+        trigger.action.removeMark(markId)
+        log("Removed enemy concentration marker at (" .. math.floor(center.x) .. ", " .. math.floor(center.y) .. ")")
+    end
+    for _, vGroup in ipairs(groups) do
+        local previous = vGroup.onDestroyed
+        vGroup.onDestroyed = function(...)
+            if previous then
+                previous(...)
+            end
+            removeIfAllDestroyed()
+        end
     end
 end
 
@@ -1065,6 +1149,17 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
         }
     end
 
+    -- Frontline buildups of Erusea platoons
+    local minPlatoons = self.config.enemyConcentrations.minPlatoons
+    for _, concentration in ipairs(self.state.battlefield.frontline.enemyConcentrations) do
+        if #concentration.groups >= minPlatoons then
+            markerItems[#markerItems + 1] = {
+                type = "enemy_concentration",
+                concentration = concentration,
+            }
+        end
+    end
+
     -- Fuzzed hints for groups registered with a hint label
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         if vGroup.hint and not vGroup.destroyed then
@@ -1080,6 +1175,9 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
         callback = function(item)
             if item.type == "feba_shape" then
                 OperationInfinity:addFEBAShape()
+            elseif item.type == "enemy_concentration" then
+                OperationInfinity:addEnemyConcentration(item.concentration)
+                log("Added enemy concentration with " .. #item.concentration.groups .. " platoons")
             elseif item.type == "target_hint" then
                 OperationInfinity:addTargetHint(item.vGroup)
                 log("Added target hint: " .. item.vGroup.hint .. " for " .. item.vGroup.name)
