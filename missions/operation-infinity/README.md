@@ -113,7 +113,7 @@ Choose the target area in one of two ways. **Select Target by Duration** picks a
 
 The F10 map marks each target aerodrome, the FEBA, and red circles around artillery batteries, supply depots, and fuel storage. Each circle has its target somewhere inside it, but not at the center, and is removed once the target is destroyed. Orange circles labelled ARMOR show the general area where Erusean platoons are massed on the front; each holds the whole buildup, not centered on it, and is removed once every platoon in it is destroyed. Patrols, convoys, and air defenses are not marked.
 
-Every target area has at least three artillery batteries and one supply depot. Batteries are Soviet self-propelled guns 3-8 nm (5-15 km) behind the frontline, or rocket launchers (Grad, Uragan, Smerch) up to 16 nm (30 km) back. A supply depot is a compound beside a road: two rows of parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery. On Easy and above, about half the batteries and depots have one or two SHORAD vehicles (AAA or short-range SAMs) within about 1 nm (2 km).
+Every target area has at least three artillery batteries and one supply depot. Batteries are Soviet self-propelled guns 3-8 nm (5-15 km) behind the frontline, or rocket launchers (Grad, Uragan, Smerch) up to 16 nm (30 km) back. A supply depot is a compound near a road: four to eight parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery. On Easy and above, about half the batteries and depots have one or two SHORAD vehicles (AAA or short-range SAMs) within about 1 nm (2 km).
 
 ## Support Assets
 
