@@ -90,7 +90,7 @@ local function countEWRs()
 end
 
 -- Supply depot vehicles and statics are on open ground and off the road
-local DEPOT_ROAD_CLEARANCE_METERS = 30
+local DEPOT_ROAD_CLEARANCE_METERS = 15
 local function checkDepotPlacement(env)
     local function checkPosition(name, pos)
         h.ok(Terrain:isValidUnitPosition(pos), name .. " is on forest or water")
@@ -103,6 +103,10 @@ local function checkDepotPlacement(env)
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         if vGroup.name:find("^Depot%-") then
             depotCount = depotCount + 1
+            -- A depot with a SHORAD escort has one truck fewer
+            local truckCount = UnitTemplates.SupplyDepot.truckCount
+            local hasTruckCount = #vGroup.units >= truckCount[1] - 1 and #vGroup.units <= truckCount[2]
+            h.ok(hasTruckCount, vGroup.name .. " has " .. #vGroup.units .. " trucks")
             for i, unit in ipairs(vGroup.units) do
                 checkPosition(vGroup.name .. " unit " .. i, unit)
             end

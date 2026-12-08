@@ -524,23 +524,37 @@ end
 -- =============================================================================
 
 -- Layout in meters from the depot center: forward is toward the nearest road
--- (the depot's entrance), right is to its right. Vehicles are the target
--- group; statics are decoration spawned once and never virtualized. Static
+-- (the depot's entrance), right is to its right. Trucks are the target group;
+-- statics are decoration spawned once and never virtualized. Static
 -- categories and shape names are as the Mission Editor saves them. A static
 -- with a chance spawns in that fraction of depots; the rest always spawn.
+--
+-- Each depot has truckCount trucks (min/max). They take that many types
+-- from a shuffled copy of truckTypes and park in that many random truckSlots.
 local WATCH_TOWER_CHANCE = 0.3
 UnitTemplates.SupplyDepot = {
-    vehicles = {
+    truckCount = { 4, 8 },
+    truckTypes = {
+        { type = "Ural-375" },
+        { type = "Ural-375" },
+        { type = "Ural-375" },
+        { type = "Ural-375" },
+        { type = "KAMAZ Truck" },
+        { type = "KAMAZ Truck" },
+        { type = "Ural-375 PBU" },
+        { type = "Ural-375 PBU" },
+    },
+    truckSlots = {
         -- Front row, noses toward the road
-        { type = "Ural-375", forward = 12, right = -15 },
-        { type = "Ural-375", forward = 12, right = -5 },
-        { type = "Ural-375", forward = 12, right = 5 },
-        { type = "Ural-375", forward = 12, right = 15 },
+        { forward = 12, right = -15 },
+        { forward = 12, right = -5 },
+        { forward = 12, right = 5 },
+        { forward = 12, right = 15 },
         -- Back row
-        { type = "KAMAZ Truck", forward = -8, right = -15 },
-        { type = "KAMAZ Truck", forward = -8, right = -5 },
-        { type = "Ural-375 PBU", forward = -8, right = 5 },
-        { type = "Ural-375 PBU", forward = -8, right = 15 },
+        { forward = -8, right = -15 },
+        { forward = -8, right = -5 },
+        { forward = -8, right = 5 },
+        { forward = -8, right = 15 },
     },
     statics = {
         { type = "FARP Fuel Depot", category = "Fortifications", shape = "GSM Rus", forward = 5, right = -42 },

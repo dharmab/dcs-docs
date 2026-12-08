@@ -58,10 +58,12 @@ local SAM_LAUNCHER_PLACEMENT_ATTEMPTS = 6
 -- try is at 60% of the rolled radius
 local SAM_LAUNCHER_RETRY_SHRINK = 0.08
 local SAM_CORE_RING_RADIUS_METERS = 40
--- Supply depots sit near a road, with every vehicle and static at least
--- DEPOT_ROAD_CLEARANCE_METERS off it
-local DEPOT_MAX_ROAD_DISTANCE_METERS = 250
-local DEPOT_ROAD_CLEARANCE_METERS = 30
+-- Supply depots are near a road. Each depot rolls how far from the road
+-- point it searches (min/max meters) and how far every vehicle and static
+-- must be from the road, so some depots are beside the road and others back
+-- from it.
+local DEPOT_MAX_ROAD_DISTANCE_METERS = { 100, 250 }
+local DEPOT_ROAD_CLEARANCE_METERS = { 15, 30 }
 local DEPOT_MAX_SLOPE_DEGREES = 8
 -- Steepest ground under any one depot vehicle or static. Tents and other
 -- statics stay upright, so on steeper ground they clip into the hillside.
@@ -1019,12 +1021,38 @@ function BattlefieldGeneration:generatePatrolGroup(index)
     log("Generated " .. patrolType .. " at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
 end
 
+-- Shuffled copy of list
+local function shuffled(list)
+    local copy = {}
+    for i, value in ipairs(list) do
+        copy[i] = value
+    end
+    for i = #copy, 2, -1 do
+        local j = math.random(i)
+        copy[i], copy[j] = copy[j], copy[i]
+    end
+    return copy
+end
+
+-- count trucks for a supply depot: random types from
+-- UnitTemplates.SupplyDepot.truckTypes in random truckSlots, as layout
+-- entries with type, forward, and right
+local function rollDepotTrucks(count)
+    local template = UnitTemplates.SupplyDepot
+    local types = shuffled(template.truckTypes)
+    local slots = shuffled(template.truckSlots)
+    local trucks = {}
+    for i = 1, count do
+        trucks[i] = { type = types[i].type, forward = slots[i].forward, right = slots[i].right }
+    end
+    return trucks
+end
+
 -- Vehicles and statics of a supply depot (UnitTemplates.SupplyDepot) at
 -- center, with its entrance toward the nearest road. mirror is 1 or -1 and
--- flips the layout left to right. Statics have static set to their layout
--- entry; vehicles have no static field. skipVehicle, if given, is the index
--- of a UnitTemplates.SupplyDepot vehicle to leave out.
-local function buildSupplyDepotLayout(center, mirror, skipVehicle)
+-- flips the layout left to right. trucks is from rollDepotTrucks. Statics
+-- have static set to their layout entry; vehicles have no static field.
+local function buildSupplyDepotLayout(center, mirror, trucks)
     local facing = math.random() * 2 * math.pi
     local roadPos = Terrain:snapToRoad(center)
     if roadPos then
@@ -1045,10 +1073,8 @@ local function buildSupplyDepotLayout(center, mirror, skipVehicle)
             static = static,
         }
     end
-    for i, def in ipairs(UnitTemplates.SupplyDepot.vehicles) do
-        if i ~= skipVehicle then
-            place(def, nil)
-        end
+    for _, def in ipairs(trucks) do
+        place(def, nil)
     end
     for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
         if not def.chance or math.random() < def.chance then
@@ -1096,23 +1122,29 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
 
     local mirror = math.random() < 0.5 and -1 or 1
+    local truckCountRange = UnitTemplates.SupplyDepot.truckCount
+    local truckCount = math.random(truckCountRange[1], truckCountRange[2])
     -- A depot with a SHORAD escort gives up one truck for it
     local hasSHORAD = rollTargetSHORAD()
-    local skipVehicle = hasSHORAD and math.random(#UnitTemplates.SupplyDepot.vehicles) or nil
+    if hasSHORAD then
+        truckCount = truckCount - 1
+    end
+    local trucks = rollDepotTrucks(truckCount)
     local function buildLayout(candidate)
-        return buildSupplyDepotLayout(candidate, mirror, skipVehicle)
+        return buildSupplyDepotLayout(candidate, mirror, trucks)
     end
     -- Depots are on flat ground beside a road, not on it
+    local maxRoadDistance = math.random(DEPOT_MAX_ROAD_DISTANCE_METERS[1], DEPOT_MAX_ROAD_DISTANCE_METERS[2])
     local layoutOptions = {
         maxSlope = DEPOT_MAX_SLOPE_DEGREES,
         maxUnitSlope = DEPOT_MAX_UNIT_SLOPE_DEGREES,
-        maxRoadDistance = DEPOT_MAX_ROAD_DISTANCE_METERS,
-        minRoadDistance = DEPOT_ROAD_CLEARANCE_METERS,
+        maxRoadDistance = maxRoadDistance,
+        minRoadDistance = math.random(DEPOT_ROAD_CLEARANCE_METERS[1], DEPOT_ROAD_CLEARANCE_METERS[2]),
     }
 
     local pos, layout = placeWithRetries(pickAnchor, function(anchor)
         local candidatePos, candidateLayout =
-            Terrain:findValidLayout(anchor, DEPOT_MAX_ROAD_DISTANCE_METERS, buildLayout, layoutOptions)
+            Terrain:findValidLayout(anchor, maxRoadDistance, buildLayout, layoutOptions)
         -- Snapping to a road can move a depot toward the front
         local tooCloseToFront = candidatePos ~= nil
             and hasFrontline
