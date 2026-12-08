@@ -182,6 +182,12 @@ OperationInfinity.config = {
         -- Depots are placed between a target aerodrome and this far behind
         -- the frontline (min/max meters)
         depotRearOffset = { 2 * Measure.nauticalMile, 5 * Measure.nauticalMile },
+        -- Encampments are placed like depots
+        encampmentCount = { 1, 2 },
+        -- Repair points are this far behind a random frontline platoon
+        -- (min/max meters), and no closer to the front than artillery
+        repairPointCount = { 1, 2 },
+        repairPointRearOffset = { 2 * Measure.nauticalMile, 4 * Measure.nauticalMile },
     },
 
     -- Deep strike targets (noFrontline regions like Tbilisi)
@@ -192,11 +198,14 @@ OperationInfinity.config = {
         patrolCount = { 24, 32 }, -- More scattered patrols
         depotCount = { 3, 5 }, -- Supply depots
         fuelTankCount = { 4, 8 }, -- Fuel storage
+        encampmentCount = { 1, 2 },
+        repairPointCount = { 1, 2 },
     },
 
     -- F10 map hints for groups registered with a hint label (artillery, depots,
-    -- fuel storage). Each hint is a circle of this radius placed so the target
-    -- is inside it but off center. Removed when the group is destroyed.
+    -- encampments, repair points, fuel storage). Each hint is a circle of this
+    -- radius placed so the target is inside it but off center. Removed when the
+    -- group is destroyed.
     targetHints = {
         radius = 1500,
         -- The target is at most this fraction of the radius from the circle

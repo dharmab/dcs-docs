@@ -89,40 +89,56 @@ local function countEWRs()
     return ewrs
 end
 
--- Supply depot vehicles and statics are on open ground and off the road
-local DEPOT_ROAD_CLEARANCE_METERS = 15
-local function checkDepotPlacement(env)
+-- Compound vehicles and statics are on open ground and off the road
+local COMPOUND_ROAD_CLEARANCE_METERS = 15
+local function checkCompoundPlacement(env)
+    local templatesByPrefix = {
+        Depot = UnitTemplates.SupplyDepot,
+        Encampment = UnitTemplates.Encampment,
+        RepairPoint = UnitTemplates.RepairPoint,
+    }
     local function checkPosition(name, pos)
         h.ok(Terrain:isValidUnitPosition(pos), name .. " is on forest or water")
         local roadDistance = Terrain:getDistanceToNearestRoad(pos)
         local message = name .. " is " .. math.floor(roadDistance) .. " m from a road"
-        h.ok(roadDistance >= DEPOT_ROAD_CLEARANCE_METERS, message)
+        h.ok(roadDistance >= COMPOUND_ROAD_CLEARANCE_METERS, message)
     end
 
-    local depotCount = 0
+    local staticsByCompound = {}
+    for _, static in ipairs(env.statics) do
+        local compoundName = static.data.name:match("^(.+)%-Static%-%d+$")
+        staticsByCompound[compoundName] = (staticsByCompound[compoundName] or 0) + 1
+    end
+
+    local compoundStatics = 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        if vGroup.name:find("^Depot%-") then
-            depotCount = depotCount + 1
-            -- A depot with a SHORAD escort has one truck fewer
-            local truckCount = UnitTemplates.SupplyDepot.truckCount
-            local hasTruckCount = #vGroup.units >= truckCount[1] - 1 and #vGroup.units <= truckCount[2]
-            h.ok(hasTruckCount, vGroup.name .. " has " .. #vGroup.units .. " trucks")
+        local prefix = vGroup.name:match("^(%a+)%-%d+$")
+        local template = templatesByPrefix[prefix]
+        if template then
+            -- A compound with a SHORAD escort has one vehicle fewer
+            local fixedCount = #template.fixedVehicles
+            local minVehicles = fixedCount + template.vehicleCount[1] - 1
+            local maxVehicles = fixedCount + template.vehicleCount[2]
+            local hasVehicleCount = #vGroup.units >= minVehicles and #vGroup.units <= maxVehicles
+            h.ok(hasVehicleCount, vGroup.name .. " has " .. #vGroup.units .. " vehicles")
             for i, unit in ipairs(vGroup.units) do
                 checkPosition(vGroup.name .. " unit " .. i, unit)
             end
-        end
-    end
 
-    -- Statics with a chance may be left out of any depot
-    local requiredStatics = 0
-    for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
-        if not def.chance then
-            requiredStatics = requiredStatics + 1
+            -- Statics with a chance may be left out of any compound
+            local requiredStatics = 0
+            for _, def in ipairs(template.statics) do
+                if not def.chance then
+                    requiredStatics = requiredStatics + 1
+                end
+            end
+            local staticCount = staticsByCompound[vGroup.name] or 0
+            compoundStatics = compoundStatics + staticCount
+            local hasStaticCount = staticCount >= requiredStatics and staticCount <= #template.statics
+            h.ok(hasStaticCount, vGroup.name .. " has " .. staticCount .. " statics")
         end
     end
-    local minStatics = depotCount * requiredStatics
-    local maxStatics = depotCount * #UnitTemplates.SupplyDepot.statics
-    h.ok(#env.statics >= minStatics and #env.statics <= maxStatics, #env.statics .. " statics")
+    h.eq(compoundStatics, #env.statics, "statics outside a compound")
     for _, static in ipairs(env.statics) do
         local data = static.data
         h.eq(static.countryId, country.id.CJTF_RED, data.name .. " country")
@@ -131,7 +147,7 @@ local function checkDepotPlacement(env)
     end
 end
 
--- Hinted targets (artillery, depots, fuel storage) are spread out, so two
+-- Hinted targets (artillery, compounds, fuel storage) are spread out, so two
 -- hints rarely mark the same spot. Closer pairs are allowed only where one of
 -- them was logged as a crowded fallback placement.
 local MIN_TARGET_SEPARATION_METERS = 1000
@@ -144,8 +160,7 @@ local function checkTargetSeparation(env)
     end
     local targets = {}
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local name = vGroup.name
-        if name:find("^Artillery%-") or name:find("^Depot%-") or name:find("^FuelStorage%-") then
+        if vGroup.hint then
             targets[#targets + 1] = vGroup
         end
     end
@@ -160,7 +175,7 @@ local function checkTargetSeparation(env)
     end
 end
 
--- Each artillery or depot SHORAD escort is 1-2 vehicles of the difficulty's
+-- Each artillery or compound SHORAD escort is 1-2 vehicles of the difficulty's
 -- SHORAD types, within about 2 km of the target it guards (layout search can
 -- move it up to 200 m from its anchor)
 local MAX_TARGET_SHORAD_DISTANCE_METERS = 2200
@@ -279,7 +294,7 @@ for _, combo in ipairs(combos) do
                 if hasAirDefenses then
                     h.ok(countEWRs() > 0, "no EWR in " .. name .. " seed " .. seed)
                 end
-                checkDepotPlacement(env)
+                checkCompoundPlacement(env)
                 checkTargetSeparation(env)
                 checkTargetSHORAD(difficulty)
                 checkUnitBudget()

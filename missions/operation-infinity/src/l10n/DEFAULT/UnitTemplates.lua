@@ -473,18 +473,33 @@ function UnitTemplates:getRandomArtilleryBattery()
 end
 
 local WATCH_TOWER_CHANCE = 0.3
+-- Chance of each extra tent in an encampment
+local EXTRA_TENT_CHANCE = 0.5
 
----Supply depot layout in meters from the depot center: forward is toward the
----nearest road (the depot's entrance), right is to its right. Trucks are the
----target group. Statics are decoration spawned once and never virtualized.
----Static categories and shape names are as the Mission Editor saves them. A
----static with a chance spawns in that fraction of depots. The rest always spawn.
+---Compound (supply depot, encampment, repair point) layout in meters from the
+---compound center: forward is toward the nearest road (the compound's
+---entrance), right is to its right. Vehicles are the target group. Statics are
+---decoration spawned once and never virtualized. Static categories and shape
+---names are as the Mission Editor saves them (Quaggles' DCS Lua Datamine). A
+---static with a chance spawns in that fraction of compounds. The rest always
+---spawn.
 ---
----Each depot has truckCount trucks (min/max). They take that many types
----from a shuffled copy of truckTypes and park in that many random truckSlots.
+---Each compound has every fixedVehicles entry, with the unit type
+---substitutions platoons use, plus vehicleCount (min/max) vehicles that take
+---that many types from a shuffled copy of vehicleTypes and park in that many
+---random vehicleSlots.
+---@class CompoundTemplate
+---@field fixedVehicles { type: string, forward: number, right: number }[]
+---@field vehicleCount integer[] { min, max }
+---@field vehicleTypes { type: string }[]
+---@field vehicleSlots { forward: number, right: number }[]
+---@field statics { type: string, category: string, shape: string, forward: number, right: number, chance?: number }[]
+
+---@type CompoundTemplate
 UnitTemplates.SupplyDepot = {
-    truckCount = { 4, 8 },
-    truckTypes = {
+    fixedVehicles = {},
+    vehicleCount = { 4, 8 },
+    vehicleTypes = {
         { type = "Ural-375" },
         { type = "Ural-375" },
         { type = "Ural-375" },
@@ -494,7 +509,7 @@ UnitTemplates.SupplyDepot = {
         { type = "Ural-375 PBU" },
         { type = "Ural-375 PBU" },
     },
-    truckSlots = {
+    vehicleSlots = {
         -- Front row, noses toward the road
         { forward = 12, right = -15 },
         { forward = 12, right = -5 },
@@ -528,6 +543,166 @@ UnitTemplates.SupplyDepot = {
             right = 36,
             chance = WATCH_TOWER_CHANCE,
         },
+    },
+}
+
+---Encampment: a headquarters with its command post vehicle and staff car
+---beside a dugout, a row of tents, and a vehicle park toward the road. See
+---`UnitTemplates.SupplyDepot` for the layout fields.
+---@type CompoundTemplate
+UnitTemplates.Encampment = {
+    fixedVehicles = {
+        { type = "Ural-375 PBU", forward = 2, right = -8 },
+        { type = "UAZ-469", forward = 4, right = 6 },
+    },
+    vehicleCount = { 3, 6 },
+    vehicleTypes = {
+        { type = "Ural-375" },
+        { type = "Ural-375" },
+        { type = "GAZ-66" },
+        { type = "GAZ-66" },
+        { type = "KAMAZ Truck" },
+        { type = "UAZ-469" },
+        { type = "UAZ-469" },
+        { type = "BRDM-2" },
+    },
+    vehicleSlots = {
+        -- Vehicle park, noses toward the road
+        { forward = 20, right = -26 },
+        { forward = 20, right = -16 },
+        { forward = 20, right = 14 },
+        { forward = 20, right = 24 },
+        -- Beside the headquarters
+        { forward = 6, right = 32 },
+        { forward = 6, right = 42 },
+        { forward = -8, right = 32 },
+        { forward = -8, right = 42 },
+    },
+    statics = {
+        { type = "FARP CP Blindage", category = "Fortifications", shape = "kp_ug", forward = -6, right = -20 },
+        { type = "FlagPole", category = "Fortifications", shape = "FlagPoleStatic", forward = 8, right = -2 },
+        {
+            type = "Container_office",
+            category = "Fortifications",
+            shape = "M92_Container_office",
+            forward = -8,
+            right = 10,
+        },
+        {
+            type = "Container_generator",
+            category = "Fortifications",
+            shape = "M92_Container_generator",
+            forward = -8,
+            right = 20,
+        },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -26, right = -30 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -26, right = -18 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -26, right = -6 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -26, right = 6 },
+        {
+            type = "FARP Tent",
+            category = "Fortifications",
+            shape = "PalatkaB",
+            forward = -26,
+            right = 18,
+            chance = EXTRA_TENT_CHANCE,
+        },
+        {
+            type = "FARP Tent",
+            category = "Fortifications",
+            shape = "PalatkaB",
+            forward = -26,
+            right = 30,
+            chance = EXTRA_TENT_CHANCE,
+        },
+        { type = "Tent03", category = "Fortifications", shape = "M92_Tent03", forward = -44, right = -14 },
+        {
+            type = "Tent04",
+            category = "Fortifications",
+            shape = "M92_Tent04",
+            forward = -44,
+            right = 14,
+            chance = EXTRA_TENT_CHANCE,
+        },
+        { type = "M92_MRE_Pallet", category = "Cargos", shape = "M92_Cargo01", forward = -14, right = 34 },
+        { type = "barrels_cargo", category = "Cargos", shape = "barrels_cargo", forward = -14, right = 42 },
+        {
+            type = "house2arm",
+            category = "Fortifications",
+            shape = "ohr-vyshka",
+            forward = 30,
+            right = -40,
+            chance = WATCH_TOWER_CHANCE,
+        },
+    },
+}
+
+local REPAIR_TANK = "Leclerc"
+
+---Repair point: tanks lined up for repair with their crews, recovery and
+---supply trucks toward the road, and parts and ammunition stacked at the
+---back. See `UnitTemplates.SupplyDepot` for the layout fields.
+---@type CompoundTemplate
+UnitTemplates.RepairPoint = {
+    fixedVehicles = {
+        { type = REPAIR_TANK, forward = 0, right = -16 },
+        { type = REPAIR_TANK, forward = 0, right = 0 },
+        -- Repair crews behind the tanks
+        { type = "Soldier AK", forward = -9, right = -12 },
+        { type = "Infantry AK", forward = -9, right = 4 },
+    },
+    vehicleCount = { 3, 5 },
+    vehicleTypes = {
+        { type = "T-72B" },
+        { type = REPAIR_TANK },
+        { type = "Ural-4320T" },
+        { type = "Ural-375" },
+        { type = "Ural-375" },
+        { type = "KAMAZ Truck" },
+        { type = "GAZ-66" },
+    },
+    vehicleSlots = {
+        -- Rest of the repair line
+        { forward = 0, right = 16 },
+        { forward = 0, right = 32 },
+        -- Truck row, noses toward the road
+        { forward = 18, right = -22 },
+        { forward = 18, right = -8 },
+        { forward = 18, right = 8 },
+        { forward = 18, right = 24 },
+    },
+    statics = {
+        { type = "Toolbox01", category = "Fortifications", shape = "M92_Toolbox01", forward = -10, right = -20 },
+        { type = "Toolbox02", category = "Fortifications", shape = "M92_Toolbox02", forward = -10, right = -3 },
+        { type = "FARP Tent", category = "Fortifications", shape = "PalatkaB", forward = -32, right = 0 },
+        {
+            type = "Container_generator",
+            category = "Fortifications",
+            shape = "M92_Container_generator",
+            forward = -30,
+            right = 14,
+        },
+        -- Spare parts
+        { type = "uh1h_cargo", category = "Cargos", shape = "ab-212_cargo", forward = -16, right = 8 },
+        { type = "uh1h_cargo", category = "Cargos", shape = "ab-212_cargo", forward = -16, right = 12 },
+        { type = "container_cargo", category = "Cargos", shape = "bw_container_cargo", forward = -18, right = 20 },
+        {
+            type = "iso_container_small",
+            category = "Cargos",
+            shape = "iso_container_small_cargo",
+            forward = -22,
+            right = 32,
+        },
+        { type = "barrels_cargo", category = "Cargos", shape = "barrels_cargo", forward = -14, right = 42 },
+        { type = "FARP Fuel Depot", category = "Fortifications", shape = "GSM Rus", forward = -32, right = 44 },
+        -- Ammunition
+        { type = "FARP Ammo Dump Coating", category = "Fortifications", shape = "SetkaKP", forward = -34, right = -30 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = -28 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -20, right = -25 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = -28 },
+        { type = "M92_Ammo_Pallet", category = "Cargos", shape = "M92_Cargo03", forward = -23, right = -25 },
+        { type = "ammo_cargo", category = "Cargos", shape = "ammo_box_cargo", forward = -16, right = -36 },
+        { type = "ammo_cargo", category = "Cargos", shape = "ammo_box_cargo", forward = -16, right = -40 },
     },
 }
 
