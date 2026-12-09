@@ -1,8 +1,3 @@
--- =============================================================================
--- TERRAIN VALIDATION
--- Terrain validation utilities for ground unit placement
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.TerrainLoaded then
     env.info("[Terrain] Script already loaded, skipping")
@@ -10,7 +5,20 @@ if _G.TerrainLoaded then
 end
 _G.TerrainLoaded = true
 
+---Terrain validation utilities for ground unit placement.
 Terrain = {}
+
+---Terrain checks for a group center. Unset limits use `Terrain.config` defaults.
+---@class TerrainOptions
+---@field maxSlope? number Degrees
+---@field maxRoughness? number Meters standard deviation
+---@field maxRoadDistance? number Meters; nil means no road requirement
+---@field ignoreScenery? boolean True for units placed on a road
+---@field minRoadDistance? number Meters every unit must be from a road (`Terrain:findValidLayout` only)
+---@field maxUnitSlope? number Degrees under every unit (`Terrain:findValidLayout` only)
+
+---@class RoadColumnPosition: Vec2
+---@field heading number Radians
 
 Terrain.config = {
     defaultMaxSlope = 15, -- Degrees
@@ -29,10 +37,14 @@ local log = Logging:create("Terrain")
 -- Loaded by TerrainData.lua, which is too large for the Lua language server to index
 local TerrainData = rawget(_G, "TerrainData")
 
--- Decoded land cover mask rows, keyed by row index. Each row is a list of
--- cumulative run ends; odd runs are open ground, even runs are blocked.
+---Decoded land cover mask rows, keyed by row index.
+---@type table<integer, integer[]>
 local landCoverRows = {}
 
+---Decode a land cover mask row, caching the result. The row is a list of
+---cumulative run ends. Odd runs are open ground and even runs are blocked.
+---@param rowIndex integer
+---@return integer[]
 local function getLandCoverRow(rowIndex)
     local row = landCoverRows[rowIndex]
     if row then
@@ -49,9 +61,11 @@ local function getLandCoverRow(rowIndex)
     return row
 end
 
--- Check the generated land cover mask (TerrainData.lua) for forest, water, or
--- ground off the terrain mesh. DCS scripting cannot detect forest, so this is
--- the only forest check. Positions outside the mask are not blocked.
+---Check the generated land cover mask (TerrainData.lua) for forest, water, or
+---ground off the terrain mesh. DCS scripting cannot detect forest, so this is
+---the only forest check. Positions outside the mask are not blocked.
+---@param pos Vec2
+---@return boolean
 function Terrain:isBlockedLandCover(pos)
     if not TerrainData then
         return false
@@ -77,9 +91,12 @@ function Terrain:isBlockedLandCover(pos)
     return low % 2 == 0
 end
 
--- Check for buildings, bridges, power line towers and other scenery objects
--- near a position. The land cover "town" class only says buildings are likely,
--- so buildings are checked here at runtime instead.
+---Check for buildings, bridges, power line towers and other scenery objects
+---near a position. The land cover "town" class only says buildings are likely,
+---so buildings are checked here at runtime instead.
+---@param pos Vec2
+---@param radius? number Meters (default `config.sceneryClearance`)
+---@return boolean
 function Terrain:hasSceneryNearby(pos, radius)
     radius = radius or self.config.sceneryClearance
 
@@ -98,7 +115,10 @@ function Terrain:hasSceneryNearby(pos, radius)
     return found
 end
 
--- Calculate maximum slope around a position by sampling 8 points
+---Calculate maximum slope around a position by sampling 8 points.
+---@param center Vec2
+---@param sampleRadius? number Meters (default `config.sampleRadius`)
+---@return number slope Degrees
 function Terrain:calculateMaxSlope(center, sampleRadius)
     sampleRadius = sampleRadius or self.config.sampleRadius
 
@@ -126,7 +146,9 @@ function Terrain:calculateMaxSlope(center, sampleRadius)
     return maxSlope
 end
 
--- Check if surface type is valid for ground units
+---Check if surface type is valid for ground units: LAND or ROAD.
+---@param pos Vec2
+---@return boolean
 function Terrain:isValidSurfaceType(pos)
     local ok, surfaceType = pcall(land.getSurfaceType, { x = pos.x, y = pos.y })
     if not ok then
@@ -137,7 +159,10 @@ function Terrain:isValidSurfaceType(pos)
     return surfaceType == land.SurfaceType.LAND or surfaceType == land.SurfaceType.ROAD
 end
 
--- Calculate terrain roughness using height variance
+---Calculate terrain roughness as the standard deviation of heights on a 5x5 grid.
+---@param center Vec2
+---@param checkRadius? number Meters (default `config.sampleRadius`)
+---@return number roughness Meters; 999 if sampling failed
 function Terrain:calculateTerrainRoughness(center, checkRadius)
     checkRadius = checkRadius or self.config.sampleRadius
 
@@ -174,7 +199,8 @@ function Terrain:calculateTerrainRoughness(center, checkRadius)
     return math.sqrt(variance)
 end
 
--- Get distance to nearest road
+---@param pos Vec2
+---@return number distance Meters; 999999 if there is no road
 function Terrain:getDistanceToNearestRoad(pos)
     local ok, roadX, roadY = pcall(land.getClosestPointOnRoads, "roads", pos.x, pos.y)
     if not ok or not roadX then
@@ -186,7 +212,12 @@ function Terrain:getDistanceToNearestRoad(pos)
     return math.sqrt(dx * dx + dy * dy)
 end
 
--- Combined terrain validation
+---Check land cover, surface type, slope, roughness, road distance, and scenery
+---at a group center.
+---@param center Vec2
+---@param options? TerrainOptions
+---@return boolean valid
+---@return string? reason Why the position is invalid
 function Terrain:isValidTerrainForUnits(center, options)
     options = options or {}
     local maxSlope = options.maxSlope or self.config.defaultMaxSlope
@@ -232,13 +263,17 @@ function Terrain:isValidTerrainForUnits(center, options)
     return true, nil
 end
 
--- Check a single unit's position for forest, water, and off-mesh ground.
--- Slope, roughness, and scenery are checked once at the group center.
+---Check a single unit's position for forest, water, and off-mesh ground.
+---Slope, roughness, and scenery are checked once at the group center.
+---@param pos Vec2
+---@return boolean
 function Terrain:isValidUnitPosition(pos)
     return not self:isBlockedLandCover(pos) and self:isValidSurfaceType(pos)
 end
 
--- Check every unit in a list of units with x and y
+---Check every unit with `Terrain:isValidUnitPosition`.
+---@param units Vec2[]
+---@return boolean
 function Terrain:areValidUnitPositions(units)
     for _, unit in ipairs(units) do
         if not self:isValidUnitPosition(unit) then
@@ -248,9 +283,12 @@ function Terrain:areValidUnitPositions(units)
     return true
 end
 
--- Check the ground under every unit in a list with x and y is no steeper than
--- maxSlope degrees within config.unitSampleRadius. The group center check
--- samples 50 m out, so it misses a local slope under one object.
+---Check the ground under every unit is no steeper than maxSlope within
+---`config.unitSampleRadius`. The group center check samples 50 m out, so it
+---misses a local slope under one object.
+---@param units Vec2[]
+---@param maxSlope number Degrees
+---@return boolean
 function Terrain:areOnFlatGround(units, maxSlope)
     for _, unit in ipairs(units) do
         if self:calculateMaxSlope(unit, self.config.unitSampleRadius) > maxSlope then
@@ -260,8 +298,10 @@ function Terrain:areOnFlatGround(units, maxSlope)
     return true
 end
 
--- Check every position in a list with x and y is at least minDistance meters
--- from the nearest road
+---Check every position is at least minDistance from the nearest road.
+---@param positions Vec2[]
+---@param minDistance number Meters
+---@return boolean
 function Terrain:areClearOfRoads(positions, minDistance)
     for _, pos in ipairs(positions) do
         if self:getDistanceToNearestRoad(pos) < minDistance then
@@ -271,7 +311,9 @@ function Terrain:areClearOfRoads(positions, minDistance)
     return true
 end
 
--- Snap a position to the nearest road, returns nil if there is no road
+---Snap a position to the nearest road.
+---@param pos Vec2
+---@return Vec2? roadPos nil if there is no road
 function Terrain:snapToRoad(pos)
     local ok, roadX, roadY = pcall(land.getClosestPointOnRoads, "roads", pos.x, pos.y)
     if not ok or not roadX then
@@ -280,11 +322,16 @@ function Terrain:snapToRoad(pos)
     return { x = roadX, y = roadY }
 end
 
--- Find a valid point on a road within radius and lay out a group there with
--- buildUnits(roadPos), which returns a list of units with x and y. Returns the
--- road point and units, or nil if no road point fits every unit. Road points
--- skip the scenery check: roads are clear of buildings, and bridges over rivers
--- are rejected by the land cover mask.
+---Find a valid point on a road within radius and lay out a group there with
+---buildUnits. Road points skip the scenery check: roads are clear of buildings,
+---and bridges over rivers are rejected by the land cover mask.
+---@generic T: Vec2
+---@param center Vec2
+---@param radius number Meters
+---@param buildUnits fun(roadPos: Vec2): T[]
+---@param maxAttempts? integer Default `config.maxSearchAttempts`
+---@return Vec2? roadPos nil if no road point fits every unit
+---@return T[]? units
 function Terrain:findRoadLayout(center, radius, buildUnits, maxAttempts)
     maxAttempts = maxAttempts or self.config.maxSearchAttempts
     local options = { ignoreScenery = true }
@@ -310,7 +357,9 @@ function Terrain:findRoadLayout(center, radius, buildUnits, maxAttempts)
     return nil
 end
 
--- Unit vector along the road at a road point, or nil if the road is too short
+---Get the unit vector along the road at a road point.
+---@param roadPos Vec2
+---@return Vec2? direction nil if the road is too short
 function Terrain:getRoadDirection(roadPos)
     local probe = self.config.roadProbeDistance
     local best, bestLength = nil, 0
@@ -339,9 +388,12 @@ function Terrain:getRoadDirection(roadPos)
     return best
 end
 
--- Positions and headings for a column of vehicles following a road from a
--- road point. Each step snaps to the road, so the column follows curves.
--- Returns fewer than count positions if the road ends.
+---Get positions and headings for a column of vehicles following a road from a
+---road point. Each step snaps to the road, so the column follows curves.
+---@param start Vec2 Road point
+---@param count integer
+---@param spacing number Meters
+---@return RoadColumnPosition[] column Fewer than count positions if the road ends
 function Terrain:getRoadColumn(start, count, spacing)
     local direction = self:getRoadDirection(start)
     if not direction then
@@ -374,9 +426,16 @@ function Terrain:getRoadColumn(start, count, spacing)
     return column
 end
 
--- Search center, then random points within radius, for a position that
--- passes isValidTerrainForUnits and accept(pos). accept returns a value to
--- keep, or nil to reject the position.
+---Search center, then random points within radius, for a position that
+---passes `Terrain:isValidTerrainForUnits` and accept.
+---@generic T
+---@param center Vec2
+---@param radius number Meters
+---@param options TerrainOptions
+---@param maxAttempts integer
+---@param accept fun(pos: Vec2): T? Returns a value to keep, or nil to reject the position
+---@return Vec2? pos
+---@return T? accepted
 local function searchPositions(center, radius, options, maxAttempts, accept)
     for attempt = 0, maxAttempts do
         local testPos = attempt == 0 and center or Spatial:randomPointInRadius(center, radius)
@@ -398,38 +457,52 @@ local function searchPositions(center, radius, options, maxAttempts, accept)
     return nil
 end
 
--- Find a valid position within radius, returns nil if none found
+---Find a valid position within radius.
+---@param center Vec2
+---@param radius number Meters
+---@param options? TerrainOptions
+---@param maxAttempts? integer Default `config.maxSearchAttempts`
+---@return Vec2? pos nil if none found
 function Terrain:findValidPosition(center, radius, options, maxAttempts)
     local pos = searchPositions(center, radius, options or {}, maxAttempts or self.config.maxSearchAttempts, function()
         return true
     end)
-    return pos, pos ~= nil
+    return pos
 end
 
--- Find a valid position within radius and lay out a group there with
--- buildUnits(pos), which returns a list of units with x and y. The group
--- center gets the full isValidTerrainForUnits check and every unit gets
--- isValidUnitPosition, so spread-out groups such as SAM sites do not put
--- units in forest or water. Returns the position and units, or nil.
---
--- With options.maxRoadDistance, the search starts from the road point nearest
--- center and covers only maxRoadDistance around it. A random center is
--- usually kilometers from a road, so searching around it rarely finds a
--- position close enough. Returns nil if the nearest road is more than
--- config.maxRoadSnapDistance from center.
---
--- With options.minRoadDistance, every unit must also be at least that far
--- from a road, so a group near a road is not parked on it.
---
--- With options.maxUnitSlope, the ground under every unit must be no steeper
--- than that many degrees (areOnFlatGround). Statics do not tilt with the
--- ground, so on a slope they float on one side and sink on the other.
+---Find a valid position within radius and lay out a group there with
+---buildUnits. The group center gets the full `Terrain:isValidTerrainForUnits`
+---check and every unit gets `Terrain:isValidUnitPosition`, so spread-out groups
+---such as SAM sites do not put units in forest or water.
+---
+---With `options.maxRoadDistance`, the search starts from the road point nearest
+---center and covers only maxRoadDistance around it. A random center is
+---usually kilometers from a road, so searching around it rarely finds a
+---position close enough. Returns nil if the nearest road is more than
+---`config.maxRoadSnapDistance` from center.
+---
+---With `options.minRoadDistance`, every unit must also be at least that far
+---from a road, so a group near a road is not parked on it.
+---
+---With `options.maxUnitSlope`, the ground under every unit must be no steeper
+---than that many degrees (`Terrain:areOnFlatGround`). Statics do not tilt with
+---the ground, so on a slope they float on one side and sink on the other.
+---@generic T: Vec2
+---@param center Vec2
+---@param radius number Meters
+---@param buildUnits fun(pos: Vec2): T[]
+---@param options? TerrainOptions
+---@param maxAttempts? integer Default `config.maxSearchAttempts`
+---@return Vec2? pos nil if no position fits
+---@return T[]? units
 function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempts)
     options = options or {}
     if options.maxRoadDistance then
         local roadPos = self:snapToRoad(center)
-        local roadIsReachable = roadPos ~= nil
-            and Spatial:getDistance2D(center, roadPos) <= self.config.maxRoadSnapDistance
+        if not roadPos then
+            return nil
+        end
+        local roadIsReachable = Spatial:getDistance2D(center, roadPos) <= self.config.maxRoadSnapDistance
         if not roadIsReachable then
             return nil
         end

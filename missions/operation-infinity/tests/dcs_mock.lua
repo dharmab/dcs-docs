@@ -1,12 +1,8 @@
 -- The mock replaces DCS API functions that lua-types/ declares
 ---@diagnostic disable: duplicate-set-field
--- =============================================================================
--- DCS MOCK
--- A small stateful stand-in for the DCS mission scripting environment.
--- Enum values come from docs/scripting/reference. Behavior is simplified:
--- flat terrain, no AI, units only move when a test moves them.
--- =============================================================================
-
+---A small stateful stand-in for the DCS mission scripting environment.
+---Enum values come from docs/scripting/reference. Behavior is simplified:
+---flat terrain, no AI, units only move when a test moves them.
 local Mock = {}
 
 local TERRAIN_HEIGHT = 100
@@ -31,9 +27,13 @@ local AIRBASES = {
 
 local BLUE_COUNTRIES = { [2] = true, [80] = true }
 
--- Any field read from a namespace that the mock does not define is recorded
--- in env.unknown and returns another recording stub, so a script never
--- crashes on a missing mock but tests can fail on unmocked API use.
+---Create a stub that records reads. Any field read from a namespace that the
+---mock does not define is recorded in env.unknown and returns another
+---recording stub, so a script never crashes on a missing mock but tests can
+---fail on unmocked API use.
+---@param env table Mock state
+---@param path string Dotted name of the stub, for env.unknown
+---@return table stub
 local function recordingStub(env, path)
     return setmetatable({}, {
         __index = function(t, k)
@@ -49,14 +49,22 @@ local function recordingStub(env, path)
     })
 end
 
+---Install tbl as the global `name`, recording reads of fields it does not define.
+---@param env table Mock state
+---@param name string
+---@param tbl table
 local function namespace(env, name, tbl)
     local stub = recordingStub(env, name)
     _G[name] = setmetatable(tbl, getmetatable(stub))
 end
 
--- Install a fresh mock environment into _G and return its state table.
--- options.terrain: a TerrainModel for surface, road, and coordinate queries
--- options.surfaceAt: function(x, z) overriding the terrain's surface type
+---Install a fresh mock environment into _G and return its state table.
+---
+---`options.terrain` (required) is a TerrainModel that answers surface, road,
+---and coordinate queries. `options.surfaceAt(x, z)` overrides the terrain's
+---surface type. `options.wind` is the `{ x, z }` wind vector (default calm).
+---@param options table
+---@return table env Mock state, with test helpers such as `env.advance`
 function Mock.install(options)
     options = options or {}
     local terrain = assert(options.terrain, "Mock.install needs options.terrain")
@@ -86,14 +94,13 @@ function Mock.install(options)
         nextObjectId = AUTO_ID_START,
     }
 
+    ---@return integer id
     local function newObjectId()
         env.nextObjectId = env.nextObjectId + 1
         return env.nextObjectId
     end
 
-    -- -------------------------------------------------------------------------
-    -- env, timer
-    -- -------------------------------------------------------------------------
+    -- env and timer
 
     namespace(env, "env", {
         info = function(message)
@@ -132,8 +139,9 @@ function Mock.install(options)
         end,
     })
 
-    -- Run scheduled functions in time order until `seconds` from now.
-    -- Mission time stays frozen while a function runs, as in DCS.
+    ---Run scheduled functions in time order until `seconds` from now.
+    ---Mission time stays frozen while a function runs, as in DCS.
+    ---@param seconds number
     function env.advance(seconds)
         local stop = env.now + seconds
         while true do
@@ -159,9 +167,7 @@ function Mock.install(options)
         env.now = stop
     end
 
-    -- -------------------------------------------------------------------------
     -- Enums
-    -- -------------------------------------------------------------------------
 
     namespace(env, "coalition", {
         side = { NEUTRAL = 0, RED = 1, BLUE = 2 },
@@ -218,10 +224,11 @@ function Mock.install(options)
         },
     })
 
-    -- -------------------------------------------------------------------------
     -- Units and groups
-    -- -------------------------------------------------------------------------
 
+    ---Create a Controller that records tasks and commands on the group record.
+    ---@param record table Group record
+    ---@return table controller
     local function newController(record)
         local controller = {}
         function controller:setTask(task)
@@ -256,6 +263,10 @@ function Mock.install(options)
         return controller
     end
 
+    ---Create a Unit object backed by a unit record.
+    ---@param unitRecord table
+    ---@param groupRecord table
+    ---@return table unit
     local function newUnit(unitRecord, groupRecord)
         local unit = { record = unitRecord }
         function unit:getName()
@@ -329,8 +340,13 @@ function Mock.install(options)
 
     local UNIT_CATEGORY_BY_GROUP = { [0] = 0, [1] = 1, [2] = 2, [3] = 3 }
 
-    -- Create a group from a mission-format group table. Used by
-    -- coalition.addGroup and by the mission file loader.
+    ---Create a group from a mission-format group table. Used by
+    ---coalition.addGroup and by the mission file loader.
+    ---@param countryId number
+    ---@param category number Group.Category
+    ---@param data table Mission-format group table
+    ---@param extra? { lateActivation?: boolean, fromMission?: boolean }
+    ---@return table group Group object
     function env.addGroup(countryId, category, data, extra)
         extra = extra or {}
         local record = {
@@ -431,6 +447,8 @@ function Mock.install(options)
         return group
     end
 
+    ---Mark a unit dead. Fires no event.
+    ---@param name string
     function env.killUnit(name)
         local unitRecord = env.unitsByName[name]
         assert(unitRecord, "no unit named " .. name)
@@ -439,11 +457,13 @@ function Mock.install(options)
         env.unitsByName[name] = nil
     end
 
+    ---@param name string
+    ---@param life number
     function env.setUnitLife(name, life)
         env.unitsByName[name].life = life
     end
 
-    -- Groups created by scripts (not loaded from the mission file)
+    ---@return table[] records Groups created by scripts (not loaded from the mission file)
     function env.spawnedGroups()
         local result = {}
         for _, record in ipairs(env.groups) do
@@ -454,8 +474,10 @@ function Mock.install(options)
         return result
     end
 
-    -- Load every group placed in a mission file. Scripts see the mission
-    -- table as env.mission, as in DCS.
+    ---Load every group placed in a mission file. Scripts see the mission
+    ---table as env.mission, as in DCS.
+    ---@param path string Path to the `mission` file
+    ---@return table mission
     function env.loadMission(path)
         local chunk = assert(loadfile(path))
         local sandbox = {}
@@ -481,7 +503,13 @@ function Mock.install(options)
         return mission
     end
 
-    -- A client aircraft in the air at DCS (x, z)
+    ---Add a client aircraft at DCS (x, z), in the air unless alt is at or
+    ---below terrain height.
+    ---@param name string Group, unit, and player name
+    ---@param x number
+    ---@param z number
+    ---@param playerOptions? { countryId?: number, type?: string, alt?: number }
+    ---@return table unitRecord
     function env.addPlayer(name, x, z, playerOptions)
         playerOptions = playerOptions or {}
         local group = env.addGroup(playerOptions.countryId or 80, 0, {
@@ -497,6 +525,8 @@ function Mock.install(options)
         return unitRecord
     end
 
+    ---Remove a player and destroy its group.
+    ---@param unitRecord table Returned by `env.addPlayer`
     function env.removePlayer(unitRecord)
         for i, p in ipairs(env.players) do
             if p == unitRecord then
@@ -507,7 +537,9 @@ function Mock.install(options)
         env.groupsByName[unitRecord.name].object:destroy()
     end
 
-    -- A weapon in flight; fire it with env.fireEvent(S_EVENT_SHOT)
+    ---Create a weapon in flight. Fire it with env.fireEvent(S_EVENT_SHOT).
+    ---@param spec { x: number, z: number, alt?: number, vx?: number, vz?: number, type?: string, guidance?: number, side?: number }
+    ---@return table weapon
     function env.makeWeapon(spec)
         local w = {
             alive = true,
@@ -542,6 +574,8 @@ function Mock.install(options)
         return weapon
     end
 
+    ---Pass an event to every handler added with world.addEventHandler.
+    ---@param event table
     function env.fireEvent(event)
         event.time = event.time or env.now
         for _, handler in ipairs(env.eventHandlers) do
@@ -549,14 +583,20 @@ function Mock.install(options)
         end
     end
 
+    ---@param name string
+    ---@return table? unit Unit object, or nil if there is no live unit with the name
     function env.unitObject(name)
         return env.unitsByName[name] and env.unitsByName[name].object
     end
 
+    ---@param name string
+    ---@return table? group Group object
     function env.groupObject(name)
         return env.groupsByName[name] and env.groupsByName[name].object
     end
 
+    ---@param pattern string Lua pattern
+    ---@return boolean found True if any env.info, env.warning, or env.error line matches
     function env.logContains(pattern)
         for _, line in ipairs(env.log) do
             if line:find(pattern) then
@@ -566,9 +606,7 @@ function Mock.install(options)
         return false
     end
 
-    -- -------------------------------------------------------------------------
     -- Singletons
-    -- -------------------------------------------------------------------------
 
     coalition.addGroup = function(countryId, category, data)
         return env.addGroup(countryId, category, data)
@@ -740,7 +778,8 @@ function Mock.install(options)
         end,
     })
 
-    -- Find a menu command by name and run it
+    ---Find an F10 menu command by name and run it. Raises an error if there is none.
+    ---@param name string
     function env.runMenu(name)
         for _, m in ipairs(env.menus) do
             if m.name == name and m.fn then

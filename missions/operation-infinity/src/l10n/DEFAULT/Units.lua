@@ -1,8 +1,3 @@
--- =============================================================================
--- UNIT ID UTILITIES
--- Centralized ID generation to prevent collisions across scripts
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.UnitsLoaded then
     env.info("[Units] Script already loaded, skipping")
@@ -10,32 +5,33 @@ if _G.UnitsLoaded then
 end
 _G.UnitsLoaded = true
 
+---Centralized ID generation to prevent collisions across scripts, and lookups of
+---groups as placed in the mission file (`env.mission`).
 Units = {}
 Units.state = {
     groupCounter = 1000,
     unitCounter = 1000,
 }
 
+---@return number groupId
 function Units:getNextGroupId()
     self.state.groupCounter = self.state.groupCounter + 1
     return self.state.groupCounter
 end
 
+---@return number unitId
 function Units:getNextUnitId()
     self.state.unitCounter = self.state.unitCounter + 1
     return self.state.unitCounter
 end
 
--- =============================================================================
--- MISSION FILE
--- Groups as placed in the mission file (env.mission). generate_comms.py writes
--- the comm plan into it, so scripts read radio and beacon settings from here.
--- =============================================================================
-
 local MISSION_GROUP_CATEGORIES = { "plane", "helicopter", "vehicle", "ship" }
 local MODULATION_NAMES = { [0] = "AM", [1] = "FM" }
 
--- Group table from the mission file, or nil
+---Find a group table in the mission file. generate_comms.py writes the comm plan
+---into the mission file, so scripts read radio and beacon settings from here.
+---@param name string Group name
+---@return table? groupData
 function Units:getMissionGroup(name)
     for _, side in pairs(env.mission.coalition) do
         for _, countryData in ipairs(side.country or {}) do
@@ -52,8 +48,9 @@ function Units:getMissionGroup(name)
     return nil
 end
 
--- Copies of the params of each action on a mission group's first waypoint,
--- keyed by action id
+---Copy the params of each action on a mission group's first waypoint.
+---@param groupData table Group table from the mission file
+---@return table<string, table> actions Params keyed by action id
 function Units:getWaypointActions(groupData)
     local actions = {}
     for _, task in ipairs(groupData.route.points[1].task.params.tasks) do
@@ -69,12 +66,16 @@ function Units:getWaypointActions(groupData)
     return actions
 end
 
+---@param modulation number 0 for AM, 1 for FM
+---@return string name "AM", "FM", or the number as a string
 function Units:getModulationName(modulation)
     return MODULATION_NAMES[modulation] or tostring(modulation)
 end
 
--- "270.5 MHz AM, TACAN 100X" for a mission group with a radio frequency (MHz)
--- and an ActivateBeacon action on its first waypoint
+---Format the radio frequency (MHz) of a mission group and the ActivateBeacon
+---action on its first waypoint, for example "270.5 MHz AM, TACAN 100X".
+---@param groupData table Group table from the mission file
+---@return string
 function Units:getAircraftCommsText(groupData)
     local beacon = self:getWaypointActions(groupData).ActivateBeacon
     local text = string.format("%.1f MHz %s", groupData.frequency, self:getModulationName(groupData.modulation))

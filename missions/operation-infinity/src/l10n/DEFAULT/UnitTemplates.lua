@@ -1,8 +1,3 @@
--- =============================================================================
--- UNIT TEMPLATES
--- Defines unit compositions for all difficulty levels
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.UnitTemplatesLoaded then
     env.info("[UnitTemplates] Script already loaded, skipping")
@@ -12,25 +7,22 @@ _G.UnitTemplatesLoaded = true
 
 env.info("[UnitTemplates] Script loading...")
 
+---Unit compositions for all difficulty levels.
 UnitTemplates = {}
 
--- =============================================================================
--- ISAF PLATOON (Immortal/Invisible - for firefight visuals)
--- =============================================================================
-
+---ISAF frontline platoon. It is immortal and invisible, for firefight visuals.
+---@type TemplateEntry[]
 UnitTemplates.ISAFPlatoon = {
     { type = "M-1 Abrams", count = 2 },
     { type = "M-2 Bradley", count = 2 },
     { type = "Vulcan", count = 1 },
 }
--- Placed behind the platoon after its formation is laid out, enough of them
--- to keep every unit in rearm range (see generateFrontlinePlatoon)
+---Placed behind the platoon after its formation is laid out, enough of them
+---to keep every unit in rearm range (see generateFrontlinePlatoon).
 UnitTemplates.ISAFAmmoTruck = "CHAP_M1083"
 
--- =============================================================================
--- ERUSEA PLATOONS BY DIFFICULTY
--- =============================================================================
-
+---Erusea frontline platoons by difficulty.
+---@type table<string, TemplateEntry[]>
 UnitTemplates.EruseaPlatoon = {
     VeryEasy = {
         { type = "Leclerc", count = 2 },
@@ -53,10 +45,8 @@ UnitTemplates.EruseaPlatoon = {
     },
 }
 
--- =============================================================================
--- SHORAD UNITS BY DIFFICULTY
--- =============================================================================
-
+---SHORAD units by difficulty.
+---@type table<string, TemplateEntry[]>
 UnitTemplates.SHORAD = {
     VeryEasy = {},
     Easy = {
@@ -75,11 +65,8 @@ UnitTemplates.SHORAD = {
     },
 }
 
--- =============================================================================
--- SAM SITE COMPOSITIONS BY DIFFICULTY
--- launcher = true units ring the site; the rest cluster at its center
--- =============================================================================
-
+---SAM site compositions by difficulty. Units with `launcher = true` are placed
+---on a circle around the site center. The rest are placed at the center.
 UnitTemplates.SAMSites = {
     Easy = {
         -- Incomplete = half the launchers. Keep the P-19: there is no solid
@@ -146,10 +133,11 @@ UnitTemplates.SAMSites = {
     },
 }
 
--- Launcher ring radius around the site center by SAM type, in meters, from
--- the launcher distances in docs/recipes/sam-site-setup.md. Each launcher's
--- radius varies by up to jitter. SA-11 is 1-2 km between TELARs, which is
--- about 0.7-1.4 km from the center with four on the ring.
+---Launcher ring radius around the site center by SAM type, in meters, from
+---the launcher distances in docs/recipes/sam-site-setup.md. Each launcher's
+---radius varies by up to jitter. SA-11 is 1-2 km between TELARs, which is
+---about 0.7-1.4 km from the center with four on the ring.
+---@type table<string, { radius: number, jitter: number }>
 UnitTemplates.SAMLauncherRings = {
     SA2 = { radius = 1500, jitter = 500 },
     SA2Incomplete = { radius = 1500, jitter = 500 },
@@ -159,12 +147,9 @@ UnitTemplates.SAMLauncherRings = {
     SA11 = { radius = 1050, jitter = 350 },
 }
 
--- =============================================================================
--- AIRBASE SHORAD BY DIFFICULTY
--- Short-range air defense units positioned near enemy airbases
--- to defend against low-level OCA strikes
--- =============================================================================
-
+---Short-range air defense units by difficulty, positioned near enemy airbases
+---to defend against low-level OCA strikes.
+---@type table<string, TemplateEntry[]>
 UnitTemplates.AirbaseSHORAD = {
     VeryEasy = {},
     Easy = {
@@ -181,10 +166,8 @@ UnitTemplates.AirbaseSHORAD = {
     },
 }
 
--- =============================================================================
--- AAA BY DIFFICULTY
--- =============================================================================
-
+---AAA by difficulty.
+---@type table<string, TemplateEntry[]>
 UnitTemplates.AAA = {
     VeryEasy = {},
     Easy = {
@@ -203,10 +186,7 @@ UnitTemplates.AAA = {
     },
 }
 
--- =============================================================================
--- FIGHTER CONFIGURATIONS BY DIFFICULTY
--- =============================================================================
-
+---Fighter types, skills, and payloads by difficulty.
 UnitTemplates.Fighters = {
     VeryEasy = {
         types = {},
@@ -407,10 +387,7 @@ UnitTemplates.Fighters = {
     },
 }
 
--- =============================================================================
--- HELICOPTER CONFIGURATIONS BY DIFFICULTY
--- =============================================================================
-
+---Helicopter types by difficulty.
 UnitTemplates.Helicopters = {
     Easy = {
         types = { "Mi-24P", "Mi-24V", "Ka-50" },
@@ -423,30 +400,25 @@ UnitTemplates.Helicopters = {
     },
 }
 
--- =============================================================================
--- LOGISTICS CONVOY
--- =============================================================================
-
+---@type TemplateEntry[]
 UnitTemplates.LogisticsConvoy = {
     { type = "Ural-375", count = 4 },
     { type = "BRDM-2", count = 1 },
     { type = "Ural-375 ZU-23", count = 1 },
 }
 
--- =============================================================================
--- ARTILLERY BATTERY
--- =============================================================================
+---A Soviet or Russian self-propelled artillery battery. Ammo trucks are added
+---separately so a battery never runs dry; see
+---`BattlefieldGeneration:generateArtilleryBattery`.
+---@class ArtilleryBattery
+---@field name string
+---@field guns TemplateEntry[] The firing line
+---@field escort TemplateEntry[] May be missing like other platoon units
+---@field range number[] { min, max } meters the AI fires at (ThreatRangeMin and ThreatRange in Quaggles' DCS Lua Datamine)
+---@field rearOffset number[] { min, max } meters behind the frontline platoon it shells, inside range. Guns are placed 5-15 km back and rockets 15-30 km, as in recent wars. Short-ranged systems are placed closer.
+---@field weight number Relative chance of being picked
 
--- Soviet and Russian self-propelled batteries. Each has:
---   guns: the firing line; escort: may be missing like other platoon units.
---   range: { min, max } meters the AI fires at (ThreatRangeMin and
---     ThreatRange in Quaggles' DCS Lua Datamine).
---   rearOffset: { min, max } meters behind the frontline platoon it shells,
---     inside range. Guns sit 5-15 km back and rockets 15-30 km, as in recent
---     wars; short-ranged systems sit closer.
---   weight: relative chance of being picked.
--- Ammo trucks are added separately so a battery never runs dry; see
--- BattlefieldGeneration:generateArtilleryBattery.
+---@type ArtilleryBattery[]
 UnitTemplates.ArtilleryBatteries = {
     {
         name = "2S3 Akatsiya",
@@ -498,12 +470,13 @@ UnitTemplates.ArtilleryBatteries = {
     },
 }
 
--- Cargo trucks with the warehouse attribute rearm nearby units (docs/units/ground.md)
+---Cargo trucks with the warehouse attribute rearm nearby units (docs/units/ground.md).
 UnitTemplates.AmmoTruck = "Ural-375"
--- Guns served by each ammo truck
+---Guns served by each ammo truck.
 UnitTemplates.GunsPerAmmoTruck = 2
 
--- Random battery from ArtilleryBatteries, by weight
+---Pick a random battery from `UnitTemplates.ArtilleryBatteries`, by weight.
+---@return ArtilleryBattery
 function UnitTemplates:getRandomArtilleryBattery()
     local totalWeight = 0
     for _, battery in ipairs(self.ArtilleryBatteries) do
@@ -519,19 +492,16 @@ function UnitTemplates:getRandomArtilleryBattery()
     return self.ArtilleryBatteries[#self.ArtilleryBatteries]
 end
 
--- =============================================================================
--- SUPPLY DEPOT
--- =============================================================================
-
--- Layout in meters from the depot center: forward is toward the nearest road
--- (the depot's entrance), right is to its right. Trucks are the target group;
--- statics are decoration spawned once and never virtualized. Static
--- categories and shape names are as the Mission Editor saves them. A static
--- with a chance spawns in that fraction of depots; the rest always spawn.
---
--- Each depot has truckCount trucks (min/max). They take that many types
--- from a shuffled copy of truckTypes and park in that many random truckSlots.
 local WATCH_TOWER_CHANCE = 0.3
+
+---Supply depot layout in meters from the depot center: forward is toward the
+---nearest road (the depot's entrance), right is to its right. Trucks are the
+---target group. Statics are decoration spawned once and never virtualized.
+---Static categories and shape names are as the Mission Editor saves them. A
+---static with a chance spawns in that fraction of depots. The rest always spawn.
+---
+---Each depot has truckCount trucks (min/max). They take that many types
+---from a shuffled copy of truckTypes and park in that many random truckSlots.
 UnitTemplates.SupplyDepot = {
     truckCount = { 4, 8 },
     truckTypes = {
@@ -581,11 +551,8 @@ UnitTemplates.SupplyDepot = {
     },
 }
 
--- =============================================================================
--- SCATTERED PATROL TYPES
--- Small groups of units spread across the battlefield
--- =============================================================================
-
+---Small groups of units spread across the battlefield, by patrol type.
+---@type table<string, { weight: number, templates: TemplateEntry[][] }>
 UnitTemplates.ScatteredPatrols = {
     -- Tank patrols - MBT sections, some with an IFV escort
     TankPatrol = {
@@ -672,7 +639,9 @@ UnitTemplates.ScatteredPatrols = {
     },
 }
 
--- Get a random patrol type and template based on weights
+---Pick a random patrol type by weight, then a random template of that type.
+---@return TemplateEntry[] template
+---@return string patrolType Key in `UnitTemplates.ScatteredPatrols`
 function UnitTemplates:getRandomScatteredPatrol()
     -- Calculate total weight
     local totalWeight = 0
@@ -702,20 +671,16 @@ function UnitTemplates:getRandomScatteredPatrol()
     return template, selectedType.name
 end
 
--- =============================================================================
--- CHECKPOINT - Road checkpoint with light defense
--- =============================================================================
-
+---Road checkpoint with light defense.
+---@type TemplateEntry[]
 UnitTemplates.Checkpoint = {
     { type = "BRDM-2", count = 1 },
     { type = "Ural-375 ZU-23", count = 1 },
     { type = "Ural-375", count = 1 },
 }
 
--- =============================================================================
--- ARMOR PATROL - Heavier armored patrols for approach routes
--- =============================================================================
-
+---Heavier armored patrols for approach routes.
+---@type { templates: TemplateEntry[][] }
 UnitTemplates.ArmorPatrol = {
     templates = {
         { { type = "Leclerc", count = 2 } },
@@ -727,17 +692,14 @@ UnitTemplates.ArmorPatrol = {
     },
 }
 
--- Get a random armor patrol template
+---@return TemplateEntry[]
 function UnitTemplates:getRandomArmorPatrol()
     local templates = self.ArmorPatrol.templates
     return templates[math.random(#templates)]
 end
 
--- =============================================================================
--- UNIT SUBSTITUTIONS
--- =============================================================================
-
--- Equivalent unit types that can be swapped for variety
+---Equivalent unit types that can be swapped for variety.
+---@type table<string, string[]>
 UnitTemplates.Substitutions = {
     -- Main Battle Tanks
     ["Leclerc"] = { "Leclerc", "Leopard-2", "Challenger2" },
@@ -773,11 +735,10 @@ UnitTemplates.Substitutions = {
     ["CHAP_M1083"] = { "CHAP_M1083" },
 }
 
--- =============================================================================
--- UTILITY FUNCTIONS
--- =============================================================================
-
--- Get a substitute unit type (or original if no substitution)
+---Get a substitute unit type from `UnitTemplates.Substitutions`.
+---@param unitType string
+---@param chance? number Probability of substituting (default 0.3)
+---@return string unitType The original type if not substituted
 function UnitTemplates:getSubstitute(unitType, chance)
     chance = chance or 0.3
 
@@ -794,6 +755,8 @@ function UnitTemplates:getSubstitute(unitType, chance)
     return unitType
 end
 
+---@param difficulty string
+---@return string skill "Average" if the difficulty has no fighter skills
 function UnitTemplates:getRandomSkill(difficulty)
     local config = self.Fighters[difficulty]
     if not config or not config.skills then
@@ -802,6 +765,8 @@ function UnitTemplates:getRandomSkill(difficulty)
     return config.skills[math.random(#config.skills)]
 end
 
+---@param difficulty string
+---@return string? aircraftType nil if the difficulty has no fighters
 function UnitTemplates:getRandomFighterType(difficulty)
     local config = self.Fighters[difficulty]
     if not config or not config.types or #config.types == 0 then
@@ -810,6 +775,9 @@ function UnitTemplates:getRandomFighterType(difficulty)
     return config.types[math.random(#config.types)]
 end
 
+---@param difficulty string
+---@param aircraftType string
+---@return table? payload Mission editor payload table
 function UnitTemplates:getPayload(difficulty, aircraftType)
     local config = self.Fighters[difficulty]
     if not config or not config.payloads then

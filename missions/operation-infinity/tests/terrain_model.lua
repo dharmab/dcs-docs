@@ -1,10 +1,12 @@
--- =============================================================================
--- TERRAIN MODEL
--- Answers the mock's land and coord queries from mock_terrain.lua, which is
--- generated from the terrain export in docs/data/terrains. The export has no
--- elevation, so height stays flat in the mock.
--- =============================================================================
-
+---Answers the mock's land and coord queries from mock_terrain.lua, which is
+---generated from the terrain export in docs/data/terrains. The export has no
+---elevation, so height stays flat in the mock.
+---@class TerrainModel
+---@field projection { centralMeridian: number, scaleFactor: number, falseEasting: number, falseNorthing: number }
+---@field surface { cellSize: number, northX: number, westZ: number, columns: integer, rows: string[] }
+---@field decodedRows table<integer, { ends: integer[], values: integer[] }>
+---@field roadBuckets table<string, number[][]>
+---@field bucketBounds { minX: number, maxX: number, minZ: number, maxZ: number }
 local TerrainModel = {}
 TerrainModel.__index = TerrainModel
 
@@ -32,11 +34,8 @@ local MGRS_COLUMN_LETTERS = { "ABCDEFGH", "JKLMNPQR", "STUVWXYZ" }
 local MGRS_ROW_LETTERS = "ABCDEFGHJKLMNPQRSTUV"
 local MGRS_EVEN_ZONE_ROW_OFFSET = 5
 
--- -----------------------------------------------------------------------------
--- Transverse Mercator (Krüger series, accurate to millimetres within the
--- width of a DCS map)
--- -----------------------------------------------------------------------------
-
+-- Transverse Mercator coefficients (Krüger series, accurate to millimetres
+-- within the width of a DCS map)
 local n = FLATTENING / (2 - FLATTENING)
 local n2, n3, n4 = n * n, n * n * n, n * n * n * n
 local RECTIFYING_RADIUS = SEMI_MAJOR_AXIS / (1 + n) * (1 + n2 / 4 + n4 / 64)
@@ -59,11 +58,18 @@ local DELTA = {
 }
 local CONFORMAL_FACTOR = 2 * math.sqrt(n) / (1 + n)
 
+---@param x number
+---@return number
 local function atanh(x)
     return 0.5 * math.log((1 + x) / (1 - x))
 end
 
--- Returns easting, northing
+---Project latitude and longitude with Transverse Mercator.
+---@param proj { centralMeridian: number, scaleFactor: number, falseEasting: number, falseNorthing: number }
+---@param lat number Degrees
+---@param lon number Degrees
+---@return number easting
+---@return number northing
 local function tmForward(proj, lat, lon)
     local phi = math.rad(lat)
     local dLambda = math.rad(lon - proj.centralMeridian)
@@ -80,7 +86,12 @@ local function tmForward(proj, lat, lon)
     return proj.falseEasting + k * eta, proj.falseNorthing + k * xi
 end
 
--- Returns latitude, longitude in degrees
+---Invert a Transverse Mercator projection.
+---@param proj { centralMeridian: number, scaleFactor: number, falseEasting: number, falseNorthing: number }
+---@param easting number
+---@param northing number
+---@return number lat Degrees
+---@return number lon Degrees
 local function tmInverse(proj, easting, northing)
     local k = proj.scaleFactor * RECTIFYING_RADIUS
     local xi = (northing - proj.falseNorthing) / k
@@ -99,10 +110,8 @@ local function tmInverse(proj, easting, northing)
     return math.deg(phi), proj.centralMeridian + math.deg(lambda)
 end
 
--- -----------------------------------------------------------------------------
--- Construction
--- -----------------------------------------------------------------------------
-
+---@param text string Comma-separated integers
+---@return number[]
 local function parseNumbers(text)
     local values = {}
     for value in text:gmatch("-?%d+") do
@@ -111,10 +120,16 @@ local function parseNumbers(text)
     return values
 end
 
+---@param bx integer
+---@param bz integer
+---@return string
 local function bucketKey(bx, bz)
     return bx .. ":" .. bz
 end
 
+---Index road segments by the ROAD_BUCKET_M buckets they touch.
+---@param roadStrings string[] Road lines as "x,z,x,z,..."
+---@return table<string, number[][]> buckets Segments { x1, z1, x2, z2 } keyed by bucketKey
 local function indexRoads(roadStrings)
     local buckets = {}
     for _, text in ipairs(roadStrings) do
@@ -141,7 +156,9 @@ local function indexRoads(roadStrings)
     return buckets
 end
 
--- Build a model from the table mock_terrain.lua returns
+---Build a model from the table mock_terrain.lua returns.
+---@param data table
+---@return TerrainModel
 function TerrainModel.new(data)
     local self = setmetatable({}, TerrainModel)
     self.projection = data.projection
@@ -159,11 +176,11 @@ function TerrainModel.new(data)
     return self
 end
 
--- -----------------------------------------------------------------------------
--- Roads
--- -----------------------------------------------------------------------------
-
--- Buckets on the square ring `ring` buckets out from (cx, cz)
+---List the buckets on the square ring `ring` buckets out from (cx, cz).
+---@param cx integer
+---@param cz integer
+---@param ring integer
+---@return integer[][] cells { bx, bz } pairs
 local function ringBuckets(cx, cz, ring)
     local cells = {}
     if ring == 0 then
@@ -181,6 +198,12 @@ local function ringBuckets(cx, cz, ring)
     return cells
 end
 
+---@param segment number[] { x1, z1, x2, z2 }
+---@param x number
+---@param z number
+---@return number px Closest point on the segment
+---@return number pz
+---@return number distanceSquared
 local function closestOnSegment(segment, x, z)
     local ax, az, bx, bz = segment[1], segment[2], segment[3], segment[4]
     local dx, dz = bx - ax, bz - az
@@ -193,8 +216,12 @@ local function closestOnSegment(segment, x, z)
     return px, pz, (px - x) ^ 2 + (pz - z) ^ 2
 end
 
--- Nearest point on any road line. Returns x, z, distance, or nil if there
--- are no roads.
+---Find the nearest point on any road line.
+---@param x number DCS x
+---@param z number DCS z
+---@return number? roadX nil if there are no roads
+---@return number? roadZ
+---@return number? distance
 function TerrainModel:closestRoadPoint(x, z)
     local cx = math.floor(x / ROAD_BUCKET_M)
     local cz = math.floor(z / ROAD_BUCKET_M)
@@ -226,10 +253,10 @@ function TerrainModel:closestRoadPoint(x, z)
     return bestX, bestZ, math.sqrt(bestDistanceSquared)
 end
 
--- -----------------------------------------------------------------------------
--- Surface
--- -----------------------------------------------------------------------------
-
+---Decode a surface row into run end columns and their land.SurfaceType values,
+---caching the result.
+---@param row integer
+---@return { ends: integer[], values: integer[] }
 function TerrainModel:surfaceRow(row)
     local decoded = self.decodedRows[row]
     if decoded then
@@ -248,7 +275,9 @@ function TerrainModel:surfaceRow(row)
     return decoded
 end
 
--- True within ROAD_HALF_WIDTH_M of a road line
+---@param x number DCS x
+---@param z number DCS z
+---@return boolean onRoad True within ROAD_HALF_WIDTH_M of a road line
 function TerrainModel:isOnRoad(x, z)
     local maxDistanceSquared = ROAD_HALF_WIDTH_M * ROAD_HALF_WIDTH_M
     for bx = math.floor((x - ROAD_HALF_WIDTH_M) / ROAD_BUCKET_M), math.floor((x + ROAD_HALF_WIDTH_M) / ROAD_BUCKET_M) do
@@ -264,7 +293,9 @@ function TerrainModel:isOnRoad(x, z)
     return false
 end
 
--- land.SurfaceType at DCS x, z. Outside the grid is LAND.
+---@param x number DCS x
+---@param z number DCS z
+---@return integer surfaceType land.SurfaceType; LAND outside the grid
 function TerrainModel:surfaceAt(x, z)
     if self:isOnRoad(x, z) then
         return SURFACE_ROAD
@@ -291,23 +322,30 @@ function TerrainModel:surfaceAt(x, z)
     return decoded.values[lo]
 end
 
--- -----------------------------------------------------------------------------
--- Coordinates
--- -----------------------------------------------------------------------------
-
--- DCS x, z to latitude, longitude
+---Convert DCS x, z to latitude and longitude.
+---@param x number
+---@param z number
+---@return number lat Degrees
+---@return number lon Degrees
 function TerrainModel:toLatLon(x, z)
     return tmInverse(self.projection, z, x)
 end
 
--- Latitude, longitude to DCS x, z
+---Convert latitude and longitude to DCS x, z.
+---@param lat number Degrees
+---@param lon number Degrees
+---@return number x
+---@return number z
 function TerrainModel:fromLatLon(lat, lon)
     local easting, northing = tmForward(self.projection, lat, lon)
     return northing, easting
 end
 
--- Latitude, longitude to an MGRS table as coord.LLtoMGRS returns it. Ignores
--- the Norway and Svalbard zone exceptions, which no DCS map covers.
+---Convert latitude and longitude to an MGRS table as coord.LLtoMGRS returns
+---it. Ignores the Norway and Svalbard zone exceptions, which no DCS map covers.
+---@param lat number Degrees
+---@param lon number Degrees
+---@return { UTMZone: string, MGRSDigraph: string, Easting: number, Northing: number }
 function TerrainModel.toMGRS(lat, lon)
     local zone = math.floor((lon + 180) / UTM_ZONE_WIDTH_DEG) + 1
     local bandIndex = math.floor((lat - MGRS_SOUTH_LIMIT_DEG) / MGRS_BAND_HEIGHT_DEG) + 1
