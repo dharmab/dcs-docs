@@ -128,6 +128,7 @@ AI.Option.Air.id = {
     RADAR_USING = 3,
     FLARE_USING = 4,
     Formation = 5,
+    RTB_ON_BINGO = 6,
     SILENCE = 7,
     RTB_ON_OUT_OF_AMMO = 10,
     ECM_USING = 13,

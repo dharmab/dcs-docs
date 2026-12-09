@@ -23,6 +23,10 @@ Documentation for AI agents building tools and content for DCS World.
 
 Cross-reference the Hoggit Wiki and Quaggles' DCS Lua Datamine for accuracy.
 
+## Writing Lua
+
+Document Lua in missions and recipes with LuaLS annotations. Give each function a `---` description and `---@param` and `---@return` lines, and describe shared table shapes with `---@class`. Use the SSE types in `lua-types/dcs.lua`, such as `Unit`, `Group`, and `Vec3`. Do not use `-- ====` section banners.
+
 ## Checks
 
 After editing files, run `make format` then `make check`. CI runs `make check`.
