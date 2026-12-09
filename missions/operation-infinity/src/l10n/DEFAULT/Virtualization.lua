@@ -24,8 +24,8 @@ Virtualization = {}
 ---@field units VirtualUnit[]
 
 ---@class FireAtPointOptions: Vec2
----@field radius? number Meters (default DEFAULT_FIRE_RADIUS_METERS)
----@field expendQty? integer Default DEFAULT_FIRE_EXPEND_QUANTITY
+---@field radius? number Meters (default 50, set in `Virtualization:buildGroupData`)
+---@field expendQty? integer Default 200, set in `Virtualization:buildGroupData`
 
 ---@class VirtualGroupOptions
 ---@field immortal? boolean
@@ -56,11 +56,6 @@ Virtualization = {}
 
 local SPAWN_DISTANCE_NM = 100
 local DESPAWN_DISTANCE_NM = 120
--- FireAtPointOptions defaults
-local DEFAULT_FIRE_RADIUS_METERS = 50
-local DEFAULT_FIRE_EXPEND_QUANTITY = 200
--- Seconds from init to the first update
-local FIRST_UPDATE_DELAY = 5
 
 Virtualization.config = {
     spawnDistance = SPAWN_DISTANCE_NM * Measure.nauticalMile,
@@ -171,6 +166,10 @@ end
 ---@param vGroup VirtualGroup
 ---@return table? groupData nil if all units are destroyed
 function Virtualization:buildGroupData(vGroup)
+    -- FireAtPointOptions defaults
+    local DEFAULT_FIRE_RADIUS_METERS = 50
+    local DEFAULT_FIRE_EXPEND_QUANTITY = 200
+
     local groupId = Units:getNextGroupId()
     local groupName = vGroup.name .. "-" .. groupId
     local units = {}
@@ -600,6 +599,9 @@ end
 
 ---Add the event handler and schedule the update loop. Runs once.
 function Virtualization:init()
+    -- Seconds from init to the first update
+    local FIRST_UPDATE_DELAY = 5
+
     if self.state.initialized then
         log("Already initialized!")
         return

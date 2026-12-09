@@ -30,9 +30,6 @@ OperationInfinity = {}
 ---@field width number Meters
 ---@field clockWise boolean
 
--- CarrierOps.config.recoveryTanker.speed is the TAS for this IAS
-local RECOVERY_TANKER_KIAS = 250
-
 OperationInfinity.config = {
     -- Ground unit budget. The scripting engine becomes unreliable above about
     -- 1000 units (docs/wisdom.md), and aircraft, ships, and weapons also count.
@@ -380,12 +377,11 @@ OperationInfinity.state = {
     },
 }
 
--- Named constants
-local FEBA_ARROW_LENGTH_METERS = 400
-local FEBA_LABEL_OFFSET_METERS = 200
+-- Constants used by more than one function, tables, and the message duration
+-- and scheduling families. Other constants are declared in the function that
+-- uses them.
 local FEBA_LINE_COLOR = { 0.2, 0.4, 0.9, 1.0 }
 local FEBA_ARROW_FILL_COLOR = { 0.2, 0.4, 0.9, 0.5 }
-local FEBA_LABEL_FONT_SIZE = 12
 local TRANSPARENT = { 0, 0, 0, 0 }
 local HINT_LINE_COLOR = { 0.9, 0.2, 0.2, 1.0 }
 local HINT_FILL_COLOR = { 0.9, 0.2, 0.2, 0.15 }
@@ -395,7 +391,6 @@ local LINE_TYPE_SOLID = 1
 local LINE_TYPE_DASHED = 2
 -- Aerodrome objective marks are this far (min/max meters) from the aerodrome
 local OBJECTIVE_MARK_OFFSET_METERS = { 1000, 3000 }
-local MINUTES_PER_DEGREE = 60
 
 -- How long messages stay on screen (seconds)
 local PROGRESS_MESSAGE_SECONDS = 5
@@ -533,6 +528,10 @@ end
 ---Draw the FEBA (forward edge of the battle area) line and arrows through the
 ---ISAF platoon positions.
 function OperationInfinity:addFEBAShape()
+    local FEBA_ARROW_LENGTH_METERS = 400
+    local FEBA_LABEL_OFFSET_METERS = 200
+    local FEBA_LABEL_FONT_SIZE = 12
+
     local frontline = self.state.battlefield.frontline
     local positions = frontline.isafPositions
 
@@ -1004,6 +1003,8 @@ end
 ---@return string latLon
 ---@return string mgrs
 function OperationInfinity:formatCoordinates(pos)
+    local MINUTES_PER_DEGREE = 60
+
     -- Convert to Lat/Lon
     local lat, lon, alt = coord.LOtoLL({ x = pos.x, y = 0, z = pos.y })
 
@@ -1092,6 +1093,9 @@ end
 ---Once a region is selected, also the tanker track and each tanker's ARCP.
 ---@return string
 function OperationInfinity:getSupportAssetText()
+    -- CarrierOps.config.recoveryTanker.speed is the TAS for this IAS
+    local RECOVERY_TANKER_KIAS = 250
+
     local regionKey = self.state.battlefield.regionKey
     local lines = {}
     for i, aircraft in ipairs(self.config.supportAircraft) do
@@ -1259,16 +1263,16 @@ function OperationInfinity:getRacetrackPosition(regionKey)
     }
 end
 
-local ISA_SEA_LEVEL_DENSITY = 1.225 -- kg/m^3
-local ISA_LAPSE_FACTOR = 2.25577e-5 -- per meter, troposphere
-local ISA_DENSITY_EXPONENT = 4.25588
-
 ---Convert indicated airspeed to true airspeed using the ISA troposphere
 ---density model (valid below 11 km). Treats IAS as EAS.
 ---@param iasMps number m/s
 ---@param altitudeMeters number
 ---@return number tas m/s
 local function indicatedToTrueAirspeed(iasMps, altitudeMeters)
+    local ISA_SEA_LEVEL_DENSITY = 1.225 -- kg/m^3
+    local ISA_LAPSE_FACTOR = 2.25577e-5 -- per meter, troposphere
+    local ISA_DENSITY_EXPONENT = 4.25588
+
     local density = ISA_SEA_LEVEL_DENSITY * (1 - ISA_LAPSE_FACTOR * altitudeMeters) ^ ISA_DENSITY_EXPONENT
     return iasMps * math.sqrt(ISA_SEA_LEVEL_DENSITY / density)
 end

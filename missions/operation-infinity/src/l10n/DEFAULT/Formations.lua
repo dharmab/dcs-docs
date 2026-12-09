@@ -34,14 +34,6 @@ Formations.config = {
 }
 
 local DEFAULT_SPACING_METERS = 30
--- Echelon units step back this fraction of the spacing for each step sideways
-local ECHELON_DEPTH_FACTOR = 0.7
--- Random offset of each unit from its formation slot (min/max meters), large
--- enough to see from aircraft altitude
-local DEFAULT_JITTER_MIN_METERS = 10
-local DEFAULT_JITTER_MAX_METERS = 15
--- Max deviation of each unit's heading from the platoon's facing
-local UNIT_HEADING_VARIANCE_RADIANS = math.rad(10)
 
 ---Get relative positions for a formation, in the platoon's frame:
 ---x is forward along the facing, y is to the right. `Formations:rotatePosition`
@@ -53,6 +45,9 @@ local UNIT_HEADING_VARIANCE_RADIANS = math.rad(10)
 ---@param widthMultiplier? number Multiplier for formation width (default 1.0)
 ---@return Vec2[]
 function Formations:getFormationPositions(unitCount, formationType, spacing, widthMultiplier)
+    -- Echelon units step back this fraction of the spacing for each step sideways
+    local ECHELON_DEPTH_FACTOR = 0.7
+
     spacing = spacing or DEFAULT_SPACING_METERS
     widthMultiplier = widthMultiplier or 1.0
     local positions = {}
@@ -187,6 +182,13 @@ end
 ---@param options? { formation?: FormationType, facing?: number, spacing?: number, widthMultiplier?: number, jitterMin?: number, jitterMax?: number }
 ---@return PlacedUnit[]
 function Formations:buildPlatoonUnits(template, center, options)
+    -- Random offset of each unit from its formation slot (min/max meters),
+    -- large enough to see from aircraft altitude
+    local DEFAULT_JITTER_MIN_METERS = 10
+    local DEFAULT_JITTER_MAX_METERS = 15
+    -- Max deviation of each unit's heading from the platoon's facing
+    local UNIT_HEADING_VARIANCE_RADIANS = math.rad(10)
+
     options = options or {}
     local formation = options.formation or self:getRandomFormationType()
     local facing = options.facing or (math.random() * Measure.tau)

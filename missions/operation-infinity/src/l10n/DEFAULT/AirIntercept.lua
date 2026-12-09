@@ -105,22 +105,10 @@ AirIntercept.config = {
     },
 }
 
-local RUNWAY_ALTITUDE_METERS = 300
-local INTERCEPT_ALTITUDE_METERS = 6000
-local MAX_AIRBORNE_CAP = 8
-local LANDED_DESPAWN_DELAY_SECONDS = 60
-local FIRST_CHECK_DELAY_SECONDS = 10
-
 -- Interceptors per wave by number of intruders; more intruders get MAX_FLIGHT_SIZE
 local RESPONSE_SIZE_BY_INTRUDERS = { 1, 1, 2, 3 }
 local MAX_FLIGHT_SIZE = 4
 
--- Route speeds, m/s
-local TAKEOFF_SPEED = 200
-local INTERCEPT_SPEED = 250
-
-local INTERCEPTOR_FREQUENCY_MHZ = 251
-local MODULATION_AM = 0
 -- Payload for an aircraft type with none in UnitTemplates
 local DEFAULT_PAYLOAD = {
     pylons = {},
@@ -130,8 +118,8 @@ local DEFAULT_PAYLOAD = {
     gun = 100,
 }
 
--- Callsigns. Russian-made types take a numeric callsign; others take a named
--- Chevy flight callsign.
+-- Russian-made types take a numeric callsign; others take a named Chevy
+-- flight callsign
 local NUMERIC_CALLSIGN_TYPES = {
     ["MiG-29A"] = true,
     ["MiG-29S"] = true,
@@ -139,12 +127,6 @@ local NUMERIC_CALLSIGN_TYPES = {
     ["J-11A"] = true,
     ["MiG-21Bis"] = true,
 }
-local NUMERIC_CALLSIGN_BASE = 100
-local NUMERIC_CALLSIGN_RANGE = 100
-local CHEVY_CALLSIGN_INDEX = 9
-local CALLSIGN_DIGIT_BASE = 10
--- Board numbers have three digits
-local ONBOARD_NUMBER_RANGE = 1000
 
 AirIntercept.state = {
     initialized = false,
@@ -191,6 +173,8 @@ end
 ---capped at MAX_AIRBORNE_CAP.
 ---@return integer
 function AirIntercept:calculateDynamicMaxAirborne()
+    local MAX_AIRBORNE_CAP = 8
+
     local fighterConfig = UnitTemplates.Fighters[self.state.difficulty]
     if not fighterConfig then
         return 0
@@ -221,6 +205,9 @@ end
 ---@param airfield InterceptAirfield
 ---@return { x: number, y: number, alt: number }
 function AirIntercept:getRunwaySpawnPoint(airfield)
+    -- Altitude of the configured fallback spawn point
+    local RUNWAY_ALTITUDE_METERS = 300
+
     for _, airbase in ipairs(world.getAirbases()) do
         if airbase:getID() == airfield.airdromeId then
             local p = airbase:getPoint()
@@ -244,6 +231,19 @@ end
 ---@param targetUnit Unit?
 ---@return table? groupData nil if the difficulty has no fighters or the target is gone
 function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
+    local INTERCEPT_ALTITUDE_METERS = 6000
+    -- Route speeds, m/s
+    local TAKEOFF_SPEED = 200
+    local INTERCEPT_SPEED = 250
+    local INTERCEPTOR_FREQUENCY_MHZ = 251
+    local MODULATION_AM = 0
+    local NUMERIC_CALLSIGN_BASE = 100
+    local NUMERIC_CALLSIGN_RANGE = 100
+    local CHEVY_CALLSIGN_INDEX = 9
+    local CALLSIGN_DIGIT_BASE = 10
+    -- Board numbers have three digits
+    local ONBOARD_NUMBER_RANGE = 1000
+
     local fighterConfig = UnitTemplates.Fighters[self.state.difficulty]
     if not fighterConfig or not fighterConfig.types or #fighterConfig.types == 0 then
         log("No fighter types available for difficulty: " .. tostring(self.state.difficulty))
@@ -535,6 +535,8 @@ end
 ---cap forever. Free the slot now and remove the parked aircraft later.
 ---@param unit Unit?
 function AirIntercept:handleUnitLanded(unit)
+    local LANDED_DESPAWN_DELAY_SECONDS = 60
+
     if not unit then
         return
     end
@@ -692,6 +694,8 @@ end
 ---Set up per-airfield state, add the event handler, and schedule the
 ---airfield check loop. Runs once. Spawning starts after `AirIntercept:enable`.
 function AirIntercept:init()
+    local FIRST_CHECK_DELAY_SECONDS = 10
+
     if self.state.initialized then
         log("Already initialized!")
         return

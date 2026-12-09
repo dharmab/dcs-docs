@@ -34,13 +34,6 @@ Terrain.config = {
 
 local log = Logging:create("Terrain")
 
-local SLOPE_SAMPLES = 8
--- Roughness samples a square grid of (2 * ROUGHNESS_GRID_STEPS + 1)² heights,
--- ROUGHNESS_GRID_STEPS steps out from the center to the check radius
-local ROUGHNESS_GRID_STEPS = 2
--- Fewer successful height samples than this means roughness is unknown
-local MIN_ROUGHNESS_SAMPLES = 5
-
 -- Loaded by TerrainData.lua, which is too large for the Lua language server to index
 local TerrainData = rawget(_G, "TerrainData")
 
@@ -128,6 +121,8 @@ end
 ---@param sampleRadius? number Meters (default `config.sampleRadius`)
 ---@return number slope Degrees
 function Terrain:calculateMaxSlope(center, sampleRadius)
+    local SLOPE_SAMPLES = 8
+
     sampleRadius = sampleRadius or self.config.sampleRadius
 
     local centerHeight = land.getHeight({ x = center.x, y = center.y })
@@ -168,6 +163,12 @@ end
 ---@param checkRadius? number Meters (default `config.sampleRadius`)
 ---@return number roughness Meters; math.huge if sampling failed
 function Terrain:calculateTerrainRoughness(center, checkRadius)
+    -- Samples a square grid of (2 * ROUGHNESS_GRID_STEPS + 1)² heights,
+    -- ROUGHNESS_GRID_STEPS steps out from the center to the check radius
+    local ROUGHNESS_GRID_STEPS = 2
+    -- Fewer successful height samples than this means roughness is unknown
+    local MIN_ROUGHNESS_SAMPLES = 5
+
     checkRadius = checkRadius or self.config.sampleRadius
     local step = checkRadius / ROUGHNESS_GRID_STEPS
 

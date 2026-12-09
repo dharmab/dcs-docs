@@ -23,14 +23,6 @@ CarrierOps = {}
 
 local log = Logging:create("CarrierOps")
 
--- Height at which wind over the deck is sampled (roughly flight deck height)
-local DECK_HEIGHT = 20
-
-local HZ_PER_MHZ = 1000000
-
--- Points sampled on the operating area edge by validateOpArea
-local OP_AREA_EDGE_SAMPLES = 16
-
 local PLANE_GUARD_PAYLOAD = {
     pylons = {},
     fuel = 1000,
@@ -276,6 +268,9 @@ end
 ---@return number from Direction the wind blows FROM, radians
 ---@return number speed m/s
 function CarrierOps:getWindAt(pos)
+    -- Height at which wind over the deck is sampled (roughly flight deck height)
+    local DECK_HEIGHT = 20
+
     local wind = atmosphere.getWind({ x = pos.x, y = DECK_HEIGHT, z = pos.y })
     local speed = math.sqrt(wind.x * wind.x + wind.z * wind.z)
     local from = normalizeAngle(math.atan2(-wind.z, -wind.x))
@@ -297,6 +292,8 @@ end
 ---"254.7 MHz AM, TACAN 74X STN, ICLS 4, Link 4 336.0".
 ---@return string text "unknown" if the carrier group is not in the mission file
 function CarrierOps:getSystemsText()
+    local HZ_PER_MHZ = 1000000
+
     local groupData, actions = self:getCarrierMissionData()
     if not groupData then
         return "unknown"
@@ -912,6 +909,8 @@ end
 ---Log a warning for each sampled point on the operating area edge that is not
 ---deep water.
 function CarrierOps:validateOpArea()
+    local OP_AREA_EDGE_SAMPLES = 16
+
     local area = self.config.opArea
     local samples = OP_AREA_EDGE_SAMPLES
     local dryPoints = 0

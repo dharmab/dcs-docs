@@ -678,8 +678,6 @@ function UnitTemplates:getRandomArmorPatrol()
     return templates[math.random(#templates)]
 end
 
-local DEFAULT_SUBSTITUTION_CHANCE = 0.3
-
 ---Equivalent unit types that can be swapped for variety.
 ---@type table<string, string[]>
 UnitTemplates.Substitutions = {
@@ -722,6 +720,8 @@ UnitTemplates.Substitutions = {
 ---@param chance? number Probability of substituting (default DEFAULT_SUBSTITUTION_CHANCE)
 ---@return string unitType The original type if not substituted
 function UnitTemplates:getSubstitute(unitType, chance)
+    local DEFAULT_SUBSTITUTION_CHANCE = 0.3
+
     chance = chance or DEFAULT_SUBSTITUTION_CHANCE
 
     -- Only substitute with given probability
