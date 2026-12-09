@@ -31,6 +31,7 @@ SERVER_SETTINGS = {
 }
 
 DEFAULT_JOBS = 4
+SHUTDOWN_TIMEOUT_SECONDS = 5
 
 
 class LanguageServer:
@@ -138,10 +139,19 @@ class LanguageServer:
         return apply_edits(text, edits or [])
 
     def close(self) -> None:
-        """Shut down the server and wait for it to exit."""
+        """Shut down the server and wait for it to exit.
+
+        On Linux, the server can keep running after the exit notification, so
+        this closes its stdin and kills it if it has not exited after that.
+        """
         self.request("shutdown", {})
         self.notify("exit", {})
-        self.process.wait(timeout=30)
+        self._stdin().close()
+        try:
+            self.process.wait(timeout=SHUTDOWN_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
 
 
 def offset(text: str, line_starts: list[int], position: dict[str, int]) -> int:
