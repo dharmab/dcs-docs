@@ -29,6 +29,7 @@ Requires git and uv on PATH. Run as the same user as the DCS server:
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -256,7 +257,12 @@ def main() -> int:
 
         log.info("packing mission")
         pack_command = ["uv", "run", "--directory", str(PACK_TOOL), "pack-mission"]
-        subprocess.run([*pack_command, str(MISSION_SRC), str(staging)], check=True)
+        # This script runs in its own uv environment; without this, the
+        # packer's uv run warns that VIRTUAL_ENV doesn't match its .venv
+        pack_env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+        subprocess.run(
+            [*pack_command, str(MISSION_SRC), str(staging)], check=True, env=pack_env
+        )
 
         deploy_srs_presets(args.srs_config, args.stop_timeout)
 
