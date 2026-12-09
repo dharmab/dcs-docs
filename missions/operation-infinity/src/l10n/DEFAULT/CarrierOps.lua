@@ -574,9 +574,14 @@ function CarrierOps:updateEscorts()
     local axis = self.state.windAxis
     local legCourse = self.state.legCourse
     local legEnd = self.state.legEnd
-    if not axis or not legCourse or not legEnd then
+    local legIsPlanned = axis and legCourse and legEnd
+    if not legIsPlanned then
+        log("WARNING: updateEscorts: carrier leg not planned for phase " .. tostring(self.state.phase))
         return
     end
+    ---@cast axis -nil
+    ---@cast legCourse -nil
+    ---@cast legEnd -nil
 
     local carrierPos = getUnitPosition2D(carrierUnit)
     local legDir = unitVector(legCourse)

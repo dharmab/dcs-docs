@@ -463,12 +463,11 @@ end
 ---@param options? TerrainOptions
 ---@param maxAttempts? integer Default `config.maxSearchAttempts`
 ---@return Vec2? pos nil if none found
----@return boolean found
 function Terrain:findValidPosition(center, radius, options, maxAttempts)
     local pos = searchPositions(center, radius, options or {}, maxAttempts or self.config.maxSearchAttempts, function()
         return true
     end)
-    return pos, pos ~= nil
+    return pos
 end
 
 ---Find a valid position within radius and lay out a group there with

@@ -174,7 +174,7 @@ end
 
 ---Build a logistics convoy as a column following the road from a road point.
 ---@param roadPos Vec2
----@return PlacedUnit[] units Empty if the road direction cannot be found
+---@return PlacedUnit[] units Empty if the road direction cannot be found; fewer units than the template if the road ends
 local function buildRoadConvoyUnits(roadPos)
     local template = Formations:randomizeTemplate(UnitTemplates.LogisticsConvoy)
     local unitCount = 0
