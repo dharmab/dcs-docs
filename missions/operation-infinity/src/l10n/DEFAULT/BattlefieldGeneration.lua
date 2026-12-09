@@ -164,7 +164,7 @@ end
 ---@return Vec2 pos Random point minDist-maxDist from a random aerodrome in the list
 local function randomPointNearRandomAerodrome(aerodromes, minDist, maxDist)
     local aerodrome = aerodromes[math.random(#aerodromes)]
-    local angle = math.random() * 2 * math.pi
+    local angle = math.random() * Measure.tau
     local distance = minDist + math.random() * (maxDist - minDist)
     return {
         x = aerodrome.x + distance * math.cos(angle),
@@ -235,7 +235,7 @@ local function randomFrontlineCurve(frontlineConfig)
         curve[i] = {
             amplitude = frontlineConfig.curveAmplitudeMin + math.random() * amplitudeRange,
             wavelength = frontlineConfig.curveWavelengthMin + math.random() * wavelengthRange,
-            phase = math.random() * 2 * math.pi,
+            phase = math.random() * Measure.tau,
         }
     end
     return curve
@@ -248,7 +248,7 @@ end
 function BattlefieldGeneration:frontlineDepthAt(along)
     local depth = 0
     for _, wave in ipairs(OperationInfinity.state.battlefield.frontline.curve) do
-        depth = depth + wave.amplitude * math.sin(2 * math.pi * along / wave.wavelength + wave.phase)
+        depth = depth + wave.amplitude * math.sin(Measure.tau * along / wave.wavelength + wave.phase)
     end
     return depth
 end
@@ -260,7 +260,7 @@ function BattlefieldGeneration:frontlineNormalAt(along)
     local frontline = OperationInfinity.state.battlefield.frontline
     local slope = 0
     for _, wave in ipairs(frontline.curve) do
-        local angularFrequency = 2 * math.pi / wave.wavelength
+        local angularFrequency = Measure.tau / wave.wavelength
         slope = slope + wave.amplitude * angularFrequency * math.cos(angularFrequency * along + wave.phase)
     end
     -- The tangent is axis + slope * approachDir; the normal is the tangent
@@ -467,7 +467,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         -- spread out from it
         local eruseaSearchPos, eruseaSearchRadius = eruseaValidPos, 100
         if e > 1 then
-            local spreadAngle = math.random() * 2 * math.pi
+            local spreadAngle = math.random() * Measure.tau
             local spreadDistance = spreadRadius * (ENEMY_SPREAD_MIN_FACTOR + math.random() * ENEMY_SPREAD_FACTOR_RANGE)
             eruseaSearchPos = {
                 x = eruseaValidPos.x + spreadDistance * math.cos(spreadAngle),
@@ -692,13 +692,13 @@ local function generateTargetSHORAD(targetName, center)
     local minBehindFrontline = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
     local distRange = TARGET_SHORAD_DISTANCE_METERS
     for _ = 1, TARGET_SHORAD_PLACEMENT_ATTEMPTS do
-        local angle = math.random() * 2 * math.pi
+        local angle = math.random() * Measure.tau
         local distance = distRange[1] + math.random() * (distRange[2] - distRange[1])
         local anchor = {
             x = center.x + distance * math.cos(angle),
             y = center.y + distance * math.sin(angle),
         }
-        local facing = math.random() * 2 * math.pi
+        local facing = math.random() * Measure.tau
         local pos, units = Terrain:findValidLayout(anchor, 200, function(candidate)
             return Formations:buildPlatoonUnits(template, candidate, { facing = facing })
         end)
@@ -875,7 +875,7 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
     local frontlinePositions = state.battlefield.frontline.isafPositions
     local fireTarget = nil
     local targetPos = nil
-    local randomFacing = math.random() * 2 * math.pi
+    local randomFacing = math.random() * Measure.tau
 
     if #frontlinePositions > 0 then
         targetPos = frontlinePositions[math.random(#frontlinePositions)]
@@ -1008,7 +1008,7 @@ end
 function BattlefieldGeneration:generatePatrolGroup(index)
     -- Get a random scattered patrol type for variety
     local template, patrolType = UnitTemplates:getRandomScatteredPatrol()
-    local patrolHeading = math.random() * 2 * math.pi
+    local patrolHeading = math.random() * Measure.tau
 
     -- Choose formation based on patrol type
     local formation = Formations.FormationType.LINE
@@ -1088,7 +1088,7 @@ end
 ---@param trucks { type: string, forward: number, right: number }[] From rollDepotTrucks
 ---@return DepotLayoutEntry[]
 local function buildSupplyDepotLayout(center, mirror, trucks)
-    local facing = math.random() * 2 * math.pi
+    local facing = math.random() * Measure.tau
     local roadPos = Terrain:snapToRoad(center)
     if roadPos then
         facing = math.atan2(roadPos.y - center.y, roadPos.x - center.x)
@@ -1256,7 +1256,7 @@ function BattlefieldGeneration:generateFuelStorage(index)
     local template = {
         { type = "ATZ-10", count = numTrucks },
     }
-    local facing = math.random() * 2 * math.pi
+    local facing = math.random() * Measure.tau
 
     -- Fuel storage needs flat ground near roads
     local pos, units = placeWithRetries(pickAnchor, function(anchor)
@@ -1494,7 +1494,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     if item.type == "patrol" then
         -- Use existing scattered patrol system
         local template, patrolType = UnitTemplates:getRandomScatteredPatrol()
-        local facing = math.random() * 2 * math.pi
+        local facing = math.random() * Measure.tau
         local pos, units = placeWithRetries(pickAnchor, function(anchor)
             return Terrain:findValidLayout(anchor, 150, function(candidate)
                 return Formations:buildPlatoonUnits(template, candidate, {
@@ -1532,7 +1532,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
         -- Use armor patrol template for heavier targets
         local template = UnitTemplates:getRandomArmorPatrol()
         local formation = Formations:getRandomFormationType()
-        local facing = math.random() * 2 * math.pi
+        local facing = math.random() * Measure.tau
         local pos, units = placeWithRetries(pickAnchor, function(anchor)
             return Terrain:findValidLayout(anchor, 200, function(candidate)
                 return Formations:buildPlatoonUnits(template, candidate, {
@@ -1582,7 +1582,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     elseif item.type == "checkpoint" then
         -- Checkpoints near roads
         local template = Formations:randomizeTemplate(UnitTemplates.Checkpoint)
-        local facing = math.random() * 2 * math.pi
+        local facing = math.random() * Measure.tau
         local pos, units = placeWithRetries(pickAnchor, function(anchor)
             return Terrain:findValidLayout(anchor, 150, function(candidate)
                 return Formations:buildPlatoonUnits(template, candidate, {
@@ -1641,7 +1641,7 @@ local function findAirDefenseLayout(
     positionAttempts = positionAttempts or 5
 
     for attempt = 1, positionAttempts do
-        local angle = math.random() * 2 * math.pi
+        local angle = math.random() * Measure.tau
         local distance = minDist + math.random() * (maxDist - minDist)
 
         local initialPos = {
@@ -1869,9 +1869,9 @@ end
 ---@return Vec2[]
 local function ringPositions(center, count, radius, radiusJitter, angleJitter, attempts, shrink)
     local positions = {}
-    local startAngle = math.random() * 2 * math.pi
+    local startAngle = math.random() * Measure.tau
     for i = 1, count do
-        local slotAngle = startAngle + (i - 1) * 2 * math.pi / count
+        local slotAngle = startAngle + (i - 1) * Measure.tau / count
         for attempt = 1, attempts or 1 do
             local scale = 1 - (attempt - 1) * (shrink or 0)
             local angle = slotAngle + (math.random() - 0.5) * 2 * angleJitter
@@ -2019,7 +2019,7 @@ local function findGuaranteedEWRLayout(aerodromes, template)
     end
 
     local aerodrome = aerodromes[firstIndex]
-    local angle = math.random() * 2 * math.pi
+    local angle = math.random() * Measure.tau
     local distance = EWR_MIN_DISTANCE_METERS + math.random() * (EWR_MAX_DISTANCE_METERS - EWR_MIN_DISTANCE_METERS)
     local pos = {
         x = aerodrome.x + distance * math.cos(angle),
@@ -2166,7 +2166,7 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
     local maxPositionAttempts = 5
 
     for attempt = 1, maxPositionAttempts do
-        local angle = math.random() * 2 * math.pi
+        local angle = math.random() * Measure.tau
         local distance = minDist + math.random() * (maxDist - minDist)
 
         local initialPos = {
@@ -2270,7 +2270,7 @@ function BattlefieldGeneration:updateFireTargets()
                     -- Random offset from the group's original fire target, not
                     -- its own position (which would make it shell itself)
                     local fireTarget = vGroup.options.fireAtPoint
-                    local angle = math.random() * 2 * math.pi
+                    local angle = math.random() * Measure.tau
                     local distance = math.random() * wanderRadius
                     local newX = fireTarget.x + distance * math.cos(angle)
                     local newY = fireTarget.y + distance * math.sin(angle)

@@ -365,9 +365,9 @@ function Terrain:getRoadDirection(roadPos)
     local best, bestLength = nil, 0
 
     local directions = self.config.roadProbeDirections
-    local startAngle = math.random() * 2 * math.pi
+    local startAngle = math.random() * Measure.tau
     for i = 1, directions do
-        local angle = startAngle + i * 2 * math.pi / directions
+        local angle = startAngle + i * Measure.tau / directions
         local snapped = self:snapToRoad({
             x = roadPos.x + probe * math.cos(angle),
             y = roadPos.y + probe * math.sin(angle),

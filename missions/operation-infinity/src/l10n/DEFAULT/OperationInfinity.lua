@@ -30,8 +30,6 @@ OperationInfinity = {}
 ---@field width number Meters
 ---@field clockWise boolean
 
-local METERS_PER_NM = 1852
-local METERS_PER_FOOT = 0.3048
 -- CarrierOps.config.recoveryTanker.speed is the TAS for this IAS
 local RECOVERY_TANKER_KIAS = 250
 
@@ -80,7 +78,7 @@ OperationInfinity.config = {
                 -- so targets start ~60 nm from Krymsk instead of ~140 nm and are
                 -- denser, giving players regular contact along the coast.
                 approachRoute = {
-                    safeZoneRadius = 50 * METERS_PER_NM,
+                    safeZoneRadius = 50 * Measure.nauticalMile,
                     waypointFractions = { 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.94 },
                     targetsPerWaypoint = {
                         patrolCount = { 4, 6 },
@@ -103,8 +101,8 @@ OperationInfinity.config = {
             spawnConstraints = {
                 angleMin = math.pi * 0.5, -- North
                 angleMax = math.pi, -- West (NW quadrant)
-                minDistance = 5 * METERS_PER_NM, -- ~5 nm
-                maxDistance = 15 * METERS_PER_NM, -- ~15 nm
+                minDistance = 5 * Measure.nauticalMile, -- ~5 nm
+                maxDistance = 15 * Measure.nauticalMile, -- ~15 nm
             },
         },
         northeast = {
@@ -126,14 +124,14 @@ OperationInfinity.config = {
 
     -- Battlefield spawning distances from aerodromes
     battlefieldDistance = {
-        min = 10 * METERS_PER_NM, -- 10 nm
-        max = 40 * METERS_PER_NM, -- 40 nm
+        min = 10 * Measure.nauticalMile, -- 10 nm
+        max = 40 * Measure.nauticalMile, -- 40 nm
     },
 
     -- Frontline generation parameters
     frontline = {
-        platoonSpacingMin = 2 * METERS_PER_NM, -- 2 nm (minimum between platoons)
-        platoonSpacingMax = 8 * METERS_PER_NM, -- 8 nm (maximum between platoons)
+        platoonSpacingMin = 2 * Measure.nauticalMile, -- 2 nm (minimum between platoons)
+        platoonSpacingMax = 8 * Measure.nauticalMile, -- 8 nm (maximum between platoons)
         platoonCountMin = 4, -- Minimum platoons along frontline
         platoonCountMax = 8, -- Maximum platoons along frontline
         -- The line bends as the sum of curveWaveCount sine waves along its
@@ -164,12 +162,12 @@ OperationInfinity.config = {
         -- Artillery is kept at least this far behind the frontline curve, out
         -- of ISAF direct fire. Each battery type's depth behind the platoon
         -- it shells is in UnitTemplates.ArtilleryBatteries.
-        artilleryMinBehindFrontline = 2 * METERS_PER_NM,
+        artilleryMinBehindFrontline = 2 * Measure.nauticalMile,
         patrolCount = { 16, 22 }, -- Min/max patrol groups (scattered small groups)
         depotCount = { 3, 5 }, -- Supply depots in the rear area
         -- Depots are placed between a target aerodrome and this far behind
         -- the frontline (min/max meters)
-        depotRearOffset = { 2 * METERS_PER_NM, 5 * METERS_PER_NM },
+        depotRearOffset = { 2 * Measure.nauticalMile, 5 * Measure.nauticalMile },
     },
 
     -- Deep strike targets (noFrontline regions like Tbilisi)
@@ -209,7 +207,7 @@ OperationInfinity.config = {
     -- Only applies to regions with noFrontline = true
     approachRoute = {
         -- Minimum distance from Krymsk - safe zone (no approach route targets)
-        safeZoneRadius = 120 * METERS_PER_NM, -- 120 nm
+        safeZoneRadius = 120 * Measure.nauticalMile, -- 120 nm
         -- Waypoints as fraction of distance from Krymsk to target centroid
         -- Start at 0.82 to respect 120 nm safe zone
         waypointFractions = { 0.82, 0.88, 0.94 },
@@ -239,31 +237,31 @@ OperationInfinity.config = {
     supportRacetracks = {
         -- Maykop: 15 nm south of Krymsk
         northwest = {
-            offset = { x = -(15 * METERS_PER_NM), y = 0 },
+            offset = { x = -(15 * Measure.nauticalMile), y = 0 },
             legLength = 50000,
             hotLegHeading = math.pi, -- southbound
         },
         -- Gudauta/Sukhumi: 50 nm SE of Krymsk (~130 degrees, toward the target area)
         central_coast = {
-            offset = { x = -(50 * METERS_PER_NM * 0.64), y = 50 * METERS_PER_NM * 0.77 },
+            offset = { x = -(50 * Measure.nauticalMile * 0.64), y = 50 * Measure.nauticalMile * 0.77 },
             legLength = 60000,
             hotLegHeading = math.pi * 0.75, -- 135, along the route
         },
         -- Kobuleti/Senaki/Kutaisi: 50 nm SE of Krymsk
         southwest_coast = {
-            offset = { x = -(50 * METERS_PER_NM * 0.64), y = 50 * METERS_PER_NM * 0.77 },
+            offset = { x = -(50 * Measure.nauticalMile * 0.64), y = 50 * Measure.nauticalMile * 0.77 },
             legLength = 60000,
             hotLegHeading = math.pi * 0.75,
         },
         -- Mozdok: 100 nm east of Krymsk along the Krymsk-Mozdok axis (~98 degrees)
         northeast = {
-            offset = { x = -(100 * METERS_PER_NM * 0.14), y = 100 * METERS_PER_NM * 0.99 },
+            offset = { x = -(100 * Measure.nauticalMile * 0.14), y = 100 * Measure.nauticalMile * 0.99 },
             legLength = 80000,
             hotLegHeading = math.pi / 2, -- eastbound
         },
         -- Tbilisi: 180 nm SE of Krymsk (~117 degrees)
         southeast = {
-            offset = { x = -(180 * METERS_PER_NM * 0.45), y = 180 * METERS_PER_NM * 0.89 },
+            offset = { x = -(180 * Measure.nauticalMile * 0.45), y = 180 * Measure.nauticalMile * 0.89 },
             legLength = 80000,
             hotLegHeading = math.pi * 0.65, -- 117, along the route
         },
@@ -418,7 +416,7 @@ function OperationInfinity:addTargetHint(vGroup)
     local cfg = self.config.targetHints
     -- sqrt spreads the offset evenly over the disc instead of bunching it at the center
     local offset = cfg.radius * cfg.maxOffsetFraction * math.sqrt(math.random())
-    local angle = math.random() * 2 * math.pi
+    local angle = math.random() * Measure.tau
     local center = {
         x = vGroup.center.x + offset * math.cos(angle),
         y = vGroup.center.y + offset * math.sin(angle),
@@ -471,7 +469,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
     -- A buildup wider than the configured radius gets a circle just big enough
     local radius = math.max(cfg.radius, extent)
     local offset = (radius - extent) * cfg.maxOffsetFraction * math.sqrt(math.random())
-    local angle = math.random() * 2 * math.pi
+    local angle = math.random() * Measure.tau
     local center = {
         x = middle.x + offset * math.cos(angle),
         y = middle.y + offset * math.sin(angle),
@@ -675,7 +673,7 @@ function OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
         angle = constraints.angleMin + math.random() * angleRange
     else
         -- Full 360 degree range
-        angle = math.random() * 2 * math.pi
+        angle = math.random() * Measure.tau
     end
 
     local distance = minDist + math.random() * (maxDist - minDist)
@@ -1060,12 +1058,6 @@ function OperationInfinity:displayCoordinates(groupId)
     end
 end
 
----@param radians number Heading
----@return integer degrees Whole degrees in [0, 360)
-local function headingDegrees(radians)
-    return math.floor(math.deg(radians) + 0.5) % 360
-end
-
 ---Format the bearing (degrees true) and range (nm) of `point` from Krymsk, as "112/45".
 ---@param point Vec2
 ---@return string
@@ -1073,8 +1065,8 @@ function OperationInfinity:formatFromHome(point)
     local home = self.state.homeAirbase
     local dx = point.x - home.x
     local dy = point.y - home.y
-    local rangeNm = math.floor(math.sqrt(dx * dx + dy * dy) / METERS_PER_NM + 0.5)
-    return string.format("%03d/%d", headingDegrees(math.atan2(dy, dx)), rangeNm)
+    local rangeNm = Measure.toNauticalMiles(math.sqrt(dx * dx + dy * dy))
+    return string.format("%03d/%d", Measure.toHeadingDegrees(math.atan2(dy, dx)), rangeNm)
 end
 
 ---Format the radio and TACAN of a mission-file group.
@@ -1116,9 +1108,9 @@ function OperationInfinity:getSupportAssetText()
         local orbit = self:getSupportOrbit(regionKey, 1)
         lines[#lines + 1] = string.format(
             "  Tanker tracks: hot leg %03dT ends at the ARCP, %s turns, %d nm legs",
-            headingDegrees(orbit.hotLegDir),
+            Measure.toHeadingDegrees(orbit.hotLegDir),
             orbit.clockWise and "right" or "left",
-            math.floor(orbit.legLength / METERS_PER_NM + 0.5)
+            Measure.toNauticalMiles(orbit.legLength)
         )
     end
     lines[#lines + 1] = "  CVN-74 Stennis: " .. CarrierOps:getSystemsText()
@@ -1127,7 +1119,7 @@ function OperationInfinity:getSupportAssetText()
     lines[#lines + 1] = string.format(
         "  Arco 2-1 (S-3B basket): %s, %d ft, %d KIAS beside the carrier's into-wind leg",
         missionCommsText(recovery.groupName),
-        math.floor(recovery.altitude / METERS_PER_FOOT + 0.5),
+        Measure.toFeet(recovery.altitude),
         RECOVERY_TANKER_KIAS
     )
     return table.concat(lines, "\n")
@@ -1183,7 +1175,7 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
     -- Aerodrome objective markers
     for _, aerodrome in ipairs(self.state.battlefield.targetAerodromes) do
         local offsetDistance = 1000 + math.random() * 2000
-        local offsetAngle = math.random() * 2 * math.pi
+        local offsetAngle = math.random() * Measure.tau
         markerItems[#markerItems + 1] = {
             type = "aerodrome",
             label = "OBJ " .. string.upper(aerodrome.name),
@@ -1260,7 +1252,6 @@ function OperationInfinity:getRacetrackPosition(regionKey)
     }
 end
 
-local MPS_PER_KNOT = 0.514444
 local ISA_SEA_LEVEL_DENSITY = 1.225 -- kg/m^3
 local ISA_LAPSE_FACTOR = 2.25577e-5 -- per meter, troposphere
 local ISA_DENSITY_EXPONENT = 4.25588
@@ -1288,8 +1279,8 @@ end
 ---@return number altitude Meters
 ---@return number tas True airspeed, m/s
 local function supportOrbitAltitudeAndSpeed(aircraft)
-    local altitude = aircraft.altitudeFt * METERS_PER_FOOT
-    return altitude, indicatedToTrueAirspeed(aircraft.iasKnots * MPS_PER_KNOT, altitude)
+    local altitude = aircraft.altitudeFt * Measure.foot
+    return altitude, indicatedToTrueAirspeed(aircraft.iasKnots * Measure.knot, altitude)
 end
 
 ---Get the Anchored orbit geometry for a support aircraft. Each aircraft's hot
@@ -1328,7 +1319,7 @@ function OperationInfinity:activateSupportAircraft(regionKey)
             "Support track hot leg center (%d, %d), hot leg %03d",
             math.floor(racetrack.x),
             math.floor(racetrack.y),
-            headingDegrees(racetrack.hotLegHeading)
+            Measure.toHeadingDegrees(racetrack.hotLegHeading)
         )
     )
 
