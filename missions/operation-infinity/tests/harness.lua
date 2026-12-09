@@ -1,12 +1,8 @@
--- =============================================================================
--- TEST HARNESS
--- Loads the mission scripts into a fresh mock DCS environment, and provides
--- a minimal test runner.
--- =============================================================================
-
 local Mock = require("dcs_mock")
 local TerrainModel = require("terrain_model")
 
+---Loads the mission scripts into a fresh mock DCS environment, and provides
+---a minimal test runner.
 local Harness = {}
 
 local testsDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "."
@@ -45,9 +41,10 @@ for _, name in ipairs(Harness.sanitizedGlobals) do
     sanitized[name] = true
 end
 
--- Mission scripts get their own global table: a copy of _G, which by then
--- holds the mock, minus the sanitized globals. Test code keeps the full
--- standard library and reads the scripts' globals through _G's __index.
+---Create the global table for mission scripts: a copy of _G, which by then
+---contains the mock, minus the sanitized globals. Test code keeps the full
+---standard library and reads the scripts' globals through _G's __index.
+---@return table scriptEnv
 local function newScriptEnvironment()
     local scriptEnv = {}
     for k, v in pairs(_G) do
@@ -65,8 +62,8 @@ for k in pairs(_G) do
     baselineGlobals[k] = true
 end
 
--- Remove every global created since the harness loaded: mock namespaces,
--- script modules, and the scripts' "already loaded" guards.
+---Remove every global created since the harness loaded: mock namespaces,
+---script modules, and the scripts' "already loaded" guards.
 local function resetGlobals()
     local extra = {}
     for k in pairs(_G) do
@@ -79,10 +76,13 @@ local function resetGlobals()
     end
 end
 
--- Load the mission into a fresh environment and return the mock state.
--- options.seed: math.randomseed value (default 1)
--- options.surfaceAt, options.wind: passed to the mock
--- options.quiet: keep env.info output out of the console (default true)
+---Load the mission into a fresh environment and return the mock state.
+---
+---`options.seed` is the math.randomseed value (default 1). `options.quiet` keeps
+---env.info output out of the console (default true). All options are passed to
+---`Mock.install`, with `options.terrain` set to the shared terrain model.
+---@param options? table
+---@return table env Mock state returned by `Mock.install`
 function Harness.load(options)
     options = options or {}
     resetGlobals()
@@ -100,8 +100,12 @@ function Harness.load(options)
     return env
 end
 
--- Choose difficulty and playtime, optionally forcing the region, and run
--- generation to completion
+---Choose difficulty and playtime, optionally forcing the region, and run
+---generation to completion.
+---@param env table Mock state returned by `Harness.load`
+---@param difficulty string
+---@param playtime string
+---@param regionKey? string Key in `OperationInfinity.config.aerodromeRegions`
 function Harness.generate(env, difficulty, playtime, regionKey)
     if regionKey then
         -- Airbase positions were resolved at init, so only region selection
@@ -114,7 +118,8 @@ function Harness.generate(env, difficulty, playtime, regionKey)
     env.advance(600)
 end
 
--- Every region and playtime combination offered by the mission
+---List every region and playtime combination offered by the mission, sorted.
+---@return { region: string, playtime: string }[]
 function Harness.regionPlaytimes()
     local combos = {}
     Harness.load()
@@ -129,6 +134,8 @@ function Harness.regionPlaytimes()
     return combos
 end
 
+---@param path string
+---@return string content
 function Harness.readFile(path)
     local file = assert(io.open(path, "r"))
     local content = file:read("*a")
@@ -136,17 +143,19 @@ function Harness.readFile(path)
     return content
 end
 
--- -----------------------------------------------------------------------------
--- Test runner
--- -----------------------------------------------------------------------------
-
 local tests = {}
 local currentFile
 
+---Register a test. `Harness.run` runs it after loading all test files.
+---@param name string
+---@param fn fun() Fails the test by raising an error
 function Harness.test(name, fn)
     tests[#tests + 1] = { name = name, fn = fn, file = currentFile }
 end
 
+---Format a value for an assertion message. Strings are quoted.
+---@param value any
+---@return string
 local function describe(value)
     if type(value) == "string" then
         return string.format("%q", value)
@@ -154,6 +163,10 @@ local function describe(value)
     return tostring(value)
 end
 
+---Raise an error unless `actual == expected`.
+---@param actual any
+---@param expected any
+---@param message? string
 function Harness.eq(actual, expected, message)
     if actual ~= expected then
         error(
@@ -163,6 +176,11 @@ function Harness.eq(actual, expected, message)
     end
 end
 
+---Raise an error unless `actual` is a number within `tolerance` of `expected`.
+---@param actual any
+---@param expected number
+---@param tolerance number
+---@param message? string
 function Harness.near(actual, expected, tolerance, message)
     if type(actual) ~= "number" or math.abs(actual - expected) > tolerance then
         error(
@@ -178,13 +196,17 @@ function Harness.near(actual, expected, tolerance, message)
     end
 end
 
+---Raise an error unless `value` is truthy.
+---@param value any
+---@param message? string
 function Harness.ok(value, message)
     if not value then
         error(message or "expected a truthy value", 2)
     end
 end
 
--- Load test files, run every registered test, and exit non-zero on failure
+---Load test files, run every registered test, and exit non-zero on failure.
+---@param files string[] Test file paths
 function Harness.run(files)
     for _, file in ipairs(files) do
         currentFile = file:match("([^/]+)$")

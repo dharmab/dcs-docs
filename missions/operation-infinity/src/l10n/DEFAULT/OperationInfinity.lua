@@ -1,8 +1,3 @@
--- =============================================================================
--- OPERATION INFINITY - MAIN MISSION SCRIPT
--- F10 menu, battlefield orchestration, and coordination display
--- =============================================================================
-
 -- Guard against multiple script loads (belt-and-suspenders with trigger flag)
 if _G.OperationInfinityLoaded then
     env.info("[OperationInfinity] Script already loaded, skipping re-initialization")
@@ -10,15 +5,30 @@ if _G.OperationInfinityLoaded then
 end
 _G.OperationInfinityLoaded = true
 
--- =============================================================================
--- OPERATION INFINITY
--- =============================================================================
-
+---Main mission script: F10 menu, battlefield orchestration, and coordinate display.
 OperationInfinity = {}
 
--- =============================================================================
--- CONFIGURATION
--- =============================================================================
+---A target region offered in the F10 menu.
+---@class AerodromeRegion
+---@field name string
+---@field aerodromes string[] Airbase names
+---@field playtimes string[] Minutes, as F10 menu keys
+---@field spawnConstraints? table Overrides for generation in this region
+
+---@class SupportAircraft
+---@field name string Group name in the mission file
+---@field role? string
+---@field altitudeFt number
+---@field iasKnots number
+---@field tankerType? string
+
+---Anchored orbit geometry for a support aircraft.
+---@class SupportOrbit
+---@field arcp Vec2 Forward end of the hot leg
+---@field hotLegDir number Radians
+---@field legLength number Meters
+---@field width number Meters
+---@field clockWise boolean
 
 local METERS_PER_NM = 1852
 local METERS_PER_FOOT = 0.3048
@@ -51,6 +61,7 @@ OperationInfinity.config = {
     --   angleMin/angleMax: radians, 0=East, pi/2=North, pi=West, 3pi/2=South
     --   minDistance/maxDistance: meters from aerodrome
     --   noFrontline: if true, skip frontline generation (logistics/defense only)
+    ---@type table<string, AerodromeRegion>
     aerodromeRegions = {
         northwest = {
             name = "Maykop Area",
@@ -273,6 +284,7 @@ OperationInfinity.config = {
     -- indicated airspeeds (knots). The Orbit task takes TAS in m/s, which is
     -- derived at runtime from IAS and altitude (see indicatedToTrueAirspeed).
     -- Each aircraft gets its own altitude block; no per-index offset is added.
+    ---@type SupportAircraft[]
     supportAircraft = {
         {
             name = "Magic",
@@ -309,10 +321,6 @@ OperationInfinity.config = {
         },
     },
 }
-
--- =============================================================================
--- STATE
--- =============================================================================
 
 OperationInfinity.state = {
     initialized = false,
@@ -387,6 +395,9 @@ local LINE_TYPE_DASHED = 2
 
 local log = Logging:create("OperationInfinity")
 
+---Add a read-only F10 map mark for the blue coalition.
+---@param text string
+---@param pos Vec2
 function OperationInfinity:addMarker(text, pos)
     self.state.markerCounter = self.state.markerCounter + 1
     local vec3 = { x = pos.x, y = land.getHeight(pos), z = pos.y }
@@ -400,8 +411,9 @@ function OperationInfinity:addMarker(text, pos)
     )
 end
 
--- Draw a hint circle that contains the group somewhere inside it, plus a
--- labelled mark at the circle center. Both are removed when the group dies.
+---Draw a hint circle that contains the group somewhere inside it, plus a
+---labelled mark at the circle center. Both are removed when the group dies.
+---@param vGroup VirtualGroup A group with a hint label
 function OperationInfinity:addTargetHint(vGroup)
     local cfg = self.config.targetHints
     -- sqrt spreads the offset evenly over the disc instead of bunching it at the center
@@ -437,8 +449,9 @@ function OperationInfinity:addTargetHint(vGroup)
     end
 end
 
--- Draw a circle over a frontline buildup of Erusea platoons, plus a labelled
--- mark at its center. Both are removed once every platoon in it is destroyed.
+---Draw a circle over a frontline buildup of Erusea platoons, plus a labelled
+---mark at its center. Both are removed once every platoon in it is destroyed.
+---@param concentration { groups: VirtualGroup[], center?: Vec2, radius?: number } center and radius are set here
 function OperationInfinity:addEnemyConcentration(concentration)
     local cfg = self.config.enemyConcentrations
     local groups = concentration.groups
@@ -503,6 +516,8 @@ function OperationInfinity:addEnemyConcentration(concentration)
     end
 end
 
+---Draw the FEBA (forward edge of the battle area) line and arrows through the
+---ISAF platoon positions.
 function OperationInfinity:addFEBAShape()
     local lineColor = { 0.2, 0.4, 0.9, 1.0 }
     local arrowFill = { 0.2, 0.4, 0.9, 0.5 }
@@ -588,7 +603,9 @@ function OperationInfinity:addFEBAShape()
     log("Added FEBA shape with " .. #positions .. " positions")
 end
 
--- Select a random region that matches the given playtime
+---Select a random region that offers the given playtime.
+---@param playtime string Minutes, as an F10 menu key
+---@return { key: string, region: AerodromeRegion }? selected nil if no region offers the playtime
 function OperationInfinity:selectRegionForPlaytime(playtime)
     local matchingRegions = {}
     for key, region in pairs(self.config.aerodromeRegions) do
@@ -606,7 +623,8 @@ function OperationInfinity:selectRegionForPlaytime(playtime)
     return matchingRegions[math.random(#matchingRegions)]
 end
 
--- Region keys ordered by shortest playtime, then name, for the F10 menu
+---Get region keys ordered by shortest playtime, then name, for the F10 menu.
+---@return string[]
 function OperationInfinity:getRegionKeysInMenuOrder()
     local regions = self.config.aerodromeRegions
     local keys = {}
@@ -624,8 +642,9 @@ function OperationInfinity:getRegionKeysInMenuOrder()
     return keys
 end
 
--- The region to generate: the region chosen directly, or a random region for
--- the chosen playtime
+---Get the region to generate: the region chosen directly, or a random region
+---for the chosen playtime.
+---@return { key: string, region: AerodromeRegion }?
 function OperationInfinity:selectTargetRegion()
     local regionKey = self.state.chosenRegionKey
     if regionKey then
@@ -634,8 +653,12 @@ function OperationInfinity:selectTargetRegion()
     return self:selectRegionForPlaytime(self.state.playtime)
 end
 
--- Generate a random position near a given aerodrome
--- Optional constraints table can override default angle and distance ranges
+---Generate a random position near an aerodrome. Constraints override the
+---default distance range (`config.battlefieldDistance`) and the full circle of
+---angles.
+---@param aerodrome Vec2
+---@param constraints? { minDistance?: number, maxDistance?: number, angleMin?: number, angleMax?: number }
+---@return Vec2
 function OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
     constraints = constraints or {}
 
@@ -660,10 +683,8 @@ function OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
     }
 end
 
--- =============================================================================
--- F10 MENU SYSTEM
--- =============================================================================
-
+---Add the coalition-wide F10 Mission Settings menu: difficulty, target by
+---duration, and target aerodrome.
 function OperationInfinity:setupMenu()
     -- Create root menu
     self.state.settingsMenu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Mission Settings", nil)
@@ -716,6 +737,8 @@ function OperationInfinity:setupMenu()
     end
 end
 
+---F10 menu command. Generates the mission once a target is also chosen.
+---@param difficulty string "VeryEasy", "Easy", "Normal", or "Hard"
 function OperationInfinity:selectDifficulty(difficulty)
     if self.state.missionGenerated then
         trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
@@ -728,6 +751,9 @@ function OperationInfinity:selectDifficulty(difficulty)
     self:checkAndGenerate()
 end
 
+---F10 menu command: target a random region with this playtime. Replaces a
+---chosen region. Generates the mission once a difficulty is also chosen.
+---@param playtime string Minutes, as an F10 menu key
 function OperationInfinity:selectPlaytime(playtime)
     if self.state.missionGenerated then
         trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
@@ -741,6 +767,9 @@ function OperationInfinity:selectPlaytime(playtime)
     self:checkAndGenerate()
 end
 
+---F10 menu command: target this region. Replaces a chosen playtime.
+---Generates the mission once a difficulty is also chosen.
+---@param regionKey string Key in `config.aerodromeRegions`
 function OperationInfinity:selectRegion(regionKey)
     if self.state.missionGenerated then
         trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
@@ -755,6 +784,8 @@ function OperationInfinity:selectRegion(regionKey)
     self:checkAndGenerate()
 end
 
+---Lock settings and generate the battlefield once a difficulty and a target
+---are chosen.
 function OperationInfinity:checkAndGenerate()
     local targetIsChosen = self.state.playtime ~= nil or self.state.chosenRegionKey ~= nil
     if self.state.difficulty and targetIsChosen and not self.state.missionGenerated then
@@ -763,6 +794,7 @@ function OperationInfinity:checkAndGenerate()
     end
 end
 
+---Remove the Mission Settings menu.
 function OperationInfinity:lockSettings()
     -- Remove menu items
     if self.state.settingsMenu then
@@ -774,10 +806,8 @@ function OperationInfinity:lockSettings()
     end
 end
 
--- =============================================================================
--- BATTLEFIELD GENERATION (ORCHESTRATION)
--- =============================================================================
-
+---Select the target region and run battlefield generation as a batched
+---sequence of steps.
 function OperationInfinity:generateBattlefield()
     self.state.missionGenerated = true
 
@@ -958,10 +988,10 @@ function OperationInfinity:generateBattlefield()
     })
 end
 
--- =============================================================================
--- COORDINATE DISPLAY
--- =============================================================================
-
+---Format a position as latitude/longitude (degrees and decimal minutes) and MGRS.
+---@param pos Vec2
+---@return string latLon
+---@return string mgrs
 function OperationInfinity:formatCoordinates(pos)
     -- Convert to Lat/Lon
     local lat, lon, alt = coord.LOtoLL({ x = pos.x, y = 0, z = pos.y })
@@ -988,6 +1018,9 @@ function OperationInfinity:formatCoordinates(pos)
     return llStr, mgrsStr
 end
 
+---Show the target area, target aerodrome coordinates, support assets, and
+---difficulty.
+---@param groupId? number Group to show the message to; nil shows it to the blue coalition
 function OperationInfinity:displayCoordinates(groupId)
     if not self.state.missionGenerated then
         return
@@ -1024,12 +1057,15 @@ function OperationInfinity:displayCoordinates(groupId)
     end
 end
 
--- Whole degrees in [0, 360) for a heading in radians
+---@param radians number Heading
+---@return integer degrees Whole degrees in [0, 360)
 local function headingDegrees(radians)
     return math.floor(math.deg(radians) + 0.5) % 360
 end
 
--- Bearing (degrees true) and range (nm) of `point` from Krymsk, as "112/45"
+---Format the bearing (degrees true) and range (nm) of `point` from Krymsk, as "112/45".
+---@param point Vec2
+---@return string
 function OperationInfinity:formatFromHome(point)
     local home = self.state.homeAirbase
     local dx = point.x - home.x
@@ -1038,7 +1074,9 @@ function OperationInfinity:formatFromHome(point)
     return string.format("%03d/%d", headingDegrees(math.atan2(dy, dx)), rangeNm)
 end
 
--- Radio and TACAN of a mission-file group, or "unknown"
+---Format the radio and TACAN of a mission-file group.
+---@param groupName string
+---@return string text "unknown" if the group is not in the mission file
 local function missionCommsText(groupName)
     local groupData = Units:getMissionGroup(groupName)
     if not groupData then
@@ -1047,8 +1085,9 @@ local function missionCommsText(groupName)
     return Units:getAircraftCommsText(groupData)
 end
 
--- Callsigns and frequencies of all support assets, one per line. Once a
--- region is selected, also the tanker track and each tanker's ARCP.
+---Format the callsigns and frequencies of all support assets, one per line.
+---Once a region is selected, also the tanker track and each tanker's ARCP.
+---@return string
 function OperationInfinity:getSupportAssetText()
     local regionKey = self.state.battlefield.regionKey
     local lines = {}
@@ -1091,6 +1130,8 @@ function OperationInfinity:getSupportAssetText()
     return table.concat(lines, "\n")
 end
 
+---Add (or replace) the group's F10 Mission Info command.
+---@param groupId number
 function OperationInfinity:addMissionInfoMenu(groupId)
     missionCommands.removeItemForGroup(groupId, { "Mission Info" })
     missionCommands.addCommandForGroup(groupId, "Mission Info", nil, function()
@@ -1098,14 +1139,17 @@ function OperationInfinity:addMissionInfoMenu(groupId)
     end)
 end
 
+---Add the Mission Info command for every known player group.
 function OperationInfinity:setupMissionInfoMenu()
     for _, groupId in pairs(self.state.menuGroups) do
         self:addMissionInfoMenu(groupId)
     end
 end
 
--- Mission Info is per-group so replies go only to the requesting group.
--- Called for every player group by checkForNewPlayers.
+---Record a player group and, once the mission is generated, add its Mission
+---Info command. Mission Info is per-group so replies go only to the requesting
+---group. Called for every player group by `OperationInfinity:checkForNewPlayers`.
+---@param group Group
 function OperationInfinity:setupGroupMenus(group)
     local groupName = group:getName()
     if self.state.menuGroups[groupName] then
@@ -1119,11 +1163,9 @@ function OperationInfinity:setupGroupMenus(group)
     end
 end
 
--- =============================================================================
--- MAP MARKERS
--- =============================================================================
-
--- Batched version of generateMapMarkers
+---Add the FEBA shape, aerodrome objective marks, target hints, and enemy
+---concentration circles to the F10 map, in batches.
+---@param onComplete? fun()
 function OperationInfinity:generateMapMarkersBatched(onComplete)
     log("Generating map markers (batched)...")
 
@@ -1195,12 +1237,10 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
     })
 end
 
--- =============================================================================
--- SUPPORT AIRCRAFT ACTIVATION
--- =============================================================================
-
--- Get the support track for the selected region: the middle of the hot leg,
--- its heading, and its length
+---Get the support track for a region: the middle of the hot leg, its heading,
+---and its length. Unknown regions use the northwest track.
+---@param regionKey string
+---@return { x: number, y: number, legLength: number, hotLegHeading: number }
 function OperationInfinity:getRacetrackPosition(regionKey)
     local racetrack = self.config.supportRacetracks[regionKey]
     if not racetrack then
@@ -1223,29 +1263,38 @@ local ISA_LAPSE_FACTOR = 2.25577e-5 -- per meter, troposphere
 local ISA_DENSITY_EXPONENT = 4.25588
 local GRAVITY = 9.81 -- m/s^2
 
--- Convert indicated airspeed to true airspeed (both m/s) using the ISA
--- troposphere density model (valid below 11 km). Treats IAS as EAS.
+---Convert indicated airspeed to true airspeed using the ISA troposphere
+---density model (valid below 11 km). Treats IAS as EAS.
+---@param iasMps number m/s
+---@param altitudeMeters number
+---@return number tas m/s
 local function indicatedToTrueAirspeed(iasMps, altitudeMeters)
     local density = ISA_SEA_LEVEL_DENSITY * (1 - ISA_LAPSE_FACTOR * altitudeMeters) ^ ISA_DENSITY_EXPONENT
     return iasMps * math.sqrt(ISA_SEA_LEVEL_DENSITY / density)
 end
 
--- Diameter (m) of a level turn at `trueAirspeed` (m/s) and `bank` (radians)
+---Get the diameter of a level turn.
+---@param trueAirspeed number m/s
+---@param bank number Radians
+---@return number diameter Meters
 local function turnDiameter(trueAirspeed, bank)
     return 2 * trueAirspeed * trueAirspeed / (GRAVITY * math.tan(bank))
 end
 
--- Orbit altitude (m) and true airspeed (m/s) of a supportAircraft entry
+---@param aircraft SupportAircraft
+---@return number altitude Meters
+---@return number tas True airspeed, m/s
 local function supportOrbitAltitudeAndSpeed(aircraft)
     local altitude = aircraft.altitudeFt * METERS_PER_FOOT
     return altitude, indicatedToTrueAirspeed(aircraft.iasKnots * MPS_PER_KNOT, altitude)
 end
 
--- Anchored orbit geometry for the support aircraft at `index` in
--- config.supportAircraft. Each aircraft's hot leg is shifted right of the
--- previous one by supportTrackSpacing, and its width is its turn diameter at
--- supportTrackBank. Returns the ARCP (end of the hot leg) and the Orbit
--- task's Anchored parameters.
+---Get the Anchored orbit geometry for a support aircraft. Each aircraft's hot
+---leg is shifted right of the previous one by `config.supportTrackSpacing`,
+---and its width is its turn diameter at `config.supportTrackBank`.
+---@param regionKey string
+---@param index integer Index in `config.supportAircraft`
+---@return SupportOrbit
 function OperationInfinity:getSupportOrbit(regionKey, index)
     local track = self:getRacetrackPosition(regionKey)
     local heading = track.hotLegHeading
@@ -1264,7 +1313,9 @@ function OperationInfinity:getSupportOrbit(regionKey, index)
     }
 end
 
--- Activate support aircraft and set their orbit positions based on selected region
+---Activate support aircraft with unlimited fuel and send them to their
+---orbits for the region.
+---@param regionKey string
 function OperationInfinity:activateSupportAircraft(regionKey)
     local racetrack = self:getRacetrackPosition(regionKey)
 
@@ -1361,10 +1412,8 @@ function OperationInfinity:activateSupportAircraft(regionKey)
     end
 end
 
--- =============================================================================
--- LATE JOINER SUPPORT
--- =============================================================================
-
+---Set up F10 menus for every player group, and send each new player a welcome
+---message, or the mission info once the mission is generated.
 function OperationInfinity:checkForNewPlayers()
     local players = coalition.getPlayers(coalition.side.BLUE)
 
@@ -1407,10 +1456,8 @@ function OperationInfinity:checkForNewPlayers()
     end
 end
 
--- =============================================================================
--- STATS
--- =============================================================================
-
+---Get mission settings and the stats of Virtualization, AirIntercept, and IADS.
+---@return table
 function OperationInfinity:getStats()
     local virtStats = Virtualization:getStats()
     local airStats = AirIntercept:getStats()
@@ -1427,10 +1474,8 @@ function OperationInfinity:getStats()
     }
 end
 
--- =============================================================================
--- MISSION TIME LIMIT
--- =============================================================================
-
+---Schedule the mission time limit: warnings before the end, then the end
+---message and `config.missionEndFlag`.
 function OperationInfinity:startMissionTimer()
     log("Starting mission timer - " .. self.config.missionDuration .. " seconds")
 
@@ -1477,10 +1522,9 @@ function OperationInfinity:startMissionTimer()
     timer.scheduleFunction(checkMissionTime, nil, timer.getTime() + 10)
 end
 
--- =============================================================================
--- INITIALIZATION
--- =============================================================================
-
+---Raises an error if the airbase is not found.
+---@param name string
+---@return { name: string, x: number, y: number }
 local function getAirbasePosition(name)
     local airbase = Airbase.getByName(name)
     if not airbase then
@@ -1490,7 +1534,7 @@ local function getAirbasePosition(name)
     return { name = name, x = p.x, y = p.z }
 end
 
--- Read airfield positions from the airbases
+---Read the home airbase and region aerodrome positions from the airbases.
 function OperationInfinity:resolveAirbasePositions()
     self.state.homeAirbase = getAirbasePosition(self.config.homeAirbase)
     for _, region in pairs(self.config.aerodromeRegions) do
@@ -1500,6 +1544,8 @@ function OperationInfinity:resolveAirbasePositions()
     end
 end
 
+---Read airbase positions, add the F10 menu, and start the mission timer and
+---player check loop. Runs once.
 function OperationInfinity:init()
     if self.state.initialized then
         log("Already initialized!")
@@ -1528,10 +1574,6 @@ function OperationInfinity:init()
     self.state.initialized = true
     log("Initialization complete")
 end
-
--- =============================================================================
--- START
--- =============================================================================
 
 OperationInfinity:init()
 

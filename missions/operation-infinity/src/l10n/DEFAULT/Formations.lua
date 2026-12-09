@@ -1,8 +1,3 @@
--- =============================================================================
--- FORMATIONS
--- Formation generators and unit positioning logic
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.FormationsLoaded then
     env.info("[Formations] Script already loaded, skipping")
@@ -10,9 +5,20 @@ if _G.FormationsLoaded then
 end
 _G.FormationsLoaded = true
 
+---Formation generators and unit positioning logic.
 Formations = {}
 
--- Formation types
+---A count of units of one type in a template.
+---@class TemplateEntry
+---@field type string DCS unit type
+---@field count integer
+
+---A ground unit placed on the map, before it is spawned.
+---@class PlacedUnit: VirtualUnit
+---@field heading number Radians clockwise from north
+---@field skill string
+
+---@enum FormationType
 Formations.FormationType = {
     LINE = "LINE",
     WEDGE = "WEDGE",
@@ -20,7 +26,7 @@ Formations.FormationType = {
     ECHELON_RIGHT = "ECHELON_RIGHT",
 }
 
--- Unit randomization settings (can be overridden)
+---Unit randomization settings. `Formations:randomizeTemplate` accepts overrides.
 Formations.config = {
     countVariance = 0.3, -- +/-30% unit count variation
     missingUnitChance = 0.1, -- 10% chance each unit is "missing"
@@ -29,9 +35,15 @@ Formations.config = {
 
 local log = Logging:create("Formations")
 
--- Get relative positions for a formation, in the platoon's frame:
--- x is forward along the facing, y is to the right. rotatePosition maps this
--- frame onto the map (x north, y east, heading clockwise from north).
+---Get relative positions for a formation, in the platoon's frame:
+---x is forward along the facing, y is to the right. `Formations:rotatePosition`
+---maps this frame onto the map (x north, y east, heading clockwise from north).
+---Unknown formation types are laid out as LINE.
+---@param unitCount integer
+---@param formationType FormationType|string
+---@param spacing? number Meters between units (default 30)
+---@param widthMultiplier? number Multiplier for formation width (default 1.0)
+---@return Vec2[]
 function Formations:getFormationPositions(unitCount, formationType, spacing, widthMultiplier)
     spacing = spacing or 30
     widthMultiplier = widthMultiplier or 1.0
@@ -81,7 +93,10 @@ function Formations:getFormationPositions(unitCount, formationType, spacing, wid
     return positions
 end
 
--- Rotate a relative position by heading
+---Rotate a relative position by heading.
+---@param relPos Vec2
+---@param heading number Radians
+---@return Vec2
 function Formations:rotatePosition(relPos, heading)
     local cos_h = math.cos(heading)
     local sin_h = math.sin(heading)
@@ -91,7 +106,7 @@ function Formations:rotatePosition(relPos, heading)
     }
 end
 
--- Get a random formation type
+---@return FormationType
 function Formations:getRandomFormationType()
     local types = {
         self.FormationType.LINE,
@@ -102,8 +117,11 @@ function Formations:getRandomFormationType()
     return types[math.random(#types)]
 end
 
--- Get formation type based on position within sector
--- Center positions use LINE or WEDGE, side positions use WEDGE or ECHELON
+---Get a random formation type based on position within a sector.
+---Center positions use LINE or WEDGE, side positions use WEDGE or ECHELON.
+---@param numPairs integer Number of platoon pairs in the sector
+---@param pairIndex integer Index of this pair, from 1
+---@return FormationType
 function Formations:getFormationTypeByPosition(numPairs, pairIndex)
     local isCenter = false
 
@@ -137,10 +155,14 @@ function Formations:getFormationTypeByPosition(numPairs, pairIndex)
     end
 end
 
--- Randomize a template by varying counts and potentially removing units
--- Options:
---   skipSubstitutions: boolean - if true, do not substitute unit types (keeps homogenous compositions)
---   config: table - optional config override (countVariance, missingUnitChance, substitutionChance)
+---Randomize a template by varying counts and potentially removing units.
+---At least one unit remains.
+---
+---`options.skipSubstitutions` keeps unit types unchanged, for homogenous
+---compositions. `options.config` overrides `Formations.config`.
+---@param template TemplateEntry[]
+---@param options? { skipSubstitutions?: boolean, config?: { countVariance: number, missingUnitChance: number, substitutionChance: number } }
+---@return TemplateEntry[]
 function Formations:randomizeTemplate(template, options)
     options = options or {}
     local cfg = options.config or self.config
@@ -182,14 +204,17 @@ function Formations:randomizeTemplate(template, options)
     return result
 end
 
--- Build platoon units from a template with formation and positioning
--- Options:
---   formation: FormationType to use
---   facing: heading in radians
---   spacing: meters between units (default 30)
---   widthMultiplier: multiplier for formation width (default 1.0)
---   jitterMin: minimum random jitter in meters (default 10)
---   jitterMax: maximum random jitter in meters (default 15)
+---Build platoon units from a template with formation and positioning.
+---
+---`options.formation` defaults to a random formation and `options.facing` to a
+---random heading in radians. `options.spacing` is meters between units (default 30).
+---`options.widthMultiplier` scales formation width (default 1.0). Each unit is moved
+---by a random jitter between `options.jitterMin` and `options.jitterMax` meters
+---(default 10 and 15).
+---@param template TemplateEntry[]
+---@param center Vec2
+---@param options? { formation?: FormationType, facing?: number, spacing?: number, widthMultiplier?: number, jitterMin?: number, jitterMax?: number }
+---@return PlacedUnit[]
 function Formations:buildPlatoonUnits(template, center, options)
     options = options or {}
     local formation = options.formation or self:getRandomFormationType()
@@ -244,10 +269,16 @@ function Formations:buildPlatoonUnits(template, center, options)
     return units
 end
 
--- Appends trucks of truckType to units until every unit is within maxDistance
--- of one. Each truck sits rearOffset meters behind (against facing) the first
--- unit not yet in reach, or behind the midpoint of that unit and its nearest
--- unserved neighbor when both stay in reach. Returns the number of trucks.
+---Append trucks of truckType to units until every unit is within maxDistance
+---of one. Each truck is placed rearOffset meters behind (against facing) the first
+---unit not yet in reach, or behind the midpoint of that unit and its nearest
+---unserved neighbor when both stay in reach.
+---@param units PlacedUnit[] Modified in place
+---@param truckType string
+---@param facing number Radians
+---@param maxDistance number Meters
+---@param rearOffset number Meters
+---@return integer trucks Number of trucks added
 function Formations:addAmmoTrucks(units, truckType, facing, maxDistance, rearOffset)
     local behindX = -math.cos(facing) * rearOffset
     local behindY = -math.sin(facing) * rearOffset

@@ -1,8 +1,3 @@
--- =============================================================================
--- VIRTUALIZATION SYSTEM
--- Spawns/despawns ground units based on player proximity to reduce unit count
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.VirtualizationLoaded then
     env.info("[Virtualization] Script already loaded, skipping")
@@ -10,13 +5,55 @@ if _G.VirtualizationLoaded then
 end
 _G.VirtualizationLoaded = true
 
+---Spawns and despawns ground units based on player proximity to reduce unit count.
 Virtualization = {}
 
--- =============================================================================
--- CONFIGURATION
--- =============================================================================
+---@class VirtualUnit: Vec2
+---@field type string DCS unit type
+---@field heading? number Radians clockwise from north (default 0)
+---@field skill? string Default "Average"
+---@field health? number Fraction of life left, recorded at despawn; nil means full health
 
--- Named constants
+---Group definition passed to `Virtualization:registerGroup` and
+---`Virtualization:registerPermanentGroup`.
+---@class VirtualGroupData
+---@field name string
+---@field category? number Group.Category (default GROUND)
+---@field countryId? number country.id (default CJTF_RED)
+---@field center Vec2
+---@field units VirtualUnit[]
+
+---@class FireAtPointOptions: Vec2
+---@field radius? number Meters (default 50)
+---@field expendQty? integer Default 200
+
+---@class VirtualGroupOptions
+---@field immortal? boolean
+---@field invisible? boolean
+---@field holdFire? boolean
+---@field task? table
+---@field fireAtPoint? FireAtPointOptions
+---@field hint? string Map hint label; the group gets a fuzzed hint marker when set
+
+---A group registered with Virtualization. Virtual groups spawn near players;
+---permanent groups are always spawned.
+---@class VirtualGroup
+---@field name string
+---@field category number Group.Category
+---@field countryId number country.id
+---@field coalition number coalition.side
+---@field center Vec2
+---@field units VirtualUnit[]
+---@field isSpawned boolean
+---@field spawnedGroupName? string Name of the live DCS group
+---@field hint? string Map hint label (virtual groups only)
+---@field hintCenter? Vec2 Center of the map hint circle, set by `OperationInfinity:addTargetHint`
+---@field onDestroyed? fun(vGroup: VirtualGroup) Called once when the last unit dies (virtual groups only)
+---@field destroyed? boolean
+---@field spawnFailed? boolean
+---@field options VirtualGroupOptions
+---@field fireTargets? VirtualGroup[] Frontline groups whose destruction ends this group's FireAtPoint task
+
 local METERS_PER_NM = 1852
 local SPAWN_DISTANCE_NM = 100
 local DESPAWN_DISTANCE_NM = 120
@@ -30,22 +67,18 @@ Virtualization.config = {
     debug = true,
 }
 
--- =============================================================================
--- STATE
--- =============================================================================
-
 Virtualization.state = {
     initialized = false,
-    virtualGroups = {}, -- Array of virtual group definitions
-    permanentGroups = {}, -- Groups that are always spawned (EWRs, radars)
+    ---@type VirtualGroup[]
+    virtualGroups = {},
+    ---Groups that are always spawned (EWRs, radars)
+    ---@type VirtualGroup[]
+    permanentGroups = {},
 }
 
 local log = Logging:create("Virtualization")
 
--- =============================================================================
--- GROUP REGISTRATION
--- =============================================================================
-
+---@return integer count Units in all virtual groups, alive or dead
 function Virtualization:getRegisteredUnitCount()
     local count = 0
     for _, vGroup in ipairs(self.state.virtualGroups) do
@@ -54,7 +87,10 @@ function Virtualization:getRegisteredUnitCount()
     return count
 end
 
--- Returns the registered group, or nil when it would exceed config.maxVirtualUnits
+---Register a group that spawns when a player is within `config.spawnDistance`.
+---@param groupData VirtualGroupData
+---@param options? VirtualGroupOptions
+---@return VirtualGroup? vGroup nil when the group would exceed `config.maxVirtualUnits`
 function Virtualization:registerGroup(groupData, options)
     options = options or {}
 
@@ -97,6 +133,10 @@ function Virtualization:registerGroup(groupData, options)
     return vGroup
 end
 
+---Register a group that is always spawned, such as an EWR or radar.
+---@param groupData VirtualGroupData
+---@param options? VirtualGroupOptions
+---@return VirtualGroup pGroup
 function Virtualization:registerPermanentGroup(groupData, options)
     options = options or {}
 
@@ -124,10 +164,9 @@ function Virtualization:registerPermanentGroup(groupData, options)
     return pGroup
 end
 
--- =============================================================================
--- SPAWNING AND DESPAWNING
--- =============================================================================
-
+---Build `coalition.addGroup` data for the group's surviving units.
+---@param vGroup VirtualGroup
+---@return table? groupData nil if all units are destroyed
 function Virtualization:buildGroupData(vGroup)
     local groupId = Units:getNextGroupId()
     local groupName = vGroup.name .. "-" .. groupId
@@ -259,6 +298,9 @@ function Virtualization:buildGroupData(vGroup)
     return groupData
 end
 
+---Spawn the group's surviving units. A group that fails to spawn is abandoned.
+---@param vGroup VirtualGroup
+---@return Group? group
 function Virtualization:spawnGroup(vGroup)
     local groupData = self:buildGroupData(vGroup)
 
@@ -285,9 +327,11 @@ function Virtualization:spawnGroup(vGroup)
     return nil
 end
 
--- Give up on a group that failed to spawn. A retry would send the same group
--- data, so the group is treated as destroyed instead: it is never queued
--- again, and its onDestroyed removes any map hint pointing at it.
+---Give up on a group that failed to spawn. A retry would send the same group
+---data, so the group is treated as destroyed instead: it is never queued
+---again, and its onDestroyed removes any map hint pointing at it.
+---@param vGroup VirtualGroup
+---@param reason string
 function Virtualization:abandonGroup(vGroup, reason)
     log("ERROR: Failed to spawn group " .. vGroup.name .. " (" .. reason .. "); abandoning it")
     vGroup.spawnFailed = true
@@ -297,6 +341,8 @@ function Virtualization:abandonGroup(vGroup, reason)
     end
 end
 
+---Record each unit's health, then destroy the live group.
+---@param vGroup VirtualGroup
 function Virtualization:despawnGroup(vGroup)
     if not vGroup.isSpawned or not vGroup.spawnedGroupName then
         return
@@ -347,6 +393,7 @@ function Virtualization:despawnGroup(vGroup)
     vGroup.spawnedGroupName = nil
 end
 
+---Spawn every permanent group that is not spawned yet.
 function Virtualization:spawnPermanentGroups()
     for _, pGroup in ipairs(self.state.permanentGroups) do
         if not pGroup.isSpawned then
@@ -363,7 +410,8 @@ function Virtualization:spawnPermanentGroups()
     end
 end
 
--- Batched version of spawnPermanentGroups
+---Batched version of `Virtualization:spawnPermanentGroups`.
+---@param onComplete? fun()
 function Virtualization:spawnPermanentGroupsBatched(onComplete)
     -- Filter to only unspawned permanent groups
     local toSpawn = {}
@@ -403,10 +451,8 @@ function Virtualization:spawnPermanentGroupsBatched(onComplete)
     })
 end
 
--- =============================================================================
--- PLAYER PROXIMITY CHECKING
--- =============================================================================
-
+---@param vGroup VirtualGroup
+---@return number distance Meters from the group center to the nearest blue player; math.huge if none
 function Virtualization:getClosestPlayerDistance(vGroup)
     local players = coalition.getPlayers(coalition.side.BLUE)
     local minDistance = math.huge
@@ -425,10 +471,8 @@ function Virtualization:getClosestPlayerDistance(vGroup)
     return minDistance
 end
 
--- =============================================================================
--- UPDATE LOOP
--- =============================================================================
-
+---Scheduled function: start a batched spawn and despawn pass.
+---@return number nextTime Time of the next update
 function Virtualization:update()
     local players = coalition.getPlayers(coalition.side.BLUE)
 
@@ -455,7 +499,9 @@ function Virtualization:update()
     return timer.getTime() + self.config.updateInterval
 end
 
--- Process virtual groups with time-budgeted batching using BatchScheduler
+---Queue virtual groups for spawn or despawn by distance to players, in
+---batches, then process the queues.
+---@param playerPositions Vec2[]
 function Virtualization:updateBatched(playerPositions)
     BatchScheduler:processArray({
         array = self.state.virtualGroups,
@@ -487,7 +533,9 @@ function Virtualization:updateBatched(playerPositions)
     })
 end
 
--- Process spawn and despawn queues with time budgeting
+---Process the despawn queue, then the spawn queue, in batches.
+---@param despawnQueue VirtualGroup[]
+---@param spawnQueue VirtualGroup[]
 function Virtualization:processQueues(despawnQueue, spawnQueue)
     -- Process despawns first (frees resources)
     if #despawnQueue > 0 then
@@ -518,12 +566,10 @@ function Virtualization:processQueues(despawnQueue, spawnQueue)
     end
 end
 
--- =============================================================================
--- EVENT HANDLER
--- =============================================================================
-
 Virtualization.eventHandler = {}
 
+---Record unit deaths from DEAD, CRASH, and UNIT_LOST events.
+---@param event table
 function Virtualization.eventHandler:onEvent(event)
     if
         event.id == world.event.S_EVENT_DEAD
@@ -544,7 +590,8 @@ function Virtualization.eventHandler:onEvent(event)
     end
 end
 
--- Mark the group destroyed and call its onDestroyed once all units are dead
+---Mark the group destroyed and call its onDestroyed once all units are dead.
+---@param vGroup VirtualGroup
 function Virtualization:checkGroupDestroyed(vGroup)
     if vGroup.destroyed then
         return
@@ -561,9 +608,11 @@ function Virtualization:checkGroupDestroyed(vGroup)
     end
 end
 
+---Set a dead unit's health to 0 and check whether its group is destroyed.
+---@param unitName string "<spawnedGroupName>-Unit-<index>"
 function Virtualization:handleUnitDeath(unitName)
-    -- Unit names are "<spawnedGroupName>-Unit-<index>". Parse them exactly;
-    -- substring matching let "Unit-1" match "Unit-10" through "Unit-19".
+    -- Parse unit names exactly; substring matching let "Unit-1" match
+    -- "Unit-10" through "Unit-19".
     local groupName, indexStr = string.match(unitName, "^(.*)%-Unit%-(%d+)$")
     if not groupName then
         return
@@ -583,10 +632,7 @@ function Virtualization:handleUnitDeath(unitName)
     end
 end
 
--- =============================================================================
--- INITIALIZATION
--- =============================================================================
-
+---Add the event handler and schedule the update loop. Runs once.
 function Virtualization:init()
     if self.state.initialized then
         log("Already initialized!")
@@ -605,10 +651,8 @@ function Virtualization:init()
     log("Initialization complete")
 end
 
--- =============================================================================
--- API
--- =============================================================================
-
+---Count virtual groups and units. Spawned units exclude dead units.
+---@return { totalGroups: integer, spawnedGroups: integer, totalUnits: integer, spawnedUnits: integer }
 function Virtualization:getStats()
     local total = #self.state.virtualGroups
     local spawned = 0
@@ -635,6 +679,7 @@ function Virtualization:getStats()
     }
 end
 
+---Despawn and remove all virtual groups. Permanent groups are kept.
 function Virtualization:clear()
     for _, vGroup in ipairs(self.state.virtualGroups) do
         if vGroup.isSpawned then

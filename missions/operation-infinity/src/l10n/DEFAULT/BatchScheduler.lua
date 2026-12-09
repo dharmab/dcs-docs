@@ -1,8 +1,3 @@
--- =============================================================================
--- BATCH SCHEDULER
--- Time-budgeted work processing to avoid triggering DCS Antifreeze
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.BatchSchedulerLoaded then
     env.info("[BatchScheduler] Script already loaded, skipping")
@@ -10,6 +5,7 @@ if _G.BatchSchedulerLoaded then
 end
 _G.BatchSchedulerLoaded = true
 
+---Time-budgeted work processing to avoid triggering DCS Antifreeze.
 BatchScheduler = {}
 
 BatchScheduler.config = {
@@ -21,15 +17,16 @@ local NEXT_FRAME_MS = 1
 local NEXT_FRAME_SECONDS = NEXT_FRAME_MS / 1000
 local log = Logging:create("BatchScheduler")
 
+---@param fn function
 local function scheduleNextFrame(fn)
     timer.scheduleFunction(fn, nil, timer.getTime() + NEXT_FRAME_SECONDS)
 end
 
--- Process array items within time budget, yielding between frames
--- params.array: Array of items to process
--- params.callback: Function(item, index, context) called for each item
--- params.onComplete: Function(context) called when all items processed
--- params.context: Optional context object passed to callbacks
+---Process array items within the frame budget, yielding between frames.
+---
+---`params.callback` is called for each item. `params.onComplete` is called when
+---all items are processed. `params.context` is passed to both.
+---@param params { array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table }
 function BatchScheduler:processArray(params)
     local array = params.array
     local callback = params.callback
@@ -75,11 +72,13 @@ function BatchScheduler:processArray(params)
     timer.scheduleFunction(processBatch, nil, timer.getTime() + NEXT_FRAME_SECONDS)
 end
 
--- Execute sequential async steps with callbacks
--- params.steps: Array of {name = "step name", fn = function(context, done)}
--- params.onComplete: Function(context) called when all steps complete
--- params.onError: Function(err, stepName, context) called on error
--- params.context: Optional context object passed to all steps
+---Execute sequential async steps, one step per frame.
+---
+---Each step calls `done` when it finishes, or `done(err)` to stop the sequence.
+---`params.onComplete` is called when all steps complete. `params.onError` is called
+---when a step passes an error to `done`; without it, the error is logged.
+---`params.context` is passed to all steps and callbacks.
+---@param params { steps: { name: string, fn: fun(context: table, done: fun(err?: any)) }[], onComplete?: fun(context: table), onError?: fun(err: any, stepName: string, context: table), context?: table }
 function BatchScheduler:runSequence(params)
     local steps = params.steps
     local onComplete = params.onComplete

@@ -312,8 +312,10 @@ h.test("road-bound layouts are placed near the road nearest the anchor", functio
     setNearestRoad(road.x, road.y)
     local maxRoadDistance = 200
     local anchor = { x = road.x + 3000, y = road.y }
-    local pos = Terrain:findValidLayout(anchor, 300, buildOneUnit, { maxRoadDistance = maxRoadDistance })
-    h.ok(pos, "no position found")
+    local pos = assert(
+        Terrain:findValidLayout(anchor, 300, buildOneUnit, { maxRoadDistance = maxRoadDistance }),
+        "no position found"
+    )
     h.ok(Spatial:getDistance2D(pos, road) <= maxRoadDistance, "position is too far from the road")
 end)
 

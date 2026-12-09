@@ -1,9 +1,3 @@
--- =============================================================================
--- AIR INTERCEPT SYSTEM
--- Dynamic spawning of enemy interceptors from Erusean airfields
--- Integrates with OperationInfinity for difficulty-based aircraft selection
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.AirInterceptLoaded then
     env.info("[AirIntercept] Script already loaded, skipping")
@@ -11,11 +5,24 @@ if _G.AirInterceptLoaded then
 end
 _G.AirInterceptLoaded = true
 
+---Dynamic spawning of enemy interceptors from Erusean airfields. Aircraft
+---types are selected by the difficulty chosen in OperationInfinity.
 AirIntercept = {}
 
--- =============================================================================
--- CONFIGURATION
--- =============================================================================
+---An Erusean airfield with a defense zone.
+---@class InterceptAirfield
+---@field name string
+---@field airdromeId integer
+---@field zoneCenter Vec2
+---@field zoneRadius number Meters
+---@field spawnPoint Vec2 Fallback if the airbase is not found
+---@field spawnHeading number Radians
+
+---@class InterceptAirfieldState
+---@field lastSpawnTime number
+---@field nextCooldownDuration number Seconds
+---@field totalSpawned integer
+---@field spawnedGroups string[] Names of groups with live units
 
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
@@ -53,7 +60,8 @@ AirIntercept.config = {
         ["Su-25T"] = 0.5,
     },
 
-    -- Erusean airfields with defense zones
+    ---Erusean airfields with defense zones
+    ---@type InterceptAirfield[]
     airfields = {
         {
             name = "Tbilisi-Lochini",
@@ -98,11 +106,6 @@ AirIntercept.config = {
     },
 }
 
--- =============================================================================
--- STATE
--- =============================================================================
-
--- Named constants
 local RUNWAY_ALTITUDE_METERS = 300
 local INTERCEPT_ALTITUDE_METERS = 6000
 local PLAYER_AIRBORNE_ALTITUDE_METERS = 100
@@ -112,21 +115,29 @@ local LANDED_DESPAWN_DELAY_SECONDS = 60
 AirIntercept.state = {
     initialized = false,
     enabled = false,
+    ---@type string?
     difficulty = nil,
     totalAirborne = 0,
-    airfieldState = {}, -- Runtime state per airfield
-    groupAliveCount = {}, -- groupName -> number of alive units in that group
-    groupToAirfield = {}, -- groupName -> airfield name (reverse lookup)
-    deadUnits = {}, -- unitName -> true; DEAD/CRASH/UNIT_LOST can all fire for one unit
+    ---Runtime state per airfield name
+    ---@type table<string, InterceptAirfieldState>
+    airfieldState = {},
+    ---groupName -> number of alive units in that group
+    ---@type table<string, integer>
+    groupAliveCount = {},
+    ---groupName -> airfield name (reverse lookup)
+    ---@type table<string, string>
+    groupToAirfield = {},
+    ---unitName -> true; DEAD/CRASH/UNIT_LOST can all fire for one unit
+    ---@type table<string, boolean>
+    deadUnits = {},
+    ---@type number?
     lastGlobalSpawnTime = nil,
 }
 
 local log = Logging:create("AirIntercept")
 
--- =============================================================================
--- PLAYER ANALYSIS
--- =============================================================================
-
+---@param airfield InterceptAirfield
+---@return Unit[] players Airborne blue players inside the airfield's zone
 function AirIntercept:getPlayersInZone(airfield)
     local players = coalition.getPlayers(coalition.side.BLUE)
     local inZone = {}
@@ -147,6 +158,8 @@ function AirIntercept:getPlayersInZone(airfield)
     return inZone
 end
 
+---Count blue players, weighted by `config.aircraftWeights` (default 1.0).
+---@return number
 function AirIntercept:calculateWeightedPlayerCount()
     local players = coalition.getPlayers(coalition.side.BLUE)
     local weightedCount = 0
@@ -162,6 +175,9 @@ function AirIntercept:calculateWeightedPlayerCount()
     return weightedCount
 end
 
+---Get the difficulty's maxAirborne, plus log2 of the weighted player count + 1,
+---capped at MAX_AIRBORNE_CAP.
+---@return integer
 function AirIntercept:calculateDynamicMaxAirborne()
     local fighterConfig = UnitTemplates.Fighters[self.state.difficulty]
     if not fighterConfig then
@@ -179,6 +195,8 @@ function AirIntercept:calculateDynamicMaxAirborne()
     return math.min(dynamicMax, MAX_AIRBORNE_CAP)
 end
 
+---@param intruderCount integer
+---@return integer flightSize Interceptors per wave, at most 4
 function AirIntercept:calculateResponseSize(intruderCount)
     if intruderCount <= 0 then
         return 0
@@ -193,12 +211,10 @@ function AirIntercept:calculateResponseSize(intruderCount)
     end
 end
 
--- =============================================================================
--- SPAWN FUNCTIONS
--- =============================================================================
-
--- Resolve the airbase's actual reference point so the runway spawn lands on the
--- field. A route point that is not on the airdrome makes DCS air-start the group.
+---Resolve the airbase's actual reference point so the runway spawn is on the
+---field. A route point that is not on the airdrome makes DCS air-start the group.
+---@param airfield InterceptAirfield
+---@return { x: number, y: number, alt: number }
 function AirIntercept:getRunwaySpawnPoint(airfield)
     for _, airbase in ipairs(world.getAirbases()) do
         if airbase:getID() == airfield.airdromeId then
@@ -216,6 +232,12 @@ function AirIntercept:getRunwaySpawnPoint(airfield)
     return { x = airfield.spawnPoint.x, y = airfield.spawnPoint.y, alt = RUNWAY_ALTITUDE_METERS }
 end
 
+---Build `coalition.addGroup` data for a flight that takes off from the
+---airfield's runway and flies toward the target.
+---@param airfield InterceptAirfield
+---@param flightSize integer
+---@param targetUnit Unit?
+---@return table? groupData nil if the difficulty has no fighters or the target is gone
 function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local fighterConfig = UnitTemplates.Fighters[self.state.difficulty]
     if not fighterConfig or not fighterConfig.types or #fighterConfig.types == 0 then
@@ -417,6 +439,12 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     return groupData
 end
 
+---Spawn interceptors unless a cooldown or the airborne cap blocks it. The
+---flight size is reduced to fit under the cap.
+---@param airfield InterceptAirfield
+---@param flightSize integer
+---@param targetUnit Unit
+---@return Group? group
 function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     local afState = self.state.airfieldState[airfield.name]
     local currentTime = timer.getTime()
@@ -485,12 +513,10 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     end
 end
 
--- =============================================================================
--- EVENT HANDLER
--- =============================================================================
-
 AirIntercept.eventHandler = {}
 
+---Pass DEAD, CRASH, UNIT_LOST, and LAND events to the unit handlers.
+---@param event table
 function AirIntercept.eventHandler:onEvent(event)
     if
         event.id == world.event.S_EVENT_DEAD
@@ -513,8 +539,9 @@ function AirIntercept.eventHandler:onEvent(event)
     end
 end
 
--- Interceptors that RTB and land would otherwise count toward the airborne
--- cap forever. Free the slot now and remove the parked aircraft later.
+---Interceptors that RTB and land would otherwise count toward the airborne
+---cap forever. Free the slot now and remove the parked aircraft later.
+---@param unit Unit?
 function AirIntercept:handleUnitLanded(unit)
     if not unit then
         return
@@ -539,6 +566,9 @@ function AirIntercept:handleUnitLanded(unit)
     end, nil, timer.getTime() + LANDED_DESPAWN_DELAY_SECONDS)
 end
 
+---Remove an interceptor from the airborne count, once per unit, and stop
+---tracking its group when all its units are gone.
+---@param unitName string "<groupName>-<N>"
 function AirIntercept:handleUnitDeath(unitName)
     -- Check if this is one of our interceptors
     if not string.find(unitName, "Erusea-Interceptor-", 1, true) then
@@ -584,10 +614,9 @@ function AirIntercept:handleUnitDeath(unitName)
     end
 end
 
--- =============================================================================
--- MAIN LOOP
--- =============================================================================
-
+---Scheduled function: request a wave from each airfield whose zone has
+---airborne blue players.
+---@return number nextTime
 function AirIntercept:checkAirfields()
     if not self.state.enabled then
         return timer.getTime() + self.config.checkInterval
@@ -650,7 +679,8 @@ function AirIntercept:checkAirfields()
     return timer.getTime() + self.config.checkInterval
 end
 
--- Process spawn requests with time budgeting
+---Process spawn requests with time budgeting.
+---@param spawnRequests { airfield: InterceptAirfield, responseSize: integer, targetUnit: Unit }[]
 function AirIntercept:processSpawnRequestsBatched(spawnRequests)
     BatchScheduler:processArray({
         array = spawnRequests,
@@ -660,16 +690,15 @@ function AirIntercept:processSpawnRequestsBatched(spawnRequests)
     })
 end
 
--- =============================================================================
--- PUBLIC API
--- =============================================================================
-
+---@param difficulty string
 function AirIntercept:enable(difficulty)
     self.state.difficulty = difficulty
     self.state.enabled = true
     log("Enabled with difficulty: " .. difficulty)
 end
 
+---Set up per-airfield state, add the event handler, and schedule the
+---airfield check loop. Runs once. Spawning starts after `AirIntercept:enable`.
 function AirIntercept:init()
     if self.state.initialized then
         log("Already initialized!")
@@ -700,10 +729,7 @@ function AirIntercept:init()
     log("Initialization complete")
 end
 
--- =============================================================================
--- STATS
--- =============================================================================
-
+---@return { enabled: boolean, difficulty: string?, totalAirborne: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
 function AirIntercept:getStats()
     local stats = {
         enabled = self.state.enabled,

@@ -1,14 +1,3 @@
--- =============================================================================
--- INTEGRATED AIR DEFENSE SYSTEM
--- Emission control for long-range SAM sites on Normal/Hard difficulties.
--- Rules in priority order:
---   1. HARM defense: go dark when an ARM aimed at the site gets close
---   2. Keep guiding: stay on while the site's own missiles are in flight
---   3. Cueing: turn on when an EWR track or spy report is inside cue range
---   4. Autonomous fallback: random pulses when no EWR is alive nearby
--- SHORAD (SA-8, SA-15) stays on DCS default AI as point defense.
--- =============================================================================
-
 -- Guard against multiple script loads
 if _G.IADSLoaded then
     env.info("[IADS] Script already loaded, skipping")
@@ -16,11 +5,49 @@ if _G.IADSLoaded then
 end
 _G.IADSLoaded = true
 
+---Integrated air defense system: emission control for long-range SAM sites on
+---Normal and Hard difficulties. Rules in priority order:
+---
+---1. HARM defense: go dark when an ARM aimed at the site gets close
+---2. Keep guiding: stay on while the site's own missiles are in flight
+---3. Cueing: turn on when an EWR track or spy report is inside cue range
+---4. Autonomous fallback: random pulses when no EWR is alive nearby
+---
+---SHORAD (SA-8, SA-15) stays on DCS default AI as point defense.
 IADS = {}
 
--- =============================================================================
--- CONFIGURATION
--- =============================================================================
+---@class IADSEWR
+---@field pGroup VirtualGroup
+---@field name string
+---@field center Vec2
+---@field alive boolean
+
+---A SAM site under emission control.
+---@class IADSSite
+---@field pGroup VirtualGroup
+---@field name string
+---@field siteType string Key in `IADS.siteTypes`
+---@field center Vec2
+---@field maxRange number Meters
+---@field cueRange number Meters
+---@field autonomousRange number Meters
+---@field alive boolean
+---@field emitting boolean
+---@field missiles Weapon[] Own missiles in flight
+---@field lastCueTime number
+---@field lastCueSource? string
+---@field darkUntil number HARM dark period end time
+---@field autonomous boolean
+---@field pulseOnUntil? number End time of the current autonomous pulse
+---@field nextPulseTime number
+
+---@class TrackedARM
+---@field weapon Weapon
+---@field rolls table<IADSSite, number> Shutdown ETA roll per site
+---@field triggered table<IADSSite, boolean> True once this ARM shut the site down
+
+---@class CuedTarget: Vec2
+---@field source string "EWR cue" or "spy report"
 
 IADS.config = {
     updateInterval = 10, -- Seconds between main updates
@@ -59,10 +86,11 @@ local MINIMUM_ARM_SPEED = 50
 -- Delay before the first update after enable (seconds)
 local INITIAL_UPDATE_DELAY = 5
 
--- Site types keyed by the samCounts key. maxRange is the launcher ThreatRange
--- from Quaggles' DCS Lua datamine (DCS 2.9.27). role "SAM" sites are under
--- emission control; role "SHORAD" sites stay on DCS default AI.
--- pointDefense names the SHORAD type paired 1-3 km from the site at generation.
+---Site types keyed by the samCounts key. maxRange is the launcher ThreatRange
+---from Quaggles' DCS Lua datamine (DCS 2.9.27). role "SAM" sites are under
+---emission control; role "SHORAD" sites stay on DCS default AI.
+---pointDefense names the SHORAD type paired 1-3 km from the site at generation.
+---@type table<string, { role: string, maxRange?: number, pointDefense?: string }>
 IADS.siteTypes = {
     SA2 = { role = "SAM", maxRange = 43000 },
     SA3 = { role = "SAM", maxRange = 18000, pointDefense = "SA8" },
@@ -79,36 +107,40 @@ local EMISSION_CONTROL_DIFFICULTIES = {
     Hard = true,
 }
 
--- =============================================================================
--- STATE
--- =============================================================================
-
 IADS.state = {
     initialized = false,
     enabled = false,
+    ---@type string?
     difficulty = nil,
-    ewrs = {}, -- Array of {pGroup, name, center, alive}
-    samSites = {}, -- Array of SAM site data
-    sitesByGroupName = {}, -- Spawned group name -> SAM site
-    trackedARMs = {}, -- Array of {weapon, rolls, triggered}
+    ---@type IADSEWR[]
+    ewrs = {},
+    ---@type IADSSite[]
+    samSites = {},
+    ---Spawned group name -> SAM site
+    ---@type table<string, IADSSite>
+    sitesByGroupName = {},
+    ---@type TrackedARM[]
+    trackedARMs = {},
     harmLoopRunning = false,
-    spyReports = {}, -- Array of {x, y, activeAt, expiresAt}
+    ---@type { x: number, y: number, activeAt: number, expiresAt: number }[]
+    spyReports = {},
     nextSpyReportTime = 0,
-    cuedTargets = {}, -- Cued targets from the last main update
+    ---Cued targets from the last main update
+    ---@type CuedTarget[]
+    cuedTargets = {},
 }
 
 local log = Logging:create("IADS")
 
+---@param min number
+---@param max number
+---@return number
 local function randomBetween(min, max)
     return min + math.random() * (max - min)
 end
 
--- =============================================================================
--- REGISTRATION
--- =============================================================================
-
--- pGroup: the table returned by Virtualization:registerPermanentGroup.
--- The live group name (pGroup.spawnedGroupName) is resolved at lookup time.
+---Register an EWR whose radar detections cue SAM sites.
+---@param pGroup VirtualGroup Returned by `Virtualization:registerPermanentGroup`. The live group name (`pGroup.spawnedGroupName`) is resolved at lookup time.
 function IADS:registerEWR(pGroup)
     self.state.ewrs[#self.state.ewrs + 1] = {
         pGroup = pGroup,
@@ -119,6 +151,11 @@ function IADS:registerEWR(pGroup)
     log("Registered EWR: " .. pGroup.name)
 end
 
+---Register a SAM site for emission control.
+---@param pGroup VirtualGroup Returned by `Virtualization:registerPermanentGroup`
+---@param siteType string Key in `IADS.siteTypes`
+---@param center Vec2
+---@return IADSSite? samSite nil if the site type is not under emission control
 function IADS:registerSAMSite(pGroup, siteType, center)
     local typeData = self.siteTypes[siteType]
     if not typeData or typeData.role ~= "SAM" then
@@ -159,11 +196,8 @@ function IADS:registerSAMSite(pGroup, siteType, center)
     return samSite
 end
 
--- =============================================================================
--- GROUP LOOKUP
--- =============================================================================
-
--- Returns the live DCS group for a permanent group, or nil if it is dead
+---@param pGroup VirtualGroup
+---@return Group? group The live DCS group, or nil if it is dead
 local function getLiveGroup(pGroup)
     if not pGroup.spawnedGroupName then
         return nil
@@ -175,6 +209,8 @@ local function getLiveGroup(pGroup)
     return group
 end
 
+---@param object Unit|Weapon|nil A detected object
+---@return boolean
 local function isBlueAircraft(object)
     if not object or not object:isExist() then
         return false
@@ -192,10 +228,10 @@ local function isBlueAircraft(object)
     return category == Unit.Category.AIRPLANE or category == Unit.Category.HELICOPTER
 end
 
--- =============================================================================
--- EMISSION CONTROL
--- =============================================================================
-
+---Turn the site's radar on or off, and log the change.
+---@param samSite IADSSite
+---@param active boolean
+---@param reason string Written to the log
 function IADS:setEmission(samSite, active, reason)
     if samSite.emitting == active then
         return
@@ -211,10 +247,10 @@ function IADS:setEmission(samSite, active, reason)
     log(samSite.pGroup.spawnedGroupName .. " radar " .. (active and "ON" or "OFF") .. " (" .. reason .. ")")
 end
 
--- =============================================================================
--- RULE 1: HARM DEFENSE
--- =============================================================================
-
+---Rule 1 (HARM defense): roll the ARM time to impact at which a site shuts
+---down. Normal sites shut down early. Hard sites keep emitting until the HARM
+---is close.
+---@return number eta Seconds
 function IADS:rollShutdownETA()
     local r = math.random()
     if self.state.difficulty == "Hard" then
@@ -223,6 +259,9 @@ function IADS:rollShutdownETA()
     return NORMAL_SHUTDOWN_ETA_MIN + NORMAL_SHUTDOWN_ETA_SPREAD * (1 - r * r)
 end
 
+---Rule 1 (HARM defense): track an ARM in flight, and start the HARM loop if
+---it is not running.
+---@param weapon Weapon
 function IADS:trackARM(weapon)
     self.state.trackedARMs[#self.state.trackedARMs + 1] = {
         weapon = weapon,
@@ -240,6 +279,10 @@ function IADS:trackARM(weapon)
     end
 end
 
+---Rule 1 (HARM defense): turn the site's radar off for a random dark period.
+---@param samSite IADSSite
+---@param now number
+---@param reason string Written to the log
 function IADS:startDarkPeriod(samSite, now, reason)
     local darkUntil = now + randomBetween(self.config.darkPeriodMin, self.config.darkPeriodMax)
     if darkUntil > samSite.darkUntil then
@@ -249,6 +292,10 @@ function IADS:startDarkPeriod(samSite, now, reason)
     self:setEmission(samSite, false, reason)
 end
 
+---Rule 1 (HARM defense): start a dark period at each live site the ARM is
+---aimed at, once its time to impact drops below the site's rolled ETA.
+---@param arm TrackedARM
+---@param now number
 function IADS:checkARM(arm, now)
     local pos = arm.weapon:getPoint()
     local vel = arm.weapon:getVelocity()
@@ -293,6 +340,8 @@ function IADS:checkARM(arm, now)
     end
 end
 
+---Rule 1 (HARM defense): scheduled function that checks every ARM in flight.
+---@return number? nextTime nil stops the loop when no ARMs are in flight
 function IADS:updateARMs()
     local now = timer.getTime()
     local remaining = {}
@@ -314,10 +363,8 @@ function IADS:updateARMs()
     return now + self.config.harmUpdateInterval
 end
 
--- =============================================================================
--- RULE 2: KEEP GUIDING
--- =============================================================================
-
+---Rule 2 (keep guiding): remove the site's missiles that are no longer in flight.
+---@param samSite IADSSite
 local function pruneMissiles(samSite)
     local remaining = {}
     for _, weapon in ipairs(samSite.missiles) do
@@ -328,11 +375,9 @@ local function pruneMissiles(samSite)
     samSite.missiles = remaining
 end
 
--- =============================================================================
--- RULE 3: CUEING
--- =============================================================================
-
--- Merge radar detections from all live EWRs, keyed by object ID
+---Rule 3 (cueing): append radar detections from all live EWRs, without
+---duplicates.
+---@param cuedTargets CuedTarget[] Appended to
 function IADS:getEWRTargets(cuedTargets)
     local seen = {}
     for _, ewr in ipairs(self.state.ewrs) do
@@ -359,6 +404,10 @@ function IADS:getEWRTargets(cuedTargets)
     end
 end
 
+---@param pos Vec2
+---@param aerodromes Vec2[]
+---@param radius number Meters
+---@return boolean
 local function isInSpyTerritory(pos, aerodromes, radius)
     for _, aerodrome in ipairs(aerodromes) do
         if Spatial:getDistance2D(pos, aerodrome) < radius then
@@ -368,7 +417,9 @@ local function isInSpyTerritory(pos, aerodromes, radius)
     return false
 end
 
--- Civilians with phones report low-flying blue aircraft near the target aerodromes
+---Rule 3 (cueing): civilians with phones report low-flying blue aircraft near
+---the target aerodromes. Each report becomes active after a random delay.
+---@param now number
 function IADS:runSpyCycle(now)
     local aerodromes = OperationInfinity.state.battlefield.targetAerodromes
     local reported = 0
@@ -401,6 +452,10 @@ function IADS:runSpyCycle(now)
     log("Spy cycle: " .. reported .. " aircraft reported")
 end
 
+---Rule 3 (cueing): run a spy cycle when one is due, then append active spy
+---reports and drop expired ones.
+---@param now number
+---@param cuedTargets CuedTarget[] Appended to
 function IADS:getSpyTargets(now, cuedTargets)
     if now >= self.state.nextSpyReportTime then
         self:runSpyCycle(now)
@@ -419,7 +474,9 @@ function IADS:getSpyTargets(now, cuedTargets)
     self.state.spyReports = remaining
 end
 
--- Returns the source of the first cued target inside the site's cue range
+---@param samSite IADSSite
+---@param cuedTargets CuedTarget[]
+---@return string? source Source of the first cued target inside the site's cue range
 local function findCue(samSite, cuedTargets)
     for _, target in ipairs(cuedTargets) do
         if Spatial:getDistance2D(target, samSite.center) < samSite.cueRange then
@@ -429,10 +486,10 @@ local function findCue(samSite, cuedTargets)
     return nil
 end
 
--- =============================================================================
--- RULE 4: AUTONOMOUS FALLBACK
--- =============================================================================
-
+---Rule 4 (autonomous fallback): a site with no live EWR within
+---`config.ewrDetectionRange` runs autonomously.
+---@param samSite IADSSite
+---@return boolean
 function IADS:hasLiveEWRNear(samSite)
     for _, ewr in ipairs(self.state.ewrs) do
         if ewr.alive and Spatial:getDistance2D(ewr.center, samSite.center) < self.config.ewrDetectionRange then
@@ -442,7 +499,9 @@ function IADS:hasLiveEWRNear(samSite)
     return false
 end
 
--- True when the site's own radar tracks a blue aircraft inside autonomous range
+---@param samSite IADSSite
+---@param group Group The site's live group
+---@return boolean tracking True when the site's own radar tracks a blue aircraft inside autonomous range
 local function ownRadarHasTarget(samSite, group)
     local targets = group:getController():getDetectedTargets(Controller.Detection.RADAR)
     for _, target in ipairs(targets) do
@@ -457,6 +516,10 @@ local function ownRadarHasTarget(samSite, group)
     return false
 end
 
+---Rule 4 (autonomous fallback): turn the radar on for a random pulse, and
+---re-evaluate the site when the pulse ends.
+---@param samSite IADSSite
+---@param now number
 function IADS:startPulse(samSite, now)
     local pulseOnUntil = now + randomBetween(self.config.pulseOnMin, self.config.pulseOnMax)
     samSite.pulseOnUntil = pulseOnUntil
@@ -471,6 +534,11 @@ function IADS:startPulse(samSite, now)
     end, nil, pulseOnUntil)
 end
 
+---Rule 4 (autonomous fallback): continue, extend, end, or start a pulse. A
+---pulse is extended while the site's own radar tracks a target.
+---@param samSite IADSSite
+---@param group Group The site's live group
+---@param now number
 function IADS:updatePulse(samSite, group, now)
     if samSite.pulseOnUntil then
         if now < samSite.pulseOnUntil then
@@ -497,10 +565,10 @@ function IADS:updatePulse(samSite, group, now)
     self:setEmission(samSite, false, "autonomous, between pulses")
 end
 
--- =============================================================================
--- SITE EVALUATION
--- =============================================================================
-
+---Apply the emission control rules to a site, in priority order.
+---@param samSite IADSSite
+---@param now number
+---@param cuedTargets CuedTarget[]
 function IADS:evaluateSite(samSite, now, cuedTargets)
     if not samSite.alive then
         return
@@ -561,10 +629,8 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
     self:setEmission(samSite, false, "no cue")
 end
 
--- =============================================================================
--- MAIN LOOP
--- =============================================================================
-
+---Scheduled function: collect cued targets and evaluate every site.
+---@return number nextTime
 function IADS:update()
     local now = timer.getTime()
 
@@ -580,12 +646,10 @@ function IADS:update()
     return now + self.config.updateInterval
 end
 
--- =============================================================================
--- EVENT HANDLER
--- =============================================================================
-
 IADS.eventHandler = {}
 
+---Pass SHOT events to `IADS:handleShot`.
+---@param event table
 function IADS.eventHandler:onEvent(event)
     if event.id ~= world.event.S_EVENT_SHOT or not event.weapon or not event.initiator then
         return
@@ -599,6 +663,9 @@ function IADS.eventHandler:onEvent(event)
     end
 end
 
+---Track blue ARMs (rule 1) and missiles fired by SAM sites (rule 2).
+---@param initiator Unit
+---@param weapon Weapon
 function IADS:handleShot(initiator, weapon)
     if weapon:getDesc().guidance == Weapon.GuidanceType.RADAR_PASSIVE then
         if initiator:getCoalition() == coalition.side.BLUE then
@@ -619,12 +686,10 @@ function IADS:handleShot(initiator, weapon)
     end
 end
 
--- =============================================================================
--- PUBLIC API
--- =============================================================================
-
--- Called after Virtualization has spawned the permanent groups, so
--- spawnedGroupName is set for every registered site and EWR.
+---Start emission control on difficulties that have it. Call after
+---Virtualization has spawned the permanent groups, so spawnedGroupName is set
+---for every registered site and EWR.
+---@param difficulty string
 function IADS:enable(difficulty)
     self.state.difficulty = difficulty
 
@@ -667,6 +732,7 @@ function IADS:enable(difficulty)
     end, nil, timer.getTime() + INITIAL_UPDATE_DELAY)
 end
 
+---Mark IADS initialized. Runs once.
 function IADS:init()
     if self.state.initialized then
         log("Already initialized!")
@@ -677,10 +743,7 @@ function IADS:init()
     log("Initialization complete")
 end
 
--- =============================================================================
--- STATS
--- =============================================================================
-
+---@return { enabled: boolean, difficulty: string?, ewrCount: integer, samSiteCount: integer, activeRadars: integer, trackedARMs: integer }
 function IADS:getStats()
     local activeRadars = 0
     for _, samSite in ipairs(self.state.samSites) do
