@@ -33,8 +33,6 @@ Formations.config = {
     substitutionChance = 0.3, -- 30% chance for unit type substitution
 }
 
-local log = Logging:create("Formations")
-
 ---Get relative positions for a formation, in the platoon's frame:
 ---x is forward along the facing, y is to the right. `Formations:rotatePosition`
 ---maps this frame onto the map (x north, y east, heading clockwise from north).
@@ -115,44 +113,6 @@ function Formations:getRandomFormationType()
         self.FormationType.ECHELON_RIGHT,
     }
     return types[math.random(#types)]
-end
-
----Get a random formation type based on position within a sector.
----Center positions use LINE or WEDGE, side positions use WEDGE or ECHELON.
----@param numPairs integer Number of platoon pairs in the sector
----@param pairIndex integer Index of this pair, from 1
----@return FormationType
-function Formations:getFormationTypeByPosition(numPairs, pairIndex)
-    local isCenter = false
-
-    if numPairs == 1 then
-        -- Single pair is always center
-        isCenter = true
-    elseif numPairs == 2 then
-        -- First pair is center, second is side
-        isCenter = (pairIndex == 1)
-    else
-        -- For 3+ pairs, middle index is center
-        local middleIndex = math.ceil(numPairs / 2)
-        isCenter = (pairIndex == middleIndex)
-    end
-
-    if isCenter then
-        -- Center formations: LINE (horizontal) or WEDGE (vee)
-        local centerTypes = {
-            self.FormationType.LINE,
-            self.FormationType.WEDGE,
-        }
-        return centerTypes[math.random(#centerTypes)]
-    else
-        -- Side formations: WEDGE (vee) or ECHELON
-        local sideTypes = {
-            self.FormationType.WEDGE,
-            self.FormationType.ECHELON_LEFT,
-            self.FormationType.ECHELON_RIGHT,
-        }
-        return sideTypes[math.random(#sideTypes)]
-    end
 end
 
 ---Randomize a template by varying counts and potentially removing units.

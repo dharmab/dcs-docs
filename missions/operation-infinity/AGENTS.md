@@ -74,4 +74,4 @@ After changing a card, run `uv run python render_kneeboard.py` to re-render the 
 
 ## Not Implemented
 
-Do not assume these exist: enemy helicopters, Very Easy immortal/hold-fire targets, virtualized air assets, EPLRS membership for late joiners. `UnitTemplates.AAA` is defined but unused. The Maykop region has no enemy fighters (no intercept zone covers it).
+Do not assume these exist: enemy helicopters, Very Easy immortal/hold-fire targets, virtualized air assets, EPLRS membership for late joiners. The Maykop region has no enemy fighters (no intercept zone covers it).

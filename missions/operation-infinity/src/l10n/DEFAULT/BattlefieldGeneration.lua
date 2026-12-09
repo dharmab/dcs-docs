@@ -1252,7 +1252,7 @@ function BattlefieldGeneration:generateFuelStorage(index)
     end
 
     -- Fuel storage: ATZ fuel trucks (highly explosive targets)
-    local numTrucks = 3 + math.random(3) -- 3-6 fuel trucks
+    local numTrucks = 3 + math.random(3) -- 4-6 fuel trucks
     local template = {
         { type = "ATZ-10", count = numTrucks },
     }
@@ -1473,7 +1473,6 @@ end
 ---Place one approach route target beside the route near its waypoint.
 ---@param item ApproachRouteItem
 function BattlefieldGeneration:generateApproachRouteTarget(item)
-    local config = OperationInfinity.config
     local approachConfig = self:getApproachRouteConfig()
 
     -- Random position within the waypoint area, offset sideways from the route

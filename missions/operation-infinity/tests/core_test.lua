@@ -127,15 +127,6 @@ h.test("rotation preserves distance", function()
     h.near(math.sqrt(p.x * p.x + p.y * p.y), 50, 1e-9)
 end)
 
-h.test("center pairs use line or wedge, side pairs never use line", function()
-    h.load()
-    for _ = 1, 100 do
-        local center = Formations:getFormationTypeByPosition(3, 2)
-        h.ok(center == "LINE" or center == "WEDGE", "center " .. center)
-        h.ok(Formations:getFormationTypeByPosition(3, 1) ~= "LINE", "side pair used LINE")
-    end
-end)
-
 h.test("platoon units follow the template", function()
     h.load()
     local template = { { type = "T-72B", count = 2 }, { type = "BMP-2", count = 3 } }
