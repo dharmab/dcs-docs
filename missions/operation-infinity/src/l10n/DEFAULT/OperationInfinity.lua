@@ -495,6 +495,8 @@ function OperationInfinity:addEnemyConcentration(concentration)
     concentration.center = center
     concentration.radius = radius
 
+    ---Remove the concentration's circle and marker once every group in it is
+    ---destroyed.
     local function removeIfAllDestroyed()
         for _, vGroup in ipairs(groups) do
             if not vGroup.destroyed then
@@ -858,7 +860,8 @@ function OperationInfinity:generateBattlefield()
         virtNote = virtNote,
     }
 
-    -- Helper for progress messages
+    ---Show a generation progress message to the blue coalition.
+    ---@param msg string
     local function progress(msg)
         trigger.action.outTextForCoalition(coalition.side.BLUE, msg, 5)
     end
@@ -1366,7 +1369,9 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         local logArcpX = math.floor(orbit.arcp.x)
         local logArcpY = math.floor(orbit.arcp.y)
 
-        -- Poll until aircraft is airborne, then push orbit task
+        ---Push the orbit task once the aircraft is airborne. Called by
+        ---timer.scheduleFunction.
+        ---@return number? nextTime Time of the next check, or nil once the task is pushed
         local function checkAndPushOrbit()
             local grp = Group.getByName(groupName)
             if not grp or not grp:isExist() then
@@ -1479,6 +1484,10 @@ end
 function OperationInfinity:startMissionTimer()
     log("Starting mission timer - " .. self.config.missionDuration .. " seconds")
 
+    ---Issue due time warnings, and end the mission when time runs out. Called
+    ---by timer.scheduleFunction.
+    ---@param currentTime number
+    ---@return number? nextTime Time of the next check, or nil after the mission ends
     local function checkMissionTime(_, currentTime)
         local missionTime = timer.getTime()
         local timeRemaining = OperationInfinity.config.missionDuration - missionTime

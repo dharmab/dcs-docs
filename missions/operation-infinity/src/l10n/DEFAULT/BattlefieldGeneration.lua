@@ -916,6 +916,7 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
     -- With a frontline, the battery is battery.rearOffset behind the platoon
     -- it shells: in range, and out of the ISAF platoons' direct fire.
     -- Without one, it is anywhere near a target aerodrome.
+    ---@return Vec2
     local function pickAnchor()
         if targetPos then
             return randomArtilleryAnchor(targetPos, battery.rearOffset)
@@ -1094,6 +1095,10 @@ local function buildSupplyDepotLayout(center, mirror, trucks)
     end
 
     local layout = {}
+    ---Add a layout entry at def's slot, rotated to the depot's facing, with
+    ---position and heading jitter.
+    ---@param def { type: string, forward: number, right: number }
+    ---@param static? table Static definition, or nil for a vehicle
     local function place(def, static)
         local jitter = Spatial:randomPointInRadius({ x = 0, y = 0 }, DEPOT_POSITION_JITTER_METERS)
         local slot = { x = def.forward + jitter.x, y = mirror * def.right + jitter.y }
@@ -1152,6 +1157,7 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     -- With a frontline, depots spread across the rear area up to a few miles
     -- behind it. Without one, they are 5-20 km from a target aerodrome.
     local hasFrontline = #state.battlefield.frontline.isafPositions > 0
+    ---@return Vec2
     local function pickAnchor()
         if hasFrontline then
             return randomRearAreaAnchor()
@@ -1169,6 +1175,8 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         truckCount = truckCount - 1
     end
     local trucks = rollDepotTrucks(truckCount)
+    ---@param candidate Vec2
+    ---@return DepotLayoutEntry[]
     local function buildLayout(candidate)
         return buildSupplyDepotLayout(candidate, mirror, trucks)
     end
@@ -1238,6 +1246,7 @@ function BattlefieldGeneration:generateFuelStorage(index)
     local state = OperationInfinity.state
 
     -- Position fuel storage 3-15km from a random target aerodrome
+    ---@return Vec2
     local function pickAnchor()
         return randomPointNearRandomAerodrome(state.battlefield.targetAerodromes, 3000, 15000)
     end
@@ -1468,6 +1477,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     local approachConfig = self:getApproachRouteConfig()
 
     -- Random position within the waypoint area, offset sideways from the route
+    ---@return Vec2
     local function pickAnchor()
         local lateralOffset = approachConfig.corridorOffsetMin
             + math.random() * (approachConfig.corridorOffsetMax - approachConfig.corridorOffsetMin)
@@ -1705,6 +1715,9 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
 
     -- One SHORAD per long-range site, never two
     local nextIndex = {}
+    ---Take the next unused site of a SHORAD type as a point defense work item.
+    ---@param shoradType string Key in `IADS.siteTypes`
+    ---@return { samType: string, template: table[], index: integer }? item nil if all sites of the type are taken
     local function claimSHORAD(shoradType)
         local available = counts[shoradType] or 0
         local used = nextIndex[shoradType] or 0
@@ -1764,6 +1777,8 @@ end
 function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
     local state = OperationInfinity.state
 
+    ---@param candidate Vec2
+    ---@return PlacedUnit[]
     local function buildUnits(candidate)
         return self:buildSAMUnits(samType, template, candidate)
     end
@@ -1909,6 +1924,9 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
 
     local units = {}
     local facing = self:threatFacing(center)
+    ---Add a unit of types[i] at positions[i], facing the threat axis.
+    ---@param types string[]
+    ---@param positions Vec2[]
     local function addUnits(types, positions)
         for i, unitType in ipairs(types) do
             units[#units + 1] = {
@@ -2133,6 +2151,8 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
     -- Apply template randomization and position in a defensive formation
     local randomizedTemplate = Formations:randomizeTemplate(template)
     local facing = BattlefieldGeneration:threatFacing(aerodrome)
+    ---@param candidate Vec2
+    ---@return PlacedUnit[]
     local function buildUnits(candidate)
         return Formations:buildPlatoonUnits(randomizedTemplate, candidate, {
             formation = Formations.FormationType.WEDGE,

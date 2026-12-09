@@ -362,6 +362,8 @@ end
 ---@param speed number m/s
 ---@return table task
 local function shipRoute(fromPos, toPos, speed)
+    ---@param pos Vec2
+    ---@return table waypoint
     local function point(pos)
         return {
             x = pos.x,
@@ -714,6 +716,8 @@ function CarrierOps:updatePlaneGuard()
         speed = math.max(cfg.minSpeed, math.min(cfg.cruiseSpeed, speed))
     end
 
+    ---@param pos Vec2
+    ---@return table waypoint
     local function point(pos)
         return {
             x = pos.x,
