@@ -1,4 +1,4 @@
--- Fuzzed F10 map hints for artillery, supply depots, and fuel storage
+-- Fuzzed F10 map hints for artillery, compounds, and fuel storage
 local h = require("harness")
 
 local SEEDS = { 1, 2, 3 }
@@ -53,14 +53,18 @@ h.test("deep strike targets get hint circles that contain them", function()
     end
 end)
 
-h.test("only artillery, depots, and fuel storage are hinted", function()
+h.test("only artillery, compounds, and fuel storage are hinted", function()
+    local hintedPrefixes = { "Artillery", "Depot", "Encampment", "RepairPoint", "FuelStorage" }
     local env = h.load()
     h.generate(env, "Normal", "180", "southeast")
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local expected = vGroup.name:match("^Artillery%-")
-            or vGroup.name:match("^Depot%-")
-            or vGroup.name:match("^FuelStorage%-")
-        h.eq(vGroup.hint ~= nil, expected ~= nil, vGroup.name)
+        local expected = false
+        for _, prefix in ipairs(hintedPrefixes) do
+            if vGroup.name:match("^" .. prefix .. "%-%d+$") then
+                expected = true
+            end
+        end
+        h.eq(vGroup.hint ~= nil, expected, vGroup.name)
     end
 end)
 

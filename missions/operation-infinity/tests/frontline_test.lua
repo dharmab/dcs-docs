@@ -195,23 +195,30 @@ h.test("frontline platoons have an ammo truck near every unit", function()
     end
 end)
 
-h.test("supply depots spread across the rear area behind the frontline", function()
-    local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
+h.test("compounds stay behind the frontline", function()
+    local config = OperationInfinity.config.behindLines
+    -- Minimum meters behind the front for each compound name prefix
+    local minBehindByPrefix = {
+        ["Depot%-"] = config.depotRearOffset[1],
+        ["Encampment%-"] = config.depotRearOffset[1],
+        ["RepairPoint%-"] = config.artilleryMinBehindFrontline,
+    }
     for _, combo in ipairs(h.regionPlaytimes()) do
         for _, seed in ipairs(SEEDS) do
             local env = h.load({ seed = seed })
             h.generate(env, "Normal", combo.playtime, combo.region)
             local frontline = OperationInfinity.state.battlefield.frontline
             if #frontline.isafPositions > 0 then
-                local depots = frontlineGroups("Depot%-")
                 local label = combo.region .. " seed " .. seed
-                h.ok(#depots > 0, "no depots in " .. label)
-                for _, depot in ipairs(depots) do
-                    local behind = BattlefieldGeneration:distanceBehindFrontline(depot.center)
-                    h.ok(
-                        behind >= minRearOffset,
-                        depot.name .. " is " .. math.floor(behind) .. " m behind the front in " .. label
-                    )
+                h.ok(#frontlineGroups("Depot%-") > 0, "no depots in " .. label)
+                for prefix, minBehind in pairs(minBehindByPrefix) do
+                    for _, compound in ipairs(frontlineGroups(prefix)) do
+                        local behind = BattlefieldGeneration:distanceBehindFrontline(compound.center)
+                        h.ok(
+                            behind >= minBehind,
+                            compound.name .. " is " .. math.floor(behind) .. " m behind the front in " .. label
+                        )
+                    end
                 end
             end
         end

@@ -616,8 +616,8 @@ local function randomArtilleryAnchor(platoon, rearOffsetRange)
     }
 end
 
----Roll whether a new artillery battery or supply depot gets a SHORAD escort
----(see generateTargetSHORAD). The target gives up one gun or truck to keep
+---Roll whether a new artillery battery or compound gets a SHORAD escort
+---(see generateTargetSHORAD). The target gives up one gun or vehicle to keep
 ---the unit count about the same. Escorts on the frontline side stay as far
 ---behind the frontline as artillery, out of ISAF direct fire.
 ---@return boolean hasSHORAD Always false on difficulties with no SHORAD units
@@ -681,7 +681,8 @@ local function generateTargetSHORAD(targetName, center)
 end
 
 ---Generation step 2: behind-lines targets (convoys, artillery, patrols,
----supply depots, and in deep strike regions, fuel storage), in batches.
+---supply depots, encampments, repair points, and in deep strike regions, fuel
+---storage), in batches.
 ---Required targets are placed first, before the unit budget can run out.
 ---@param onComplete? fun()
 function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
@@ -704,6 +705,8 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     local numPatrols = math.random(cfg.patrolCount[1], cfg.patrolCount[2])
 
     local numDepots = math.random(cfg.depotCount[1], cfg.depotCount[2])
+    local numEncampments = math.random(cfg.encampmentCount[1], cfg.encampmentCount[2])
+    local numRepairPoints = math.random(cfg.repairPointCount[1], cfg.repairPointCount[2])
     -- Deep strike adds fuel tanks
     local numFuelTanks = isDeepStrike and math.random(cfg.fuelTankCount[1], cfg.fuelTankCount[2]) or 0
 
@@ -726,6 +729,12 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     end
     for i = 2, numDepots do
         workItems[#workItems + 1] = { type = "depot", index = i }
+    end
+    for i = 1, numEncampments do
+        workItems[#workItems + 1] = { type = "encampment", index = i }
+    end
+    for i = 1, numRepairPoints do
+        workItems[#workItems + 1] = { type = "repair", index = i }
     end
     for i = 1, numFuelTanks do
         workItems[#workItems + 1] = { type = "fuel", index = i }
@@ -759,7 +768,11 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
         .. numPatrols
         .. " patrols, "
         .. numDepots
-        .. " depots"
+        .. " depots, "
+        .. numEncampments
+        .. " encampments, "
+        .. numRepairPoints
+        .. " repair points"
     if isDeepStrike then
         logMsg = logMsg .. ", " .. numFuelTanks .. " fuel tanks"
     end
@@ -786,6 +799,10 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
                 if item.required and not placed then
                     log("WARNING: Could not place required " .. item.type .. " after " .. tries .. " tries")
                 end
+            elseif item.type == "encampment" then
+                BattlefieldGeneration:generateEncampment(item.index)
+            elseif item.type == "repair" then
+                BattlefieldGeneration:generateRepairPoint(item.index)
             elseif item.type == "patrol" then
                 BattlefieldGeneration:generatePatrolGroup(item.index)
             elseif item.type == "fuel" then
@@ -1043,35 +1060,41 @@ local function shuffled(list)
     return copy
 end
 
----Roll trucks for a supply depot: random types from
----`UnitTemplates.SupplyDepot.truckTypes` in random truckSlots.
----@param count integer
----@return { type: string, forward: number, right: number }[] trucks Layout entries
-local function rollDepotTrucks(count)
-    local template = UnitTemplates.SupplyDepot
-    local types = shuffled(template.truckTypes)
-    local slots = shuffled(template.truckSlots)
-    local trucks = {}
-    for i = 1, count do
-        trucks[i] = { type = types[i].type, forward = slots[i].forward, right = slots[i].right }
+---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
+---fixedVehicles entry, then poolCount random types from vehicleTypes in random
+---vehicleSlots.
+---@param template CompoundTemplate
+---@param poolCount integer
+---@return { type: string, forward: number, right: number }[] vehicles Layout entries
+local function rollCompoundVehicles(template, poolCount)
+    local vehicles = {}
+    for _, def in ipairs(template.fixedVehicles) do
+        local unitType = UnitTemplates:getSubstitute(def.type)
+        vehicles[#vehicles + 1] = { type = unitType, forward = def.forward, right = def.right }
     end
-    return trucks
+    local types = shuffled(template.vehicleTypes)
+    local slots = shuffled(template.vehicleSlots)
+    for i = 1, poolCount do
+        vehicles[#vehicles + 1] = { type = types[i].type, forward = slots[i].forward, right = slots[i].right }
+    end
+    return vehicles
 end
 
----A vehicle or static in a supply depot layout.
----@class DepotLayoutEntry: PlacedUnit
----@field static? table The static's entry in `UnitTemplates.SupplyDepot.statics`; nil for vehicles
+---A vehicle or static in a compound layout.
+---@class CompoundLayoutEntry: PlacedUnit
+---@field static? table The static's entry in the compound template's statics; nil for vehicles
 
----Lay out the vehicles and statics of a supply depot (`UnitTemplates.SupplyDepot`)
----at center, with its entrance toward the nearest road.
+---Lay out the vehicles and statics of a compound at center, with its entrance
+---toward the nearest road.
+---@param template CompoundTemplate
 ---@param center Vec2
 ---@param mirror integer 1, or -1 to flip the layout left to right
----@param trucks { type: string, forward: number, right: number }[] From rollDepotTrucks
----@return DepotLayoutEntry[]
-local function buildSupplyDepotLayout(center, mirror, trucks)
-    -- Random offset of each depot object from its layout slot, and of its heading
-    local DEPOT_POSITION_JITTER_METERS = 1.5
-    local DEPOT_HEADING_JITTER_RADIANS = math.rad(8)
+---@param vehicles { type: string, forward: number, right: number }[] From rollCompoundVehicles
+---@return CompoundLayoutEntry[]
+local function buildCompoundLayout(template, center, mirror, vehicles)
+    -- Random offset of each compound object from its layout slot, and of its heading
+    local COMPOUND_POSITION_JITTER_METERS = 1.5
+    local COMPOUND_HEADING_JITTER_RADIANS = math.rad(8)
 
     local facing = math.random() * Measure.tau
     local roadPos = Terrain:snapToRoad(center)
@@ -1080,27 +1103,27 @@ local function buildSupplyDepotLayout(center, mirror, trucks)
     end
 
     local layout = {}
-    ---Add a layout entry at def's slot, rotated to the depot's facing, with
+    ---Add a layout entry at def's slot, rotated to the compound's facing, with
     ---position and heading jitter.
     ---@param def { type: string, forward: number, right: number }
     ---@param static? table Static definition, or nil for a vehicle
     local function place(def, static)
-        local jitter = Spatial:randomPointInRadius({ x = 0, y = 0 }, DEPOT_POSITION_JITTER_METERS)
+        local jitter = Spatial:randomPointInRadius({ x = 0, y = 0 }, COMPOUND_POSITION_JITTER_METERS)
         local slot = { x = def.forward + jitter.x, y = mirror * def.right + jitter.y }
         local offset = Formations:rotatePosition(slot, facing)
         layout[#layout + 1] = {
             type = def.type,
             x = center.x + offset.x,
             y = center.y + offset.y,
-            heading = facing + Spatial:randomSigned(DEPOT_HEADING_JITTER_RADIANS),
+            heading = facing + Spatial:randomSigned(COMPOUND_HEADING_JITTER_RADIANS),
             skill = "High",
             static = static,
         }
     end
-    for _, def in ipairs(trucks) do
+    for _, def in ipairs(vehicles) do
         place(def, nil)
     end
-    for _, def in ipairs(UnitTemplates.SupplyDepot.statics) do
+    for _, def in ipairs(template.statics) do
         if not def.chance or math.random() < def.chance then
             place(def, def)
         end
@@ -1108,15 +1131,15 @@ local function buildSupplyDepotLayout(center, mirror, trucks)
     return layout
 end
 
----Spawn a depot's decoration statics. They are not virtualized: statics have
----no AI, and they stay as scenery after the depot's vehicles are destroyed.
----@param depotName string
----@param statics DepotLayoutEntry[] Entries with static set
-local function spawnDepotStatics(depotName, statics)
+---Spawn a compound's decoration statics. They are not virtualized: statics
+---have no AI, and they stay as scenery after the vehicles are destroyed.
+---@param compoundName string
+---@param statics CompoundLayoutEntry[] Entries with static set
+local function spawnCompoundStatics(compoundName, statics)
     for i, entry in ipairs(statics) do
         local def = entry.static
         local ok, result = pcall(coalition.addStaticObject, country.id.CJTF_RED, {
-            name = depotName .. "-Static-" .. i,
+            name = compoundName .. "-Static-" .. i,
             type = def.type,
             category = def.category,
             shape_name = def.shape,
@@ -1127,83 +1150,76 @@ local function spawnDepotStatics(depotName, statics)
             dead = false,
         })
         if not ok or not result then
-            log("WARNING: Could not spawn " .. def.type .. " at " .. depotName .. ": " .. tostring(result))
+            log("WARNING: Could not spawn " .. def.type .. " at " .. compoundName .. ": " .. tostring(result))
         end
     end
 end
 
----Place a supply depot beside a road. With a frontline, depots spread across
----the rear area; without one, they are near a target aerodrome.
----@param index integer
----@return boolean placed True if the depot was placed and registered
-function BattlefieldGeneration:generateSupplyDepot(index)
-    -- Depots are near a road. Each depot rolls how far from the road point it
-    -- searches (min/max meters) and how far every vehicle and static must be
-    -- from the road, so some depots are beside the road and others back from it.
-    local DEPOT_MAX_ROAD_DISTANCE_METERS = { 100, 250 }
-    local DEPOT_ROAD_CLEARANCE_METERS = { 15, 30 }
-    -- Without a frontline, depots are this far (min/max meters) from a target aerodrome
-    local DEPOT_AERODROME_DISTANCE_METERS = { 5000, 20000 }
-    local DEPOT_MAX_SLOPE_DEGREES = 8
-    -- Steepest ground under any one depot vehicle or static. Tents and other
+---Options for generateCompound.
+---@class CompoundOptions
+---@field template CompoundTemplate Such as `UnitTemplates.SupplyDepot`
+---@field name string Group name
+---@field label string Name in log lines
+---@field hint string F10 map hint label
+---@field pickAnchor fun(): Vec2 Returns a random anchor point
+---@field minBehindFrontline number Meters the compound stays behind the frontline, when there is one
+
+---Place and register a compound target (supply depot, encampment, or repair
+---point) beside a road.
+---@param options CompoundOptions
+---@return boolean placed True if the compound was placed and registered
+local function generateCompound(options)
+    -- Compounds are near a road. Each compound rolls how far from the road
+    -- point it searches (min/max meters) and how far every vehicle and static
+    -- must be from the road, so some compounds are beside the road and others
+    -- back from it.
+    local COMPOUND_MAX_ROAD_DISTANCE_METERS = { 100, 250 }
+    local COMPOUND_ROAD_CLEARANCE_METERS = { 15, 30 }
+    local COMPOUND_MAX_SLOPE_DEGREES = 8
+    -- Steepest ground under any one compound vehicle or static. Tents and other
     -- statics stay upright, so on steeper ground they clip into the hillside.
-    local DEPOT_MAX_UNIT_SLOPE_DEGREES = 4
+    local COMPOUND_MAX_UNIT_SLOPE_DEGREES = 4
 
     local state = OperationInfinity.state
-
-    -- With a frontline, depots spread across the rear area up to a few miles
-    -- behind it. Without one, they are near a target aerodrome.
+    local template = options.template
     local hasFrontline = #state.battlefield.frontline.isafPositions > 0
-    ---@return Vec2
-    local function pickAnchor()
-        if hasFrontline then
-            return randomRearAreaAnchor()
-        end
-        return randomPointNearRandomAerodrome(
-            state.battlefield.targetAerodromes,
-            DEPOT_AERODROME_DISTANCE_METERS[1],
-            DEPOT_AERODROME_DISTANCE_METERS[2]
-        )
-    end
-    local minRearOffset = OperationInfinity.config.behindLines.depotRearOffset[1]
 
     local mirror = math.random() < 0.5 and -1 or 1
-    local truckCountRange = UnitTemplates.SupplyDepot.truckCount
-    local truckCount = math.random(truckCountRange[1], truckCountRange[2])
-    -- A depot with a SHORAD escort gives up one truck for it
+    local poolCount = math.random(template.vehicleCount[1], template.vehicleCount[2])
+    -- A compound with a SHORAD escort gives up one vehicle for it
     local hasSHORAD = rollTargetSHORAD()
     if hasSHORAD then
-        truckCount = truckCount - 1
+        poolCount = poolCount - 1
     end
-    local trucks = rollDepotTrucks(truckCount)
+    local vehicles = rollCompoundVehicles(template, poolCount)
     ---@param candidate Vec2
-    ---@return DepotLayoutEntry[]
+    ---@return CompoundLayoutEntry[]
     local function buildLayout(candidate)
-        return buildSupplyDepotLayout(candidate, mirror, trucks)
+        return buildCompoundLayout(template, candidate, mirror, vehicles)
     end
-    -- Depots are on flat ground beside a road, not on it
-    local maxRoadDistance = math.random(DEPOT_MAX_ROAD_DISTANCE_METERS[1], DEPOT_MAX_ROAD_DISTANCE_METERS[2])
+    -- Compounds are on flat ground beside a road, not on it
+    local maxRoadDistance = math.random(COMPOUND_MAX_ROAD_DISTANCE_METERS[1], COMPOUND_MAX_ROAD_DISTANCE_METERS[2])
     local layoutOptions = {
-        maxSlope = DEPOT_MAX_SLOPE_DEGREES,
-        maxUnitSlope = DEPOT_MAX_UNIT_SLOPE_DEGREES,
+        maxSlope = COMPOUND_MAX_SLOPE_DEGREES,
+        maxUnitSlope = COMPOUND_MAX_UNIT_SLOPE_DEGREES,
         maxRoadDistance = maxRoadDistance,
-        minRoadDistance = math.random(DEPOT_ROAD_CLEARANCE_METERS[1], DEPOT_ROAD_CLEARANCE_METERS[2]),
+        minRoadDistance = math.random(COMPOUND_ROAD_CLEARANCE_METERS[1], COMPOUND_ROAD_CLEARANCE_METERS[2]),
     }
 
-    local pos, layout = placeWithRetries(pickAnchor, function(anchor)
+    local pos, layout = placeWithRetries(options.pickAnchor, function(anchor)
         local candidatePos, candidateLayout =
             Terrain:findValidLayout(anchor, maxRoadDistance, buildLayout, layoutOptions)
-        -- Snapping to a road can move a depot toward the front
+        -- Snapping to a road can move a compound toward the front
         local tooCloseToFront = candidatePos ~= nil
             and hasFrontline
-            and BattlefieldGeneration:distanceBehindFrontline(candidatePos) < minRearOffset
+            and BattlefieldGeneration:distanceBehindFrontline(candidatePos) < options.minBehindFrontline
         if tooCloseToFront then
             return nil
         end
         return candidatePos, candidateLayout
     end)
     if not pos or not layout then
-        log("Skipping Depot-" .. index .. " - no valid terrain")
+        log("Skipping " .. options.name .. " - no valid terrain")
         return false
     end
 
@@ -1216,9 +1232,8 @@ function BattlefieldGeneration:generateSupplyDepot(index)
         end
     end
 
-    local name = "Depot-" .. index
     local vGroup = Virtualization:registerGroup({
-        name = name,
+        name = options.name,
         center = pos,
         units = units,
         countryId = country.id.CJTF_RED,
@@ -1226,19 +1241,89 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     }, {
         immortal = false,
         invisible = false,
-        hint = "SUPPLY DEPOT",
+        hint = options.hint,
     })
     if not vGroup then
         return false
     end
-    spawnDepotStatics(name, statics)
+    spawnCompoundStatics(options.name, statics)
 
     local position = math.floor(pos.x) .. ", " .. math.floor(pos.y)
-    log("Generated supply depot at (" .. position .. ") with " .. #statics .. " statics")
+    log("Generated " .. options.label .. " at (" .. position .. ") with " .. #statics .. " statics")
     if hasSHORAD then
-        generateTargetSHORAD(name, pos)
+        generateTargetSHORAD(options.name, pos)
     end
     return true
+end
+
+---Get a random anchor for a rear-area compound. With a frontline, compounds
+---spread across the rear area up to a few miles behind it. Without one, they
+---are near a target aerodrome.
+---@return Vec2
+local function randomCompoundAnchor()
+    -- Without a frontline, compounds are this far (min/max meters) from a target aerodrome
+    local COMPOUND_AERODROME_DISTANCE_METERS = { 5000, 20000 }
+
+    local battlefield = OperationInfinity.state.battlefield
+    if #battlefield.frontline.isafPositions > 0 then
+        return randomRearAreaAnchor()
+    end
+    local range = COMPOUND_AERODROME_DISTANCE_METERS
+    return randomPointNearRandomAerodrome(battlefield.targetAerodromes, range[1], range[2])
+end
+
+---Place a supply depot beside a road in the rear area.
+---@param index integer
+---@return boolean placed True if the depot was placed and registered
+function BattlefieldGeneration:generateSupplyDepot(index)
+    return generateCompound({
+        template = UnitTemplates.SupplyDepot,
+        name = "Depot-" .. index,
+        label = "supply depot",
+        hint = "SUPPLY DEPOT",
+        pickAnchor = randomCompoundAnchor,
+        minBehindFrontline = OperationInfinity.config.behindLines.depotRearOffset[1],
+    })
+end
+
+---Place an encampment beside a road in the rear area.
+---@param index integer
+---@return boolean placed True if the encampment was placed and registered
+function BattlefieldGeneration:generateEncampment(index)
+    return generateCompound({
+        template = UnitTemplates.Encampment,
+        name = "Encampment-" .. index,
+        label = "encampment",
+        hint = "ENCAMPMENT",
+        pickAnchor = randomCompoundAnchor,
+        minBehindFrontline = OperationInfinity.config.behindLines.depotRearOffset[1],
+    })
+end
+
+---Place a repair point beside a road. With a frontline, repair points are
+---close behind it, where damaged tanks come back to. Without one, they are
+---placed like depots.
+---@param index integer
+---@return boolean placed True if the repair point was placed and registered
+function BattlefieldGeneration:generateRepairPoint(index)
+    local config = OperationInfinity.config.behindLines
+    local frontlinePositions = OperationInfinity.state.battlefield.frontline.isafPositions
+    ---@return Vec2
+    local function pickAnchor()
+        if #frontlinePositions > 0 then
+            local platoon = frontlinePositions[math.random(#frontlinePositions)]
+            return randomArtilleryAnchor(platoon, config.repairPointRearOffset)
+        end
+        return randomCompoundAnchor()
+    end
+    return generateCompound({
+        template = UnitTemplates.RepairPoint,
+        name = "RepairPoint-" .. index,
+        label = "repair point",
+        hint = "REPAIR POINT",
+        pickAnchor = pickAnchor,
+        minBehindFrontline = config.artilleryMinBehindFrontline,
+    })
 end
 
 ---Place fuel trucks on flat ground near a road, near a target aerodrome.
