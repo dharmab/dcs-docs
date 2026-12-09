@@ -203,21 +203,16 @@ function Formations:buildPlatoonUnits(template, center, options)
             -- Rotate position to face the correct direction
             local rotatedPos = self:rotatePosition(formPos, facing)
 
-            -- Add random jitter (10-15m, visible from aircraft altitude)
-            local jitterAmount = jitterMin + math.random() * (jitterMax - jitterMin)
-            local jitterAngle = math.random() * Measure.tau
-            local jitterX = jitterAmount * math.cos(jitterAngle)
-            local jitterY = jitterAmount * math.sin(jitterAngle)
-
-            -- Add heading variance (+/-10 degrees from facing)
-            local headingVariance = (math.random() - 0.5) * math.rad(20)
-            local unitHeading = facing + headingVariance
+            -- Random jitter, visible from aircraft altitude
+            local slot = { x = center.x + rotatedPos.x, y = center.y + rotatedPos.y }
+            local pos = Spatial:randomPointInRing(slot, jitterMin, jitterMax)
 
             units[#units + 1] = {
                 type = def.type,
-                x = center.x + rotatedPos.x + jitterX,
-                y = center.y + rotatedPos.y + jitterY,
-                heading = unitHeading,
+                x = pos.x,
+                y = pos.y,
+                -- Heading within 10 degrees of the facing
+                heading = facing + Spatial:randomSigned(math.rad(10)),
                 -- Ground AI below "High" is ineffective; lower skills miss
                 -- consistently and fail to engage targets at realistic ranges
                 skill = "High",

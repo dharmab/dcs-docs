@@ -127,11 +127,7 @@ function Terrain:calculateMaxSlope(center, sampleRadius)
 
     -- Sample 8 points around center
     for i = 0, 7 do
-        local angle = i * (math.pi / 4)
-        local samplePos = {
-            x = center.x + sampleRadius * math.cos(angle),
-            y = center.y + sampleRadius * math.sin(angle),
-        }
+        local samplePos = Spatial:pointAt(center, i * (math.pi / 4), sampleRadius)
 
         local ok, sampleHeight = pcall(land.getHeight, samplePos)
         if ok then
@@ -202,14 +198,11 @@ end
 ---@param pos Vec2
 ---@return number distance Meters; 999999 if there is no road
 function Terrain:getDistanceToNearestRoad(pos)
-    local ok, roadX, roadY = pcall(land.getClosestPointOnRoads, "roads", pos.x, pos.y)
-    if not ok or not roadX then
+    local roadPos = self:snapToRoad(pos)
+    if not roadPos then
         return 999999
     end
-
-    local dx = roadX - pos.x
-    local dy = roadY - pos.y
-    return math.sqrt(dx * dx + dy * dy)
+    return Spatial:getDistance2D(pos, roadPos)
 end
 
 ---Check land cover, surface type, slope, roughness, road distance, and scenery
@@ -368,10 +361,7 @@ function Terrain:getRoadDirection(roadPos)
     local startAngle = math.random() * Measure.tau
     for i = 1, directions do
         local angle = startAngle + i * Measure.tau / directions
-        local snapped = self:snapToRoad({
-            x = roadPos.x + probe * math.cos(angle),
-            y = roadPos.y + probe * math.sin(angle),
-        })
+        local snapped = self:snapToRoad(Spatial:pointAt(roadPos, angle, probe))
         if snapped then
             local dx, dy = snapped.x - roadPos.x, snapped.y - roadPos.y
             local length = math.sqrt(dx * dx + dy * dy)

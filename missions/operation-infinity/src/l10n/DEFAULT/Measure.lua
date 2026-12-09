@@ -21,10 +21,13 @@ local SECONDS_PER_HOUR = 3600
 Measure = {}
 
 Measure.foot = 0.3048
+Measure.kilometer = 1000
 Measure.nauticalMile = 1852
 Measure.knot = Measure.nauticalMile / SECONDS_PER_HOUR
 ---One full turn in radians (2π)
 Measure.tau = 2 * math.pi
+---Standard gravity, m/s²
+Measure.gravity = 9.81
 
 ---@param meters number
 ---@return integer feet Rounded

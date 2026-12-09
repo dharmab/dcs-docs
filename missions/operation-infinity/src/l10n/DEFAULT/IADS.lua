@@ -132,13 +132,6 @@ IADS.state = {
 
 local log = Logging:create("IADS")
 
----@param min number
----@param max number
----@return number
-local function randomBetween(min, max)
-    return min + math.random() * (max - min)
-end
-
 ---Register an EWR whose radar detections cue SAM sites.
 ---@param pGroup VirtualGroup Returned by `Virtualization:registerPermanentGroup`. The live group name (`pGroup.spawnedGroupName`) is resolved at lookup time.
 function IADS:registerEWR(pGroup)
@@ -189,7 +182,7 @@ function IADS:registerSAMSite(pGroup, siteType, center)
         .. " ("
         .. siteType
         .. ", cue "
-        .. math.floor(samSite.cueRange / 1000)
+        .. math.floor(samSite.cueRange / Measure.kilometer)
         .. " km)"
     )
 
@@ -284,7 +277,7 @@ end
 ---@param now number
 ---@param reason string Written to the log
 function IADS:startDarkPeriod(samSite, now, reason)
-    local darkUntil = now + randomBetween(self.config.darkPeriodMin, self.config.darkPeriodMax)
+    local darkUntil = now + Spatial:randomBetween(self.config.darkPeriodMin, self.config.darkPeriodMax)
     if darkUntil > samSite.darkUntil then
         samSite.darkUntil = darkUntil
     end
@@ -394,8 +387,8 @@ function IADS:getEWRTargets(cuedTargets)
                         local id = object:getID()
                         if not seen[id] then
                             seen[id] = true
-                            local pos = object:getPoint()
-                            cuedTargets[#cuedTargets + 1] = { x = pos.x, y = pos.z, source = "EWR cue" }
+                            local pos = Spatial:toVec2(object:getPoint())
+                            cuedTargets[#cuedTargets + 1] = { x = pos.x, y = pos.y, source = "EWR cue" }
                         end
                     end
                 end
@@ -429,13 +422,13 @@ function IADS:runSpyCycle(now)
             for _, unit in ipairs(group:getUnits()) do
                 if unit:isExist() and unit:inAir() then
                     local pos = unit:getPoint()
-                    local pos2D = { x = pos.x, y = pos.z }
+                    local pos2D = Spatial:toVec2(pos)
                     local agl = pos.y - land.getHeight(pos2D)
                     if
                         agl < self.config.spyMaxAltitudeAGL
                         and isInSpyTerritory(pos2D, aerodromes, self.config.spyTerritoryRadius)
                     then
-                        local activeAt = now + randomBetween(self.config.spyDelayMin, self.config.spyDelayMax)
+                        local activeAt = now + Spatial:randomBetween(self.config.spyDelayMin, self.config.spyDelayMax)
                         self.state.spyReports[#self.state.spyReports + 1] = {
                             x = pos2D.x,
                             y = pos2D.y,
@@ -459,7 +452,7 @@ end
 function IADS:getSpyTargets(now, cuedTargets)
     if now >= self.state.nextSpyReportTime then
         self:runSpyCycle(now)
-        self.state.nextSpyReportTime = now + randomBetween(self.config.spyCycleMin, self.config.spyCycleMax)
+        self.state.nextSpyReportTime = now + Spatial:randomBetween(self.config.spyCycleMin, self.config.spyCycleMax)
     end
 
     local remaining = {}
@@ -507,8 +500,8 @@ local function ownRadarHasTarget(samSite, group)
     for _, target in ipairs(targets) do
         local object = target.object
         if isBlueAircraft(object) then
-            local pos = object:getPoint()
-            if Spatial:getDistance2D({ x = pos.x, y = pos.z }, samSite.center) < samSite.autonomousRange then
+            local pos = Spatial:toVec2(object:getPoint())
+            if Spatial:getDistance2D(pos, samSite.center) < samSite.autonomousRange then
                 return true
             end
         end
@@ -521,7 +514,7 @@ end
 ---@param samSite IADSSite
 ---@param now number
 function IADS:startPulse(samSite, now)
-    local pulseOnUntil = now + randomBetween(self.config.pulseOnMin, self.config.pulseOnMax)
+    local pulseOnUntil = now + Spatial:randomBetween(self.config.pulseOnMin, self.config.pulseOnMax)
     samSite.pulseOnUntil = pulseOnUntil
     self:setEmission(samSite, true, "autonomous pulse")
 
@@ -552,7 +545,7 @@ function IADS:updatePulse(samSite, group, now)
             return
         end
         samSite.pulseOnUntil = nil
-        samSite.nextPulseTime = now + randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
+        samSite.nextPulseTime = now + Spatial:randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
         self:setEmission(samSite, false, "pulse over")
         return
     end
@@ -612,11 +605,11 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
         samSite.autonomous = autonomous
         if autonomous then
             samSite.pulseOnUntil = nil
-            samSite.nextPulseTime = now + randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
+            samSite.nextPulseTime = now + Spatial:randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
             log(
                 samSite.name
                 .. " autonomous: no live EWR within "
-                .. math.floor(self.config.ewrDetectionRange / 1000)
+                .. math.floor(self.config.ewrDetectionRange / Measure.kilometer)
                 .. " km"
             )
         end
@@ -723,7 +716,8 @@ function IADS:enable(difficulty)
         end
     end
 
-    self.state.nextSpyReportTime = timer.getTime() + randomBetween(self.config.spyCycleMin, self.config.spyCycleMax)
+    local firstSpyCycleDelay = Spatial:randomBetween(self.config.spyCycleMin, self.config.spyCycleMax)
+    self.state.nextSpyReportTime = timer.getTime() + firstSpyCycleDelay
 
     world.addEventHandler(self.eventHandler)
 

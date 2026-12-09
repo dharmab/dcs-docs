@@ -23,8 +23,6 @@ CarrierOps = {}
 
 local log = Logging:create("CarrierOps")
 
-local GRAVITY = 9.81 -- m/s^2
-
 -- Height at which wind over the deck is sampled (roughly flight deck height)
 local DECK_HEIGHT = 20
 
@@ -243,8 +241,7 @@ end
 ---@param unit Unit
 ---@return Vec2
 local function getUnitPosition2D(unit)
-    local p = unit:getPoint()
-    return { x = p.x, y = p.z }
+    return Spatial:toVec2(unit:getPoint())
 end
 
 ---@param unit Unit
@@ -722,15 +719,6 @@ function CarrierOps:updatePlaneGuard()
     })
 end
 
----@param a Vec2
----@param b Vec2
----@return number distance
-local function distance2D(a, b)
-    local dx = b.x - a.x
-    local dy = b.y - a.y
-    return math.sqrt(dx * dx + dy * dy)
-end
-
 ---Build an Anchored track whose hot leg runs along `course` beside the leg
 ---midpoint `mid`. The ARCP is the forward end of the hot leg.
 ---@param mid Vec2
@@ -783,7 +771,7 @@ end
 ---@param bank number Radians
 ---@return number diameter Meters
 local function turnDiameter(trueAirspeed, bank)
-    return 2 * trueAirspeed * trueAirspeed / (GRAVITY * math.tan(bank))
+    return 2 * trueAirspeed * trueAirspeed / (Measure.gravity * math.tan(bank))
 end
 
 ---Get the width of the recovery tanker's track: its turn diameter at its
@@ -806,11 +794,13 @@ function CarrierOps:computeRecoveryTrack(legStart, legEnd)
     local width = self:getRecoveryTrackWidth()
     local course = normalizeAngle(math.atan2(legEnd.y - legStart.y, legEnd.x - legStart.x))
     local mid = { x = (legStart.x + legEnd.x) / 2, y = (legStart.y + legEnd.y) / 2 }
-    local halfLength = math.max(distance2D(legStart, legEnd), cfg.minTrackLength) / 2
+    local halfLength = math.max(Spatial:getDistance2D(legStart, legEnd), cfg.minTrackLength) / 2
 
     local right = offsetPoint(mid, course, 0, 1)
     local left = offsetPoint(mid, course, 0, -1)
-    local side = distance2D(right, cfg.shoreReference) < distance2D(left, cfg.shoreReference) and 1 or -1
+    local rightIsShoreward = Spatial:getDistance2D(right, cfg.shoreReference)
+        < Spatial:getDistance2D(left, cfg.shoreReference)
+    local side = rightIsShoreward and 1 or -1
 
     local offset = cfg.offset
     for _ = 0, cfg.offsetHalvings do
@@ -841,7 +831,7 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
     local current = self.state.recoveryTrack
     if
         current
-        and distance2D(track.center, current.center) < cfg.retaskDistance
+        and Spatial:getDistance2D(track.center, current.center) < cfg.retaskDistance
         and angleDifference(track.course, current.course) < cfg.retaskAngle
     then
         return
