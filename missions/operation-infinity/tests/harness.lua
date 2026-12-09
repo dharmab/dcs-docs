@@ -82,7 +82,7 @@ end
 ---env.info output out of the console (default true). All options are passed to
 ---`Mock.install`, with `options.terrain` set to the shared terrain model.
 ---@param options? table
----@return table env Mock state returned by `Mock.install`
+---@return MockEnv env Mock state returned by `Mock.install`
 function Harness.load(options)
     options = options or {}
     resetGlobals()
