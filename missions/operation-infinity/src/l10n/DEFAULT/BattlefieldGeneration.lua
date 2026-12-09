@@ -145,12 +145,12 @@ local function placeWithRetries(pickAnchor, place)
     if fallbackDistance < MIN_TARGET_SEPARATION_METERS then
         log(
             "Crowded placement at ("
-                .. math.floor(fallbackPos.x)
-                .. ", "
-                .. math.floor(fallbackPos.y)
-                .. "): "
-                .. math.floor(fallbackDistance)
-                .. " m from the nearest target"
+            .. math.floor(fallbackPos.x)
+            .. ", "
+            .. math.floor(fallbackPos.y)
+            .. "): "
+            .. math.floor(fallbackDistance)
+            .. " m from the nearest target"
         )
     end
     local placed = OperationInfinity.state.battlefield.placedTargets
@@ -377,12 +377,12 @@ function BattlefieldGeneration:generateFrontline()
         else
             log(
                 "Skipping platoon "
-                    .. i
-                    .. " - no valid terrain at ("
-                    .. math.floor(initialPos.x)
-                    .. ", "
-                    .. math.floor(initialPos.y)
-                    .. ")"
+                .. i
+                .. " - no valid terrain at ("
+                .. math.floor(initialPos.x)
+                .. ", "
+                .. math.floor(initialPos.y)
+                .. ")"
             )
         end
     end
@@ -1372,10 +1372,10 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
         if waypointDistance < approachConfig.safeZoneRadius then
             log(
                 "Skipping waypoint at fraction "
-                    .. fraction
-                    .. " - inside safe zone ("
-                    .. math.floor(waypointDistance / 1000)
-                    .. " km)"
+                .. fraction
+                .. " - inside safe zone ("
+                .. math.floor(waypointDistance / 1000)
+                .. " km)"
             )
         else
             waypointIndex = waypointIndex + 1
@@ -1386,12 +1386,12 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
 
             log(
                 "Waypoint "
-                    .. waypointIndex
-                    .. " at fraction "
-                    .. fraction
-                    .. " ("
-                    .. math.floor(waypointDistance / 1000)
-                    .. " km from Krymsk)"
+                .. waypointIndex
+                .. " at fraction "
+                .. fraction
+                .. " ("
+                .. math.floor(waypointDistance / 1000)
+                .. " km from Krymsk)"
             )
 
             -- Generate target counts for this waypoint
@@ -1511,12 +1511,12 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
 
         log(
             "Generated approach route "
-                .. patrolType
-                .. " at ("
-                .. math.floor(pos.x)
-                .. ", "
-                .. math.floor(pos.y)
-                .. ")"
+            .. patrolType
+            .. " at ("
+            .. math.floor(pos.x)
+            .. ", "
+            .. math.floor(pos.y)
+            .. ")"
         )
     elseif item.type == "armor" then
         -- Use armor patrol template for heavier targets
@@ -1813,13 +1813,13 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
 
     log(
         "Generated "
-            .. samType
-            .. " at ("
-            .. math.floor(pos.x)
-            .. ", "
-            .. math.floor(pos.y)
-            .. ")"
-            .. (anchor and " as point defense" or "")
+        .. samType
+        .. " at ("
+        .. math.floor(pos.x)
+        .. ", "
+        .. math.floor(pos.y)
+        .. ")"
+        .. (anchor and " as point defense" or "")
     )
 
     return pos
@@ -1991,8 +1991,8 @@ local function findGuaranteedEWRLayout(aerodromes, template)
                 if maxSlope > EWR_MAX_SLOPE_DEGREES then
                     log(
                         "WARNING: No flat ground for the first EWR - placed it on a slope of up to "
-                            .. maxSlope
-                            .. " degrees"
+                        .. maxSlope
+                        .. " degrees"
                     )
                 end
                 return pos, units
@@ -2185,12 +2185,12 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
 
     log(
         "Generated airbase SHORAD for "
-            .. aerodrome.name
-            .. " at ("
-            .. math.floor(pos.x)
-            .. ", "
-            .. math.floor(pos.y)
-            .. ")"
+        .. aerodrome.name
+        .. " at ("
+        .. math.floor(pos.x)
+        .. ", "
+        .. math.floor(pos.y)
+        .. ")"
     )
 end
 

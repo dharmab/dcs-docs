@@ -254,25 +254,33 @@ function Mock.install(options)
         function controller:setTask(task)
             record.tasks[#record.tasks + 1] = task
         end
+
         function controller:pushTask(task)
             record.tasks[#record.tasks + 1] = task
         end
+
         function controller:resetTask()
             record.tasks = {}
         end
+
         function controller:hasTask()
             return #record.tasks > 0
         end
+
         function controller:setCommand(command)
             record.commands[#record.commands + 1] = command
         end
+
         function controller:setOption(id, value)
             record.options[id] = value
         end
+
         function controller:setOnOff(on)
             record.on = on
         end
+
         function controller:knowTarget() end
+
         function controller:getDetectedTargets()
             local targets = {}
             for _, object in ipairs(env.detections[record.name] or {}) do
@@ -280,6 +288,7 @@ function Mock.install(options)
             end
             return targets
         end
+
         return controller
     end
 
@@ -294,21 +303,27 @@ function Mock.install(options)
         function unit:getName()
             return unitRecord.name
         end
+
         function unit:getTypeName()
             return unitRecord.type
         end
+
         function unit:getID()
             return unitRecord.unitId
         end
+
         function unit:isExist()
             return unitRecord.alive and groupRecord.alive
         end
+
         function unit:isActive()
             return groupRecord.active
         end
+
         function unit:getPoint()
             return { x = unitRecord.x, y = unitRecord.alt, z = unitRecord.z }
         end
+
         function unit:getPosition()
             local h = unitRecord.heading
             return {
@@ -318,45 +333,59 @@ function Mock.install(options)
                 z = { x = -math.sin(h), y = 0, z = math.cos(h) },
             }
         end
+
         function unit:getVelocity()
             return { x = unitRecord.vx, y = 0, z = unitRecord.vz }
         end
+
         function unit:getGroup()
             return groupRecord.object
         end
+
         function unit:getCoalition()
             return groupRecord.side
         end
+
         function unit:getCountry()
             return groupRecord.countryId
         end
+
         function unit:getLife()
             return unitRecord.life
         end
+
         function unit:getLife0()
             return DEFAULT_LIFE
         end
+
         function unit:getPlayerName()
             return unitRecord.playerName
         end
+
         function unit:inAir()
             return unitRecord.inAir
         end
+
         function unit:getDesc()
             return { category = groupRecord.unitCategory, typeName = unitRecord.type }
         end
+
         function unit:getCategory()
             return Object.Category.UNIT
         end
+
         function unit:getController()
             return groupRecord.controller
         end
+
         function unit:enableEmission(on)
             unitRecord.emission = on
         end
+
         function unit:destroy()
             env.killUnit(unitRecord.name)
         end
+
         return unit
     end
 
@@ -432,21 +461,27 @@ function Mock.install(options)
         function group:getName()
             return record.name
         end
+
         function group:getID()
             return record.groupId
         end
+
         function group:isExist()
             return record.alive
         end
+
         function group:getCoalition()
             return record.side
         end
+
         function group:getCategory()
             return record.category
         end
+
         function group:getController()
             return record.controller
         end
+
         -- Like DCS, only live units are returned
         function group:getUnits()
             local units = {}
@@ -457,18 +492,23 @@ function Mock.install(options)
             end
             return units
         end
+
         function group:getUnit(index)
             return self:getUnits()[index]
         end
+
         function group:getSize()
             return #self:getUnits()
         end
+
         function group:activate()
             record.active = true
         end
+
         function group:enableEmission(on)
             record.emission = on
         end
+
         function group:destroy()
             record.alive = false
             env.groupsByName[record.name] = nil
@@ -590,24 +630,31 @@ function Mock.install(options)
         function weapon:isExist()
             return w.alive
         end
+
         function weapon:getTypeName()
             return spec.type or "AGM_88"
         end
+
         function weapon:getDesc()
             return { guidance = spec.guidance, category = Weapon.Category.MISSILE }
         end
+
         function weapon:getPoint()
             return { x = w.x, y = w.alt, z = w.z }
         end
+
         function weapon:getVelocity()
             return { x = w.vx, y = 0, z = w.vz }
         end
+
         function weapon:getCategory()
             return Object.Category.WEAPON
         end
+
         function weapon:getCoalition()
             return spec.side or coalition.side.BLUE
         end
+
         return weapon
     end
 
@@ -675,9 +722,11 @@ function Mock.install(options)
         function static:getName()
             return data.name
         end
+
         function static:isExist()
             return true
         end
+
         return static
     end
 
@@ -695,12 +744,15 @@ function Mock.install(options)
         function airbase:getName()
             return a.name
         end
+
         function airbase:getID()
             return a.id
         end
+
         function airbase:getPoint()
             return { x = a.x, y = TERRAIN_HEIGHT, z = a.z }
         end
+
         airbaseObjects[#airbaseObjects + 1] = airbase
     end
     namespace(env, "Airbase", {

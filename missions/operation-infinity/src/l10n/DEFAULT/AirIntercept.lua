@@ -224,10 +224,10 @@ function AirIntercept:getRunwaySpawnPoint(airfield)
     end
     log(
         "WARNING: airdromeId "
-            .. airfield.airdromeId
-            .. " ("
-            .. airfield.name
-            .. ") not found, falling back to configured spawn point"
+        .. airfield.airdromeId
+        .. " ("
+        .. airfield.name
+        .. ") not found, falling back to configured spawn point"
     )
     return { x = airfield.spawnPoint.x, y = airfield.spawnPoint.y, alt = RUNWAY_ALTITUDE_METERS }
 end
@@ -494,16 +494,16 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
 
         log(
             "Spawned "
-                .. flightSize
-                .. " interceptors from "
-                .. airfield.name
-                .. " ("
-                .. groupData.name
-                .. "), total airborne: "
-                .. self.state.totalAirborne
-                .. ", next cooldown: "
-                .. afState.nextCooldownDuration
-                .. "s"
+            .. flightSize
+            .. " interceptors from "
+            .. airfield.name
+            .. " ("
+            .. groupData.name
+            .. "), total airborne: "
+            .. self.state.totalAirborne
+            .. ", next cooldown: "
+            .. afState.nextCooldownDuration
+            .. "s"
         )
 
         return group

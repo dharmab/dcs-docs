@@ -27,13 +27,15 @@ format-bun: ## Format JSON, YAML, TOML, and Markdown
 check-format-bun: ## Check JSON, YAML, TOML, and Markdown formatting
 	bun fmt --check
 
+# Runs the lua-language-server formatter, configured by .editorconfig
 format-lua: ## Format Lua
-	stylua $(LUA_FILES)
+	uv run --directory tools/lua-format lua-format --root $(CURDIR) $(abspath $(LUA_FILES))
 
 check-format-lua: ## Check Lua formatting
-	stylua --check $(LUA_FILES)
+	uv run --directory tools/lua-format lua-format --check --root $(CURDIR) $(abspath $(LUA_FILES))
 
-# Checks DCS API calls against the stubs in lua-types/
+# Checks DCS API calls against the stubs in lua-types/, and naming style
+# against nameStyle.config in each .luarc.json
 # Each mission is its own workspace (missions/*/.luarc.json), since missions
 # copy shared scripts that would collide as globals
 lint-lua: ## Lint Lua

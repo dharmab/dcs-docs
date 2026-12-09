@@ -843,11 +843,11 @@ function OperationInfinity:generateBattlefield()
 
     log(
         "Generating battlefield - Difficulty: "
-            .. self.state.difficulty
-            .. ", Playtime: "
-            .. tostring(self.state.playtime)
-            .. ", Region: "
-            .. selected.region.name
+        .. self.state.difficulty
+        .. ", Playtime: "
+        .. tostring(self.state.playtime)
+        .. ", Region: "
+        .. selected.region.name
     )
 
     Virtualization.config.maxVirtualUnits = self.config.maxSpawnedUnits - self.config.airDefenseUnitReserve
@@ -1038,11 +1038,11 @@ function OperationInfinity:displayCoordinates(groupId)
 
     local msg = string.format(
         "=== TARGET AREA ===\n"
-            .. "%s\n\n"
-            .. "Target Aerodromes:\n%s\n\n"
-            .. "Support Assets:\n%s\n\n"
-            .. "Difficulty: %s\n"
-            .. "Good hunting!",
+        .. "%s\n\n"
+        .. "Target Aerodromes:\n%s\n\n"
+        .. "Support Assets:\n%s\n\n"
+        .. "Difficulty: %s\n"
+        .. "Good hunting!",
         region.name,
         table.concat(coordLines, "\n"),
         self:getSupportAssetText(),
@@ -1396,18 +1396,18 @@ function OperationInfinity:activateSupportAircraft(regionKey)
 
         log(
             "Will push orbit task to "
-                .. aircraft.name
-                .. " once airborne, alt "
-                .. aircraft.altitudeFt
-                .. " ft, "
-                .. aircraft.iasKnots
-                .. " KIAS ("
-                .. math.floor(orbitSpeed)
-                .. " m/s TAS), ARCP ("
-                .. logArcpX
-                .. ", "
-                .. logArcpY
-                .. ")"
+            .. aircraft.name
+            .. " once airborne, alt "
+            .. aircraft.altitudeFt
+            .. " ft, "
+            .. aircraft.iasKnots
+            .. " KIAS ("
+            .. math.floor(orbitSpeed)
+            .. " m/s TAS), ARCP ("
+            .. logArcpX
+            .. ", "
+            .. logArcpY
+            .. ")"
         )
     end
 end
@@ -1440,13 +1440,13 @@ function OperationInfinity:checkForNewPlayers()
                         trigger.action.outTextForGroup(
                             groupId,
                             "=== OPERATION INFINITY ===\n\n"
-                                .. "Welcome to Operation Infinity!\n\n"
-                                .. "Use the F10 menu to select:\n"
-                                .. "  1. Difficulty\n"
-                                .. "  2. Target, by duration or by aerodrome\n\n"
-                                .. "The first player to make both selections locks the settings for all players.\n\n"
-                                .. "Support assets will launch after settings are selected.\n\n"
-                                .. "See your kneeboard for comms plan",
+                            .. "Welcome to Operation Infinity!\n\n"
+                            .. "Use the F10 menu to select:\n"
+                            .. "  1. Difficulty\n"
+                            .. "  2. Target, by duration or by aerodrome\n\n"
+                            .. "The first player to make both selections locks the settings for all players.\n\n"
+                            .. "Support assets will launch after settings are selected.\n\n"
+                            .. "See your kneeboard for comms plan",
                             30
                         )
                     end
@@ -1492,9 +1492,9 @@ function OperationInfinity:startMissionTimer()
                 trigger.action.outTextForCoalition(
                     coalition.side.BLUE,
                     "=== MISSION TIME WARNING ===\n\n"
-                        .. warning.text
-                        .. " remaining until mission end.\n\n"
-                        .. "RTB and land before time expires!",
+                    .. warning.text
+                    .. " remaining until mission end.\n\n"
+                    .. "RTB and land before time expires!",
                     30
                 )
                 log("Mission time warning: " .. warning.text .. " remaining")
@@ -1506,9 +1506,9 @@ function OperationInfinity:startMissionTimer()
             trigger.action.outTextForCoalition(
                 coalition.side.BLUE,
                 "=== MISSION COMPLETE ===\n\n"
-                    .. "The 8-hour operation window has ended.\n\n"
-                    .. "Mission will restart shortly.\n\n"
-                    .. "Thank you for flying!",
+                .. "The 8-hour operation window has ended.\n\n"
+                .. "Mission will restart shortly.\n\n"
+                .. "Thank you for flying!",
                 60
             )
             log("Mission time expired - setting end flag")

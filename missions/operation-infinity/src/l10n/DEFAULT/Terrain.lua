@@ -349,10 +349,10 @@ function Terrain:findRoadLayout(center, radius, buildUnits, maxAttempts)
 
     log(
         "WARNING: Could not find a valid road near ("
-            .. math.floor(center.x)
-            .. ", "
-            .. math.floor(center.y)
-            .. ") - skipping spawn"
+        .. math.floor(center.x)
+        .. ", "
+        .. math.floor(center.y)
+        .. ") - skipping spawn"
     )
     return nil
 end
@@ -449,10 +449,10 @@ local function searchPositions(center, radius, options, maxAttempts, accept)
 
     log(
         "WARNING: Could not find valid terrain near ("
-            .. math.floor(center.x)
-            .. ", "
-            .. math.floor(center.y)
-            .. ") - skipping spawn"
+        .. math.floor(center.x)
+        .. ", "
+        .. math.floor(center.y)
+        .. ") - skipping spawn"
     )
     return nil
 end
