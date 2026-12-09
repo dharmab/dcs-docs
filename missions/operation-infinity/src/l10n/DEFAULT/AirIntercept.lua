@@ -130,16 +130,17 @@ local DEFAULT_PAYLOAD = {
     gun = 100,
 }
 
--- Callsigns. Russian types take a number; others take a Chevy flight callsign.
-local RUSSIAN_CALLSIGN_TYPES = {
+-- Callsigns. Russian-made types take a numeric callsign; others take a named
+-- Chevy flight callsign.
+local NUMERIC_CALLSIGN_TYPES = {
     ["MiG-29A"] = true,
     ["MiG-29S"] = true,
     ["Su-27"] = true,
     ["J-11A"] = true,
     ["MiG-21Bis"] = true,
 }
-local RUSSIAN_CALLSIGN_BASE = 100
-local RUSSIAN_CALLSIGN_RANGE = 100
+local NUMERIC_CALLSIGN_BASE = 100
+local NUMERIC_CALLSIGN_RANGE = 100
 local CHEVY_CALLSIGN_INDEX = 9
 local CALLSIGN_DIGIT_BASE = 10
 -- Board numbers have three digits
@@ -294,8 +295,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
             payload = payload or DEFAULT_PAYLOAD,
         }
 
-        if RUSSIAN_CALLSIGN_TYPES[aircraftType] then
-            unit.callsign = RUSSIAN_CALLSIGN_BASE + unitId % RUSSIAN_CALLSIGN_RANGE
+        if NUMERIC_CALLSIGN_TYPES[aircraftType] then
+            unit.callsign = NUMERIC_CALLSIGN_BASE + unitId % NUMERIC_CALLSIGN_RANGE
         else
             unit.callsign = {
                 [1] = CHEVY_CALLSIGN_INDEX,
