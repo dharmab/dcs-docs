@@ -12,6 +12,7 @@ local scriptsDir = missionDir .. "/l10n/DEFAULT"
 -- Same order as the "Load Mission Scripts" trigger
 Harness.scripts = {
     "Logging",
+    "Measure",
     "Units",
     "Spatial",
     "BatchScheduler",

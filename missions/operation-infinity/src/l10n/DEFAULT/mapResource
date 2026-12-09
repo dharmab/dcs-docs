@@ -1,5 +1,6 @@
 mapResource = {
     ["ResKey_Logging"] = "Logging.lua",
+    ["ResKey_Measure"] = "Measure.lua",
     ["ResKey_Units"] = "Units.lua",
     ["ResKey_Spatial"] = "Spatial.lua",
     ["ResKey_BatchScheduler"] = "BatchScheduler.lua",

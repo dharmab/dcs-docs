@@ -23,10 +23,6 @@ CarrierOps = {}
 
 local log = Logging:create("CarrierOps")
 
-local KNOTS_TO_MPS = 0.514444
-local METERS_PER_NM = 1852
-local FEET_TO_METERS = 0.3048
-local TWO_PI = 2 * math.pi
 local GRAVITY = 9.81 -- m/s^2
 
 -- Height at which wind over the deck is sampled (roughly flight deck height)
@@ -52,12 +48,12 @@ CarrierOps.config = {
         groupName = "CVN-74 Stennis",
         unitName = "CVN-74 John C. Stennis",
         -- Target wind over deck for launch and recovery
-        windOverDeck = 25 * KNOTS_TO_MPS,
+        windOverDeck = 25 * Measure.knot,
         -- Speed limits while steaming into the wind
-        minSpeed = 5 * KNOTS_TO_MPS,
-        maxSpeed = 25 * KNOTS_TO_MPS,
+        minSpeed = 5 * Measure.knot,
+        maxSpeed = 25 * Measure.knot,
         -- Speed while repositioning downwind (escorts must be able to keep up)
-        repositionSpeed = 25 * KNOTS_TO_MPS,
+        repositionSpeed = 25 * Measure.knot,
         -- The angled deck points ~9 degrees to port of the bow. Steering this far
         -- right of the wind puts the wind straight down the landing area.
         angledDeckOffset = math.rad(9),
@@ -83,18 +79,18 @@ CarrierOps.config = {
     escorts = {
         {
             groupName = "CSG Cruiser",
-            along = 3 * METERS_PER_NM,
-            across = 1 * METERS_PER_NM,
-            maxSpeed = 30 * KNOTS_TO_MPS,
+            along = 3 * Measure.nauticalMile,
+            across = 1 * Measure.nauticalMile,
+            maxSpeed = 30 * Measure.knot,
         },
         {
             groupName = "CSG Destroyer 1",
-            along = 1 * METERS_PER_NM,
-            across = -3 * METERS_PER_NM,
-            maxSpeed = 30 * KNOTS_TO_MPS,
+            along = 1 * Measure.nauticalMile,
+            across = -3 * Measure.nauticalMile,
+            maxSpeed = 30 * Measure.knot,
         },
-        { groupName = "CSG Destroyer 2", along = 0, across = 3 * METERS_PER_NM, maxSpeed = 30 * KNOTS_TO_MPS },
-        { groupName = "CSG Frigate", along = -4 * METERS_PER_NM, across = 0, maxSpeed = 28 * KNOTS_TO_MPS },
+        { groupName = "CSG Destroyer 2", along = 0, across = 3 * Measure.nauticalMile, maxSpeed = 30 * Measure.knot },
+        { groupName = "CSG Frigate", along = -4 * Measure.nauticalMile, across = 0, maxSpeed = 28 * Measure.knot },
     },
     escortCheckInterval = 60,
     -- Extra speed (m/s) per meter of along-track position error
@@ -107,7 +103,7 @@ CarrierOps.config = {
         groupName = "Angel",
         type = "SH-60B",
         countryId = country.id.CJTF_BLUE,
-        altitude = 300 * FEET_TO_METERS,
+        altitude = 300 * Measure.foot,
         -- Station relative to the carrier's bow (meters)
         ahead = 300,
         starboard = 900,
@@ -115,8 +111,8 @@ CarrierOps.config = {
         leadDistance = 2000,
         -- Beyond this distance, fly straight to station at cruise speed
         joinDistance = 3000,
-        cruiseSpeed = 120 * KNOTS_TO_MPS,
-        minSpeed = 3 * KNOTS_TO_MPS,
+        cruiseSpeed = 120 * Measure.knot,
+        minSpeed = 3 * Measure.knot,
         -- Extra speed (m/s) per meter of along-track position error
         speedGain = 0.05,
         updateInterval = 3,
@@ -129,22 +125,22 @@ CarrierOps.config = {
     -- with the carrier and the turns go away from it.
     recoveryTanker = {
         groupName = "Arco 2",
-        altitude = 8000 * FEET_TO_METERS,
+        altitude = 8000 * Measure.foot,
         -- TAS for 250 KIAS at 8,000 ft
         speed = 145,
         -- Lateral distance from the carrier's leg to the hot leg
-        offset = 5 * METERS_PER_NM,
+        offset = 5 * Measure.nauticalMile,
         -- Bank angle of the end turns. The track's width (hot leg to return
         -- leg, farther from the carrier) is the turn diameter at this bank
         -- and `speed`, about 6.4 nm, so receivers can stay connected through
         -- the turns.
         bank = math.rad(20),
         -- Legs shorter than this are extended around their midpoint
-        minTrackLength = 15 * METERS_PER_NM,
+        minTrackLength = 15 * Measure.nauticalMile,
         -- Halve the offset up to this many times if any part of the track is over land
         offsetHalvings = 3,
         -- Keep the current track unless the new one moves this much
-        retaskDistance = 3 * METERS_PER_NM,
+        retaskDistance = 3 * Measure.nauticalMile,
         retaskAngle = math.rad(10),
         -- The track goes on the side of the leg nearest this point (Anapa)
         shoreReference = { x = -13670, y = 239630 },
@@ -181,9 +177,9 @@ CarrierOps.state = {
 ---@param angle number Radians
 ---@return number angle Radians in [0, 2π)
 local function normalizeAngle(angle)
-    angle = angle % TWO_PI
+    angle = angle % Measure.tau
     if angle < 0 then
-        angle = angle + TWO_PI
+        angle = angle + Measure.tau
     end
     return angle
 end
@@ -194,7 +190,7 @@ end
 local function angleDifference(a, b)
     local diff = math.abs(normalizeAngle(a) - normalizeAngle(b))
     if diff > math.pi then
-        diff = TWO_PI - diff
+        diff = Measure.tau - diff
     end
     return diff
 end
@@ -216,18 +212,6 @@ local function offsetPoint(origin, course, forward, right)
         x = origin.x + forward * math.cos(course) - right * math.sin(course),
         y = origin.y + forward * math.sin(course) + right * math.cos(course),
     }
-end
-
----@param angle number Radians
----@return integer degrees Rounded, in [0, 360]
-local function toDegrees(angle)
-    return math.floor(math.deg(normalizeAngle(angle)) + 0.5)
-end
-
----@param speed number m/s
----@return integer knots Rounded
-local function toKnots(speed)
-    return math.floor(speed / KNOTS_TO_MPS + 0.5)
 end
 
 ---Get the distance from `pos` along `course` until leaving the circle.
@@ -461,12 +445,12 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
     log(
         string.format(
             "INTO_WIND: wind from %03d at %d kt, course %03d at %d kt (WOD ~%d kt), leg %.1f nm",
-            toDegrees(windFrom),
-            toKnots(windSpeed),
-            toDegrees(course),
-            toKnots(speed),
-            toKnots(speed + windSpeed * math.cos(angleDifference(course, windFrom))),
-            legLength / METERS_PER_NM
+            Measure.toHeadingDegrees(windFrom),
+            Measure.toKnots(windSpeed),
+            Measure.toHeadingDegrees(course),
+            Measure.toKnots(speed),
+            Measure.toKnots(speed + windSpeed * math.cos(angleDifference(course, windFrom))),
+            legLength / Measure.nauticalMile
         )
     )
 
@@ -500,9 +484,9 @@ function CarrierOps:startRepositionLeg(carrierUnit)
     log(
         string.format(
             "REPOSITION: course %03d at %d kt, %.1f nm to downwind start point",
-            toDegrees(course),
-            toKnots(cfg.repositionSpeed),
-            math.sqrt(dx * dx + dy * dy) / METERS_PER_NM
+            Measure.toHeadingDegrees(course),
+            Measure.toKnots(cfg.repositionSpeed),
+            math.sqrt(dx * dx + dy * dy) / Measure.nauticalMile
         )
     )
 
@@ -920,9 +904,9 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
     log(
         string.format(
             "Recovery tanker track: hot leg %03d, %.1f nm legs, %.1f nm wide, %s turns, ARCP (%d, %d)",
-            toDegrees(track.course),
-            track.legLength / METERS_PER_NM,
-            track.width / METERS_PER_NM,
+            Measure.toHeadingDegrees(track.course),
+            track.legLength / Measure.nauticalMile,
+            track.width / Measure.nauticalMile,
             track.clockWise and "right" or "left",
             math.floor(track.arcp.x),
             math.floor(track.arcp.y)
@@ -937,11 +921,12 @@ function CarrierOps:validateOpArea()
     local samples = 16
     local dryPoints = 0
     for i = 0, samples - 1 do
-        local angle = i * TWO_PI / samples
+        local angle = i * Measure.tau / samples
         local pos = offsetPoint(area, angle, area.radius, 0)
         if not isDeepWater(pos) then
             dryPoints = dryPoints + 1
-            log(string.format("WARNING: Operating area edge at bearing %03d is not deep water", toDegrees(angle)))
+            log(string.format("WARNING: Operating area edge at bearing %03d is not deep water",
+                Measure.toHeadingDegrees(angle)))
         end
     end
     if dryPoints == 0 then

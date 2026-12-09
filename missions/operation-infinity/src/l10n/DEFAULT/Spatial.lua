@@ -23,7 +23,7 @@ end
 ---@param radius number
 ---@return Vec2
 function Spatial:randomPointInRadius(center, radius)
-    local angle = math.random() * 2 * math.pi
+    local angle = math.random() * Measure.tau
     local distance = math.sqrt(math.random()) * radius
     return {
         x = center.x + distance * math.cos(angle),

@@ -218,7 +218,7 @@ end
 function Formations:buildPlatoonUnits(template, center, options)
     options = options or {}
     local formation = options.formation or self:getRandomFormationType()
-    local facing = options.facing or (math.random() * 2 * math.pi)
+    local facing = options.facing or (math.random() * Measure.tau)
     local spacing = options.spacing or 30
     local widthMultiplier = options.widthMultiplier or 1.0
     local jitterMin = options.jitterMin or 10
@@ -245,7 +245,7 @@ function Formations:buildPlatoonUnits(template, center, options)
 
             -- Add random jitter (10-15m, visible from aircraft altitude)
             local jitterAmount = jitterMin + math.random() * (jitterMax - jitterMin)
-            local jitterAngle = math.random() * 2 * math.pi
+            local jitterAngle = math.random() * Measure.tau
             local jitterX = jitterAmount * math.cos(jitterAngle)
             local jitterY = jitterAmount * math.sin(jitterAngle)
 

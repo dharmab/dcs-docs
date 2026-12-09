@@ -54,13 +54,12 @@ Virtualization = {}
 ---@field options VirtualGroupOptions
 ---@field fireTargets? VirtualGroup[] Frontline groups whose destruction ends this group's FireAtPoint task
 
-local METERS_PER_NM = 1852
 local SPAWN_DISTANCE_NM = 100
 local DESPAWN_DISTANCE_NM = 120
 
 Virtualization.config = {
-    spawnDistance = SPAWN_DISTANCE_NM * METERS_PER_NM, -- 100 nm in meters
-    despawnDistance = DESPAWN_DISTANCE_NM * METERS_PER_NM, -- 120 nm in meters (hysteresis)
+    spawnDistance = SPAWN_DISTANCE_NM * Measure.nauticalMile, -- 100 nm in meters
+    despawnDistance = DESPAWN_DISTANCE_NM * Measure.nauticalMile, -- 120 nm in meters (hysteresis)
     updateInterval = 15, -- Seconds between update checks
     -- registerGroup rejects groups past this many total virtual units; nil means no cap
     maxVirtualUnits = nil,
