@@ -445,8 +445,7 @@ function Virtualization:update()
     local playerPositions = {}
     for _, player in ipairs(players) do
         if player and player:isExist() then
-            local pos = player:getPoint()
-            playerPositions[#playerPositions + 1] = { x = pos.x, y = pos.z }
+            playerPositions[#playerPositions + 1] = Spatial:toVec2(player:getPoint())
         end
     end
 

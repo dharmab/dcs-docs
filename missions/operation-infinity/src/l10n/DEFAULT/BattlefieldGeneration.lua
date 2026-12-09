@@ -164,12 +164,7 @@ end
 ---@return Vec2 pos Random point minDist-maxDist from a random aerodrome in the list
 local function randomPointNearRandomAerodrome(aerodromes, minDist, maxDist)
     local aerodrome = aerodromes[math.random(#aerodromes)]
-    local angle = math.random() * Measure.tau
-    local distance = minDist + math.random() * (maxDist - minDist)
-    return {
-        x = aerodrome.x + distance * math.cos(angle),
-        y = aerodrome.y + distance * math.sin(angle),
-    }
+    return Spatial:randomPointInRing(aerodrome, minDist, maxDist)
 end
 
 ---Build a logistics convoy as a column following the road from a road point.
@@ -301,11 +296,7 @@ function BattlefieldGeneration:generateFrontline()
     centroid.y = centroid.y / #aerodromes
 
     -- Calculate approach direction from Krymsk to target centroid
-    local homeAirbase = OperationInfinity.state.homeAirbase
-    local dx = centroid.x - homeAirbase.x
-    local dy = centroid.y - homeAirbase.y
-    local approachDist = math.sqrt(dx * dx + dy * dy)
-    local approachDir = { x = dx / approachDist, y = dy / approachDist }
+    local approachDir = Spatial:getDirection(OperationInfinity.state.homeAirbase, centroid)
 
     -- Frontline axis is perpendicular to approach direction (rotate 90 degrees)
     local frontlineAxis = { x = -approachDir.y, y = approachDir.x }
@@ -349,7 +340,7 @@ function BattlefieldGeneration:generateFrontline()
 
     for i = 1, numPlatoons do
         local along = offsets[i] - halfLength
-        local depth = self:frontlineDepthAt(along) + (math.random() - 0.5) * 2 * config.frontline.wobbleMax
+        local depth = self:frontlineDepthAt(along) + Spatial:randomSigned(config.frontline.wobbleMax)
 
         local initialPos = {
             x = frontlineCenter.x + frontlineAxis.x * along + approachDir.x * depth,
@@ -358,7 +349,7 @@ function BattlefieldGeneration:generateFrontline()
 
         -- Engage across the curve's local normal, skewed by a random angle
         local normal = self:frontlineNormalAt(along)
-        local skew = (math.random() - 0.5) * 2 * config.frontline.engagementSkewMax
+        local skew = Spatial:randomSigned(config.frontline.engagementSkewMax)
         local engageAngle = math.atan2(normal.y, normal.x) + skew
         local engageDir = { x = math.cos(engageAngle), y = math.sin(engageAngle) }
 
@@ -448,12 +439,9 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         return
     end
 
-    -- Calculate direction vector for fire offset
-    local dx = eruseaValidPos.x - isafValidPos.x
-    local dy = eruseaValidPos.y - isafValidPos.y
-    local dist = math.sqrt(dx * dx + dy * dy)
-    local dirX = dx / dist
-    local dirY = dy / dist
+    -- Direction from the ISAF platoon to the Erusea platoon, for fire offsets
+    local fireDir = Spatial:getDirection(isafValidPos, eruseaValidPos)
+    local dirX, dirY = fireDir.x, fireDir.y
     local fireOffset = config.frontline.fireOffset
 
     -- Build multiple Erusea platoons
@@ -469,10 +457,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         if e > 1 then
             local spreadAngle = math.random() * Measure.tau
             local spreadDistance = spreadRadius * (ENEMY_SPREAD_MIN_FACTOR + math.random() * ENEMY_SPREAD_FACTOR_RANGE)
-            eruseaSearchPos = {
-                x = eruseaValidPos.x + spreadDistance * math.cos(spreadAngle),
-                y = eruseaValidPos.y + spreadDistance * math.sin(spreadAngle),
-            }
+            eruseaSearchPos = Spatial:pointAt(eruseaValidPos, spreadAngle, spreadDistance)
             eruseaSearchRadius = 50
         end
 
@@ -591,7 +576,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         local engageDir = pos.engageDir
 
         -- Position SHORAD behind Erusean lines
-        local offsetDist = SHORAD_OFFSET_BASE_METERS + (math.random() - 0.5) * 2 * SHORAD_OFFSET_VARIANCE_METERS
+        local offsetDist = SHORAD_OFFSET_BASE_METERS + Spatial:randomSigned(SHORAD_OFFSET_VARIANCE_METERS)
         local shoradPos = {
             x = pos.x + engageDir.x * offsetDist,
             y = pos.y + engageDir.y * offsetDist,
@@ -639,7 +624,7 @@ local function randomRearAreaAnchor()
     local aerodromes = battlefield.targetAerodromes
     local aerodrome = aerodromes[math.random(#aerodromes)]
     local platoon = frontline.isafPositions[math.random(#frontline.isafPositions)]
-    local rearOffset = rearOffsetRange[1] + math.random() * (rearOffsetRange[2] - rearOffsetRange[1])
+    local rearOffset = Spatial:randomBetween(rearOffsetRange[1], rearOffsetRange[2])
     local rearEnd = {
         x = platoon.x + frontline.approachDir.x * rearOffset,
         y = platoon.y + frontline.approachDir.y * rearOffset,
@@ -658,9 +643,8 @@ end
 ---@param rearOffsetRange number[] { min, max } meters
 ---@return Vec2
 local function randomArtilleryAnchor(platoon, rearOffsetRange)
-    local range = rearOffsetRange
-    local rearOffset = range[1] + math.random() * (range[2] - range[1])
-    local lateral = (math.random() - 0.5) * 2 * ARTILLERY_LATERAL_SPREAD_METERS
+    local rearOffset = Spatial:randomBetween(rearOffsetRange[1], rearOffsetRange[2])
+    local lateral = Spatial:randomSigned(ARTILLERY_LATERAL_SPREAD_METERS)
     local dir = platoon.engageDir
     return {
         x = platoon.x + dir.x * rearOffset - dir.y * lateral,
@@ -692,12 +676,7 @@ local function generateTargetSHORAD(targetName, center)
     local minBehindFrontline = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
     local distRange = TARGET_SHORAD_DISTANCE_METERS
     for _ = 1, TARGET_SHORAD_PLACEMENT_ATTEMPTS do
-        local angle = math.random() * Measure.tau
-        local distance = distRange[1] + math.random() * (distRange[2] - distRange[1])
-        local anchor = {
-            x = center.x + distance * math.cos(angle),
-            y = center.y + distance * math.sin(angle),
-        }
+        local anchor = Spatial:randomPointInRing(center, distRange[1], distRange[2])
         local facing = math.random() * Measure.tau
         local pos, units = Terrain:findValidLayout(anchor, 200, function(candidate)
             return Formations:buildPlatoonUnits(template, candidate, { facing = facing })
@@ -880,8 +859,8 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
     if #frontlinePositions > 0 then
         targetPos = frontlinePositions[math.random(#frontlinePositions)]
         fireTarget = {
-            x = targetPos.x + (math.random() - 0.5) * 500,
-            y = targetPos.y + (math.random() - 0.5) * 500,
+            x = targetPos.x + Spatial:randomSigned(250),
+            y = targetPos.y + Spatial:randomSigned(250),
             radius = 100,
             expendQty = 500,
         }
@@ -1107,7 +1086,7 @@ local function buildSupplyDepotLayout(center, mirror, trucks)
             type = def.type,
             x = center.x + offset.x,
             y = center.y + offset.y,
-            heading = facing + (math.random() - 0.5) * 2 * DEPOT_HEADING_JITTER_RADIANS,
+            heading = facing + Spatial:randomSigned(DEPOT_HEADING_JITTER_RADIANS),
             skill = "High",
             static = static,
         }
@@ -1359,15 +1338,13 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
 
     -- Calculate approach vector from Krymsk to target centroid
     local homeAirbase = OperationInfinity.state.homeAirbase
-    local dx = centroid.x - homeAirbase.x
-    local dy = centroid.y - homeAirbase.y
-    local totalDistance = math.sqrt(dx * dx + dy * dy)
-    local approachDir = { x = dx / totalDistance, y = dy / totalDistance }
+    ---@cast homeAirbase -nil
+    local approachDir, totalDistance = Spatial:getDirection(homeAirbase, centroid)
 
     -- Perpendicular direction for lateral offsets: right of the route as seen from Krymsk
     local perpDir = { x = -approachDir.y, y = approachDir.x }
 
-    log("Approach route: Krymsk to centroid, total distance " .. math.floor(totalDistance / 1000) .. " km")
+    log("Approach route: Krymsk to centroid, total distance " .. math.floor(totalDistance / Measure.kilometer) .. " km")
 
     -- Build work items for all waypoints and targets
     local workItems = {}
@@ -1383,7 +1360,7 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
                 "Skipping waypoint at fraction "
                 .. fraction
                 .. " - inside safe zone ("
-                .. math.floor(waypointDistance / 1000)
+                .. math.floor(waypointDistance / Measure.kilometer)
                 .. " km)"
             )
         else
@@ -1399,7 +1376,7 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
                 .. " at fraction "
                 .. fraction
                 .. " ("
-                .. math.floor(waypointDistance / 1000)
+                .. math.floor(waypointDistance / Measure.kilometer)
                 .. " km from Krymsk)"
             )
 
@@ -1478,9 +1455,8 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     -- Random position within the waypoint area, offset sideways from the route
     ---@return Vec2
     local function pickAnchor()
-        local lateralOffset = approachConfig.corridorOffsetMin
-            + math.random() * (approachConfig.corridorOffsetMax - approachConfig.corridorOffsetMin)
-        local longitudinalOffset = (math.random() - 0.5) * 2 * approachConfig.waypointRadius
+        local lateralOffset = Spatial:randomBetween(approachConfig.corridorOffsetMin, approachConfig.corridorOffsetMax)
+        local longitudinalOffset = Spatial:randomSigned(approachConfig.waypointRadius)
         return {
             x = item.waypointCenter.x + item.approachDir.x * longitudinalOffset + item.perpDir.x * lateralOffset,
             y = item.waypointCenter.y + item.approachDir.y * longitudinalOffset + item.perpDir.y * lateralOffset,
@@ -1639,15 +1615,8 @@ local function findAirDefenseLayout(
     }
     positionAttempts = positionAttempts or 5
 
-    for attempt = 1, positionAttempts do
-        local angle = math.random() * Measure.tau
-        local distance = minDist + math.random() * (maxDist - minDist)
-
-        local initialPos = {
-            x = center.x + distance * math.cos(angle),
-            y = center.y + distance * math.sin(angle),
-        }
-
+    for _ = 1, positionAttempts do
+        local initialPos = Spatial:randomPointInRing(center, minDist, maxDist)
         local validPos, units = Terrain:findValidLayout(initialPos, searchRadius, buildUnits, terrainOptions)
 
         if validPos then
@@ -1873,9 +1842,9 @@ local function ringPositions(center, count, radius, radiusJitter, angleJitter, a
         local slotAngle = startAngle + (i - 1) * Measure.tau / count
         for attempt = 1, attempts or 1 do
             local scale = 1 - (attempt - 1) * (shrink or 0)
-            local angle = slotAngle + (math.random() - 0.5) * 2 * angleJitter
-            local r = (radius + (math.random() - 0.5) * 2 * radiusJitter) * scale
-            positions[i] = { x = center.x + r * math.cos(angle), y = center.y + r * math.sin(angle) }
+            local angle = slotAngle + Spatial:randomSigned(angleJitter)
+            local r = (radius + Spatial:randomSigned(radiusJitter)) * scale
+            positions[i] = Spatial:pointAt(center, angle, r)
             if Terrain:isValidUnitPosition(positions[i]) then
                 break
             end
@@ -1932,7 +1901,7 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
                 type = unitType,
                 x = positions[i].x,
                 y = positions[i].y,
-                heading = facing + (math.random() - 0.5) * 2 * SAM_HEADING_VARIANCE_RADIANS,
+                heading = facing + Spatial:randomSigned(SAM_HEADING_VARIANCE_RADIANS),
                 skill = "Excellent",
             }
         end
@@ -2017,13 +1986,7 @@ local function findGuaranteedEWRLayout(aerodromes, template)
         end
     end
 
-    local aerodrome = aerodromes[firstIndex]
-    local angle = math.random() * Measure.tau
-    local distance = EWR_MIN_DISTANCE_METERS + math.random() * (EWR_MAX_DISTANCE_METERS - EWR_MIN_DISTANCE_METERS)
-    local pos = {
-        x = aerodrome.x + distance * math.cos(angle),
-        y = aerodrome.y + distance * math.sin(angle),
-    }
+    local pos = Spatial:randomPointInRing(aerodromes[firstIndex], EWR_MIN_DISTANCE_METERS, EWR_MAX_DISTANCE_METERS)
     log("WARNING: No valid terrain for the first EWR - placing it without terrain checks")
     return pos, buildEWRLayout(template, pos)
 end
@@ -2160,29 +2123,8 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
         })
     end
 
-    -- Try multiple positions to find valid terrain
-    local pos, units = nil, nil
-    local maxPositionAttempts = 5
-
-    for attempt = 1, maxPositionAttempts do
-        local angle = math.random() * Measure.tau
-        local distance = minDist + math.random() * (maxDist - minDist)
-
-        local initialPos = {
-            x = aerodrome.x + distance * math.cos(angle),
-            y = aerodrome.y + distance * math.sin(angle),
-        }
-
-        -- Validate terrain - SHORAD needs reasonably flat ground
-        local validPos, validUnits = Terrain:findValidLayout(initialPos, 500, buildUnits, {
-            maxSlope = 12,
-        })
-
-        if validPos then
-            pos, units = validPos, validUnits
-            break
-        end
-    end
+    -- SHORAD needs reasonably flat ground
+    local pos, units = findAirDefenseLayout(aerodrome, minDist, maxDist, 500, buildUnits, { maxSlope = 12 })
 
     if not pos or not units then
         log("WARNING: Could not find valid terrain for SHORAD near " .. aerodrome.name .. " - skipping")
@@ -2269,16 +2211,15 @@ function BattlefieldGeneration:updateFireTargets()
                     -- Random offset from the group's original fire target, not
                     -- its own position (which would make it shell itself)
                     local fireTarget = vGroup.options.fireAtPoint
+                    ---@cast fireTarget -nil
                     local angle = math.random() * Measure.tau
-                    local distance = math.random() * wanderRadius
-                    local newX = fireTarget.x + distance * math.cos(angle)
-                    local newY = fireTarget.y + distance * math.sin(angle)
+                    local newPos = Spatial:pointAt(fireTarget, angle, math.random() * wanderRadius)
 
                     local task = {
                         id = "FireAtPoint",
                         params = {
-                            x = newX,
-                            y = newY,
+                            x = newPos.x,
+                            y = newPos.y,
                             radius = vGroup.options.fireAtPoint.radius or 50,
                             expendQty = vGroup.options.fireAtPoint.expendQty or 200,
                             expendQtyEnabled = true,

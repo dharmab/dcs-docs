@@ -414,13 +414,7 @@ end
 ---@param vGroup VirtualGroup A group with a hint label
 function OperationInfinity:addTargetHint(vGroup)
     local cfg = self.config.targetHints
-    -- sqrt spreads the offset evenly over the disc instead of bunching it at the center
-    local offset = cfg.radius * cfg.maxOffsetFraction * math.sqrt(math.random())
-    local angle = math.random() * Measure.tau
-    local center = {
-        x = vGroup.center.x + offset * math.cos(angle),
-        y = vGroup.center.y + offset * math.sin(angle),
-    }
+    local center = Spatial:randomPointInRadius(vGroup.center, cfg.radius * cfg.maxOffsetFraction)
 
     self.state.markerCounter = self.state.markerCounter + 1
     local circleId = self.state.markerCounter
@@ -468,12 +462,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
 
     -- A buildup wider than the configured radius gets a circle just big enough
     local radius = math.max(cfg.radius, extent)
-    local offset = (radius - extent) * cfg.maxOffsetFraction * math.sqrt(math.random())
-    local angle = math.random() * Measure.tau
-    local center = {
-        x = middle.x + offset * math.cos(angle),
-        y = middle.y + offset * math.sin(angle),
-    }
+    local center = Spatial:randomPointInRadius(middle, (radius - extent) * cfg.maxOffsetFraction)
 
     self.state.markerCounter = self.state.markerCounter + 1
     local circleId = self.state.markerCounter
@@ -668,19 +657,12 @@ function OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
 
     local angle
     if constraints.angleMin and constraints.angleMax then
-        -- Random angle within the constrained range
-        local angleRange = constraints.angleMax - constraints.angleMin
-        angle = constraints.angleMin + math.random() * angleRange
+        angle = Spatial:randomBetween(constraints.angleMin, constraints.angleMax)
     else
-        -- Full 360 degree range
         angle = math.random() * Measure.tau
     end
 
-    local distance = minDist + math.random() * (maxDist - minDist)
-    return {
-        x = aerodrome.x + distance * math.cos(angle),
-        y = aerodrome.y + distance * math.sin(angle),
-    }
+    return Spatial:pointAt(aerodrome, angle, Spatial:randomBetween(minDist, maxDist))
 end
 
 ---Add the coalition-wide F10 Mission Settings menu: difficulty, target by
@@ -835,8 +817,11 @@ function OperationInfinity:generateBattlefield()
     local effectivePlaytime = self.state.playtime or selected.region.playtimes[1]
     local virtNote = ""
     if effectivePlaytime == "90" or effectivePlaytime == "180" then
+        local spawnNm = Measure.toNauticalMiles(Virtualization.config.spawnDistance)
         virtNote = "\n\nNote: For performance, ground units are virtualized "
-            .. "and spawn when a player is within 100 nm."
+            .. "and spawn when a player is within "
+            .. spawnNm
+            .. " nm."
     end
 
     log(
@@ -1060,11 +1045,9 @@ end
 ---@param point Vec2
 ---@return string
 function OperationInfinity:formatFromHome(point)
-    local home = self.state.homeAirbase
-    local dx = point.x - home.x
-    local dy = point.y - home.y
-    local rangeNm = Measure.toNauticalMiles(math.sqrt(dx * dx + dy * dy))
-    return string.format("%03d/%d", Measure.toHeadingDegrees(math.atan2(dy, dx)), rangeNm)
+    local direction, range = Spatial:getDirection(self.state.homeAirbase, point)
+    local bearing = Measure.toHeadingDegrees(math.atan2(direction.y, direction.x))
+    return string.format("%03d/%d", bearing, Measure.toNauticalMiles(range))
 end
 
 ---Format the radio and TACAN of a mission-file group.
@@ -1172,15 +1155,10 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
 
     -- Aerodrome objective markers
     for _, aerodrome in ipairs(self.state.battlefield.targetAerodromes) do
-        local offsetDistance = 1000 + math.random() * 2000
-        local offsetAngle = math.random() * Measure.tau
         markerItems[#markerItems + 1] = {
             type = "aerodrome",
             label = "OBJ " .. string.upper(aerodrome.name),
-            pos = {
-                x = aerodrome.x + offsetDistance * math.cos(offsetAngle),
-                y = aerodrome.y + offsetDistance * math.sin(offsetAngle),
-            },
+            pos = Spatial:randomPointInRing(aerodrome, 1000, 3000),
         }
     end
 
@@ -1253,7 +1231,6 @@ end
 local ISA_SEA_LEVEL_DENSITY = 1.225 -- kg/m^3
 local ISA_LAPSE_FACTOR = 2.25577e-5 -- per meter, troposphere
 local ISA_DENSITY_EXPONENT = 4.25588
-local GRAVITY = 9.81 -- m/s^2
 
 ---Convert indicated airspeed to true airspeed using the ISA troposphere
 ---density model (valid below 11 km). Treats IAS as EAS.
@@ -1270,7 +1247,7 @@ end
 ---@param bank number Radians
 ---@return number diameter Meters
 local function turnDiameter(trueAirspeed, bank)
-    return 2 * trueAirspeed * trueAirspeed / (GRAVITY * math.tan(bank))
+    return 2 * trueAirspeed * trueAirspeed / (Measure.gravity * math.tan(bank))
 end
 
 ---@param aircraft SupportAircraft
