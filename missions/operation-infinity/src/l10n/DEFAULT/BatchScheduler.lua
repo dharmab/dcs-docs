@@ -13,9 +13,10 @@ BatchScheduler.config = {
     minItems = 1, -- Always process at least 1 item
 }
 
+local MS_PER_SECOND = 1000
 local NEXT_FRAME_MS = 1
-local NEXT_FRAME_SECONDS = NEXT_FRAME_MS / 1000
-local log = Logging:create("BatchScheduler")
+local NEXT_FRAME_SECONDS = NEXT_FRAME_MS / MS_PER_SECOND
+local logError = Logging:createError("BatchScheduler")
 
 ---@param fn function
 local function scheduleNextFrame(fn)
@@ -24,8 +25,9 @@ end
 
 ---Process array items within the frame budget, yielding between frames.
 ---
----`params.callback` is called for each item. `params.onComplete` is called when
----all items are processed. `params.context` is passed to both.
+---`params.callback` is called for each item. An error in the callback is
+---logged and the remaining items are still processed. `params.onComplete` is
+---called when all items are processed. `params.context` is passed to both.
 ---@param params { array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table }
 function BatchScheduler:processArray(params)
     local array = params.array
@@ -46,17 +48,20 @@ function BatchScheduler:processArray(params)
     ---timer.scheduleFunction.
     ---@return number? nextTime Next frame, or nil when all items are processed
     local function processBatch()
-        local startTime = timer.getTime() * 1000 -- Current time in ms
+        local startTime = timer.getTime() * MS_PER_SECOND
         local budgetMs = BatchScheduler.config.frameBudgetMs
         local itemsProcessed = 0
 
         while index <= total do
-            callback(array[index], index, context)
+            local ok, err = pcall(callback, array[index], index, context)
+            if not ok then
+                logError("Error processing item " .. index .. " of " .. total .. ": " .. tostring(err))
+            end
             index = index + 1
             itemsProcessed = itemsProcessed + 1
 
             -- Check time budget (but always process at least minItems)
-            local elapsed = (timer.getTime() * 1000) - startTime
+            local elapsed = (timer.getTime() * MS_PER_SECOND) - startTime
             if itemsProcessed >= BatchScheduler.config.minItems and elapsed >= budgetMs then
                 break
             end
@@ -78,8 +83,9 @@ end
 ---Execute sequential async steps, one step per frame.
 ---
 ---Each step calls `done` when it finishes, or `done(err)` to stop the sequence.
----`params.onComplete` is called when all steps complete. `params.onError` is called
----when a step passes an error to `done`; without it, the error is logged.
+---A step that raises an error also stops the sequence. `params.onComplete` is
+---called when all steps complete. `params.onError` is called when a step fails;
+---without it, the error is logged.
 ---`params.context` is passed to all steps and callbacks.
 ---@param params { steps: { name: string, fn: fun(context: table, done: fun(err?: any)) }[], onComplete?: fun(context: table), onError?: fun(err: any, stepName: string, context: table), context?: table }
 function BatchScheduler:runSequence(params)
@@ -103,22 +109,30 @@ function BatchScheduler:runSequence(params)
         local step = steps[stepIndex]
         stepIndex = stepIndex + 1
 
+        local finished = false
         ---Passed to the step. Schedules the next step, or stops the sequence
-        ---if err is set.
+        ---if err is set. Calls after the first are ignored.
         ---@param err? any
         local function done(err)
+            if finished then
+                return
+            end
+            finished = true
             if err then
                 if onError then
                     onError(err, step.name, context)
                 else
-                    log("Error in step " .. step.name .. ": " .. tostring(err))
+                    logError("Error in step " .. step.name .. ": " .. tostring(err))
                 end
                 return
             end
             scheduleNextFrame(runNextStep)
         end
 
-        step.fn(context, done)
+        local ok, err = pcall(step.fn, context, done)
+        if not ok then
+            done(err)
+        end
     end
 
     scheduleNextFrame(runNextStep)

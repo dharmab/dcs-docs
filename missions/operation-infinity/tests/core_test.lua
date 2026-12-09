@@ -214,6 +214,63 @@ h.test("runSequence runs steps in order and stops on error", function()
     h.eq(failedStep, "two")
 end)
 
+---@param env table Mock environment from h.load
+---@return boolean found True if an env.error line was logged
+local function hasErrorLine(env)
+    for _, line in ipairs(env.log) do
+        if line:find("^ERROR ") then
+            return true
+        end
+    end
+    return false
+end
+
+h.test("processArray logs an item that raises an error and processes the rest", function()
+    local env = h.load()
+    local seen, completed = {}, false
+    BatchScheduler:processArray({
+        array = { "a", "b", "c" },
+        callback = function(item)
+            if item == "b" then
+                error("boom")
+            end
+            seen[#seen + 1] = item
+        end,
+        onComplete = function()
+            completed = true
+        end,
+    })
+    env.advance(1)
+    h.eq(table.concat(seen, ","), "a,c")
+    h.ok(completed, "onComplete not called")
+    h.ok(hasErrorLine(env), "no error logged")
+end)
+
+h.test("runSequence stops and logs when a step raises an error", function()
+    local env = h.load()
+    local ran = {}
+    BatchScheduler:runSequence({
+        steps = {
+            {
+                name = "one",
+                fn = function()
+                    error("boom")
+                end,
+            },
+            {
+                name = "two",
+                fn = function(_, done)
+                    ran[#ran + 1] = "two"
+                    done()
+                end,
+            },
+        },
+    })
+    env.advance(1)
+    h.eq(#ran, 0)
+    h.ok(hasErrorLine(env), "no error logged")
+end)
+
 -- Points from TerrainData.lua decoded by hand: row 1 is "0,49,44,3,...",
 -- so columns 1-49 are blocked and columns 50-93 are open
 h.test("land cover mask decodes run lengths", function()

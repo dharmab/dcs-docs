@@ -392,6 +392,7 @@ local LINE_TYPE_SOLID = 1
 local LINE_TYPE_DASHED = 2
 
 local log = Logging:create("OperationInfinity")
+local logError = Logging:createError("OperationInfinity")
 
 ---Add a read-only F10 map mark for the blue coalition.
 ---@param text string
@@ -813,11 +814,9 @@ function OperationInfinity:generateBattlefield()
 
     local selected = self:selectTargetRegion()
     if not selected then
-        trigger.action.outTextForCoalition(
-            coalition.side.BLUE,
-            "ERROR: No region available for playtime " .. tostring(self.state.playtime),
-            15
-        )
+        local message = "No region available for playtime " .. tostring(self.state.playtime)
+        logError(message)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "ERROR: " .. message, 15)
         return
     end
 

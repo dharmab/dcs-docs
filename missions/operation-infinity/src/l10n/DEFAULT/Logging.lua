@@ -25,4 +25,14 @@ function Logging:create(prefix)
     end
 end
 
+---Create an error logger function with a specific prefix. Errors are written
+---with `env.error` whether or not debug logging is on.
+---@param prefix string Name written in brackets before each message
+---@return fun(message: string) logError Writes the message to dcs.log as an error
+function Logging:createError(prefix)
+    return function(message)
+        env.error("[" .. prefix .. "] " .. message)
+    end
+end
+
 env.info("[Logging] Loaded successfully")
