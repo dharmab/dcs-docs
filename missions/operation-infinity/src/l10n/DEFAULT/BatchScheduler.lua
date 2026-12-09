@@ -42,6 +42,9 @@ function BatchScheduler:processArray(params)
         return
     end
 
+    ---Process items until the frame budget is spent. Called by
+    ---timer.scheduleFunction.
+    ---@return number? nextTime Next frame, or nil when all items are processed
     local function processBatch()
         local startTime = timer.getTime() * 1000 -- Current time in ms
         local budgetMs = BatchScheduler.config.frameBudgetMs
@@ -87,6 +90,8 @@ function BatchScheduler:runSequence(params)
 
     local stepIndex = 1
 
+    ---Run the next step, or call onComplete if no steps remain. Called by
+    ---timer.scheduleFunction.
     local function runNextStep()
         if stepIndex > #steps then
             if onComplete then
@@ -98,6 +103,9 @@ function BatchScheduler:runSequence(params)
         local step = steps[stepIndex]
         stepIndex = stepIndex + 1
 
+        ---Passed to the step. Schedules the next step, or stops the sequence
+        ---if err is set.
+        ---@param err? any
         local function done(err)
             if err then
                 if onError then
