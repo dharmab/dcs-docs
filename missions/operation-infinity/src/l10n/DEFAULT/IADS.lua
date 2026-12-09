@@ -73,19 +73,6 @@ IADS.config = {
     spyTerritoryRadius = 60000, -- 60 km around each target aerodrome
 }
 
--- HARM shutdown ETA rolls (seconds). Normal sites are scared and shut down
--- early; Hard sites are brave and keep emitting until the HARM is close.
-local NORMAL_SHUTDOWN_ETA_MIN = 30
-local NORMAL_SHUTDOWN_ETA_SPREAD = 30
-local HARD_SHUTDOWN_ETA_MIN = 15
-local HARD_SHUTDOWN_ETA_SPREAD = 15
-
--- Below this horizontal speed (m/s) an ARM's heading is meaningless
-local MINIMUM_ARM_SPEED = 50
-
--- Delay before the first update after enable (seconds)
-local INITIAL_UPDATE_DELAY = 5
-
 ---Site types keyed by the samCounts key. maxRange is the launcher ThreatRange
 ---from Quaggles' DCS Lua datamine (DCS 2.9.27). role "SAM" sites are under
 ---emission control; role "SHORAD" sites stay on DCS default AI.
@@ -99,12 +86,6 @@ IADS.siteTypes = {
     SA11 = { role = "SAM", maxRange = 50000, pointDefense = "SA15" },
     SA8 = { role = "SHORAD" },
     SA15 = { role = "SHORAD" },
-}
-
--- Difficulties with emission control
-local EMISSION_CONTROL_DIFFICULTIES = {
-    Normal = true,
-    Hard = true,
 }
 
 IADS.state = {
@@ -245,6 +226,13 @@ end
 ---is close.
 ---@return number eta Seconds
 function IADS:rollShutdownETA()
+    -- Shutdown ETA rolls (seconds). Normal sites are scared and shut down
+    -- early; Hard sites are brave and keep emitting until the HARM is close.
+    local NORMAL_SHUTDOWN_ETA_MIN = 30
+    local NORMAL_SHUTDOWN_ETA_SPREAD = 30
+    local HARD_SHUTDOWN_ETA_MIN = 15
+    local HARD_SHUTDOWN_ETA_SPREAD = 15
+
     local r = math.random()
     if self.state.difficulty == "Hard" then
         return HARD_SHUTDOWN_ETA_MIN + HARD_SHUTDOWN_ETA_SPREAD * r * r
@@ -290,6 +278,9 @@ end
 ---@param arm TrackedARM
 ---@param now number
 function IADS:checkARM(arm, now)
+    -- Below this horizontal speed (m/s) an ARM's heading is meaningless
+    local MINIMUM_ARM_SPEED = 50
+
     local pos = arm.weapon:getPoint()
     local vel = arm.weapon:getVelocity()
     -- Horizontal geometry only: HARMs loft, so the 3D velocity points high early on
@@ -684,6 +675,13 @@ end
 ---for every registered site and EWR.
 ---@param difficulty string
 function IADS:enable(difficulty)
+    local EMISSION_CONTROL_DIFFICULTIES = {
+        Normal = true,
+        Hard = true,
+    }
+    -- Delay before the first update (seconds)
+    local INITIAL_UPDATE_DELAY = 5
+
     self.state.difficulty = difficulty
 
     if not EMISSION_CONTROL_DIFFICULTIES[difficulty] then

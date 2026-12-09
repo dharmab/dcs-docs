@@ -25,14 +25,13 @@ function Units:getNextUnitId()
     return self.state.unitCounter
 end
 
-local MISSION_GROUP_CATEGORIES = { "plane", "helicopter", "vehicle", "ship" }
-local MODULATION_NAMES = { [0] = "AM", [1] = "FM" }
-
 ---Find a group table in the mission file. generate_comms.py writes the comm plan
 ---into the mission file, so scripts read radio and beacon settings from here.
 ---@param name string Group name
 ---@return table? groupData
 function Units:getMissionGroup(name)
+    local MISSION_GROUP_CATEGORIES = { "plane", "helicopter", "vehicle", "ship" }
+
     for _, side in pairs(env.mission.coalition) do
         for _, countryData in ipairs(side.country or {}) do
             for _, category in ipairs(MISSION_GROUP_CATEGORIES) do
@@ -69,6 +68,8 @@ end
 ---@param modulation number 0 for AM, 1 for FM
 ---@return string name "AM", "FM", or the number as a string
 function Units:getModulationName(modulation)
+    local MODULATION_NAMES = { [0] = "AM", [1] = "FM" }
+
     return MODULATION_NAMES[modulation] or tostring(modulation)
 end
 

@@ -115,19 +115,21 @@ function Terrain:hasSceneryNearby(pos, radius)
     return found
 end
 
----Calculate maximum slope around a position by sampling 8 points.
+---Calculate maximum slope around a position by sampling SLOPE_SAMPLES points
+---on a circle.
 ---@param center Vec2
 ---@param sampleRadius? number Meters (default `config.sampleRadius`)
 ---@return number slope Degrees
 function Terrain:calculateMaxSlope(center, sampleRadius)
+    local SLOPE_SAMPLES = 8
+
     sampleRadius = sampleRadius or self.config.sampleRadius
 
     local centerHeight = land.getHeight({ x = center.x, y = center.y })
     local maxSlope = 0
 
-    -- Sample 8 points around center
-    for i = 0, 7 do
-        local samplePos = Spatial:pointAt(center, i * (math.pi / 4), sampleRadius)
+    for i = 1, SLOPE_SAMPLES do
+        local samplePos = Spatial:pointAt(center, i * Measure.tau / SLOPE_SAMPLES, sampleRadius)
 
         local ok, sampleHeight = pcall(land.getHeight, samplePos)
         if ok then
@@ -155,22 +157,29 @@ function Terrain:isValidSurfaceType(pos)
     return surfaceType == land.SurfaceType.LAND or surfaceType == land.SurfaceType.ROAD
 end
 
----Calculate terrain roughness as the standard deviation of heights on a 5x5 grid.
+---Calculate terrain roughness as the standard deviation of heights on a grid
+---(see ROUGHNESS_GRID_STEPS).
 ---@param center Vec2
 ---@param checkRadius? number Meters (default `config.sampleRadius`)
----@return number roughness Meters; 999 if sampling failed
+---@return number roughness Meters; math.huge if sampling failed
 function Terrain:calculateTerrainRoughness(center, checkRadius)
+    -- Samples a square grid of (2 * ROUGHNESS_GRID_STEPS + 1)² heights,
+    -- ROUGHNESS_GRID_STEPS steps out from the center to the check radius
+    local ROUGHNESS_GRID_STEPS = 2
+    -- Fewer successful height samples than this means roughness is unknown
+    local MIN_ROUGHNESS_SAMPLES = 5
+
     checkRadius = checkRadius or self.config.sampleRadius
+    local step = checkRadius / ROUGHNESS_GRID_STEPS
 
     local heights = {}
     local sum = 0
 
-    -- Sample a 5x5 grid
-    for dx = -2, 2 do
-        for dy = -2, 2 do
+    for dx = -ROUGHNESS_GRID_STEPS, ROUGHNESS_GRID_STEPS do
+        for dy = -ROUGHNESS_GRID_STEPS, ROUGHNESS_GRID_STEPS do
             local samplePos = {
-                x = center.x + dx * (checkRadius / 2),
-                y = center.y + dy * (checkRadius / 2),
+                x = center.x + dx * step,
+                y = center.y + dy * step,
             }
             local ok, h = pcall(land.getHeight, samplePos)
             if ok then
@@ -180,8 +189,8 @@ function Terrain:calculateTerrainRoughness(center, checkRadius)
         end
     end
 
-    if #heights < 5 then
-        return 999 -- Return high roughness if sampling failed
+    if #heights < MIN_ROUGHNESS_SAMPLES then
+        return math.huge
     end
 
     -- Calculate standard deviation
@@ -196,11 +205,11 @@ function Terrain:calculateTerrainRoughness(center, checkRadius)
 end
 
 ---@param pos Vec2
----@return number distance Meters; 999999 if there is no road
+---@return number distance Meters; math.huge if there is no road
 function Terrain:getDistanceToNearestRoad(pos)
     local roadPos = self:snapToRoad(pos)
     if not roadPos then
-        return 999999
+        return math.huge
     end
     return Spatial:getDistance2D(pos, roadPos)
 end

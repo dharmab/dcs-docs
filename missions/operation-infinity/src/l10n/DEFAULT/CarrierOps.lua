@@ -23,14 +23,6 @@ CarrierOps = {}
 
 local log = Logging:create("CarrierOps")
 
--- Height at which wind over the deck is sampled (roughly flight deck height)
-local DECK_HEIGHT = 20
-
-local HZ_PER_MHZ = 1000000
-
--- Carrier systems on the Stennis's first waypoint, re-applied after every
--- route change. generate_comms.py writes their settings from comms.json.
-local CARRIER_SYSTEM_ACTIONS = { "ActivateBeacon", "ActivateICLS", "ActivateLink4", "ActivateACLS" }
 
 CarrierOps.config = {
     -- Operating area: a circle of open water SW of Anapa (~50 nm from Krymsk)
@@ -115,6 +107,13 @@ CarrierOps.config = {
         speedGain = 0.05,
         updateInterval = 3,
         respawnDelay = 120,
+        payload = {
+            pylons = {},
+            fuel = 1000,
+            flare = 30,
+            chaff = 30,
+            gun = 100,
+        },
     },
 
     -- S-3B recovery tanker: flies an Anchored track parallel to the carrier's
@@ -265,6 +264,9 @@ end
 ---@return number from Direction the wind blows FROM, radians
 ---@return number speed m/s
 function CarrierOps:getWindAt(pos)
+    -- Height at which wind over the deck is sampled (roughly flight deck height)
+    local DECK_HEIGHT = 20
+
     local wind = atmosphere.getWind({ x = pos.x, y = DECK_HEIGHT, z = pos.y })
     local speed = math.sqrt(wind.x * wind.x + wind.z * wind.z)
     local from = normalizeAngle(math.atan2(-wind.z, -wind.x))
@@ -286,6 +288,8 @@ end
 ---"254.7 MHz AM, TACAN 74X STN, ICLS 4, Link 4 336.0".
 ---@return string text "unknown" if the carrier group is not in the mission file
 function CarrierOps:getSystemsText()
+    local HZ_PER_MHZ = 1000000
+
     local groupData, actions = self:getCarrierMissionData()
     if not groupData then
         return "unknown"
@@ -308,6 +312,10 @@ end
 ---radio. Route changes turn them off.
 ---@param carrierUnit Unit
 function CarrierOps:activateCarrierSystems(carrierUnit)
+    -- Carrier systems on the Stennis's first waypoint. generate_comms.py
+    -- writes their settings from comms.json.
+    local CARRIER_SYSTEM_ACTIONS = { "ActivateBeacon", "ActivateICLS", "ActivateLink4", "ActivateACLS" }
+
     local controller = carrierUnit:getGroup():getController()
     local groupData, actions = self:getCarrierMissionData()
     if not groupData then
@@ -610,13 +618,7 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
                 alt_type = "RADIO",
                 speed = getUnitSpeed(carrierUnit),
                 heading = heading,
-                payload = {
-                    pylons = {},
-                    fuel = 1000,
-                    flare = 30,
-                    chaff = 30,
-                    gun = 100,
-                },
+                payload = cfg.payload,
             },
         },
         route = {
@@ -907,8 +909,10 @@ end
 ---Log a warning for each sampled point on the operating area edge that is not
 ---deep water.
 function CarrierOps:validateOpArea()
+    local OP_AREA_EDGE_SAMPLES = 16
+
     local area = self.config.opArea
-    local samples = 16
+    local samples = OP_AREA_EDGE_SAMPLES
     local dryPoints = 0
     for i = 0, samples - 1 do
         local angle = i * Measure.tau / samples
