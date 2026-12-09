@@ -466,6 +466,10 @@ function Airbase:autoCapture(enable) end
 function Airbase:autoCaptureIsOn() end
 
 -- docs/scripting/reference/classes/airbase.md
+---@return number
+function Airbase:getID() end
+
+-- docs/scripting/reference/classes/airbase.md
 ---@return string
 function Airbase:getCallsign() end
 

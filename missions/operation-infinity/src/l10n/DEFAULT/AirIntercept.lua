@@ -7,25 +7,46 @@ _G.AirInterceptLoaded = true
 
 ---Dynamic spawning of enemy interceptors from Erusean airfields. Aircraft
 ---types are selected by the difficulty chosen in OperationInfinity.
+---Airborne players inside the intercept zone draw interceptors from the
+---launch airfield nearest to them.
 AirIntercept = {}
 
----An Erusean airfield with a defense zone.
+---An Erusean airfield that launches interceptors.
 ---@class InterceptAirfield
 ---@field name string
 ---@field airdromeId integer
----@field zoneCenter Vec2
----@field zoneRadius number Meters
----@field spawnPoint Vec2 Fallback if the airbase is not found
----@field spawnHeading number Radians
+---@field position Vec2 Airbase reference point
+---@field altitude number Meters
+
+---@class InterceptCircle
+---@field center Vec2
+---@field radius number Meters
+
+---Airspace where airborne players draw interceptors: inside any circle and
+---outside every exclusion.
+---@class InterceptZone
+---@field circles InterceptCircle[]
+---@field exclusions InterceptCircle[]
 
 ---@class InterceptAirfieldState
 ---@field lastSpawnTime number
 ---@field nextCooldownDuration number Seconds
 ---@field totalSpawned integer
 ---@field spawnedGroups string[] Names of groups with live units
+---@field closedUntil number Mission time; the airfield does not launch before it
 
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
+    -- A flight with no S_EVENT_TAKEOFF this long after spawning is removed, and
+    -- its airfield is closed. AI on a runway damaged by an OCA strike stops
+    -- moving and does not take off.
+    takeoffTimeout = 180,
+    -- Seconds a closed airfield does not launch. Most DCS craters despawn
+    -- about an hour after the strike. Craters from runway-denial munitions
+    -- last 8 hours or more (not verified), which is the whole mission. The
+    -- strike time is unknown, so the airfield retries at this interval: a
+    -- flight that gets stuck again closes it again.
+    airfieldClosedDuration = 900,
     spawnCooldownMin = 300, -- Minimum seconds between spawns (5 minutes)
     spawnCooldownMax = 780, -- Maximum seconds between spawns (13 minutes)
     globalSpawnCooldown = 180, -- Minimum seconds between spawns from ANY airfield
@@ -67,51 +88,6 @@ AirIntercept.config = {
         ["Su-25"] = 0.5,
         ["Su-25T"] = 0.5,
     },
-
-    ---Erusean airfields with defense zones
-    ---@type InterceptAirfield[]
-    airfields = {
-        {
-            name = "Tbilisi-Lochini",
-            airdromeId = 29,
-            zoneCenter = { x = -315000, y = 895000 },
-            zoneRadius = 45000,
-            spawnPoint = { x = -315500, y = 894000 },
-            spawnHeading = 4.71, -- West
-        },
-        {
-            name = "Mozdok",
-            airdromeId = 28,
-            zoneCenter = { x = -83000, y = 835000 },
-            zoneRadius = 50000,
-            spawnPoint = { x = -83500, y = 834000 },
-            spawnHeading = 4.71,
-        },
-        {
-            name = "Kutaisi",
-            airdromeId = 25,
-            zoneCenter = { x = -285000, y = 683000 },
-            zoneRadius = 45000,
-            spawnPoint = { x = -284600, y = 685000 },
-            spawnHeading = 4.71,
-        },
-        {
-            name = "Kobuleti",
-            airdromeId = 24,
-            zoneCenter = { x = -317000, y = 635000 },
-            zoneRadius = 40000,
-            spawnPoint = { x = -318000, y = 634000 },
-            spawnHeading = 4.71,
-        },
-        {
-            name = "Sukhumi-Babushara",
-            airdromeId = 20,
-            zoneCenter = { x = -220000, y = 565000 },
-            zoneRadius = 50000,
-            spawnPoint = { x = -220500, y = 563000 },
-            spawnHeading = 4.71,
-        },
-    },
 }
 
 AirIntercept.state = {
@@ -119,6 +95,11 @@ AirIntercept.state = {
     enabled = false,
     ---@type string?
     difficulty = nil,
+    ---Airfields that launch interceptors, set by `AirIntercept:enable`
+    ---@type InterceptAirfield[]
+    airfields = {},
+    ---@type InterceptZone
+    zone = { circles = {}, exclusions = {} },
     totalAirborne = 0,
     ---Runtime state per airfield name
     ---@type table<string, InterceptAirfieldState>
@@ -129,6 +110,9 @@ AirIntercept.state = {
     ---groupName -> airfield name (reverse lookup)
     ---@type table<string, string>
     groupToAirfield = {},
+    ---groupName -> true once any unit of the group fires S_EVENT_TAKEOFF
+    ---@type table<string, boolean>
+    groupTookOff = {},
     ---unitName -> true; DEAD/CRASH/UNIT_LOST can all fire for one unit
     ---@type table<string, boolean>
     deadUnits = {},
@@ -190,28 +174,56 @@ function AirIntercept:calculateResponseSize(intruderCount)
     return RESPONSE_SIZE_BY_INTRUDERS[intruderCount] or MAX_FLIGHT_SIZE
 end
 
----Resolve the airbase's actual reference point so the runway spawn is on the
----field. A route point that is not on the airdrome makes DCS air-start the group.
----@param airfield InterceptAirfield
----@return { x: number, y: number, alt: number }
-function AirIntercept:getRunwaySpawnPoint(airfield)
-    -- Altitude of the configured fallback spawn point
-    local RUNWAY_ALTITUDE_METERS = 300
+---Read an airbase's ID and reference point. The takeoff waypoint is placed on
+---the reference point, because a route point that is not on the airdrome makes
+---DCS air-start the group.
+---@param name string
+---@return InterceptAirfield? airfield nil if there is no airbase with the name
+function AirIntercept:resolveAirfield(name)
+    local airbase = Airbase.getByName(name)
+    if not airbase then
+        log("WARNING: airbase " .. name .. " not found, it will not launch interceptors")
+        return nil
+    end
+    local p = airbase:getPoint()
+    return {
+        name = name,
+        airdromeId = airbase:getID(),
+        position = { x = p.x, y = p.z },
+        altitude = p.y,
+    }
+end
 
-    for _, airbase in ipairs(world.getAirbases()) do
-        if airbase:getID() == airfield.airdromeId then
-            local p = airbase:getPoint()
-            return { x = p.x, y = p.z, alt = p.y }
+---@param pos Vec2
+---@return boolean inZone True if pos is inside a zone circle and outside every exclusion
+function AirIntercept:isInZone(pos)
+    for _, exclusion in ipairs(self.state.zone.exclusions) do
+        if Spatial:getDistance2D(pos, exclusion.center) < exclusion.radius then
+            return false
         end
     end
-    log(
-        "WARNING: airdromeId "
-        .. airfield.airdromeId
-        .. " ("
-        .. airfield.name
-        .. ") not found, falling back to configured spawn point"
-    )
-    return { x = airfield.spawnPoint.x, y = airfield.spawnPoint.y, alt = RUNWAY_ALTITUDE_METERS }
+    for _, circle in ipairs(self.state.zone.circles) do
+        if Spatial:getDistance2D(pos, circle.center) < circle.radius then
+            return true
+        end
+    end
+    return false
+end
+
+---@param pos Vec2
+---@return InterceptAirfield? airfield nil if every launch airfield is closed
+function AirIntercept:nearestAirfield(pos)
+    local now = timer.getTime()
+    local nearest, nearestDistance = nil, math.huge
+    for _, airfield in ipairs(self.state.airfields) do
+        local distance = Spatial:getDistance2D(pos, airfield.position)
+        local isOpen = self.state.airfieldState[airfield.name].closedUntil <= now
+        local isNearer = distance < nearestDistance
+        if isOpen and isNearer then
+            nearest, nearestDistance = airfield, distance
+        end
+    end
+    return nearest
 end
 
 ---Build `coalition.addGroup` data for a flight that takes off from the
@@ -263,14 +275,16 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local groupId = Units:getNextGroupId()
     local groupName = "Erusea-Interceptor-" .. groupId
 
-    -- Get target position for intercept waypoint
-    local spawn = self:getRunwaySpawnPoint(airfield)
+    local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
+    -- Get target position for intercept waypoint
     local targetPos = targetUnit:getPoint()
     local interceptPoint = {
         x = (spawn.x + targetPos.x) / 2,
         y = (spawn.y + targetPos.z) / 2,
     }
+    -- Radians clockwise from north, toward the target
+    local heading = math.atan2(targetPos.z - spawn.y, targetPos.x - spawn.x) % Measure.tau
 
     -- Build units
     local units = {}
@@ -287,8 +301,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
             alt = spawn.alt,
             alt_type = "BARO",
             speed = TAKEOFF_SPEED,
-            heading = airfield.spawnHeading,
-            psi = -airfield.spawnHeading,
+            heading = heading,
+            psi = -heading,
             onboard_num = string.format("%03d", unitId % ONBOARD_NUMBER_RANGE),
             livery_id = "default",
             payload = payload or self.config.defaultPayload,
@@ -446,7 +460,7 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
         return nil
     end
 
-    -- Several airfield zones overlap; space out waves across all airfields too
+    -- Several airfields can respond in one check; space out waves across all airfields too
     local lastGlobal = self.state.lastGlobalSpawnTime
     if lastGlobal and currentTime - lastGlobal < self.config.globalSpawnCooldown then
         log(airfield.name .. ": global spawn cooldown active")
@@ -497,6 +511,11 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
             .. "s"
         )
 
+        local groupName = groupData.name
+        timer.scheduleFunction(function()
+            AirIntercept:checkTakeoff(groupName, airfield, flightSize)
+        end, nil, currentTime + self.config.takeoffTimeout)
+
         return group
     else
         log("Failed to spawn interceptors from " .. airfield.name)
@@ -527,6 +546,62 @@ function AirIntercept.eventHandler:onEvent(event)
         end
     elseif event.id == world.event.S_EVENT_LAND then
         AirIntercept:handleUnitLanded(event.initiator)
+    elseif event.id == world.event.S_EVENT_TAKEOFF then
+        AirIntercept:handleUnitTakeoff(event.initiator)
+    end
+end
+
+---Record that an interceptor's group took off, so its airfield stays open.
+---@param unit Unit?
+function AirIntercept:handleUnitTakeoff(unit)
+    if not unit then
+        return
+    end
+    local ok, unitName = pcall(function()
+        return unit:getName()
+    end)
+    if not ok or not unitName then
+        return
+    end
+    local groupName = string.match(unitName, "^(Erusea%-Interceptor%-%d+)%-%d+$")
+    if groupName then
+        self.state.groupTookOff[groupName] = true
+    end
+end
+
+---Scheduled `config.takeoffTimeout` after a spawn. If no unit of the group
+---took off, remove the group and close its airfield, so the next intruder
+---check launches from the next nearest open airfield.
+---@param groupName string
+---@param airfield InterceptAirfield
+---@param flightSize integer
+function AirIntercept:checkTakeoff(groupName, airfield, flightSize)
+    local tookOff = self.state.groupTookOff[groupName] == true
+    local isTracked = self.state.groupAliveCount[groupName] ~= nil
+    if tookOff or not isTracked then
+        return
+    end
+
+    local afState = self.state.airfieldState[airfield.name]
+    afState.closedUntil = timer.getTime() + self.config.airfieldClosedDuration
+    log(
+        airfield.name
+        .. ": "
+        .. groupName
+        .. " did not take off within "
+        .. self.config.takeoffTimeout
+        .. "s, airfield closed for "
+        .. self.config.airfieldClosedDuration
+        .. "s"
+    )
+
+    -- Free the slots before removal; DCS may raise no event for a destroyed group
+    for i = 1, flightSize do
+        self:handleUnitDeath(groupName .. "-" .. i)
+    end
+    local group = Group.getByName(groupName)
+    if group and group:isExist() then
+        group:destroy()
     end
 end
 
@@ -607,8 +682,8 @@ function AirIntercept:handleUnitDeath(unitName)
     end
 end
 
----Scheduled function: request a wave from each airfield whose zone has
----airborne blue players.
+---Scheduled function: request a wave from each launch airfield that is the
+---nearest one to an airborne blue player in the intercept zone.
 ---@return number nextTime
 function AirIntercept:checkAirfields()
     if not self.state.enabled then
@@ -639,18 +714,23 @@ function AirIntercept:checkAirfields()
         return timer.getTime() + self.config.checkInterval
     end
 
+    -- Each intruder is assigned to the launch airfield nearest to it
+    ---@type table<string, { unit: Unit, x: number, y: number }[]>
+    local intrudersByAirfield = {}
+    for _, pData in ipairs(playerData) do
+        local airfield = self:isInZone(pData) and self:nearestAirfield(pData)
+        if airfield then
+            local intruders = intrudersByAirfield[airfield.name] or {}
+            intruders[#intruders + 1] = pData
+            intrudersByAirfield[airfield.name] = intruders
+        end
+    end
+
     -- Build spawn requests using cached player data (fast, no batching needed)
     local spawnRequests = {}
-    for _, airfield in ipairs(self.config.airfields) do
-        local intruders = {}
-        for _, pData in ipairs(playerData) do
-            local dist = Spatial:getDistance2D(pData, airfield.zoneCenter)
-            if dist < airfield.zoneRadius then
-                intruders[#intruders + 1] = pData
-            end
-        end
-
-        if #intruders > 0 then
+    for _, airfield in ipairs(self.state.airfields) do
+        local intruders = intrudersByAirfield[airfield.name]
+        if intruders then
             local responseSize = self:calculateResponseSize(#intruders)
             local targetUnit = intruders[math.random(#intruders)].unit
 
@@ -683,15 +763,43 @@ function AirIntercept:processSpawnRequestsBatched(spawnRequests)
     })
 end
 
+---Start launching interceptors from the named airfields against airborne
+---players in the zone.
 ---@param difficulty string
-function AirIntercept:enable(difficulty)
+---@param airfieldNames string[] Airbases that launch interceptors
+---@param zone InterceptZone
+function AirIntercept:enable(difficulty, airfieldNames, zone)
     self.state.difficulty = difficulty
+    self.state.zone = zone
+    self.state.airfields = {}
+    for _, name in ipairs(airfieldNames) do
+        local airfield = self:resolveAirfield(name)
+        if airfield then
+            self.state.airfields[#self.state.airfields + 1] = airfield
+            self.state.airfieldState[name] = {
+                lastSpawnTime = 0,
+                nextCooldownDuration = 0,
+                totalSpawned = 0,
+                spawnedGroups = {},
+                closedUntil = 0,
+            }
+        end
+    end
     self.state.enabled = true
-    log("Enabled with difficulty: " .. difficulty)
+    log(
+        "Enabled with difficulty: "
+        .. difficulty
+        .. ", launch airfields: "
+        .. table.concat(airfieldNames, ", ")
+        .. ", zone circles: "
+        .. #zone.circles
+        .. ", exclusions: "
+        .. #zone.exclusions
+    )
 end
 
----Set up per-airfield state, add the event handler, and schedule the
----airfield check loop. Runs once. Spawning starts after `AirIntercept:enable`.
+---Add the event handler and schedule the intruder check loop. Runs once.
+---Spawning starts after `AirIntercept:enable`.
 function AirIntercept:init()
     local FIRST_CHECK_DELAY_SECONDS = 10
 
@@ -701,16 +809,6 @@ function AirIntercept:init()
     end
 
     log("Initializing Air Intercept System...")
-
-    -- Initialize per-airfield state
-    for _, airfield in ipairs(self.config.airfields) do
-        self.state.airfieldState[airfield.name] = {
-            lastSpawnTime = 0,
-            nextCooldownDuration = 0,
-            totalSpawned = 0,
-            spawnedGroups = {},
-        }
-    end
 
     -- Register event handler
     world.addEventHandler(self.eventHandler)
