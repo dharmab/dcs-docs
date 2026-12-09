@@ -64,11 +64,30 @@ end
 ---and coordinate queries. `options.surfaceAt(x, z)` overrides the terrain's
 ---surface type. `options.wind` is the `{ x, z }` wind vector (default calm).
 ---@param options table
----@return table env Mock state, with test helpers such as `env.advance`
+---@return MockEnv env
 function Mock.install(options)
     options = options or {}
     local terrain = assert(options.terrain, "Mock.install needs options.terrain")
 
+    ---Mock state, with test helpers such as `env.advance`.
+    ---@class MockEnv
+    ---@field now number Mission time in seconds
+    ---@field queue table<integer, { fn: function, arg: any, time: number }> Scheduled functions by ID
+    ---@field log string[] env.info, env.warning, and env.error lines
+    ---@field messages string[] trigger.action.outText* text
+    ---@field markers { id: integer, text: string, pos: Vec3 }[]
+    ---@field drawings { kind: string, args: any[] }[]
+    ---@field menus table[] F10 menu items, as `{ name, parent, fn, arg, groupId }`
+    ---@field flags table<string|integer, any> User flags
+    ---@field groups MockGroupRecord[] Group records in spawn order
+    ---@field groupsByName table<string, MockGroupRecord> Live groups
+    ---@field unitsByName table<string, MockUnitRecord> Live units
+    ---@field statics { countryId: integer, data: table }[] Static objects from coalition.addStaticObject, in spawn order
+    ---@field players MockUnitRecord[]
+    ---@field detections table<string, Object[]> Group name to the objects its controller detects
+    ---@field eventHandlers table[]
+    ---@field unknown table<string, true> Dotted names of unmocked API reads
+    ---@field mission table? Mission table. Set by Harness.load
     local env = {
         now = 0,
         queue = {},
@@ -79,12 +98,12 @@ function Mock.install(options)
         drawings = {},
         menus = {},
         flags = {},
-        groups = {}, -- Array of group records in spawn order
+        groups = {},
         groupsByName = {},
         unitsByName = {},
-        statics = {}, -- Static objects from coalition.addStaticObject, in spawn order
+        statics = {},
         players = {},
-        detections = {}, -- Group name -> array of detected objects
+        detections = {},
         eventHandlers = {},
         unknown = {},
         surfaceAt = options.surfaceAt or function(x, z)
@@ -227,9 +246,10 @@ function Mock.install(options)
     -- Units and groups
 
     ---Create a Controller that records tasks and commands on the group record.
-    ---@param record table Group record
-    ---@return table controller
+    ---@param record MockGroupRecord
+    ---@return MockController controller
     local function newController(record)
+        ---@class MockController: Controller
         local controller = {}
         function controller:setTask(task)
             record.tasks[#record.tasks + 1] = task
@@ -264,10 +284,12 @@ function Mock.install(options)
     end
 
     ---Create a Unit object backed by a unit record.
-    ---@param unitRecord table
-    ---@param groupRecord table
-    ---@return table unit
+    ---@param unitRecord MockUnitRecord
+    ---@param groupRecord MockGroupRecord
+    ---@return MockUnit unit
     local function newUnit(unitRecord, groupRecord)
+        ---@class MockUnit: Unit
+        ---@field record MockUnitRecord
         local unit = { record = unitRecord }
         function unit:getName()
             return unitRecord.name
@@ -346,9 +368,15 @@ function Mock.install(options)
     ---@param category number Group.Category
     ---@param data table Mission-format group table
     ---@param extra? { lateActivation?: boolean, fromMission?: boolean }
-    ---@return table group Group object
+    ---@return MockGroup group
     function env.addGroup(countryId, category, data, extra)
         extra = extra or {}
+        ---State of a mock group. Tests read and change it directly.
+        ---@class MockGroupRecord
+        ---@field controller MockController
+        ---@field object MockGroup
+        ---@field emission boolean? Set by enableEmission. nil until called
+        ---@field on boolean? Set by Controller.setOnOff
         local record = {
             name = data.name,
             groupId = data.groupId or newObjectId(),
@@ -369,11 +397,18 @@ function Mock.install(options)
         }
         record.controller = newController(record)
 
+        ---@class MockGroup: Group
+        ---@field record MockGroupRecord
         local group = { record = record }
         record.object = group
 
         local defaultAlt = (category == 0 or category == 1) and 0 or TERRAIN_HEIGHT
         for _, u in ipairs(data.units) do
+            ---State of a mock unit. Tests read and change it directly.
+            ---@class MockUnitRecord
+            ---@field object MockUnit
+            ---@field playerName string?
+            ---@field emission boolean? Set by enableEmission. nil until called
             local unitRecord = {
                 name = u.name,
                 type = u.type,
@@ -463,7 +498,7 @@ function Mock.install(options)
         env.unitsByName[name].life = life
     end
 
-    ---@return table[] records Groups created by scripts (not loaded from the mission file)
+    ---@return MockGroupRecord[] records Groups created by scripts (not loaded from the mission file)
     function env.spawnedGroups()
         local result = {}
         for _, record in ipairs(env.groups) do
@@ -509,7 +544,7 @@ function Mock.install(options)
     ---@param x number
     ---@param z number
     ---@param playerOptions? { countryId?: number, type?: string, alt?: number }
-    ---@return table unitRecord
+    ---@return MockUnitRecord unitRecord
     function env.addPlayer(name, x, z, playerOptions)
         playerOptions = playerOptions or {}
         local group = env.addGroup(playerOptions.countryId or 80, 0, {
@@ -526,7 +561,7 @@ function Mock.install(options)
     end
 
     ---Remove a player and destroy its group.
-    ---@param unitRecord table Returned by `env.addPlayer`
+    ---@param unitRecord MockUnitRecord Returned by `env.addPlayer`
     function env.removePlayer(unitRecord)
         for i, p in ipairs(env.players) do
             if p == unitRecord then
@@ -539,7 +574,7 @@ function Mock.install(options)
 
     ---Create a weapon in flight. Fire it with env.fireEvent(S_EVENT_SHOT).
     ---@param spec { x: number, z: number, alt?: number, vx?: number, vz?: number, type?: string, guidance?: number, side?: number }
-    ---@return table weapon
+    ---@return MockWeapon weapon
     function env.makeWeapon(spec)
         local w = {
             alive = true,
@@ -549,6 +584,8 @@ function Mock.install(options)
             vx = spec.vx or 0,
             vz = spec.vz or 0,
         }
+        ---@class MockWeapon: Weapon
+        ---@field record { alive: boolean, x: number, z: number, alt: number, vx: number, vz: number }
         local weapon = { record = w }
         function weapon:isExist()
             return w.alive
@@ -584,13 +621,13 @@ function Mock.install(options)
     end
 
     ---@param name string
-    ---@return table? unit Unit object, or nil if there is no live unit with the name
+    ---@return MockUnit? unit nil if there is no live unit with the name
     function env.unitObject(name)
         return env.unitsByName[name] and env.unitsByName[name].object
     end
 
     ---@param name string
-    ---@return table? group Group object
+    ---@return MockGroup? group nil if there is no live group with the name
     function env.groupObject(name)
         return env.groupsByName[name] and env.groupsByName[name].object
     end
@@ -633,6 +670,7 @@ function Mock.install(options)
     -- Records each static in env.statics as { countryId, data }
     coalition.addStaticObject = function(countryId, data)
         env.statics[#env.statics + 1] = { countryId = countryId, data = data }
+        ---@class MockStaticObject: StaticObject
         local static = {}
         function static:getName()
             return data.name
@@ -652,6 +690,7 @@ function Mock.install(options)
 
     local airbaseObjects = {}
     for _, a in ipairs(AIRBASES) do
+        ---@class MockAirbase: Airbase
         local airbase = {}
         function airbase:getName()
             return a.name
@@ -745,10 +784,15 @@ function Mock.install(options)
         end,
     })
 
+    ---Record an F10 menu item. The item table is also its path.
+    ---@param path table
+    ---@return table path
     local function addMenu(path)
         env.menus[#env.menus + 1] = path
         return path
     end
+
+    ---@param path table Returned by addMenu
     local function removeMenu(path)
         for i, m in ipairs(env.menus) do
             if m == path then
@@ -790,9 +834,14 @@ function Mock.install(options)
         error("no menu command named " .. name)
     end
 
+    ---@param text string
     local function message(text)
         env.messages[#env.messages + 1] = text
     end
+
+    ---Returns a trigger.action drawing function that records its arguments.
+    ---@param kind string Drawing kind, such as "circle"
+    ---@return fun(...)
     local function draw(kind)
         return function(...)
             env.drawings[#env.drawings + 1] = { kind = kind, args = { ... } }
