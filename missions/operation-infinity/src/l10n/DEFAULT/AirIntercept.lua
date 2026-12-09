@@ -29,7 +29,6 @@ AirIntercept.config = {
     spawnCooldownMin = 300, -- Minimum seconds between spawns (5 minutes)
     spawnCooldownMax = 780, -- Maximum seconds between spawns (13 minutes)
     globalSpawnCooldown = 180, -- Minimum seconds between spawns from ANY airfield
-    debug = true,
 
     -- Aircraft category weights for dynamic max calculation
     aircraftWeights = {
@@ -108,7 +107,6 @@ AirIntercept.config = {
 
 local RUNWAY_ALTITUDE_METERS = 300
 local INTERCEPT_ALTITUDE_METERS = 6000
-local PLAYER_AIRBORNE_ALTITUDE_METERS = 100
 local MAX_AIRBORNE_CAP = 8
 local LANDED_DESPAWN_DELAY_SECONDS = 60
 
@@ -135,28 +133,6 @@ AirIntercept.state = {
 }
 
 local log = Logging:create("AirIntercept")
-
----@param airfield InterceptAirfield
----@return Unit[] players Airborne blue players inside the airfield's zone
-function AirIntercept:getPlayersInZone(airfield)
-    local players = coalition.getPlayers(coalition.side.BLUE)
-    local inZone = {}
-
-    for _, player in ipairs(players) do
-        if player and player:isExist() then
-            local pos = player:getPoint()
-            local playerPos2D = { x = pos.x, y = pos.z }
-            local distance = Spatial:getDistance2D(playerPos2D, airfield.zoneCenter)
-
-            -- Only count airborne players
-            if distance < airfield.zoneRadius and pos.y > PLAYER_AIRBORNE_ALTITUDE_METERS then
-                inZone[#inZone + 1] = player
-            end
-        end
-    end
-
-    return inZone
-end
 
 ---Count blue players, weighted by `config.aircraftWeights` (default 1.0).
 ---@return number
@@ -627,17 +603,17 @@ function AirIntercept:checkAirfields()
         return timer.getTime() + self.config.checkInterval
     end
 
-    -- Cache player data ONCE per update cycle
+    -- Cache airborne player positions ONCE per update cycle
     local playerData = {}
     local players = coalition.getPlayers(coalition.side.BLUE)
     for _, player in ipairs(players) do
-        if player and player:isExist() then
+        local isAirborne = player and player:isExist() and player:inAir()
+        if isAirborne then
             local pos = player:getPoint()
             playerData[#playerData + 1] = {
                 unit = player,
                 x = pos.x,
                 y = pos.z,
-                alt = pos.y,
             }
         end
     end
@@ -652,7 +628,7 @@ function AirIntercept:checkAirfields()
         local intruders = {}
         for _, pData in ipairs(playerData) do
             local dist = Spatial:getDistance2D(pData, airfield.zoneCenter)
-            if dist < airfield.zoneRadius and pData.alt > PLAYER_AIRBORNE_ALTITUDE_METERS then
+            if dist < airfield.zoneRadius then
                 intruders[#intruders + 1] = pData
             end
         end

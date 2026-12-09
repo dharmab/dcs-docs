@@ -63,7 +63,6 @@ Virtualization.config = {
     updateInterval = 15, -- Seconds between update checks
     -- registerGroup rejects groups past this many total virtual units; nil means no cap
     maxVirtualUnits = nil,
-    debug = true,
 }
 
 Virtualization.state = {
@@ -392,24 +391,7 @@ function Virtualization:despawnGroup(vGroup)
     vGroup.spawnedGroupName = nil
 end
 
----Spawn every permanent group that is not spawned yet.
-function Virtualization:spawnPermanentGroups()
-    for _, pGroup in ipairs(self.state.permanentGroups) do
-        if not pGroup.isSpawned then
-            local groupData = self:buildGroupData(pGroup)
-            if groupData then
-                local group = coalition.addGroup(pGroup.countryId, pGroup.category, groupData)
-                if group then
-                    pGroup.isSpawned = true
-                    pGroup.spawnedGroupName = groupData.name
-                    log("Spawned permanent group: " .. groupData.name)
-                end
-            end
-        end
-    end
-end
-
----Batched version of `Virtualization:spawnPermanentGroups`.
+---Spawn every permanent group that is not spawned yet, in batches.
 ---@param onComplete? fun()
 function Virtualization:spawnPermanentGroupsBatched(onComplete)
     -- Filter to only unspawned permanent groups
@@ -448,26 +430,6 @@ function Virtualization:spawnPermanentGroupsBatched(onComplete)
             end
         end,
     })
-end
-
----@param vGroup VirtualGroup
----@return number distance Meters from the group center to the nearest blue player; math.huge if none
-function Virtualization:getClosestPlayerDistance(vGroup)
-    local players = coalition.getPlayers(coalition.side.BLUE)
-    local minDistance = math.huge
-
-    for _, player in ipairs(players) do
-        if player and player:isExist() then
-            local pos = player:getPoint()
-            local playerPos2D = { x = pos.x, y = pos.z }
-            local distance = Spatial:getDistance2D(playerPos2D, vGroup.center)
-            if distance < minDistance then
-                minDistance = distance
-            end
-        end
-    end
-
-    return minDistance
 end
 
 ---Scheduled function: start a batched spawn and despawn pass.
@@ -676,18 +638,6 @@ function Virtualization:getStats()
         totalUnits = totalUnits,
         spawnedUnits = spawnedUnits,
     }
-end
-
----Despawn and remove all virtual groups. Permanent groups are kept.
-function Virtualization:clear()
-    for _, vGroup in ipairs(self.state.virtualGroups) do
-        if vGroup.isSpawned then
-            self:despawnGroup(vGroup)
-        end
-    end
-
-    self.state.virtualGroups = {}
-    log("Cleared all virtual groups")
 end
 
 env.info("[Virtualization] Loaded successfully")

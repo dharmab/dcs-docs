@@ -166,26 +166,6 @@ UnitTemplates.AirbaseSHORAD = {
     },
 }
 
----AAA by difficulty.
----@type table<string, TemplateEntry[]>
-UnitTemplates.AAA = {
-    VeryEasy = {},
-    Easy = {
-        { type = "Ural-375 ZU-23", count = 2 },
-        { type = "ZSU-23-4 Shilka", count = 1 },
-    },
-    Normal = {
-        { type = "Ural-375 ZU-23", count = 3 },
-        { type = "ZSU-23-4 Shilka", count = 2 },
-        { type = "Gepard", count = 1 },
-    },
-    Hard = {
-        { type = "Ural-375 ZU-23", count = 4 },
-        { type = "ZSU-23-4 Shilka", count = 2 },
-        { type = "Gepard", count = 2 },
-    },
-}
-
 ---Fighter types, skills, and payloads by difficulty.
 UnitTemplates.Fighters = {
     VeryEasy = {
@@ -763,16 +743,6 @@ function UnitTemplates:getRandomSkill(difficulty)
         return "Average"
     end
     return config.skills[math.random(#config.skills)]
-end
-
----@param difficulty string
----@return string? aircraftType nil if the difficulty has no fighters
-function UnitTemplates:getRandomFighterType(difficulty)
-    local config = self.Fighters[difficulty]
-    if not config or not config.types or #config.types == 0 then
-        return nil
-    end
-    return config.types[math.random(#config.types)]
 end
 
 ---@param difficulty string

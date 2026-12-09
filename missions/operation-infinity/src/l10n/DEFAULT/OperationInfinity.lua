@@ -40,7 +40,6 @@ OperationInfinity.config = {
     -- Part of maxSpawnedUnits held back for permanent air defense groups,
     -- which are generated after the virtualized target groups
     airDefenseUnitReserve = 100,
-    debug = true,
 
     -- Mission time limit (8 hours)
     missionDuration = 28800,
@@ -56,7 +55,7 @@ OperationInfinity.config = {
     -- Aerodrome regions - geographic clusters for each playtime
     -- aerodromes: RED airbase names; positions are read into state.aerodromes at init
     -- spawnConstraints: optional overrides for ISAF spawn positioning
-    --   angleMin/angleMax: radians, 0=East, pi/2=North, pi=West, 3pi/2=South
+    --   angleMin/angleMax: radians clockwise from north: 0=North, pi/2=East, pi=South, 3pi/2=West
     --   minDistance/maxDistance: meters from aerodrome
     --   noFrontline: if true, skip frontline generation (logistics/defense only)
     ---@type table<string, AerodromeRegion>
@@ -97,10 +96,10 @@ OperationInfinity.config = {
             name = "Kobuleti/Senaki/Kutaisi Area",
             aerodromes = { "Kobuleti", "Senaki-Kolkhi", "Kutaisi" },
             playtimes = { "90" },
-            -- North or northwest of Senaki, looking for flat areas
+            -- Southeast of the target aerodromes, in the Erusean rear, looking for flat areas
             spawnConstraints = {
-                angleMin = math.pi * 0.5, -- North
-                angleMax = math.pi, -- West (NW quadrant)
+                angleMin = math.pi * 0.5, -- East
+                angleMax = math.pi, -- South (SE quadrant)
                 minDistance = 5 * Measure.nauticalMile, -- ~5 nm
                 maxDistance = 15 * Measure.nauticalMile, -- ~15 nm
             },
