@@ -42,9 +42,9 @@ lint-lua: ## Lint Lua
 	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Warning; done
 
 # DCS uses Lua 5.1. Newer lua releases break 5.1 code, so the tests run on
-# luajit, which implements 5.1. luajit also accepts some Lua 5.2 syntax, such
-# as goto, that 5.1 rejects; lint-lua checks against 5.1 and reports that
-# syntax.
+# luajit by default, which implements 5.1 and is in Homebrew. luajit also
+# accepts some Lua 5.2 syntax, such as goto, that 5.1 rejects; lint-lua checks
+# against 5.1 and reports that syntax. CI sets LUA=lua5.1 to run on stock 5.1.
 test-lua: ## Run mission Lua tests
 	set -e; for dir in $(LUA_TEST_DIRS); do $(LUA) $$dir/run.lua $$dir/*_test.lua; done
 
