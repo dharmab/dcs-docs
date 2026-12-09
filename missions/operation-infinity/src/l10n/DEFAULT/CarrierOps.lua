@@ -28,6 +28,17 @@ local DECK_HEIGHT = 20
 
 local HZ_PER_MHZ = 1000000
 
+-- Points sampled on the operating area edge by validateOpArea
+local OP_AREA_EDGE_SAMPLES = 16
+
+local PLANE_GUARD_PAYLOAD = {
+    pylons = {},
+    fuel = 1000,
+    flare = 30,
+    chaff = 30,
+    gun = 100,
+}
+
 -- Carrier systems on the Stennis's first waypoint, re-applied after every
 -- route change. generate_comms.py writes their settings from comms.json.
 local CARRIER_SYSTEM_ACTIONS = { "ActivateBeacon", "ActivateICLS", "ActivateLink4", "ActivateACLS" }
@@ -610,13 +621,7 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
                 alt_type = "RADIO",
                 speed = getUnitSpeed(carrierUnit),
                 heading = heading,
-                payload = {
-                    pylons = {},
-                    fuel = 1000,
-                    flare = 30,
-                    chaff = 30,
-                    gun = 100,
-                },
+                payload = PLANE_GUARD_PAYLOAD,
             },
         },
         route = {
@@ -908,7 +913,7 @@ end
 ---deep water.
 function CarrierOps:validateOpArea()
     local area = self.config.opArea
-    local samples = 16
+    local samples = OP_AREA_EDGE_SAMPLES
     local dryPoints = 0
     for i = 0, samples - 1 do
         local angle = i * Measure.tau / samples

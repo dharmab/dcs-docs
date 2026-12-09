@@ -383,12 +383,37 @@ OperationInfinity.state = {
 -- Named constants
 local FEBA_ARROW_LENGTH_METERS = 400
 local FEBA_LABEL_OFFSET_METERS = 200
+local FEBA_LINE_COLOR = { 0.2, 0.4, 0.9, 1.0 }
+local FEBA_ARROW_FILL_COLOR = { 0.2, 0.4, 0.9, 0.5 }
+local FEBA_LABEL_FONT_SIZE = 12
+local TRANSPARENT = { 0, 0, 0, 0 }
 local HINT_LINE_COLOR = { 0.9, 0.2, 0.2, 1.0 }
 local HINT_FILL_COLOR = { 0.9, 0.2, 0.2, 0.15 }
 local CONCENTRATION_LINE_COLOR = { 1.0, 0.5, 0.0, 1.0 }
 local CONCENTRATION_FILL_COLOR = { 1.0, 0.5, 0.0, 0.2 }
 local LINE_TYPE_SOLID = 1
 local LINE_TYPE_DASHED = 2
+-- Aerodrome objective marks are this far (min/max meters) from the aerodrome
+local OBJECTIVE_MARK_OFFSET_METERS = { 1000, 3000 }
+local MINUTES_PER_DEGREE = 60
+
+-- How long messages stay on screen (seconds)
+local PROGRESS_MESSAGE_SECONDS = 5
+local SETTING_MESSAGE_SECONDS = 10
+local ERROR_MESSAGE_SECONDS = 15
+local COMPLETION_MESSAGE_SECONDS = 15
+local INFO_MESSAGE_SECONDS = 30
+local MISSION_END_MESSAGE_SECONDS = 60
+
+-- Scheduling delays and intervals (seconds)
+local FIRE_TARGET_FIRST_UPDATE_DELAY = 15
+local COORDINATES_DELAY = 3
+local WELCOME_DELAY = 3
+local ORBIT_FIRST_CHECK_DELAY = 60
+local ORBIT_CHECK_INTERVAL = 30
+local MISSION_TIMER_INTERVAL = 10
+local PLAYER_CHECK_FIRST_DELAY = 2
+local PLAYER_CHECK_INTERVAL = 5
 
 local log = Logging:create("OperationInfinity")
 local logError = Logging:createError("OperationInfinity")
@@ -508,8 +533,6 @@ end
 ---Draw the FEBA (forward edge of the battle area) line and arrows through the
 ---ISAF platoon positions.
 function OperationInfinity:addFEBAShape()
-    local lineColor = { 0.2, 0.4, 0.9, 1.0 }
-    local arrowFill = { 0.2, 0.4, 0.9, 0.5 }
     local frontline = self.state.battlefield.frontline
     local positions = frontline.isafPositions
 
@@ -544,8 +567,8 @@ function OperationInfinity:addFEBAShape()
             self.state.markerCounter,
             { x = p1.x, y = land.getHeight(p1), z = p1.y },
             { x = p2.x, y = land.getHeight(p2), z = p2.y },
-            lineColor,
-            1, -- dashed line
+            FEBA_LINE_COLOR,
+            LINE_TYPE_SOLID,
             true, -- readOnly
             ""
         )
@@ -563,9 +586,9 @@ function OperationInfinity:addFEBAShape()
             self.state.markerCounter,
             { x = arrowEnd.x, y = land.getHeight(arrowEnd), z = arrowEnd.y },
             { x = pos.x, y = land.getHeight(pos), z = pos.y },
-            lineColor,
-            arrowFill,
-            1, -- dashed
+            FEBA_LINE_COLOR,
+            FEBA_ARROW_FILL_COLOR,
+            LINE_TYPE_SOLID,
             true, -- readOnly
             ""
         )
@@ -582,10 +605,10 @@ function OperationInfinity:addFEBAShape()
             y = land.getHeight(centerPos),
             z = centerPos.y - centerPos.engageDir.y * FEBA_LABEL_OFFSET_METERS,
         },
-        lineColor,
-        { 0, 0, 0, 0 }, -- transparent background
-        12,
-        true,
+        FEBA_LINE_COLOR,
+        TRANSPARENT, -- background
+        FEBA_LABEL_FONT_SIZE,
+        true, -- readOnly
         "FEBA"
     )
 
@@ -723,12 +746,12 @@ end
 ---@param difficulty string "VeryEasy", "Easy", "Normal", or "Hard"
 function OperationInfinity:selectDifficulty(difficulty)
     if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
         return
     end
 
     self.state.difficulty = difficulty
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Difficulty set to: " .. difficulty, 10)
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Difficulty set to: " .. difficulty, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
@@ -738,13 +761,17 @@ end
 ---@param playtime string Minutes, as an F10 menu key
 function OperationInfinity:selectPlaytime(playtime)
     if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
         return
     end
 
     self.state.playtime = playtime
     self.state.chosenRegionKey = nil
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Playtime set to: " .. playtime .. " minutes", 10)
+    trigger.action.outTextForCoalition(
+        coalition.side.BLUE,
+        "Playtime set to: " .. playtime .. " minutes",
+        SETTING_MESSAGE_SECONDS
+    )
 
     self:checkAndGenerate()
 end
@@ -754,14 +781,14 @@ end
 ---@param regionKey string Key in `config.aerodromeRegions`
 function OperationInfinity:selectRegion(regionKey)
     if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", 10)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
         return
     end
 
     self.state.chosenRegionKey = regionKey
     self.state.playtime = nil
     local regionName = self.config.aerodromeRegions[regionKey].name
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Target set to: " .. regionName, 10)
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Target set to: " .. regionName, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
@@ -797,7 +824,7 @@ function OperationInfinity:generateBattlefield()
     if not selected then
         local message = "No region available for playtime " .. tostring(self.state.playtime)
         logError(message)
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "ERROR: " .. message, 15)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "ERROR: " .. message, ERROR_MESSAGE_SECONDS)
         return
     end
 
@@ -844,7 +871,7 @@ function OperationInfinity:generateBattlefield()
     ---Show a generation progress message to the blue coalition.
     ---@param msg string
     local function progress(msg)
-        trigger.action.outTextForCoalition(coalition.side.BLUE, msg, 5)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, msg, PROGRESS_MESSAGE_SECONDS)
     end
 
     -- Run generation as async sequence
@@ -919,7 +946,7 @@ function OperationInfinity:generateBattlefield()
                         timer.scheduleFunction(function(_, time)
                             BattlefieldGeneration:updateFireTargets()
                             return time + OperationInfinity.config.frontline.fireTargetWanderInterval
-                        end, nil, timer.getTime() + 15)
+                        end, nil, timer.getTime() + FIRE_TARGET_FIRST_UPDATE_DELAY)
                         done()
                     end)
                 end,
@@ -957,12 +984,12 @@ function OperationInfinity:generateBattlefield()
                 .. "BATTLEFIELD READY\n\n"
                 .. "Good hunting, pilots!"
                 .. ctx.virtNote
-            trigger.action.outTextForCoalition(coalition.side.BLUE, completionMsg, 15)
+            trigger.action.outTextForCoalition(coalition.side.BLUE, completionMsg, COMPLETION_MESSAGE_SECONDS)
 
             -- Display coordinates after a short delay
             timer.scheduleFunction(function()
                 OperationInfinity:displayCoordinates()
-            end, nil, timer.getTime() + 3)
+            end, nil, timer.getTime() + COORDINATES_DELAY)
 
             -- Add Mission Info menu for on-demand target info
             OperationInfinity:setupMissionInfoMenu()
@@ -993,9 +1020,9 @@ function OperationInfinity:formatCoordinates(pos)
     local latDir = lat >= 0 and "N" or "S"
     local lonDir = lon >= 0 and "E" or "W"
     local latDeg = math.floor(math.abs(lat))
-    local latMin = (math.abs(lat) - latDeg) * 60
+    local latMin = (math.abs(lat) - latDeg) * MINUTES_PER_DEGREE
     local lonDeg = math.floor(math.abs(lon))
-    local lonMin = (math.abs(lon) - lonDeg) * 60
+    local lonMin = (math.abs(lon) - lonDeg) * MINUTES_PER_DEGREE
 
     local llStr = string.format("%02d*%06.3f'%s %03d*%06.3f'%s", latDeg, latMin, latDir, lonDeg, lonMin, lonDir)
 
@@ -1035,9 +1062,9 @@ function OperationInfinity:displayCoordinates(groupId)
 
     -- No group means the generation-complete announcement, which goes to everyone
     if groupId then
-        trigger.action.outTextForGroup(groupId, msg, 30)
+        trigger.action.outTextForGroup(groupId, msg, INFO_MESSAGE_SECONDS)
     else
-        trigger.action.outTextForCoalition(coalition.side.BLUE, msg, 30)
+        trigger.action.outTextForCoalition(coalition.side.BLUE, msg, INFO_MESSAGE_SECONDS)
     end
 end
 
@@ -1158,7 +1185,11 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
         markerItems[#markerItems + 1] = {
             type = "aerodrome",
             label = "OBJ " .. string.upper(aerodrome.name),
-            pos = Spatial:randomPointInRing(aerodrome, 1000, 3000),
+            pos = Spatial:randomPointInRing(
+                aerodrome,
+                OBJECTIVE_MARK_OFFSET_METERS[1],
+                OBJECTIVE_MARK_OFFSET_METERS[2]
+            ),
         }
     end
 
@@ -1341,12 +1372,12 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         local function checkAndPushOrbit()
             local grp = Group.getByName(groupName)
             if not grp or not grp:isExist() then
-                return timer.getTime() + 30 -- Group not ready yet, retry
+                return timer.getTime() + ORBIT_CHECK_INTERVAL -- Group not ready yet, retry
             end
 
             local unit = grp:getUnit(1)
             if not unit or not unit:isExist() then
-                return timer.getTime() + 30 -- Unit not ready yet, retry
+                return timer.getTime() + ORBIT_CHECK_INTERVAL -- Unit not ready yet, retry
             end
 
             -- Check if airborne (inAir returns true when not on ground)
@@ -1358,12 +1389,12 @@ function OperationInfinity:activateSupportAircraft(regionKey)
                 end
                 return nil -- Done, stop polling
             else
-                return timer.getTime() + 30 -- Not airborne yet, check again in 30 seconds
+                return timer.getTime() + ORBIT_CHECK_INTERVAL -- Not airborne yet
             end
         end
 
         -- Start polling after an initial delay; the groups air-start over Krymsk
-        timer.scheduleFunction(checkAndPushOrbit, nil, timer.getTime() + 60)
+        timer.scheduleFunction(checkAndPushOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
 
         log(
             "Will push orbit task to "
@@ -1418,10 +1449,10 @@ function OperationInfinity:checkForNewPlayers()
                             .. "The first player to make both selections locks the settings for all players.\n\n"
                             .. "Support assets will launch after settings are selected.\n\n"
                             .. "See your kneeboard for comms plan",
-                            30
+                            INFO_MESSAGE_SECONDS
                         )
                     end
-                end, nil, timer.getTime() + 3)
+                end, nil, timer.getTime() + WELCOME_DELAY)
             end
         end
     end
@@ -1470,7 +1501,7 @@ function OperationInfinity:startMissionTimer()
                     .. warning.text
                     .. " remaining until mission end.\n\n"
                     .. "RTB and land before time expires!",
-                    30
+                    INFO_MESSAGE_SECONDS
                 )
                 log("Mission time warning: " .. warning.text .. " remaining")
             end
@@ -1484,17 +1515,17 @@ function OperationInfinity:startMissionTimer()
                 .. "The 8-hour operation window has ended.\n\n"
                 .. "Mission will restart shortly.\n\n"
                 .. "Thank you for flying!",
-                60
+                MISSION_END_MESSAGE_SECONDS
             )
             log("Mission time expired - setting end flag")
             trigger.action.setUserFlag(OperationInfinity.config.missionEndFlag, 1)
             return nil
         end
 
-        return currentTime + 10
+        return currentTime + MISSION_TIMER_INTERVAL
     end
 
-    timer.scheduleFunction(checkMissionTime, nil, timer.getTime() + 10)
+    timer.scheduleFunction(checkMissionTime, nil, timer.getTime() + MISSION_TIMER_INTERVAL)
 end
 
 ---Raises an error if the airbase is not found.
@@ -1543,8 +1574,8 @@ function OperationInfinity:init()
     -- The welcome message is displayed by checkForNewPlayers when players are detected
     timer.scheduleFunction(function(_, time)
         OperationInfinity:checkForNewPlayers()
-        return time + 5 -- Check every 5 seconds
-    end, nil, timer.getTime() + 2)
+        return time + PLAYER_CHECK_INTERVAL
+    end, nil, timer.getTime() + PLAYER_CHECK_FIRST_DELAY)
 
     self.state.initialized = true
     log("Initialization complete")

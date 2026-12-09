@@ -24,8 +24,8 @@ Virtualization = {}
 ---@field units VirtualUnit[]
 
 ---@class FireAtPointOptions: Vec2
----@field radius? number Meters (default 50)
----@field expendQty? integer Default 200
+---@field radius? number Meters (default DEFAULT_FIRE_RADIUS_METERS)
+---@field expendQty? integer Default DEFAULT_FIRE_EXPEND_QUANTITY
 
 ---@class VirtualGroupOptions
 ---@field immortal? boolean
@@ -56,10 +56,15 @@ Virtualization = {}
 
 local SPAWN_DISTANCE_NM = 100
 local DESPAWN_DISTANCE_NM = 120
+-- FireAtPointOptions defaults
+local DEFAULT_FIRE_RADIUS_METERS = 50
+local DEFAULT_FIRE_EXPEND_QUANTITY = 200
+-- Seconds from init to the first update
+local FIRST_UPDATE_DELAY = 5
 
 Virtualization.config = {
-    spawnDistance = SPAWN_DISTANCE_NM * Measure.nauticalMile, -- 100 nm in meters
-    despawnDistance = DESPAWN_DISTANCE_NM * Measure.nauticalMile, -- 120 nm in meters (hysteresis)
+    spawnDistance = SPAWN_DISTANCE_NM * Measure.nauticalMile,
+    despawnDistance = DESPAWN_DISTANCE_NM * Measure.nauticalMile, -- Farther than spawnDistance for hysteresis
     updateInterval = 15, -- Seconds between update checks
     -- registerGroup rejects groups past this many total virtual units; nil means no cap
     maxVirtualUnits = nil,
@@ -223,7 +228,6 @@ function Virtualization:buildGroupData(vGroup)
     end
 
     if vGroup.options.holdFire then
-        -- ROE option 0 = AI.Option.Ground.id.ROE, value 4 = WEAPON_HOLD
         tasks[#tasks + 1] = {
             enabled = true,
             auto = false,
@@ -233,28 +237,30 @@ function Virtualization:buildGroupData(vGroup)
                 action = {
                     id = "Option",
                     params = {
-                        name = 0, -- AI.Option.Ground.id.ROE
-                        value = 4, -- AI.Option.Ground.val.ROE.WEAPON_HOLD
+                        name = AI.Option.Ground.id.ROE,
+                        value = AI.Option.Ground.val.ROE.WEAPON_HOLD,
                     },
                 },
             },
         }
     end
 
-    if vGroup.options.fireAtPoint then
+    local fireAtPoint = vGroup.options.fireAtPoint
+    if fireAtPoint then
+        local radius = fireAtPoint.radius or DEFAULT_FIRE_RADIUS_METERS
         tasks[#tasks + 1] = {
             enabled = true,
             auto = false,
             id = "FireAtPoint",
             number = #tasks + 1,
             params = {
-                x = vGroup.options.fireAtPoint.x,
-                y = vGroup.options.fireAtPoint.y,
-                radius = vGroup.options.fireAtPoint.radius or 50,
-                expendQty = vGroup.options.fireAtPoint.expendQty or 200,
+                x = fireAtPoint.x,
+                y = fireAtPoint.y,
+                radius = radius,
+                expendQty = fireAtPoint.expendQty or DEFAULT_FIRE_EXPEND_QUANTITY,
                 expendQtyEnabled = true,
                 templateId = "",
-                zoneRadius = vGroup.options.fireAtPoint.radius or 50,
+                zoneRadius = radius,
             },
         }
     end
@@ -605,7 +611,7 @@ function Virtualization:init()
 
     timer.scheduleFunction(function(_, time)
         return Virtualization:update()
-    end, nil, timer.getTime() + 5)
+    end, nil, timer.getTime() + FIRST_UPDATE_DELAY)
 
     self.state.initialized = true
     log("Initialization complete")

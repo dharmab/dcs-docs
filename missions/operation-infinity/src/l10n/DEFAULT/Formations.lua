@@ -33,17 +33,27 @@ Formations.config = {
     substitutionChance = 0.3, -- 30% chance for unit type substitution
 }
 
+local DEFAULT_SPACING_METERS = 30
+-- Echelon units step back this fraction of the spacing for each step sideways
+local ECHELON_DEPTH_FACTOR = 0.7
+-- Random offset of each unit from its formation slot (min/max meters), large
+-- enough to see from aircraft altitude
+local DEFAULT_JITTER_MIN_METERS = 10
+local DEFAULT_JITTER_MAX_METERS = 15
+-- Max deviation of each unit's heading from the platoon's facing
+local UNIT_HEADING_VARIANCE_RADIANS = math.rad(10)
+
 ---Get relative positions for a formation, in the platoon's frame:
 ---x is forward along the facing, y is to the right. `Formations:rotatePosition`
 ---maps this frame onto the map (x north, y east, heading clockwise from north).
 ---Unknown formation types are laid out as LINE.
 ---@param unitCount integer
 ---@param formationType FormationType|string
----@param spacing? number Meters between units (default 30)
+---@param spacing? number Meters between units (default DEFAULT_SPACING_METERS)
 ---@param widthMultiplier? number Multiplier for formation width (default 1.0)
 ---@return Vec2[]
 function Formations:getFormationPositions(unitCount, formationType, spacing, widthMultiplier)
-    spacing = spacing or 30
+    spacing = spacing or DEFAULT_SPACING_METERS
     widthMultiplier = widthMultiplier or 1.0
     local positions = {}
 
@@ -71,7 +81,7 @@ function Formations:getFormationPositions(unitCount, formationType, spacing, wid
         -- Each unit behind and to the left of the one before
         for i = 1, unitCount do
             positions[#positions + 1] = {
-                x = -(i - 1) * spacing * 0.7,
+                x = -(i - 1) * spacing * ECHELON_DEPTH_FACTOR,
                 y = -(i - 1) * spacing * widthMultiplier,
             }
         end
@@ -79,7 +89,7 @@ function Formations:getFormationPositions(unitCount, formationType, spacing, wid
         -- Each unit behind and to the right of the one before
         for i = 1, unitCount do
             positions[#positions + 1] = {
-                x = -(i - 1) * spacing * 0.7,
+                x = -(i - 1) * spacing * ECHELON_DEPTH_FACTOR,
                 y = (i - 1) * spacing * widthMultiplier,
             }
         end
@@ -167,10 +177,11 @@ end
 ---Build platoon units from a template with formation and positioning.
 ---
 ---`options.formation` defaults to a random formation and `options.facing` to a
----random heading in radians. `options.spacing` is meters between units (default 30).
----`options.widthMultiplier` scales formation width (default 1.0). Each unit is moved
----by a random jitter between `options.jitterMin` and `options.jitterMax` meters
----(default 10 and 15).
+---random heading in radians. `options.spacing` is meters between units (default
+---DEFAULT_SPACING_METERS). `options.widthMultiplier` scales formation width
+---(default 1.0). Each unit is moved by a random jitter between
+---`options.jitterMin` and `options.jitterMax` meters (default
+---DEFAULT_JITTER_MIN_METERS and DEFAULT_JITTER_MAX_METERS).
 ---@param template TemplateEntry[]
 ---@param center Vec2
 ---@param options? { formation?: FormationType, facing?: number, spacing?: number, widthMultiplier?: number, jitterMin?: number, jitterMax?: number }
@@ -179,10 +190,10 @@ function Formations:buildPlatoonUnits(template, center, options)
     options = options or {}
     local formation = options.formation or self:getRandomFormationType()
     local facing = options.facing or (math.random() * Measure.tau)
-    local spacing = options.spacing or 30
+    local spacing = options.spacing or DEFAULT_SPACING_METERS
     local widthMultiplier = options.widthMultiplier or 1.0
-    local jitterMin = options.jitterMin or 10
-    local jitterMax = options.jitterMax or 15
+    local jitterMin = options.jitterMin or DEFAULT_JITTER_MIN_METERS
+    local jitterMax = options.jitterMax or DEFAULT_JITTER_MAX_METERS
 
     -- Count total units
     local totalUnits = 0
@@ -203,7 +214,6 @@ function Formations:buildPlatoonUnits(template, center, options)
             -- Rotate position to face the correct direction
             local rotatedPos = self:rotatePosition(formPos, facing)
 
-            -- Random jitter, visible from aircraft altitude
             local slot = { x = center.x + rotatedPos.x, y = center.y + rotatedPos.y }
             local pos = Spatial:randomPointInRing(slot, jitterMin, jitterMax)
 
@@ -211,8 +221,7 @@ function Formations:buildPlatoonUnits(template, center, options)
                 type = def.type,
                 x = pos.x,
                 y = pos.y,
-                -- Heading within 10 degrees of the facing
-                heading = facing + Spatial:randomSigned(math.rad(10)),
+                heading = facing + Spatial:randomSigned(UNIT_HEADING_VARIANCE_RADIANS),
                 -- Ground AI below "High" is ineffective; lower skills miss
                 -- consistently and fail to engage targets at realistic ranges
                 skill = "High",
