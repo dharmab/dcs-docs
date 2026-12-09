@@ -2,5 +2,33 @@
   "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "Lua 5.1",
   "workspace.library": ["../../lua-types"],
-  "diagnostics.disable": ["need-check-nil"]
+  "diagnostics.disable": ["need-check-nil"],
+  "diagnostics.neededFileStatus": {
+    "codestyle-check": "Any",
+    "name-style-check": "Any"
+  },
+  "nameStyle.config": {
+    "local_name_style": ["camel_case", "pascal_case", "upper_snake_case"],
+    "function_param_name_style": [
+      "camel_case",
+      { "type": "ignore", "param": ["_"] }
+    ],
+    "function_name_style": ["camel_case", "pascal_case"],
+    "local_function_name_style": "camel_case",
+    "table_field_name_style": [
+      "camel_case",
+      "pascal_case",
+      "upper_snake_case",
+      { "type": "ignore", "param": ["_G"] }
+    ],
+    "global_variable_name_style": [
+      "camel_case",
+      "pascal_case",
+      "upper_snake_case"
+    ],
+    "module_name_style": ["camel_case", "pascal_case"],
+    "require_module_name_style": ["camel_case", "pascal_case"],
+    "class_name_style": "pascal_case",
+    "const_variable_name_style": "upper_snake_case"
+  }
 }

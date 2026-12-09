@@ -44,9 +44,11 @@ local function setup(options)
         env.detections[ctx.ewr.name] = { player.object }
         return player
     end
+
     function ctx.clearDetections()
         env.detections[ctx.ewr.name] = nil
     end
+
     -- An ARM `distance` meters north of the site, flying at `speed` m/s
     -- toward the site (or away from it)
     function ctx.fireARM(distance, speed, away)
@@ -61,9 +63,11 @@ local function setup(options)
         env.fireEvent({ id = world.event.S_EVENT_SHOT, initiator = shooter.object, weapon = weapon })
         return weapon
     end
+
     function ctx.emitting()
         return ctx.site.emission == true
     end
+
     return ctx
 end
 

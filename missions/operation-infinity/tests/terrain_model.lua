@@ -263,12 +263,12 @@ function TerrainModel:surfaceRow(row)
         return decoded
     end
     -- Expand value, run length pairs into run end columns
-    local pairs_ = parseNumbers(self.surface.rows[row])
+    local runs = parseNumbers(self.surface.rows[row])
     decoded = { ends = {}, values = {} }
     local column = 0
-    for i = 1, #pairs_, 2 do
-        column = column + pairs_[i + 1]
-        decoded.values[#decoded.values + 1] = pairs_[i]
+    for i = 1, #runs, 2 do
+        column = column + runs[i + 1]
+        decoded.values[#decoded.values + 1] = runs[i]
         decoded.ends[#decoded.ends + 1] = column
     end
     self.decodedRows[row] = decoded

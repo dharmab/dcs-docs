@@ -185,12 +185,12 @@ function IADS:registerSAMSite(pGroup, siteType, center)
     self.state.samSites[#self.state.samSites + 1] = samSite
     log(
         "Registered SAM site: "
-            .. pGroup.name
-            .. " ("
-            .. siteType
-            .. ", cue "
-            .. math.floor(samSite.cueRange / 1000)
-            .. " km)"
+        .. pGroup.name
+        .. " ("
+        .. siteType
+        .. ", cue "
+        .. math.floor(samSite.cueRange / 1000)
+        .. " km)"
     )
 
     return samSite
@@ -322,12 +322,12 @@ function IADS:checkARM(arm, now)
                         arm.rolls[samSite] = roll
                         log(
                             "ARM aimed at "
-                                .. samSite.name
-                                .. ": ETA "
-                                .. math.floor(eta)
-                                .. "s, shutdown at "
-                                .. math.floor(roll)
-                                .. "s"
+                            .. samSite.name
+                            .. ": ETA "
+                            .. math.floor(eta)
+                            .. "s, shutdown at "
+                            .. math.floor(roll)
+                            .. "s"
                         )
                     end
                     if not arm.triggered[samSite] and eta <= roll then
@@ -615,9 +615,9 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
             samSite.nextPulseTime = now + randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
             log(
                 samSite.name
-                    .. " autonomous: no live EWR within "
-                    .. math.floor(self.config.ewrDetectionRange / 1000)
-                    .. " km"
+                .. " autonomous: no live EWR within "
+                .. math.floor(self.config.ewrDetectionRange / 1000)
+                .. " km"
             )
         end
     end
@@ -701,12 +701,12 @@ function IADS:enable(difficulty)
     self.state.enabled = true
     log(
         "Enabled with difficulty: "
-            .. difficulty
-            .. " ("
-            .. #self.state.samSites
-            .. " sites, "
-            .. #self.state.ewrs
-            .. " EWRs)"
+        .. difficulty
+        .. " ("
+        .. #self.state.samSites
+        .. " sites, "
+        .. #self.state.ewrs
+        .. " EWRs)"
     )
 
     -- Alarm state RED keeps tracks, so a site fires as soon as it emits

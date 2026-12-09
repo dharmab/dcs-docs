@@ -439,10 +439,10 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
     if not isDeepWater(legEnd) then
         log(
             "WARNING: Into-wind leg end is not deep water at ("
-                .. math.floor(legEnd.x)
-                .. ", "
-                .. math.floor(legEnd.y)
-                .. ")"
+            .. math.floor(legEnd.x)
+            .. ", "
+            .. math.floor(legEnd.y)
+            .. ")"
         )
     end
 

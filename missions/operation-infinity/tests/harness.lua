@@ -185,12 +185,12 @@ function Harness.near(actual, expected, tolerance, message)
     if type(actual) ~= "number" or math.abs(actual - expected) > tolerance then
         error(
             (message and (message .. ": ") or "")
-                .. "expected "
-                .. describe(expected)
-                .. " +/- "
-                .. tolerance
-                .. ", got "
-                .. describe(actual),
+            .. "expected "
+            .. describe(expected)
+            .. " +/- "
+            .. tolerance
+            .. ", got "
+            .. describe(actual),
             2
         )
     end

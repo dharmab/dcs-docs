@@ -98,11 +98,11 @@ end
 ---@param heading number Radians
 ---@return Vec2
 function Formations:rotatePosition(relPos, heading)
-    local cos_h = math.cos(heading)
-    local sin_h = math.sin(heading)
+    local cosHeading = math.cos(heading)
+    local sinHeading = math.sin(heading)
     return {
-        x = relPos.x * cos_h - relPos.y * sin_h,
-        y = relPos.x * sin_h + relPos.y * cos_h,
+        x = relPos.x * cosHeading - relPos.y * sinHeading,
+        y = relPos.x * sinHeading + relPos.y * cosHeading,
     }
 end
 

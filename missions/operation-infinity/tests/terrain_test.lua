@@ -12,7 +12,7 @@ local function readPlaces()
         local name, lat, lon, x, z = line:match("^(.-),(-?[%d.]+),(-?[%d.]+),(-?[%d.]+),(-?[%d.]+)$")
         if name then
             places[#places + 1] =
-                { name = name, lat = tonumber(lat), lon = tonumber(lon), x = tonumber(x), z = tonumber(z) }
+            { name = name, lat = tonumber(lat), lon = tonumber(lon), x = tonumber(x), z = tonumber(z) }
         end
     end
     return places

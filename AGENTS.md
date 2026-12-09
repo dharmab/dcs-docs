@@ -27,6 +27,8 @@ Cross-reference the Hoggit Wiki and Quaggles' DCS Lua Datamine for accuracy.
 
 Document Lua in missions and recipes with LuaLS annotations. Give each function a `---` description and `---@param` and `---@return` lines, and describe shared table shapes with `---@class`. Use the SSE types in `lua-types/dcs.lua`, such as `Unit`, `Group`, and `Vec3`. Do not use `-- ====` section banners.
 
+Name locals, parameters, and fields in camelCase, modules and classes in PascalCase, and constants in UPPER_SNAKE_CASE. `make lint-lua` checks names against `nameStyle.config` in each mission's `.luarc.json`. `make format-lua` formats Lua with the LuaLS formatter, configured by `.editorconfig`.
+
 ## Checks
 
 After editing files, run `make format` then `make check`. CI runs `make check`.
