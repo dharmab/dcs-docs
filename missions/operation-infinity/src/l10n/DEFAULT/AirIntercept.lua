@@ -30,6 +30,15 @@ AirIntercept.config = {
     spawnCooldownMax = 780, -- Maximum seconds between spawns (13 minutes)
     globalSpawnCooldown = 180, -- Minimum seconds between spawns from ANY airfield
 
+    -- Payload for an aircraft type with none in UnitTemplates
+    defaultPayload = {
+        pylons = {},
+        fuel = 5000,
+        flare = 30,
+        chaff = 30,
+        gun = 100,
+    },
+
     -- Aircraft category weights for dynamic max calculation
     aircraftWeights = {
         -- A-A Fighters (weight 2.0)
@@ -105,29 +114,6 @@ AirIntercept.config = {
     },
 }
 
--- Interceptors per wave by number of intruders; more intruders get MAX_FLIGHT_SIZE
-local RESPONSE_SIZE_BY_INTRUDERS = { 1, 1, 2, 3 }
-local MAX_FLIGHT_SIZE = 4
-
--- Payload for an aircraft type with none in UnitTemplates
-local DEFAULT_PAYLOAD = {
-    pylons = {},
-    fuel = 5000,
-    flare = 30,
-    chaff = 30,
-    gun = 100,
-}
-
--- Russian-made types take a numeric callsign; others take a named Chevy
--- flight callsign
-local NUMERIC_CALLSIGN_TYPES = {
-    ["MiG-29A"] = true,
-    ["MiG-29S"] = true,
-    ["Su-27"] = true,
-    ["J-11A"] = true,
-    ["MiG-21Bis"] = true,
-}
-
 AirIntercept.state = {
     initialized = false,
     enabled = false,
@@ -194,6 +180,10 @@ end
 ---@param intruderCount integer
 ---@return integer flightSize Interceptors per wave, at most MAX_FLIGHT_SIZE
 function AirIntercept:calculateResponseSize(intruderCount)
+    -- Interceptors per wave by number of intruders; more intruders get MAX_FLIGHT_SIZE
+    local RESPONSE_SIZE_BY_INTRUDERS = { 1, 1, 2, 3 }
+    local MAX_FLIGHT_SIZE = 4
+
     if intruderCount <= 0 then
         return 0
     end
@@ -231,6 +221,15 @@ end
 ---@param targetUnit Unit?
 ---@return table? groupData nil if the difficulty has no fighters or the target is gone
 function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
+    -- Russian-made types take a numeric callsign; others take a named Chevy
+    -- flight callsign
+    local NUMERIC_CALLSIGN_TYPES = {
+        ["MiG-29A"] = true,
+        ["MiG-29S"] = true,
+        ["Su-27"] = true,
+        ["J-11A"] = true,
+        ["MiG-21Bis"] = true,
+    }
     local INTERCEPT_ALTITUDE_METERS = 6000
     -- Route speeds, m/s
     local TAKEOFF_SPEED = 200
@@ -292,7 +291,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
             psi = -airfield.spawnHeading,
             onboard_num = string.format("%03d", unitId % ONBOARD_NUMBER_RANGE),
             livery_id = "default",
-            payload = payload or DEFAULT_PAYLOAD,
+            payload = payload or self.config.defaultPayload,
         }
 
         if NUMERIC_CALLSIGN_TYPES[aircraftType] then

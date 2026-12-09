@@ -23,17 +23,6 @@ CarrierOps = {}
 
 local log = Logging:create("CarrierOps")
 
-local PLANE_GUARD_PAYLOAD = {
-    pylons = {},
-    fuel = 1000,
-    flare = 30,
-    chaff = 30,
-    gun = 100,
-}
-
--- Carrier systems on the Stennis's first waypoint, re-applied after every
--- route change. generate_comms.py writes their settings from comms.json.
-local CARRIER_SYSTEM_ACTIONS = { "ActivateBeacon", "ActivateICLS", "ActivateLink4", "ActivateACLS" }
 
 CarrierOps.config = {
     -- Operating area: a circle of open water SW of Anapa (~50 nm from Krymsk)
@@ -118,6 +107,13 @@ CarrierOps.config = {
         speedGain = 0.05,
         updateInterval = 3,
         respawnDelay = 120,
+        payload = {
+            pylons = {},
+            fuel = 1000,
+            flare = 30,
+            chaff = 30,
+            gun = 100,
+        },
     },
 
     -- S-3B recovery tanker: flies an Anchored track parallel to the carrier's
@@ -316,6 +312,10 @@ end
 ---radio. Route changes turn them off.
 ---@param carrierUnit Unit
 function CarrierOps:activateCarrierSystems(carrierUnit)
+    -- Carrier systems on the Stennis's first waypoint. generate_comms.py
+    -- writes their settings from comms.json.
+    local CARRIER_SYSTEM_ACTIONS = { "ActivateBeacon", "ActivateICLS", "ActivateLink4", "ActivateACLS" }
+
     local controller = carrierUnit:getGroup():getController()
     local groupData, actions = self:getCarrierMissionData()
     if not groupData then
@@ -618,7 +618,7 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
                 alt_type = "RADIO",
                 speed = getUnitSpeed(carrierUnit),
                 heading = heading,
-                payload = PLANE_GUARD_PAYLOAD,
+                payload = cfg.payload,
             },
         },
         route = {

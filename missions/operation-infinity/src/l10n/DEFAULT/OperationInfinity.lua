@@ -377,20 +377,11 @@ OperationInfinity.state = {
     },
 }
 
--- Constants used by more than one function, tables, and the message duration
--- and scheduling families. Other constants are declared in the function that
+-- Constants used by more than one function, and the message duration and
+-- scheduling families. Other constants are declared in the function that
 -- uses them.
-local FEBA_LINE_COLOR = { 0.2, 0.4, 0.9, 1.0 }
-local FEBA_ARROW_FILL_COLOR = { 0.2, 0.4, 0.9, 0.5 }
-local TRANSPARENT = { 0, 0, 0, 0 }
-local HINT_LINE_COLOR = { 0.9, 0.2, 0.2, 1.0 }
-local HINT_FILL_COLOR = { 0.9, 0.2, 0.2, 0.15 }
-local CONCENTRATION_LINE_COLOR = { 1.0, 0.5, 0.0, 1.0 }
-local CONCENTRATION_FILL_COLOR = { 1.0, 0.5, 0.0, 0.2 }
 local LINE_TYPE_SOLID = 1
 local LINE_TYPE_DASHED = 2
--- Aerodrome objective marks are this far (min/max meters) from the aerodrome
-local OBJECTIVE_MARK_OFFSET_METERS = { 1000, 3000 }
 
 -- How long messages stay on screen (seconds)
 local PROGRESS_MESSAGE_SECONDS = 5
@@ -433,6 +424,9 @@ end
 ---labelled mark at the circle center. Both are removed when the group dies.
 ---@param vGroup VirtualGroup A group with a hint label
 function OperationInfinity:addTargetHint(vGroup)
+    local HINT_LINE_COLOR = { 0.9, 0.2, 0.2, 1.0 }
+    local HINT_FILL_COLOR = { 0.9, 0.2, 0.2, 0.15 }
+
     local cfg = self.config.targetHints
     local center = Spatial:randomPointInRadius(vGroup.center, cfg.radius * cfg.maxOffsetFraction)
 
@@ -465,6 +459,9 @@ end
 ---mark at its center. Both are removed once every platoon in it is destroyed.
 ---@param concentration { groups: VirtualGroup[], center?: Vec2, radius?: number } center and radius are set here
 function OperationInfinity:addEnemyConcentration(concentration)
+    local CONCENTRATION_LINE_COLOR = { 1.0, 0.5, 0.0, 1.0 }
+    local CONCENTRATION_FILL_COLOR = { 1.0, 0.5, 0.0, 0.2 }
+
     local cfg = self.config.enemyConcentrations
     local groups = concentration.groups
 
@@ -528,6 +525,9 @@ end
 ---Draw the FEBA (forward edge of the battle area) line and arrows through the
 ---ISAF platoon positions.
 function OperationInfinity:addFEBAShape()
+    local FEBA_LINE_COLOR = { 0.2, 0.4, 0.9, 1.0 }
+    local FEBA_ARROW_FILL_COLOR = { 0.2, 0.4, 0.9, 0.5 }
+    local TRANSPARENT = { 0, 0, 0, 0 }
     local FEBA_ARROW_LENGTH_METERS = 400
     local FEBA_LABEL_OFFSET_METERS = 200
     local FEBA_LABEL_FONT_SIZE = 12
@@ -1174,6 +1174,9 @@ end
 ---concentration circles to the F10 map, in batches.
 ---@param onComplete? fun()
 function OperationInfinity:generateMapMarkersBatched(onComplete)
+    -- Aerodrome objective marks are this far (min/max meters) from the aerodrome
+    local OBJECTIVE_MARK_OFFSET_METERS = { 1000, 3000 }
+
     log("Generating map markers (batched)...")
 
     -- Build array of all markers to create

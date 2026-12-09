@@ -88,12 +88,6 @@ IADS.siteTypes = {
     SA15 = { role = "SHORAD" },
 }
 
--- Difficulties with emission control
-local EMISSION_CONTROL_DIFFICULTIES = {
-    Normal = true,
-    Hard = true,
-}
-
 IADS.state = {
     initialized = false,
     enabled = false,
@@ -681,6 +675,10 @@ end
 ---for every registered site and EWR.
 ---@param difficulty string
 function IADS:enable(difficulty)
+    local EMISSION_CONTROL_DIFFICULTIES = {
+        Normal = true,
+        Hard = true,
+    }
     -- Delay before the first update (seconds)
     local INITIAL_UPDATE_DELAY = 5
 

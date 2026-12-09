@@ -12,40 +12,12 @@ _G.BattlefieldGenerationLoaded = true
 ---after generation, is last.
 BattlefieldGeneration = {}
 
--- Constants used by more than one function, and tables. Constants used by
--- one function are declared in it.
+-- Constants used by more than one function. Constants used by one function
+-- are declared in it.
 
 local CONVOY_ROAD_SEARCH_RADIUS_METERS = 200
 local PATROL_SEARCH_RADIUS_METERS = 150
 local PATROL_SPACING_METERS = 25
-
--- Supply depots are near a road. Each depot rolls how far from the road
--- point it searches (min/max meters) and how far every vehicle and static
--- must be from the road, so some depots are beside the road and others back
--- from it.
-local DEPOT_MAX_ROAD_DISTANCE_METERS = { 100, 250 }
-local DEPOT_ROAD_CLEARANCE_METERS = { 15, 30 }
--- Without a frontline, depots are this far (min/max meters) from a target aerodrome
-local DEPOT_AERODROME_DISTANCE_METERS = { 5000, 20000 }
-
--- Fuel storage: ATZ fuel trucks in a line near a road
-local FUEL_STORAGE_AERODROME_DISTANCE_METERS = { 3000, 15000 }
-local FUEL_TRUCK_COUNT = { 4, 6 }
-
--- An artillery battery or supply depot may have a SHORAD escort of
--- TARGET_SHORAD_UNITS vehicles from UnitTemplates.SHORAD, within
--- TARGET_SHORAD_DISTANCE_METERS of it. The target gives up one gun or truck
--- to keep the unit count about the same. Escorts on the frontline side stay
--- as far behind the frontline as artillery, out of ISAF direct fire.
-local TARGET_SHORAD_UNITS = { 1, 2 }
-local TARGET_SHORAD_DISTANCE_METERS = { 500, 2000 }
-
--- Point defense is this far (min/max meters) from the site it covers
-local POINT_DEFENSE_DISTANCE_METERS = { 1000, 3000 }
--- Other SAM sites are this far (min/max meters) from a target aerodrome.
--- Long-range types are kept closer to protect it.
-local SAM_AERODROME_DISTANCE_METERS = { 5000, 30000 }
-local SAM_CLOSE_IN_TYPES = { SA10 = true, SA11 = true }
 
 -- ED recommends placing land-based EWRs on ground with a slope of no more
 -- than 1 degree (DCS newsletter, 4 December 2026)
@@ -53,14 +25,6 @@ local EWR_MAX_SLOPE_DEGREES = 1
 -- EWRs are 10-40 km from a target aerodrome
 local EWR_MIN_DISTANCE_METERS = 10000
 local EWR_MAX_DISTANCE_METERS = 40000
--- Slope limits the first EWR tries, in order, so every battlefield has one.
--- The last is the limit SAM sites use.
-local EWR_FALLBACK_MAX_SLOPES_DEGREES = { EWR_MAX_SLOPE_DEGREES, 3, 10 }
--- EWR count on difficulties whose samCounts have none
-local DEFAULT_EWR_COUNT = { 1, 2 }
-
--- Airbase SHORAD is close to the airbase (min/max meters) against low-level attacks
-local AIRBASE_SHORAD_DISTANCE_METERS = { 1000, 3000 }
 
 local log = Logging:create("BattlefieldGeneration")
 
@@ -651,7 +615,10 @@ local function randomArtilleryAnchor(platoon, rearOffsetRange)
     }
 end
 
----Roll whether a new artillery battery or supply depot gets a SHORAD escort.
+---Roll whether a new artillery battery or supply depot gets a SHORAD escort
+---(see generateTargetSHORAD). The target gives up one gun or truck to keep
+---the unit count about the same. Escorts on the frontline side stay as far
+---behind the frontline as artillery, out of ISAF direct fire.
 ---@return boolean hasSHORAD Always false on difficulties with no SHORAD units
 local function rollTargetSHORAD()
     local TARGET_SHORAD_CHANCE = 0.5
@@ -666,6 +633,9 @@ end
 ---@param targetName string
 ---@param center Vec2 Target position
 local function generateTargetSHORAD(targetName, center)
+    -- Escort size (min/max vehicles) and distance (min/max meters) from the target
+    local TARGET_SHORAD_UNITS = { 1, 2 }
+    local TARGET_SHORAD_DISTANCE_METERS = { 500, 2000 }
     local TARGET_SHORAD_PLACEMENT_ATTEMPTS = 6
     local TARGET_SHORAD_SEARCH_RADIUS_METERS = 200
 
@@ -1166,6 +1136,13 @@ end
 ---@param index integer
 ---@return boolean placed True if the depot was placed and registered
 function BattlefieldGeneration:generateSupplyDepot(index)
+    -- Depots are near a road. Each depot rolls how far from the road point it
+    -- searches (min/max meters) and how far every vehicle and static must be
+    -- from the road, so some depots are beside the road and others back from it.
+    local DEPOT_MAX_ROAD_DISTANCE_METERS = { 100, 250 }
+    local DEPOT_ROAD_CLEARANCE_METERS = { 15, 30 }
+    -- Without a frontline, depots are this far (min/max meters) from a target aerodrome
+    local DEPOT_AERODROME_DISTANCE_METERS = { 5000, 20000 }
     local DEPOT_MAX_SLOPE_DEGREES = 8
     -- Steepest ground under any one depot vehicle or static. Tents and other
     -- statics stay upright, so on steeper ground they clip into the hillside.
@@ -1266,6 +1243,10 @@ end
 ---Place fuel trucks on flat ground near a road, near a target aerodrome.
 ---@param index integer
 function BattlefieldGeneration:generateFuelStorage(index)
+    -- ATZ fuel trucks (min/max count) in a line near a road, this far
+    -- (min/max meters) from a target aerodrome
+    local FUEL_TRUCK_COUNT = { 4, 6 }
+    local FUEL_STORAGE_AERODROME_DISTANCE_METERS = { 3000, 15000 }
     local FUEL_TRUCK_SPACING_METERS = 20
     local FUEL_STORAGE_SEARCH_RADIUS_METERS = 300
     local FUEL_STORAGE_MAX_SLOPE_DEGREES = 5
@@ -1806,10 +1787,16 @@ end
 ---@param anchor? Vec2 Place the site 1-3 km from anchor as point defense; without it, near a random target aerodrome
 ---@return Vec2? pos nil if no valid terrain was found
 function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
+    -- Point defense is this far (min/max meters) from the site it covers
+    local POINT_DEFENSE_DISTANCE_METERS = { 1000, 3000 }
     local POINT_DEFENSE_SEARCH_RADIUS_METERS = 500
-    local SAM_SEARCH_RADIUS_METERS = 3000
-    -- Max distance from the aerodrome for SAM_CLOSE_IN_TYPES
+    -- Other SAM sites are this far (min/max meters) from a target aerodrome.
+    -- Long-range types are kept closer, within SAM_CLOSE_IN_MAX_DISTANCE_METERS,
+    -- to protect it.
+    local SAM_AERODROME_DISTANCE_METERS = { 5000, 30000 }
+    local SAM_CLOSE_IN_TYPES = { SA10 = true, SA11 = true }
     local SAM_CLOSE_IN_MAX_DISTANCE_METERS = 15000
+    local SAM_SEARCH_RADIUS_METERS = 3000
 
     local state = OperationInfinity.state
 
@@ -2057,6 +2044,9 @@ end
 ---@return Vec2 pos
 ---@return PlacedUnit[] units
 local function findGuaranteedEWRLayout(aerodromes, template)
+    -- Slope limits to try, in order. The last is the limit SAM sites use.
+    local EWR_FALLBACK_MAX_SLOPES_DEGREES = { EWR_MAX_SLOPE_DEGREES, 3, 10 }
+
     local firstIndex = math.random(#aerodromes)
     for _, maxSlope in ipairs(EWR_FALLBACK_MAX_SLOPES_DEGREES) do
         for offset = 0, #aerodromes - 1 do
@@ -2084,7 +2074,8 @@ end
 ---in batches. Every battlefield has at least one.
 ---@param onComplete? fun()
 function BattlefieldGeneration:generateEWRsBatched(onComplete)
-    -- EWR type on difficulties whose SAMSites have none
+    -- EWR count and type on difficulties whose samCounts and SAMSites have none
+    local DEFAULT_EWR_COUNT = { 1, 2 }
     local DEFAULT_EWR_TYPE = "1L13 EWR"
 
     local config = OperationInfinity.config
@@ -2198,6 +2189,8 @@ end
 ---@param aerodrome { name: string, x: number, y: number }
 ---@param template TemplateEntry[]
 function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
+    -- Close to the airbase (min/max meters) against low-level attacks
+    local AIRBASE_SHORAD_DISTANCE_METERS = { 1000, 3000 }
     local AIRBASE_SHORAD_SEARCH_RADIUS_METERS = 500
     local AIRBASE_SHORAD_MAX_SLOPE_DEGREES = 12
     local AIRBASE_SHORAD_SPACING_METERS = 40
