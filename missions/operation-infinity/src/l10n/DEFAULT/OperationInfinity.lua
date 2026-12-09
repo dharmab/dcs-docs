@@ -30,6 +30,10 @@ OperationInfinity = {}
 ---@field width number Meters
 ---@field clockWise boolean
 
+---Center of a target placed by BattlefieldGeneration.
+---@class PlacedTarget: Vec2
+---@field isApproachRoute boolean
+
 OperationInfinity.config = {
     -- Ground unit budget. The scripting engine becomes unreliable above about
     -- 1000 units (docs/wisdom.md), and aircraft, ships, and weapons also count.
@@ -122,6 +126,20 @@ OperationInfinity.config = {
     battlefieldDistance = {
         min = 10 * Measure.nauticalMile, -- 10 nm
         max = 40 * Measure.nauticalMile, -- 40 nm
+    },
+
+    -- Enemy fighter response (AirIntercept). Airborne players within
+    -- targetRadius of a target or frontline platoon draw interceptors, unless
+    -- they are inside the range of an ISAF Patriot launcher.
+    airIntercept = {
+        -- Covers BVR missile and stand-off weapon launch ranges
+        targetRadius = 40 * Measure.nauticalMile,
+        patriotLauncherType = "Patriot ln",
+        -- ThreatRange of "Patriot ln" in Quaggles' DCS Lua Datamine
+        -- (_G/db/Units/Cars/Car/Patriot ln.lua)
+        patriotRange = 100000,
+        -- Difficulties on which approach route targets also draw interceptors
+        approachRouteDifficulties = { Hard = true },
     },
 
     -- Frontline generation parameters
@@ -351,7 +369,7 @@ OperationInfinity.state = {
             enemyConcentrations = {},
         },
         spawnConstraints = nil, -- Region-specific spawn constraints
-        ---@type Vec2[]
+        ---@type PlacedTarget[]
         placedTargets = {}, -- Centers of targets placed so far, kept apart by BattlefieldGeneration
     },
 
@@ -664,6 +682,75 @@ function OperationInfinity:selectTargetRegion()
     return self:selectRegionForPlaytime(self.state.playtime)
 end
 
+---Get the Erusean airbases that launch interceptors: the selected region's
+---aerodromes and every region aerodrome at least as far from the home
+---airbase. Aerodromes closer to the home airbase than the target area do not
+---launch.
+---@return string[] names Sorted by name
+function OperationInfinity:getInterceptAirfields()
+    local home = self.state.homeAirbase
+    if not home then
+        logError("Home airbase position is not resolved; no airfields launch interceptors")
+        return {}
+    end
+    local nearestTargetDistance = math.huge
+    for _, aerodrome in ipairs(self.state.battlefield.targetAerodromes) do
+        nearestTargetDistance = math.min(nearestTargetDistance, Spatial:getDistance2D(home, aerodrome))
+    end
+
+    local names = {}
+    for name, aerodrome in pairs(self.state.aerodromes) do
+        local isAtOrBeyondTargetArea = Spatial:getDistance2D(home, aerodrome) >= nearestTargetDistance
+        if isAtOrBeyondTargetArea then
+            names[#names + 1] = name
+        end
+    end
+    table.sort(names)
+    return names
+end
+
+---Build the intercept zone: a circle around each frontline platoon and each
+---placed target, minus the range of each ISAF Patriot launcher. Approach
+---route targets count only on the difficulties in
+---`config.airIntercept.approachRouteDifficulties`.
+---@return InterceptZone
+function OperationInfinity:buildInterceptZone()
+    local config = self.config.airIntercept
+    local battlefield = self.state.battlefield
+    local includeApproachRoute = config.approachRouteDifficulties[self.state.difficulty] == true
+
+    ---@type InterceptCircle[]
+    local circles = {}
+    ---@param pos Vec2
+    local function addCircle(pos)
+        circles[#circles + 1] = { center = { x = pos.x, y = pos.y }, radius = config.targetRadius }
+    end
+    for _, platoon in ipairs(battlefield.frontline.isafPositions) do
+        addCircle(platoon)
+    end
+    for _, target in ipairs(battlefield.placedTargets) do
+        local drawsInterceptors = includeApproachRoute or not target.isApproachRoute
+        if drawsInterceptors then
+            addCircle(target)
+        end
+    end
+
+    ---@type InterceptCircle[]
+    local exclusions = {}
+    for _, group in ipairs(coalition.getGroups(coalition.side.BLUE, Group.Category.GROUND)) do
+        for _, unit in ipairs(group:getUnits()) do
+            if unit:getTypeName() == config.patriotLauncherType then
+                exclusions[#exclusions + 1] = { center = Spatial:toVec2(unit:getPoint()), radius = config.patriotRange }
+            end
+        end
+    end
+    if #exclusions == 0 then
+        log("WARNING: no " .. config.patriotLauncherType .. " found, the intercept zone has no exclusions")
+    end
+
+    return { circles = circles, exclusions = exclusions }
+end
+
 ---Generate a random position near an aerodrome. Constraints override the
 ---default distance range (`config.battlefieldDistance`) and the full circle of
 ---angles.
@@ -938,7 +1025,11 @@ function OperationInfinity:generateBattlefield()
                     Virtualization:init()
                     Virtualization:spawnPermanentGroupsBatched(function()
                         AirIntercept:init()
-                        AirIntercept:enable(OperationInfinity.state.difficulty)
+                        AirIntercept:enable(
+                            OperationInfinity.state.difficulty,
+                            OperationInfinity:getInterceptAirfields(),
+                            OperationInfinity:buildInterceptZone()
+                        )
                         IADS:init()
                         IADS:enable(OperationInfinity.state.difficulty)
                         -- Start fire target wandering for visual interest

@@ -115,6 +115,14 @@ The F10 map marks each target aerodrome, the FEBA, and red circles around artill
 
 Every target area has at least three artillery batteries and one supply depot. Batteries are Soviet self-propelled guns 3-8 nm (5-15 km) behind the frontline, or rocket launchers (Grad, Uragan, Smerch) up to 16 nm (30 km) back. A supply depot is a compound near a road: four to eight parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery. On Easy and above, about half the batteries and depots have one or two SHORAD vehicles (AAA or short-range SAMs) within about 1 nm (2 km).
 
+## Enemy Fighters
+
+Erusean fighters scramble when you fly within 40 nm of a target or of the frontline. They take off from the Erusean airfield nearest to you. Airfields closer to Krymsk than the target area do not launch. On Hard, targets along the approach route also draw fighters.
+
+Striking an airfield's runway stops its fighters from taking off, and the next nearest Erusean airfield launches instead. The struck airfield tries again every 15 minutes until the craters disappear. Most craters disappear after about an hour. Craters from runway-denial munitions can last for the rest of the mission.
+
+Fighters never scramble against aircraft inside the range of the ISAF Patriot batteries at Krymsk, about 54 nm (100 km).
+
 ## Support Assets
 
 Three tankers fly anchored tracks between Krymsk and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns left onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from Krymsk and the hot leg heading:

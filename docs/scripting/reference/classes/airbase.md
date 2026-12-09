@@ -37,6 +37,16 @@ local batumi = Airbase.getByName("Batumi")
 local pos = batumi:getPoint()
 ```
 
+## airbase:getID
+
+```lua
+number airbase:getID()
+```
+
+The `airbase:getID` method returns the airbase's mission ID. For an airdrome, this is the `airdromeId` that route points use, such as 16 for Maykop-Khanskaya on Caucasus.
+
+**Returns:** The ID as a number.
+
 ## airbase:getCallsign
 
 ```lua

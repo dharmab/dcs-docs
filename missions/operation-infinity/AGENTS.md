@@ -63,6 +63,8 @@ After changing a card, run `uv run python render_kneeboard.py` to re-render the 
 
 ## Gotchas
 
+- The intercept zone is built after generation (`OperationInfinity:buildInterceptZone`): a circle around each frontline platoon and placed target (approach route targets on Hard only), minus the `Patriot ln` threat range around each ISAF launcher. Launch airfields are the region aerodromes at least as far from Krymsk as the target area (`getInterceptAirfields`).
+- AI on a runway damaged by an OCA strike stops moving and does not take off. A flight with no `S_EVENT_TAKEOFF` within `takeoffTimeout` is removed and its airfield is closed for `airfieldClosedDuration`; the nearest open airfield launches instead.
 - Interceptors read their spawn point from the airbase at runtime. A route point off the airdrome makes DCS air-start the group.
 - Interceptor removal can fire DEAD, CRASH, UNIT_LOST, and LAND for one aircraft; removals are de-duplicated by unit name.
 - The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`; `CarrierOps` re-tasks it beside each into-wind leg.
@@ -74,4 +76,4 @@ After changing a card, run `uv run python render_kneeboard.py` to re-render the 
 
 ## Not Implemented
 
-Do not assume these exist: enemy helicopters, Very Easy immortal/hold-fire targets, virtualized air assets, EPLRS membership for late joiners. The Maykop region has no enemy fighters (no intercept zone covers it).
+Do not assume these exist: enemy helicopters, Very Easy immortal/hold-fire targets, virtualized air assets, EPLRS membership for late joiners.

@@ -47,9 +47,10 @@ end
 ---@generic T
 ---@param pickAnchor fun(): Vec2
 ---@param place fun(anchor: Vec2): Vec2?, T[]?
+---@param isApproachRoute? boolean True for approach route targets
 ---@return Vec2? pos nil if no try found a position
 ---@return T[]? units
-local function placeWithRetries(pickAnchor, place)
+local function placeWithRetries(pickAnchor, place, isApproachRoute)
     -- Anchor points tried per target group. The layout search only covers a
     -- few hundred meters around each anchor, and anchors near the coast or in
     -- forest often have no valid ground in that radius.
@@ -88,7 +89,7 @@ local function placeWithRetries(pickAnchor, place)
         )
     end
     local placed = OperationInfinity.state.battlefield.placedTargets
-    placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y }
+    placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y, isApproachRoute = isApproachRoute == true }
     return fallbackPos, fallbackUnits
 end
 
@@ -1517,7 +1518,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
                     spacing = PATROL_SPACING_METERS,
                 })
             end)
-        end)
+        end, true)
         if not pos or not units then
             log("Skipping approach route patrol - no valid terrain")
             return
@@ -1555,7 +1556,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
                     spacing = ARMOR_SPACING_METERS,
                 })
             end)
-        end)
+        end, true)
         if not pos or not units then
             log("Skipping approach route armor - no valid terrain")
             return
@@ -1576,7 +1577,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
         -- Convoys are placed on a road, in a column following it
         local pos, units = placeWithRetries(pickAnchor, function(anchor)
             return Terrain:findRoadLayout(anchor, CONVOY_ROAD_SEARCH_RADIUS_METERS, buildRoadConvoyUnits)
-        end)
+        end, true)
         if not pos or not units then
             log("Skipping approach route convoy - no valid road")
             return
@@ -1607,7 +1608,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
             end, {
                 maxRoadDistance = CHECKPOINT_MAX_ROAD_DISTANCE_METERS,
             })
-        end)
+        end, true)
         if not pos or not units then
             log("Skipping approach route checkpoint - no valid terrain near roads")
             return

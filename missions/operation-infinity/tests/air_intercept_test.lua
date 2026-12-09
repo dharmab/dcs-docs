@@ -5,15 +5,24 @@ local INTERCEPTOR_PREFIX = "Erusea-Interceptor-"
 -- LANDED_DESPAWN_DELAY_SECONDS in AirIntercept.lua
 local LANDED_DESPAWN_DELAY_SECONDS = 60
 
-local function setup(difficulty)
+-- Airbases that launch in tests, each with a zone circle around it
+local TEST_AIRFIELDS = { "Kobuleti", "Kutaisi", "Mozdok", "Sukhumi-Babushara", "Tbilisi-Lochini" }
+local TEST_ZONE_RADIUS_METERS = 50000
+
+local function setup(difficulty, exclusions)
     local env = h.load()
     AirIntercept:init()
-    AirIntercept:enable(difficulty or "Normal")
+    local circles = {}
+    for _, name in ipairs(TEST_AIRFIELDS) do
+        local p = Airbase.getByName(name):getPoint()
+        circles[#circles + 1] = { center = { x = p.x, y = p.z }, radius = TEST_ZONE_RADIUS_METERS }
+    end
+    AirIntercept:enable(difficulty or "Normal", TEST_AIRFIELDS, { circles = circles, exclusions = exclusions or {} })
     return env
 end
 
 local function airfield(name)
-    for _, a in ipairs(AirIntercept.config.airfields) do
+    for _, a in ipairs(AirIntercept.state.airfields) do
         if a.name == name then
             return a
         end
@@ -52,7 +61,7 @@ end
 local function mozdokWave(env, count)
     local mozdok = airfield("Mozdok")
     for i = 1, count do
-        env.addPlayer("Viper" .. i, mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+        env.addPlayer("Viper" .. i, mozdok.position.x, mozdok.position.y)
     end
     env.advance(AirIntercept.config.checkInterval)
     local groups = interceptorGroups(env)
@@ -116,7 +125,7 @@ end)
 h.test("airborne player in a zone draws interceptors", function()
     local env = setup("Normal")
     local mozdok = airfield("Mozdok")
-    env.addPlayer("Viper", mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.advance(AirIntercept.config.checkInterval)
 
     local groups = interceptorGroups(env)
@@ -131,7 +140,7 @@ end)
 h.test("player on the ground does not draw interceptors", function()
     local env = setup("Normal")
     local mozdok = airfield("Mozdok")
-    env.addPlayer("Viper", mozdok.zoneCenter.x, mozdok.zoneCenter.y, { alt = 50 })
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y, { alt = 50 })
     env.advance(AirIntercept.config.checkInterval * 3)
     h.eq(#interceptorGroups(env), 0)
 end)
@@ -139,7 +148,7 @@ end)
 h.test("VeryEasy never spawns interceptors", function()
     local env = setup("VeryEasy")
     local mozdok = airfield("Mozdok")
-    env.addPlayer("Viper", mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.advance(AirIntercept.config.checkInterval * 3)
     h.eq(#interceptorGroups(env), 0)
 end)
@@ -147,7 +156,7 @@ end)
 h.test("airfield cooldown spaces out waves", function()
     local env = setup("Normal")
     local mozdok = airfield("Mozdok")
-    env.addPlayer("Viper", mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.advance(AirIntercept.config.checkInterval)
     local first = interceptorGroups(env)[1]
     for _, u in ipairs(first.units) do
@@ -164,7 +173,7 @@ h.test("one loss raising several events frees one slot", function()
     local env = setup("Normal")
     local mozdok = airfield("Mozdok")
     for i = 1, 3 do
-        env.addPlayer("Viper" .. i, mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+        env.addPlayer("Viper" .. i, mozdok.position.x, mozdok.position.y)
     end
     env.advance(AirIntercept.config.checkInterval)
     local g = interceptorGroups(env)[1]
@@ -179,7 +188,7 @@ end)
 
 h.test("every intercept airfield ID is the airbase of the same name", function()
     h.load()
-    for _, a in ipairs(AirIntercept.config.airfields) do
+    for _, a in ipairs(AirIntercept.state.airfields) do
         local airbase = airbaseById(a.airdromeId)
         h.ok(airbase, a.name .. " airdromeId " .. a.airdromeId .. " is not an airbase")
         h.eq(airbase:getName(), a.name, "airdromeId " .. a.airdromeId)
@@ -188,9 +197,9 @@ end)
 
 -- A route point off the airdrome makes DCS air-start the group
 h.test("interceptors take off from the runway of their airfield", function()
-    for _, a in ipairs(AirIntercept.config.airfields) do
+    for _, a in ipairs(AirIntercept.state.airfields) do
         local env = setup("Normal")
-        env.addPlayer("Viper", a.zoneCenter.x, a.zoneCenter.y)
+        env.addPlayer("Viper", a.position.x, a.position.y)
         env.advance(AirIntercept.config.checkInterval)
 
         local groups = interceptorGroups(env)
@@ -240,8 +249,8 @@ end)
 h.test("no interceptors before the system is enabled", function()
     local env = h.load()
     AirIntercept:init()
-    local mozdok = airfield("Mozdok")
-    env.addPlayer("Viper", mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+    local mozdok = Airbase.getByName("Mozdok"):getPoint()
+    env.addPlayer("Viper", mozdok.x, mozdok.z)
     env.advance(AirIntercept.config.checkInterval * 3)
     h.eq(#interceptorGroups(env), 0)
 end)
@@ -250,7 +259,7 @@ h.test("wave size is limited to the free slots under the airborne cap", function
     local env = setup("Easy")
     local mozdok = airfield("Mozdok")
     for i = 1, 5 do
-        env.addPlayer("Hog" .. i, mozdok.zoneCenter.x, mozdok.zoneCenter.y, { type = "A-10C_2" })
+        env.addPlayer("Hog" .. i, mozdok.position.x, mozdok.position.y, { type = "A-10C_2" })
     end
     local cap = AirIntercept:calculateDynamicMaxAirborne()
     h.ok(cap < AirIntercept:calculateResponseSize(5), "test needs a cap below the response size")
@@ -265,21 +274,16 @@ end)
 h.test("no spawn when the target is gone", function()
     local env = setup("Normal")
     local mozdok = airfield("Mozdok")
-    local player = env.addPlayer("Viper", mozdok.zoneCenter.x, mozdok.zoneCenter.y)
+    local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.killUnit(player.name)
     h.eq(AirIntercept:createInterceptorGroup(mozdok, 1, player.object), nil)
 end)
 
-h.test("overlapping zones launch one wave per global cooldown", function()
+h.test("two airfields launch one wave per global cooldown", function()
     local env = setup("Normal")
     local kutaisi, kobuleti = airfield("Kutaisi"), airfield("Kobuleti")
-    local x = (kutaisi.zoneCenter.x + kobuleti.zoneCenter.x) / 2
-    local y = (kutaisi.zoneCenter.y + kobuleti.zoneCenter.y) / 2
-    local player = env.addPlayer("Viper", x, y)
-    local position = { x = player.x, y = player.z }
-    for _, a in ipairs({ kutaisi, kobuleti }) do
-        h.ok(Spatial:getDistance2D(position, a.zoneCenter) < a.zoneRadius, "player outside the " .. a.name .. " zone")
-    end
+    env.addPlayer("Viper1", kutaisi.position.x, kutaisi.position.y)
+    env.addPlayer("Viper2", kobuleti.position.x, kobuleti.position.y)
     h.ok(AirIntercept:calculateDynamicMaxAirborne() >= 2, "test needs room for two waves")
 
     local interval = AirIntercept.config.checkInterval
@@ -355,4 +359,164 @@ h.test("death of a unit that is not an interceptor is ignored", function()
     env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = player.object })
     h.eq(AirIntercept.state.totalAirborne, 1)
     h.eq(AirIntercept.state.groupAliveCount[g.name], 1)
+end)
+
+h.test("player inside an exclusion does not draw interceptors", function()
+    local env = setup("Normal")
+    local mozdok = airfield("Mozdok")
+    AirIntercept.state.zone.exclusions = { { center = mozdok.position, radius = TEST_ZONE_RADIUS_METERS } }
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    env.advance(AirIntercept.config.checkInterval * 3)
+    h.eq(#interceptorGroups(env), 0)
+end)
+
+h.test("player outside every zone circle does not draw interceptors", function()
+    local env = setup("Normal")
+    local krymsk = Airbase.getByName("Krymsk"):getPoint()
+    env.addPlayer("Viper", krymsk.x, krymsk.z)
+    env.advance(AirIntercept.config.checkInterval * 3)
+    h.eq(#interceptorGroups(env), 0)
+end)
+
+h.test("the launch airfield nearest the intruder responds", function()
+    local env = setup("Normal")
+    local kutaisi = airfield("Kutaisi")
+    env.addPlayer("Viper", kutaisi.position.x, kutaisi.position.y)
+    env.advance(AirIntercept.config.checkInterval)
+    local groups = interceptorGroups(env)
+    h.eq(#groups, 1, "interceptor groups")
+    h.eq(AirIntercept.state.groupToAirfield[groups[1].name], "Kutaisi")
+end)
+
+-- Region key -> airbases that must not launch, because they are closer to
+-- Krymsk than the target area
+local CLOSER_AIRBASES = {
+    northwest = {},
+    southwest_coast = { "Maykop-Khanskaya", "Gudauta", "Sukhumi-Babushara" },
+}
+
+h.test("only airbases at least as far from Krymsk as the target area launch", function()
+    for regionKey, closer in pairs(CLOSER_AIRBASES) do
+        h.load()
+        local targetAerodromes = {}
+        for _, name in ipairs(OperationInfinity.config.aerodromeRegions[regionKey].aerodromes) do
+            targetAerodromes[#targetAerodromes + 1] = OperationInfinity.state.aerodromes[name]
+        end
+        OperationInfinity.state.battlefield.targetAerodromes = targetAerodromes
+
+        local launching = {}
+        for _, name in ipairs(OperationInfinity:getInterceptAirfields()) do
+            launching[name] = true
+        end
+        for _, name in ipairs(OperationInfinity.config.aerodromeRegions[regionKey].aerodromes) do
+            h.ok(launching[name], regionKey .. ": target aerodrome " .. name .. " does not launch")
+        end
+        for _, name in ipairs(closer) do
+            h.ok(not launching[name], regionKey .. ": " .. name .. " launches")
+        end
+        local expectedCount = 0
+        for _ in pairs(OperationInfinity.state.aerodromes) do
+            expectedCount = expectedCount + 1
+        end
+        expectedCount = expectedCount - #closer
+        h.eq(#OperationInfinity:getInterceptAirfields(), expectedCount, regionKey .. " launch airfield count")
+    end
+end)
+
+---Count zone circles that are on approach route targets.
+---@return integer included Approach route targets with a zone circle
+---@return integer total Approach route targets
+local function approachRouteCircles()
+    local approachTargets = {}
+    for _, target in ipairs(OperationInfinity.state.battlefield.placedTargets) do
+        if target.isApproachRoute then
+            approachTargets[#approachTargets + 1] = target
+        end
+    end
+    local count = 0
+    for _, circle in ipairs(AirIntercept.state.zone.circles) do
+        for _, target in ipairs(approachTargets) do
+            if circle.center.x == target.x and circle.center.y == target.y then
+                count = count + 1
+                break
+            end
+        end
+    end
+    return count, #approachTargets
+end
+
+h.test("approach route targets draw interceptors only on Hard", function()
+    for difficulty, expectIncluded in pairs({ Normal = false, Hard = true }) do
+        local env = h.load()
+        h.generate(env, difficulty, "45", "central_coast")
+        local included, total = approachRouteCircles()
+        h.ok(total > 0, difficulty .. ": no approach route targets")
+        h.eq(included, expectIncluded and total or 0, difficulty .. " approach route circles")
+    end
+end)
+
+h.test("Maykop draws interceptors from Maykop and the Patriot range around Krymsk is excluded", function()
+    local env = h.load()
+    h.generate(env, "Normal", "45", "northwest")
+
+    local zone = AirIntercept.state.zone
+    h.ok(#zone.circles > 0, "no zone circles")
+    h.ok(#zone.exclusions > 0, "no Patriot exclusions")
+    for _, exclusion in ipairs(zone.exclusions) do
+        h.eq(exclusion.radius, OperationInfinity.config.airIntercept.patriotRange, "exclusion radius")
+    end
+    h.ok(not AirIntercept:isInZone(OperationInfinity.state.homeAirbase), "Krymsk is in the intercept zone")
+
+    local targetsInZone = 0
+    for _, target in ipairs(OperationInfinity.state.battlefield.placedTargets) do
+        if AirIntercept:isInZone(target) then
+            targetsInZone = targetsInZone + 1
+            h.eq(AirIntercept:nearestAirfield(target).name, "Maykop-Khanskaya", "nearest airfield to a target")
+        end
+    end
+    h.ok(targetsInZone > 0, "no target is in the intercept zone")
+end)
+
+-- Fire S_EVENT_TAKEOFF for the first unit of a group, like DCS does after liftoff
+local function takeOff(env, g)
+    env.fireEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = g.units[1].object })
+end
+
+h.test("a flight that does not take off closes its airfield and the next airfield launches", function()
+    local env = setup("Normal")
+    local kutaisi = airfield("Kutaisi")
+    env.addPlayer("Viper", kutaisi.position.x, kutaisi.position.y)
+    env.advance(AirIntercept.config.checkInterval)
+    local stuck = interceptorGroups(env)[1]
+    h.eq(AirIntercept.state.groupToAirfield[stuck.name], "Kutaisi", "first wave airfield")
+
+    env.advance(AirIntercept.config.takeoffTimeout)
+    h.ok(not stuck.object:isExist(), "stuck flight not removed")
+    h.eq(AirIntercept.state.totalAirborne, 0, "slots of the stuck flight")
+    h.ok(AirIntercept.state.airfieldState.Kutaisi.closedUntil > timer.getTime(), "Kutaisi not closed")
+
+    env.advance(AirIntercept.config.checkInterval)
+    local groups = interceptorGroups(env)
+    h.eq(#groups, 2, "interceptor groups after the fallback")
+    local fallback = AirIntercept.state.groupToAirfield[groups[2].name]
+    h.ok(fallback and fallback ~= "Kutaisi", "fallback wave from " .. tostring(fallback))
+end)
+
+h.test("a flight that takes off keeps its airfield open", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    takeOff(env, g)
+    env.advance(AirIntercept.config.takeoffTimeout)
+    h.ok(g.object:isExist(), "flight removed after takeoff")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
+    h.eq(AirIntercept.state.totalAirborne, 1)
+end)
+
+h.test("a closed airfield reopens after the closed duration", function()
+    local env = setup("Normal")
+    local mozdok = airfield("Mozdok")
+    AirIntercept.state.airfieldState.Mozdok.closedUntil = timer.getTime() + AirIntercept.config.airfieldClosedDuration
+    h.ok(AirIntercept:nearestAirfield(mozdok.position).name ~= "Mozdok", "closed airfield chosen")
+    env.advance(AirIntercept.config.airfieldClosedDuration)
+    h.eq(AirIntercept:nearestAirfield(mozdok.position).name, "Mozdok", "after the closed duration")
 end)
