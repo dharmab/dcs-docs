@@ -38,17 +38,26 @@ The complete script consists of:
 ## Complete Script
 
 ```lua
--- =============================================================================
--- AIRFIELD INTERCEPT SYSTEM
--- Dynamic spawning of interceptors when players enter airfield defense zones
--- =============================================================================
-
+---Airfield intercept system. Spawns interceptors when players enter an
+---airfield defense zone.
 AirfieldIntercept = {}
 
--- =============================================================================
--- CONFIGURATION
--- =============================================================================
+---An airfield that launches interceptors, with its spawn limits and state.
+---@class InterceptAirfield
+---@field name string
+---@field zoneCenter Vec2 Defense zone center
+---@field zoneRadius number Defense zone radius in meters
+---@field spawnPoint Vec2 Interceptor spawn point, near the runway
+---@field countryId integer Country of the spawned aircraft
+---@field interceptor table Aircraft type, skill, payload, and properties
+---@field maxAirborne integer Maximum interceptors in the air at once
+---@field maxTotal integer? Interceptors available in total. nil is unlimited
+---@field airborne integer Set by the script
+---@field totalSpawned integer Set by the script
+---@field lastSpawnTime number Set by the script
+---@field spawnedGroups {groupName: string, size: integer}[] Set by the script
 
+---Settings and airfield definitions.
 AirfieldIntercept.config = {
     -- How often to check for intruders (seconds)
     checkInterval = 30,
@@ -59,7 +68,7 @@ AirfieldIntercept.config = {
     -- Debug logging
     debug = true,
     
-    -- Airfield definitions
+    ---@type InterceptAirfield[]
     airfields = {
         -- Example: Sukhumi-Babushara
         {
@@ -143,46 +152,47 @@ AirfieldIntercept.config = {
     },
 }
 
--- =============================================================================
--- STATE TRACKING
--- =============================================================================
-
+---Counters for spawned group and unit IDs.
 AirfieldIntercept.state = {
     groupCounter = 1000,  -- Starting group ID for spawned interceptors
     unitCounter = 1000,   -- Starting unit ID
     initialized = false,
 }
 
--- =============================================================================
--- UTILITY FUNCTIONS
--- =============================================================================
-
+---Writes a message to dcs.log when debug logging is on.
+---@param message string
 function AirfieldIntercept:log(message)
     if self.config.debug then
         env.info("[AirfieldIntercept] " .. message)
     end
 end
 
+---Returns the horizontal distance between two points. Each point is a Vec2 or
+---a Vec3.
+---@param pos1 Vec2|Vec3
+---@param pos2 Vec2|Vec3
+---@return number distance Meters
 function AirfieldIntercept:getDistance2D(pos1, pos2)
     local dx = pos1.x - pos2.x
     local dy = (pos1.y or pos1.z) - (pos2.y or pos2.z)
     return math.sqrt(dx * dx + dy * dy)
 end
 
+---@return integer groupId
 function AirfieldIntercept:getNextGroupId()
     self.state.groupCounter = self.state.groupCounter + 1
     return self.state.groupCounter
 end
 
+---@return integer unitId
 function AirfieldIntercept:getNextUnitId()
     self.state.unitCounter = self.state.unitCounter + 1
     return self.state.unitCounter
 end
 
--- =============================================================================
--- DETECTION FUNCTIONS
--- =============================================================================
-
+---Returns the blue players inside an airfield's defense zone.
+---@param airfield InterceptAirfield
+---@return Unit[] intruders
 function AirfieldIntercept:countIntrudersInZone(airfield)
     local intruders = {}
     local zoneCenter = airfield.zoneCenter
@@ -206,8 +216,11 @@ function AirfieldIntercept:countIntrudersInZone(airfield)
     return intruders
 end
 
+---Returns the number of interceptors to launch against a number of intruders.
+---The response is smaller than the intruder count.
+---@param intruderCount integer
+---@return integer flightSize 0 to 4
 function AirfieldIntercept:calculateResponseSize(intruderCount)
-    -- Scale response to intruder count, erring on the easier side
     if intruderCount <= 0 then
         return 0
     elseif intruderCount <= 2 then
@@ -221,18 +234,21 @@ function AirfieldIntercept:calculateResponseSize(intruderCount)
     end
 end
 
--- =============================================================================
--- SPAWN FUNCTIONS
--- =============================================================================
-
+---Returns a random three-digit numeric callsign in the Russian style.
+---@return string callsign
 function AirfieldIntercept:generateCallsign()
-    -- Russian-style numeric callsigns
     local hundreds = math.random(1, 9)
     local tens = math.random(0, 9)
     local ones = math.random(0, 9)
     return tostring(hundreds) .. tostring(tens) .. tostring(ones)
 end
 
+---Builds the group table for coalition.addGroup. The route takes off from the
+---airfield and flies to the target's current position.
+---@param airfield InterceptAirfield
+---@param flightSize integer
+---@param targetUnit Unit
+---@return table groupData
 function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local groupId = self:getNextGroupId()
     local groupName = airfield.name .. " Interceptor " .. groupId
@@ -345,6 +361,13 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
     return groupData
 end
 
+---Spawns interceptors from an airfield. The flight size is reduced to fit the
+---airborne and total limits.
+---@param airfield InterceptAirfield
+---@param flightSize integer Requested number of aircraft
+---@param targetUnit Unit
+---@return Group? group nil if the airfield is on cooldown, at a limit, or the
+---spawn failed
 function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     local currentTime = timer.getTime()
     
@@ -425,14 +448,11 @@ function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     end
 end
 
--- =============================================================================
--- EVENT HANDLER
--- =============================================================================
-
 AirfieldIntercept.eventHandler = {}
 
+---Decrements an airfield's airborne count when one of its interceptors is lost.
+---@param event table
 function AirfieldIntercept.eventHandler:onEvent(event)
-    -- Track interceptor deaths
     if event.id == world.event.S_EVENT_DEAD or 
        event.id == world.event.S_EVENT_CRASH or
        event.id == world.event.S_EVENT_UNIT_LOST then
@@ -456,45 +476,37 @@ function AirfieldIntercept.eventHandler:onEvent(event)
     end
 end
 
--- =============================================================================
--- MAIN LOOP
--- =============================================================================
-
+---Checks each airfield's defense zone and spawns interceptors against
+---intruders.
+---@return number nextTime Model time of the next check
 function AirfieldIntercept:checkAirfields()
     for _, airfield in ipairs(self.config.airfields) do
-        -- Skip exhausted airfields
-        if airfield.maxTotal and airfield.totalSpawned >= airfield.maxTotal then
-            goto continue
+        -- DCS runs Lua 5.1, which has no goto, so exhausted airfields are
+        -- skipped with an if block.
+        local isExhausted = airfield.maxTotal and airfield.totalSpawned >= airfield.maxTotal
+        if not isExhausted then
+            local intruders = self:countIntrudersInZone(airfield)
+            local intruderCount = #intruders
+            
+            if intruderCount > 0 then
+                self:log(airfield.name .. ": " .. intruderCount .. " intruder(s) detected in zone")
+                
+                local responseSize = self:calculateResponseSize(intruderCount)
+                
+                -- Pick a target (first intruder)
+                local targetUnit = intruders[1]
+                
+                self:spawnInterceptors(airfield, responseSize, targetUnit)
+            end
         end
-        
-        -- Count intruders in zone
-        local intruders = self:countIntrudersInZone(airfield)
-        local intruderCount = #intruders
-        
-        if intruderCount > 0 then
-            self:log(airfield.name .. ": " .. intruderCount .. " intruder(s) detected in zone")
-            
-            -- Calculate response size
-            local responseSize = self:calculateResponseSize(intruderCount)
-            
-            -- Pick a target (first intruder)
-            local targetUnit = intruders[1]
-            
-            -- Attempt to spawn interceptors
-            self:spawnInterceptors(airfield, responseSize, targetUnit)
-        end
-        
-        ::continue::
     end
     
     -- Schedule next check
     return timer.getTime() + self.config.checkInterval
 end
 
--- =============================================================================
--- INITIALIZATION
--- =============================================================================
-
+---Registers the event handler and starts the check loop. Later calls do
+---nothing.
 function AirfieldIntercept:init()
     if self.state.initialized then
         self:log("Already initialized!")
@@ -527,11 +539,8 @@ function AirfieldIntercept:init()
     end
 end
 
--- =============================================================================
--- API FUNCTIONS
--- =============================================================================
-
--- Get status of all airfields
+---Returns the spawn counts and limits of each airfield.
+---@return table[] status
 function AirfieldIntercept:getStatus()
     local status = {}
     for _, airfield in ipairs(self.config.airfields) do
@@ -547,7 +556,11 @@ function AirfieldIntercept:getStatus()
     return status
 end
 
--- Reset an airfield's spawn count (useful for resupply missions)
+---Reduces an airfield's total spawn count, for example after a resupply
+---mission.
+---@param airfieldName string
+---@param amount integer? Interceptors to return. nil resets the count to 0
+---@return boolean found
 function AirfieldIntercept:resupplyAirfield(airfieldName, amount)
     for _, airfield in ipairs(self.config.airfields) do
         if airfield.name == airfieldName then
@@ -562,7 +575,11 @@ function AirfieldIntercept:resupplyAirfield(airfieldName, amount)
     return false
 end
 
--- Manually trigger a scramble from an airfield
+---Spawns interceptors from an airfield against a target.
+---@param airfieldName string
+---@param flightSize integer? Defaults to 2
+---@param targetUnit Unit
+---@return Group? group
 function AirfieldIntercept:scramble(airfieldName, flightSize, targetUnit)
     for _, airfield in ipairs(self.config.airfields) do
         if airfield.name == airfieldName then
@@ -573,11 +590,6 @@ function AirfieldIntercept:scramble(airfieldName, flightSize, targetUnit)
     return nil
 end
 
--- =============================================================================
--- START THE SYSTEM
--- =============================================================================
-
--- Call this at mission start
 AirfieldIntercept:init()
 ```
 

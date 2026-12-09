@@ -1010,7 +1010,7 @@ The following script runs emission control for a layered IADS. Early warning rad
 - `SAM-Track-` for tracking/engagement groups (e.g., `SAM-Track-SA10`, `SAM-Track-SA11`)
 
 ```lua
--- IADS Configuration
+---Emission control for a layered IADS. Groups are found by name prefix.
 local IADS = {
     -- Group name prefixes
     ewrPrefix = "EWR-",
@@ -1035,7 +1035,7 @@ local IADS = {
     lastSearchPulse = 0,
 }
 
--- Initialize IADS groups
+---Finds the IADS groups, turns on the EWRs, and turns off the SAM radars.
 function IADS:init()
     -- Find all groups matching our prefixes
     for _, coalitionId in pairs({coalition.side.RED, coalition.side.BLUE}) do
@@ -1069,7 +1069,8 @@ function IADS:init()
     self:setGroupsAlarmState(self.trackGroups, AI.Option.Ground.val.ALARM_STATE.RED)
 end
 
--- Enable/disable emissions for a list of groups
+---@param groups Group[]
+---@param enable boolean
 function IADS:setGroupsEmission(groups, enable)
     for _, group in ipairs(groups) do
         if group:isExist() then
@@ -1078,7 +1079,8 @@ function IADS:setGroupsEmission(groups, enable)
     end
 end
 
--- Set alarm state for a list of groups
+---@param groups Group[]
+---@param state integer A value of AI.Option.Ground.val.ALARM_STATE
 function IADS:setGroupsAlarmState(groups, state)
     for _, group in ipairs(groups) do
         if group:isExist() then
@@ -1088,7 +1090,9 @@ function IADS:setGroupsAlarmState(groups, state)
     end
 end
 
--- Get closest hostile distance from EWR detections
+---Returns the horizontal distance from an EWR to the closest hostile target
+---that the EWRs detect.
+---@return number range Meters. math.huge if no target is detected
 function IADS:getClosestHostileRange()
     local closestRange = math.huge
     
@@ -1123,7 +1127,10 @@ function IADS:getClosestHostileRange()
     return closestRange
 end
 
--- Main IADS update loop
+---Turns the track radars on or off and pulses the search radars, based on
+---the closest hostile range. Called by timer.scheduleFunction.
+---@param time number Model time
+---@return number nextTime Model time of the next update
 function IADS:update(_, time)
     local closestHostile = self:getClosestHostileRange()
     
