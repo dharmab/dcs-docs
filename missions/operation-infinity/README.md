@@ -115,7 +115,7 @@ The F10 map marks each target aerodrome, the FEBA, and red circles around artill
 
 Every target area has at least three artillery batteries and one supply depot. Batteries are Soviet self-propelled guns 3-8 nm (5-15 km) behind the frontline, or rocket launchers (Grad, Uragan, Smerch) up to 16 nm (30 km) back. A supply depot is a compound near a road: four to eight parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery.
 
-Each target area also has one or two encampments and one or two repair points, placed near a road like depots. An encampment is a headquarters: a command post truck and staff car beside a dugout, a row of tents, and three to six trucks and light vehicles. A repair point is 2-4 nm (4-7 km) behind the frontline: tanks lined up for repair with their crews, trucks, and stacks of spare parts and ammunition. The vehicles and soldiers are the target.
+Each target area also has one or two encampments and one or two repair points, placed near a road like depots. An encampment is a headquarters: a command post truck and staff car beside an office container, a row of tents, and three to six trucks and light vehicles. A repair point is 2-4 nm (4-7 km) behind the frontline: tanks lined up for repair with their crews, trucks, and stacks of spare parts and ammunition. The vehicles and soldiers are the target.
 
 On Easy and above, about half the batteries, depots, encampments, and repair points have one or two SHORAD vehicles (AAA or short-range SAMs) within about 1 nm (2 km).
 

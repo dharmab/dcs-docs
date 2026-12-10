@@ -547,8 +547,8 @@ UnitTemplates.SupplyDepot = {
 }
 
 ---Encampment: a headquarters with its command post vehicle and staff car
----beside a dugout, a row of tents, and a vehicle park toward the road. See
----`UnitTemplates.SupplyDepot` for the layout fields.
+---beside an office container, a row of tents, and a vehicle park toward the
+---road. See `UnitTemplates.SupplyDepot` for the layout fields.
 ---@type CompoundTemplate
 UnitTemplates.Encampment = {
     fixedVehicles = {
@@ -579,8 +579,6 @@ UnitTemplates.Encampment = {
         { forward = -8, right = 42 },
     },
     statics = {
-        { type = "FARP CP Blindage", category = "Fortifications", shape = "kp_ug", forward = -6, right = -20 },
-        { type = "FlagPole", category = "Fortifications", shape = "FlagPoleStatic", forward = 8, right = -2 },
         {
             type = "Container_office",
             category = "Fortifications",
