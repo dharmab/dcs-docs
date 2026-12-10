@@ -456,8 +456,8 @@ end)
 
 h.test("mission end message states the configured duration", function()
     local env = h.load()
-    OperationInfinity.config.missionDuration = 2 * 3600
-    env.advance(2 * 3600 + 60)
+    OperationInfinity.config.missionDuration = 2 * Measure.hour
+    env.advance(2 * Measure.hour + Measure.minute)
     local found = false
     for _, m in ipairs(env.messages) do
         if m:find("The 2-hour operation window has ended", 1, true) then
@@ -469,7 +469,7 @@ end)
 
 h.test("mission end flag is set when time runs out", function()
     local env = h.load()
-    local limit = OperationInfinity.config.missionDuration or 28800
+    local limit = OperationInfinity.config.missionDuration
     env.advance(limit - 60)
     h.eq(env.flags[OperationInfinity.config.missionEndFlag], nil)
     env.advance(120)

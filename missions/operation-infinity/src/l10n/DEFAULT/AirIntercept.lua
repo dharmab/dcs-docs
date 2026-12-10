@@ -62,24 +62,24 @@ AirIntercept.config = {
     departureCheckInterval = 30,
     -- An aircraft that has not moved departureProgressDistance meters in this
     -- many seconds is stuck. Longer than a normal hold short of the runway.
-    departureStallTimeout = 180,
+    departureStallTimeout = 3 * Measure.minute,
     departureProgressDistance = 20,
     -- Replaces departureStallTimeout until an aircraft first leaves its
     -- parking spot, because AI can wait at parking for taxi clearance or
     -- landing traffic
-    departureParkingTimeout = 360,
+    departureParkingTimeout = 6 * Measure.minute,
     -- Seconds after spawn by which every aircraft must be airborne, so one
     -- that creeps without reaching the runway is removed too
-    departureDeadline = 600,
+    departureDeadline = 10 * Measure.minute,
     -- Seconds a closed airfield does not launch. Most DCS craters despawn
     -- about an hour after the strike. Craters from runway-denial munitions
     -- last 8 hours or more (not verified), which is the whole mission. The
     -- strike time is unknown, so the airfield retries at this interval: a
     -- flight that gets stuck again closes it again.
-    airfieldClosedDuration = 900,
-    spawnCooldownMin = 300, -- Minimum seconds between spawns (5 minutes)
-    spawnCooldownMax = 780, -- Maximum seconds between spawns (13 minutes)
-    globalSpawnCooldown = 180, -- Minimum seconds between spawns from ANY airfield
+    airfieldClosedDuration = 15 * Measure.minute,
+    spawnCooldownMin = 5 * Measure.minute, -- Minimum seconds between spawns
+    spawnCooldownMax = 13 * Measure.minute, -- Maximum seconds between spawns
+    globalSpawnCooldown = 3 * Measure.minute, -- Minimum seconds between spawns from ANY airfield
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
