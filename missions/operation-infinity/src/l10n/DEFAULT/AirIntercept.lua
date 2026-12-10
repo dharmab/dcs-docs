@@ -32,8 +32,12 @@ AirIntercept = {}
 ---@field lastSpawnTime number
 ---@field nextCooldownDuration number Seconds
 ---@field totalSpawned integer
----@field spawnedGroups string[] Names of groups with live units
 ---@field closedUntil number Mission time; the airfield does not launch before it
+
+---An interceptor group with units that have not died, landed, or been removed.
+---@class InterceptGroup
+---@field airfieldName string
+---@field activeCount integer Units that count toward the cap
 
 ---Where an interceptor on the ground last made progress.
 ---@class InterceptGroundWatch
@@ -126,16 +130,12 @@ AirIntercept.state = {
     airfields = {},
     ---@type InterceptZone
     zone = { circles = {}, exclusions = {} },
-    totalAirborne = 0,
     ---Runtime state per airfield name
     ---@type table<string, InterceptAirfieldState>
     airfieldState = {},
-    ---groupName -> number of alive units in that group
-    ---@type table<string, integer>
-    groupAliveCount = {},
-    ---groupName -> airfield name (reverse lookup)
-    ---@type table<string, string>
-    groupToAirfield = {},
+    ---Active interceptor groups by group name
+    ---@type table<string, InterceptGroup>
+    groups = {},
     ---groupName -> departure of a group with units still on the ground
     ---@type table<string, InterceptDeparture>
     departures = {},
@@ -147,6 +147,90 @@ AirIntercept.state = {
 }
 
 local log = Logging:create("AirIntercept")
+
+local INTERCEPTOR_PREFIX = "Erusea-Interceptor-"
+-- Unit names are "<groupName>-<N>" and group names are INTERCEPTOR_PREFIX
+-- followed by the group ID. The pattern matches the exact group name, so
+-- "Erusea-Interceptor-1" does not match units of "Erusea-Interceptor-12".
+local INTERCEPTOR_UNIT_PATTERN = "^(Erusea%-Interceptor%-%d+)%-%d+$"
+
+---@param unitName string
+---@return string? groupName nil if the unit is not an interceptor
+local function interceptorGroupName(unitName)
+    return string.match(unitName, INTERCEPTOR_UNIT_PATTERN)
+end
+
+---Get a unit's name. An event initiator can be an object that no longer
+---exists, whose getName raises an error.
+---@param unit Unit?
+---@return string? unitName nil if the unit is nil or has no name
+local function safeUnitName(unit)
+    if not unit then
+        return nil
+    end
+    local ok, unitName = pcall(function()
+        return unit:getName()
+    end)
+    if not ok then
+        log("Error getting unit name: " .. tostring(unitName))
+        return nil
+    end
+    return unitName
+end
+
+---Build a ComboTask entry that sets an AI option.
+---@param number integer Position in the ComboTask
+---@param name integer AI.Option.Air.id value
+---@param value integer|boolean
+---@return table
+local function optionTask(number, name, value)
+    return {
+        enabled = true,
+        auto = false,
+        id = "WrappedAction",
+        number = number,
+        params = {
+            action = {
+                id = "Option",
+                params = { name = name, value = value },
+            },
+        },
+    }
+end
+
+---Build a route turning point with no tasks.
+---@param x number
+---@param y number
+---@param alt number Meters
+---@param speed number m/s
+---@return table
+local function turningPoint(x, y, alt, speed)
+    return {
+        alt = alt,
+        alt_type = "BARO",
+        type = "Turning Point",
+        action = "Turning Point",
+        x = x,
+        y = y,
+        speed = speed,
+        speed_locked = true,
+        ETA = 0,
+        ETA_locked = false,
+        formation_template = "",
+        task = { id = "ComboTask", params = { tasks = {} } },
+    }
+end
+
+---Count interceptors that have not died, landed, or been removed, including
+---those still on the ground.
+---@return integer
+function AirIntercept:activeInterceptorCount()
+    local count = 0
+    for _, group in pairs(self.state.groups) do
+        count = count + group.activeCount
+    end
+    return count
+end
 
 ---Count blue players, weighted by `config.aircraftWeights` (default 1.0).
 ---@return number
@@ -301,7 +385,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
     local groupId = Units:getNextGroupId()
-    local groupName = "Erusea-Interceptor-" .. groupId
+    local groupName = INTERCEPTOR_PREFIX .. groupId
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
@@ -393,78 +477,18 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                                         priority = 0,
                                     },
                                 },
-                                [2] = {
-                                    enabled = true,
-                                    auto = false,
-                                    id = "WrappedAction",
-                                    number = 2,
-                                    params = {
-                                        action = {
-                                            id = "Option",
-                                            params = {
-                                                name = AI.Option.Air.id.ROE,
-                                                value = AI.Option.Air.val.ROE.WEAPON_FREE,
-                                            },
-                                        },
-                                    },
-                                },
-                                [3] = {
-                                    enabled = true,
-                                    auto = false,
-                                    id = "WrappedAction",
-                                    number = 3,
-                                    params = {
-                                        action = {
-                                            id = "Option",
-                                            params = {
-                                                name = AI.Option.Air.id.RADAR_USING,
-                                                value = AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY,
-                                            },
-                                        },
-                                    },
-                                },
+                                [2] = optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
+                                [3] = optionTask(
+                                    3,
+                                    AI.Option.Air.id.RADAR_USING,
+                                    AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
+                                ),
                             },
                         },
                     },
                 },
-                [2] = {
-                    alt = INTERCEPT_ALTITUDE_METERS,
-                    alt_type = "BARO",
-                    type = "Turning Point",
-                    action = "Turning Point",
-                    x = interceptPoint.x,
-                    y = interceptPoint.y,
-                    speed = INTERCEPT_SPEED,
-                    speed_locked = true,
-                    ETA = 0,
-                    ETA_locked = false,
-                    formation_template = "",
-                    task = {
-                        id = "ComboTask",
-                        params = {
-                            tasks = {},
-                        },
-                    },
-                },
-                [3] = {
-                    alt = INTERCEPT_ALTITUDE_METERS,
-                    alt_type = "BARO",
-                    type = "Turning Point",
-                    action = "Turning Point",
-                    x = targetPos.x,
-                    y = targetPos.z,
-                    speed = INTERCEPT_SPEED,
-                    speed_locked = true,
-                    ETA = 0,
-                    ETA_locked = false,
-                    formation_template = "",
-                    task = {
-                        id = "ComboTask",
-                        params = {
-                            tasks = {},
-                        },
-                    },
-                },
+                [2] = turningPoint(interceptPoint.x, interceptPoint.y, INTERCEPT_ALTITUDE_METERS, INTERCEPT_SPEED),
+                [3] = turningPoint(targetPos.x, targetPos.z, INTERCEPT_ALTITUDE_METERS, INTERCEPT_SPEED),
             },
         },
     }
@@ -497,14 +521,14 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
 
     -- Check dynamic max airborne
     local maxAirborne = self:calculateDynamicMaxAirborne()
-    if self.state.totalAirborne >= maxAirborne then
-        log("Max airborne reached: " .. self.state.totalAirborne .. "/" .. maxAirborne)
+    local activeCount = self:activeInterceptorCount()
+    if activeCount >= maxAirborne then
+        log("Max airborne reached: " .. activeCount .. "/" .. maxAirborne)
         return nil
     end
 
     -- Limit flight size to available slots
-    local availableSlots = maxAirborne - self.state.totalAirborne
-    flightSize = math.min(flightSize, availableSlots)
+    flightSize = math.min(flightSize, maxAirborne - activeCount)
 
     -- Create group data
     local groupData = self:createInterceptorGroup(airfield, flightSize, targetUnit)
@@ -520,10 +544,7 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
         self.state.lastGlobalSpawnTime = currentTime
         afState.nextCooldownDuration = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
         afState.totalSpawned = afState.totalSpawned + 1
-        self.state.totalAirborne = self.state.totalAirborne + flightSize
-        afState.spawnedGroups[#afState.spawnedGroups + 1] = groupData.name
-        self.state.groupAliveCount[groupData.name] = flightSize
-        self.state.groupToAirfield[groupData.name] = airfield.name
+        self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
 
         log(
             "Spawned "
@@ -532,8 +553,8 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
             .. airfield.name
             .. " ("
             .. groupData.name
-            .. "), total airborne: "
-            .. self.state.totalAirborne
+            .. "), active interceptors: "
+            .. self:activeInterceptorCount()
             .. ", next cooldown: "
             .. afState.nextCooldownDuration
             .. "s"
@@ -558,16 +579,9 @@ function AirIntercept.eventHandler:onEvent(event)
         or event.id == world.event.S_EVENT_CRASH
         or event.id == world.event.S_EVENT_UNIT_LOST
     then
-        local unit = event.initiator
-        if unit then
-            local ok, unitName = pcall(function()
-                return unit:getName()
-            end)
-            if ok and unitName then
-                AirIntercept:handleUnitDeath(unitName)
-            else
-                log("Error getting unit name in death event: " .. tostring(unitName))
-            end
+        local unitName = safeUnitName(event.initiator)
+        if unitName then
+            AirIntercept:handleUnitDeath(unitName)
         end
     elseif event.id == world.event.S_EVENT_LAND then
         AirIntercept:handleUnitLanded(event.initiator)
@@ -610,7 +624,8 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
 end
 
 ---Stop watching a unit that is airborne. The group's first airborne unit
----restarts the stall clock of the rest, which may have held for it.---@param departure InterceptDeparture
+---restarts the stall clock of the rest, which may have held for it.
+---@param departure InterceptDeparture
 ---@param unitName string
 ---@param now number
 function AirIntercept:markAirborne(departure, unitName, now)
@@ -632,16 +647,11 @@ end
 ---`inAir`, because S_EVENT_TAKEOFF fires several seconds after liftoff.
 ---@param unit Unit?
 function AirIntercept:handleUnitTakeoff(unit)
-    if not unit then
+    local unitName = safeUnitName(unit)
+    if not unitName then
         return
     end
-    local ok, unitName = pcall(function()
-        return unit:getName()
-    end)
-    if not ok or not unitName then
-        return
-    end
-    local groupName = string.match(unitName, "^(Erusea%-Interceptor%-%d+)%-%d+$")
+    local groupName = interceptorGroupName(unitName)
     local departure = groupName and self.state.departures[groupName]
     if departure then
         self:markAirborne(departure, unitName, timer.getTime())
@@ -691,8 +701,7 @@ function AirIntercept:checkDeparture(groupName)
     local unitsOnGround = 0
     for unitName, watch in pairs(departure.units) do
         unitsOnGround = unitsOnGround + 1
-        local timeout = watch.leftParking and config.departureStallTimeout or config.departureParkingTimeout
-        local unitStalled = now - watch.anchorTime >= timeout
+        local unitStalled = now - watch.anchorTime >= self:stallTimeout(watch)
         if pastDeadline or unitStalled then
             stalled[#stalled + 1] = unitName
         end
@@ -719,16 +728,28 @@ function AirIntercept:checkDeparture(groupName)
     return now + config.departureCheckInterval
 end
 
+---@param watch InterceptGroundWatch
+---@return number seconds Time without progress after which the unit is stuck
+function AirIntercept:stallTimeout(watch)
+    if watch.leftParking then
+        return self.config.departureStallTimeout
+    end
+    return self.config.departureParkingTimeout
+end
+
 ---Describe why a unit on the ground counts as stuck, for the log.
 ---@param pastDeadline boolean
+---@param watch InterceptGroundWatch? The stuck unit; nil for a whole group
 ---@return string
-function AirIntercept:stuckReason(pastDeadline)
+function AirIntercept:stuckReason(pastDeadline, watch)
     if pastDeadline then
         return "not airborne " .. self.config.departureDeadline .. "s after spawn"
     end
-    return "did not move "
-        .. self.config.departureProgressDistance
-        .. "m in "
+    local moved = "did not move " .. self.config.departureProgressDistance .. "m in "
+    if watch then
+        return moved .. self:stallTimeout(watch) .. "s"
+    end
+    return moved
         .. self.config.departureStallTimeout
         .. "s ("
         .. self.config.departureParkingTimeout
@@ -770,8 +791,9 @@ end
 ---@param unitName string
 ---@param pastDeadline boolean
 function AirIntercept:removeStuckUnit(departure, unitName, pastDeadline)
+    local reason = self:stuckReason(pastDeadline, departure.units[unitName])
     departure.units[unitName] = nil
-    log(departure.airfieldName .. ": " .. unitName .. " " .. self:stuckReason(pastDeadline) .. ", removed")
+    log(departure.airfieldName .. ": " .. unitName .. " " .. reason .. ", removed")
     -- Free the slot before removal; DCS may raise no event for a destroyed unit
     self:handleUnitDeath(unitName)
     local unit = Unit.getByName(unitName)
@@ -786,14 +808,8 @@ end
 function AirIntercept:handleUnitLanded(unit)
     local LANDED_DESPAWN_DELAY_SECONDS = 60
 
-    if not unit then
-        return
-    end
-
-    local ok, unitName = pcall(function()
-        return unit:getName()
-    end)
-    if not ok or not unitName or not string.find(unitName, "Erusea-Interceptor-", 1, true) then
+    local unitName = safeUnitName(unit)
+    if not unitName or not interceptorGroupName(unitName) then
         return
     end
 
@@ -813,8 +829,8 @@ end
 ---tracking its group when all its units are gone.
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:handleUnitDeath(unitName)
-    -- Check if this is one of our interceptors
-    if not string.find(unitName, "Erusea-Interceptor-", 1, true) then
+    local groupName = interceptorGroupName(unitName)
+    if not groupName then
         return
     end
 
@@ -825,35 +841,16 @@ function AirIntercept:handleUnitDeath(unitName)
     end
     self.state.deadUnits[unitName] = true
 
-    -- Extract group name from unit name (format: "groupName-N"). An exact lookup
-    -- avoids "Erusea-Interceptor-1" matching units of "Erusea-Interceptor-12".
-    local groupName = string.match(unitName, "^(.*)%-%d+$")
-    local aliveCount = groupName and self.state.groupAliveCount[groupName]
-    if aliveCount then
-        self.state.totalAirborne = math.max(0, self.state.totalAirborne - 1)
-        local newCount = math.max(0, aliveCount - 1)
-        self.state.groupAliveCount[groupName] = newCount
+    local group = self.state.groups[groupName]
+    if not group then
+        return
+    end
+    group.activeCount = group.activeCount - 1
+    log("Interceptor no longer active: " .. unitName .. ", active interceptors: " .. self:activeInterceptorCount())
 
-        log("Interceptor removed from airborne count: " .. unitName .. ", total airborne: " .. self.state.totalAirborne)
-
-        -- Clean up group when all units are dead
-        if newCount == 0 then
-            self.state.groupAliveCount[groupName] = nil
-            local afName = self.state.groupToAirfield[groupName]
-            self.state.groupToAirfield[groupName] = nil
-
-            if afName and self.state.airfieldState[afName] then
-                local spawnedGroups = self.state.airfieldState[afName].spawnedGroups
-                for i, name in ipairs(spawnedGroups) do
-                    if name == groupName then
-                        table.remove(spawnedGroups, i)
-                        break
-                    end
-                end
-            end
-
-            log("Group " .. groupName .. " fully destroyed, removed from tracking")
-        end
+    if group.activeCount <= 0 then
+        self.state.groups[groupName] = nil
+        log("Group " .. groupName .. " has no active units, removed from tracking")
     end
 end
 
@@ -861,16 +858,16 @@ end
 ---nearest one to an airborne blue player in the intercept zone.
 ---@return number nextTime
 function AirIntercept:checkAirfields()
+    local nextTime = timer.getTime() + self.config.checkInterval
     if not self.state.enabled then
-        return timer.getTime() + self.config.checkInterval
+        return nextTime
     end
 
-    -- VeryEasy has no enemy fighters
-    if self.state.difficulty == "VeryEasy" then
-        return timer.getTime() + self.config.checkInterval
+    -- Difficulties with no enemy fighters have a cap of 0
+    if self:calculateDynamicMaxAirborne() == 0 then
+        return nextTime
     end
 
-    -- Cache airborne player positions ONCE per update cycle
     local playerData = {}
     local players = coalition.getPlayers(coalition.side.BLUE)
     for _, player in ipairs(players) do
@@ -886,7 +883,7 @@ function AirIntercept:checkAirfields()
     end
 
     if #playerData == 0 then
-        return timer.getTime() + self.config.checkInterval
+        return nextTime
     end
 
     -- Each intruder is assigned to the launch airfield nearest to it
@@ -901,41 +898,18 @@ function AirIntercept:checkAirfields()
         end
     end
 
-    -- Build spawn requests using cached player data (fast, no batching needed)
-    local spawnRequests = {}
+    -- globalSpawnCooldown allows at most one wave per check
     for _, airfield in ipairs(self.state.airfields) do
         local intruders = intrudersByAirfield[airfield.name]
         if intruders then
             local responseSize = self:calculateResponseSize(#intruders)
             local targetUnit = intruders[math.random(#intruders)].unit
-
             log(airfield.name .. ": " .. #intruders .. " intruders detected, response size: " .. responseSize)
-
-            spawnRequests[#spawnRequests + 1] = {
-                airfield = airfield,
-                responseSize = responseSize,
-                targetUnit = targetUnit,
-            }
+            self:spawnInterceptors(airfield, responseSize, targetUnit)
         end
     end
 
-    -- Process spawn requests with time budgeting
-    if #spawnRequests > 0 then
-        self:processSpawnRequestsBatched(spawnRequests)
-    end
-
-    return timer.getTime() + self.config.checkInterval
-end
-
----Process spawn requests with time budgeting.
----@param spawnRequests { airfield: InterceptAirfield, responseSize: integer, targetUnit: Unit }[]
-function AirIntercept:processSpawnRequestsBatched(spawnRequests)
-    BatchScheduler:processArray({
-        array = spawnRequests,
-        callback = function(req)
-            AirIntercept:spawnInterceptors(req.airfield, req.responseSize, req.targetUnit)
-        end,
-    })
+    return nextTime
 end
 
 ---Start launching interceptors from the named airfields against airborne
@@ -955,7 +929,6 @@ function AirIntercept:enable(difficulty, airfieldNames, zone)
                 lastSpawnTime = 0,
                 nextCooldownDuration = 0,
                 totalSpawned = 0,
-                spawnedGroups = {},
                 closedUntil = 0,
             }
         end
@@ -997,21 +970,22 @@ function AirIntercept:init()
     log("Initialization complete")
 end
 
----@return { enabled: boolean, difficulty: string?, totalAirborne: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
+---@return { enabled: boolean, difficulty: string?, activeInterceptors: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
 function AirIntercept:getStats()
     local stats = {
         enabled = self.state.enabled,
         difficulty = self.state.difficulty,
-        totalAirborne = self.state.totalAirborne,
+        activeInterceptors = self:activeInterceptorCount(),
         maxAirborne = self:calculateDynamicMaxAirborne(),
         airfields = {},
     }
 
     for afName, afState in pairs(self.state.airfieldState) do
-        stats.airfields[afName] = {
-            totalSpawned = afState.totalSpawned,
-            activeGroups = #afState.spawnedGroups,
-        }
+        stats.airfields[afName] = { totalSpawned = afState.totalSpawned, activeGroups = 0 }
+    end
+    for _, group in pairs(self.state.groups) do
+        local airfieldStats = stats.airfields[group.airfieldName]
+        airfieldStats.activeGroups = airfieldStats.activeGroups + 1
     end
 
     return stats
