@@ -45,6 +45,7 @@ warehouses = {
                     ["JF-17"] = { ["wsType"] = { 1, 1, 1, 271 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 12 },
                     ["Su-25"] = { ["wsType"] = { 1, 1, 6, 16 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 13 },
                     ["Su-25T"] = { ["wsType"] = { 1, 1, 6, 54 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 14 },
+                    ["C-130J-30"] = { ["wsType"] = { 1, 1, 5, 346 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 40 },
                 },
                 ["helicopters"] = {},
             },

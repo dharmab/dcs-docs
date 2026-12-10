@@ -271,7 +271,16 @@
       "radios": [{ "label": "COMM1 and COMM2", "channels": ["@primary-probe"] }]
     },
     "Su-25": { "name": "Su-25 Frogfoot", "file": "su-25" },
-    "Su-25T": { "name": "Su-25T Frogfoot", "file": "su-25t" }
+    "Su-25T": { "name": "Su-25T Frogfoot", "file": "su-25t" },
+    "C-130J-30": {
+      "name": "C-130J Super Hercules",
+      "file": "c-130j",
+      "refuel": "none",
+      "radios": [
+        { "label": "UHF-1/2", "channels": ["@primary-boom"] },
+        { "label": "VHF-1/2", "channels": ["Magic VHF", "Civil Guard"] }
+      ]
+    }
   },
   "tankers": [
     {

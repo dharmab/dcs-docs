@@ -117,6 +117,8 @@ AirIntercept.config = {
         ["AJS37"] = 0.5,
         ["Su-25"] = 0.5,
         ["Su-25T"] = 0.5,
+        -- Transport (weight 0.25)
+        ["C-130J-30"] = 0.25,
     },
 }
 

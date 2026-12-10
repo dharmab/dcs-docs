@@ -59,6 +59,7 @@ QUOTES = {
     "jf-17": "Bring the Thunder.",
     "su-25": "Fighter Pilots Make Movies. Attack Pilots Make History.",
     "su-25t": "Fighter Pilots Make Movies. Attack Pilots Make History.",
+    "c-130j": "Second to None.",
 }
 BASE_SUFFIXES = ("-shore", "-carrier")
 # File name prefix by card suffix: shore and single-base cards come first
