@@ -28,6 +28,76 @@ local EWR_MAX_DISTANCE_METERS = 40000
 
 local log = Logging:create("BattlefieldGeneration")
 
+---Build the definition of an Erusean ground group for `Virtualization`.
+---@param name string
+---@param center Vec2
+---@param units PlacedUnit[]
+---@return VirtualGroupData
+local function redGroundGroup(name, center, units)
+    return {
+        name = name,
+        center = center,
+        units = units,
+        countryId = country.id.CJTF_RED,
+        category = Group.Category.GROUND,
+    }
+end
+
+---@param pos Vec2
+---@return string text Position rounded down to whole meters, as "(x, y)"
+local function formatPosition(pos)
+    return "(" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")"
+end
+
+---@return Vec2 centroid Mean position of the target aerodromes
+local function targetCentroid()
+    local aerodromes = OperationInfinity.state.battlefield.targetAerodromes
+    local centroid = { x = 0, y = 0 }
+    for _, aerodrome in ipairs(aerodromes) do
+        centroid.x = centroid.x + aerodrome.x
+        centroid.y = centroid.y + aerodrome.y
+    end
+    centroid.x = centroid.x / #aerodromes
+    centroid.y = centroid.y / #aerodromes
+    return centroid
+end
+
+---@generic T
+---@param list T[]
+---@return T[] copy Shuffled copy of list
+local function shuffled(list)
+    local copy = {}
+    for i, value in ipairs(list) do
+        copy[i] = value
+    end
+    for i = #copy, 2, -1 do
+        local j = math.random(i)
+        copy[i], copy[j] = copy[j], copy[i]
+    end
+    return copy
+end
+
+---Get a function for placeWithRetries that lays out template in a formation
+---around an anchor, on ground that passes Terrain:findValidLayout.
+---@param template TemplateEntry[]
+---@param formation FormationType
+---@param facing number Radians
+---@param searchRadius number Meters around the anchor
+---@param spacing number Meters between units
+---@param layoutOptions? TerrainOptions
+---@return fun(anchor: Vec2): Vec2?, PlacedUnit[]?
+local function formationPlacer(template, formation, facing, searchRadius, spacing, layoutOptions)
+    return function(anchor)
+        return Terrain:findValidLayout(anchor, searchRadius, function(candidate)
+            return Formations:buildPlatoonUnits(template, candidate, {
+                formation = formation,
+                facing = facing,
+                spacing = spacing,
+            })
+        end, layoutOptions)
+    end
+end
+
 ---Get the distance from pos to the nearest target already placed by
 ---placeWithRetries.
 ---@param pos Vec2
@@ -78,15 +148,8 @@ local function placeWithRetries(pickAnchor, place, isApproachRoute)
         return nil
     end
     if fallbackDistance < MIN_TARGET_SEPARATION_METERS then
-        log(
-            "Crowded placement at ("
-            .. math.floor(fallbackPos.x)
-            .. ", "
-            .. math.floor(fallbackPos.y)
-            .. "): "
-            .. math.floor(fallbackDistance)
-            .. " m from the nearest target"
-        )
+        local distanceText = math.floor(fallbackDistance) .. " m from the nearest target"
+        log("Crowded placement at " .. formatPosition(fallbackPos) .. ": " .. distanceText)
     end
     local placed = OperationInfinity.state.battlefield.placedTargets
     placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y, isApproachRoute = isApproachRoute == true }
@@ -136,24 +199,17 @@ end
 
 ---Generation step 1: the frontline. Skipped in regions with the noFrontline
 ---spawn constraint.
----@param onComplete? fun()
+---@param onComplete fun()
 function BattlefieldGeneration:generateFrontlineBatched(onComplete)
     -- Check if this region has noFrontline constraint (e.g., Tbilisi deep strike)
     local constraints = OperationInfinity.state.battlefield.spawnConstraints
     if constraints and constraints.noFrontline then
         log("Skipping frontline generation - noFrontline constraint active (deep strike zone)")
-        if onComplete then
-            onComplete()
-        end
-        return
+    else
+        -- Generate the coherent frontline (all platoons along a single line)
+        self:generateFrontline()
     end
-
-    -- Generate the coherent frontline (all platoons along a single line)
-    self:generateFrontline()
-
-    if onComplete then
-        onComplete()
-    end
+    onComplete()
 end
 
 ---Roll the sine waves for the frontline's bend.
@@ -222,17 +278,8 @@ function BattlefieldGeneration:generateFrontline()
     local config = OperationInfinity.config
     local state = OperationInfinity.state
 
-    -- Calculate target centroid (center of all target aerodromes)
-    local aerodromes = state.battlefield.targetAerodromes
-    local centroid = { x = 0, y = 0 }
-    for _, aerodrome in ipairs(aerodromes) do
-        centroid.x = centroid.x + aerodrome.x
-        centroid.y = centroid.y + aerodrome.y
-    end
-    centroid.x = centroid.x / #aerodromes
-    centroid.y = centroid.y / #aerodromes
-
-    -- Calculate approach direction from Krymsk to target centroid
+    -- Approach direction from Krymsk to the target centroid
+    local centroid = targetCentroid()
     local approachDir = Spatial:getDirection(OperationInfinity.state.homeAirbase, centroid)
 
     -- Frontline axis is perpendicular to approach direction (rotate 90 degrees)
@@ -265,7 +312,7 @@ function BattlefieldGeneration:generateFrontline()
     local numPlatoons = math.random(config.frontline.platoonCountMin, config.frontline.platoonCountMax)
 
     log("Generating frontline with " .. numPlatoons .. " platoons")
-    log("Frontline center: (" .. math.floor(frontlineCenter.x) .. ", " .. math.floor(frontlineCenter.y) .. ")")
+    log("Frontline center: " .. formatPosition(frontlineCenter))
 
     -- Roll every gap first so the line can be centered on frontlineCenter
     local offsets = { 0 }
@@ -301,17 +348,9 @@ function BattlefieldGeneration:generateFrontline()
                 y = validPos.y,
                 engageDir = engageDir,
             }
-            log("Platoon " .. i .. " at (" .. math.floor(validPos.x) .. ", " .. math.floor(validPos.y) .. ")")
+            log("Platoon " .. i .. " at " .. formatPosition(validPos))
         else
-            log(
-                "Skipping platoon "
-                .. i
-                .. " - no valid terrain at ("
-                .. math.floor(initialPos.x)
-                .. ", "
-                .. math.floor(initialPos.y)
-                .. ")"
-            )
+            log("Skipping platoon " .. i .. " - no valid terrain at " .. formatPosition(initialPos))
         end
     end
 
@@ -445,14 +484,8 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             -- not stop ground units from engaging targets while a FireAtPoint
             -- task runs. Players still see and attack it, and its air defense
             -- still engages aircraft.
-            eruseaGroups[#eruseaGroups + 1] = Virtualization:registerGroup({
-                name = "Erusea-F" .. index .. "-" .. e,
-                center = eruseaSpreadPos,
-                units = eruseaUnits,
-                countryId = country.id.CJTF_RED,
-                category = Group.Category.GROUND,
-            }, {
-                immortal = false,
+            local groupData = redGroundGroup("Erusea-F" .. index .. "-" .. e, eruseaSpreadPos, eruseaUnits)
+            eruseaGroups[#eruseaGroups + 1] = Virtualization:registerGroup(groupData, {
                 invisible = true,
                 fireAtPoint = {
                     x = isafValidPos.x - dirX * fireOffset,
@@ -553,13 +586,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         if validPos and units then
             -- Invisible so ISAF platoons in gun range cannot target it, like
             -- the Erusea platoons
-            Virtualization:registerGroup({
-                name = "SHORAD-F" .. shoradIndex,
-                center = validPos,
-                units = units,
-                countryId = country.id.CJTF_RED,
-                category = Group.Category.GROUND,
-            }, { invisible = true })
+            Virtualization:registerGroup(redGroundGroup("SHORAD-F" .. shoradIndex, validPos, units), { invisible = true })
         end
     end
 end
@@ -661,16 +688,7 @@ local function generateTargetSHORAD(targetName, center)
             and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
         if pos and units and not tooCloseToFront then
             local name = "SHORAD-" .. targetName
-            local vGroup = Virtualization:registerGroup({
-                name = name,
-                center = pos,
-                units = units,
-                countryId = country.id.CJTF_RED,
-                category = Group.Category.GROUND,
-            }, {
-                immortal = false,
-                invisible = false,
-            })
+            local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
             if vGroup then
                 log("Generated " .. name .. " with " .. #units .. " units")
             end
@@ -684,7 +702,7 @@ end
 ---supply depots, encampments, repair points, and in deep strike regions, fuel
 ---storage), in batches.
 ---Required targets are placed first, before the unit budget can run out.
----@param onComplete? fun()
+---@param onComplete fun()
 function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     -- Every battlefield gets the minimum artillery count and one supply
     -- depot. Each try searches several anchors; the required ones get this
@@ -715,48 +733,49 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     local requiredArtillery = math.max(cfg.artilleryCount[1], 1)
     numDepots = math.max(numDepots, 1)
 
-    -- Build work items array. The required artillery and Depot-1 are added
-    -- after the shuffle.
+    -- Optional targets. The required artillery and Depot-1 are added before
+    -- them, after the shuffle.
+    local optionalItems = {}
+    ---@param targetType string Key in generators
+    ---@param first integer
+    ---@param last integer
+    local function addItems(targetType, first, last)
+        for i = first, last do
+            optionalItems[#optionalItems + 1] = { type = targetType, index = i }
+        end
+    end
+    addItems("convoy", 1, numConvoys)
+    addItems("artillery", requiredArtillery + 1, numArtillery)
+    addItems("patrol", 1, numPatrols)
+    addItems("depot", 2, numDepots)
+    addItems("encampment", 1, numEncampments)
+    addItems("repair", 1, numRepairPoints)
+    addItems("fuel", 1, numFuelTanks)
+
+    -- Required targets go first, before the unit budget can run out. The
+    -- rest are shuffled so that if the budget runs out, the skipped groups
+    -- are a random mix instead of every group of the last type.
     local workItems = {}
-    for i = 1, numConvoys do
-        workItems[#workItems + 1] = { type = "convoy", index = i }
-    end
-    for i = requiredArtillery + 1, numArtillery do
-        workItems[#workItems + 1] = { type = "artillery", index = i }
-    end
-    for i = 1, numPatrols do
-        workItems[#workItems + 1] = { type = "patrol", index = i }
-    end
-    for i = 2, numDepots do
-        workItems[#workItems + 1] = { type = "depot", index = i }
-    end
-    for i = 1, numEncampments do
-        workItems[#workItems + 1] = { type = "encampment", index = i }
-    end
-    for i = 1, numRepairPoints do
-        workItems[#workItems + 1] = { type = "repair", index = i }
-    end
-    for i = 1, numFuelTanks do
-        workItems[#workItems + 1] = { type = "fuel", index = i }
-    end
-
-    -- Shuffle so that if the unit budget runs out, the skipped groups are a
-    -- random mix instead of every group of the last type
-    for i = #workItems, 2, -1 do
-        local j = math.random(i)
-        workItems[i], workItems[j] = workItems[j], workItems[i]
-    end
-
-    -- Required targets go first, before the unit budget can run out
-    local orderedItems = {}
     for i = 1, requiredArtillery do
-        orderedItems[#orderedItems + 1] = { type = "artillery", index = i, required = true }
+        workItems[#workItems + 1] = { type = "artillery", index = i, required = true }
     end
-    orderedItems[#orderedItems + 1] = { type = "depot", index = 1, required = true }
-    for _, item in ipairs(workItems) do
-        orderedItems[#orderedItems + 1] = item
+    workItems[#workItems + 1] = { type = "depot", index = 1, required = true }
+    for _, item in ipairs(shuffled(optionalItems)) do
+        workItems[#workItems + 1] = item
     end
-    workItems = orderedItems
+
+    -- Generators return true when the target is placed. Those that return
+    -- nothing are only used for optional targets, which get one try.
+    ---@type table<string, fun(self: table, index: integer): boolean?>
+    local generators = {
+        convoy = self.generateConvoy,
+        artillery = self.generateArtilleryBattery,
+        patrol = self.generatePatrolGroup,
+        depot = self.generateSupplyDepot,
+        encampment = self.generateEncampment,
+        repair = self.generateRepairPoint,
+        fuel = self.generateFuelStorage,
+    }
 
     local logMsg = "Generating "
         .. (isDeepStrike and "deep strike" or "behind-lines")
@@ -781,38 +800,22 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     BatchScheduler:processArray({
         array = workItems,
         callback = function(item)
-            if item.type == "convoy" then
-                BattlefieldGeneration:generateConvoy(item.index)
-            elseif item.type == "artillery" or item.type == "depot" then
-                local generate = BattlefieldGeneration.generateSupplyDepot
-                if item.type == "artillery" then
-                    generate = BattlefieldGeneration.generateArtilleryBattery
+            local generate = generators[item.type]
+            local tries = item.required and REQUIRED_TARGET_TRIES or 1
+            ---@type boolean?
+            local placed = false
+            for _ = 1, tries do
+                placed = generate(BattlefieldGeneration, item.index)
+                if placed then
+                    break
                 end
-                local tries = item.required and REQUIRED_TARGET_TRIES or 1
-                local placed = false
-                for _ = 1, tries do
-                    placed = generate(BattlefieldGeneration, item.index)
-                    if placed then
-                        break
-                    end
-                end
-                if item.required and not placed then
-                    log("WARNING: Could not place required " .. item.type .. " after " .. tries .. " tries")
-                end
-            elseif item.type == "encampment" then
-                BattlefieldGeneration:generateEncampment(item.index)
-            elseif item.type == "repair" then
-                BattlefieldGeneration:generateRepairPoint(item.index)
-            elseif item.type == "patrol" then
-                BattlefieldGeneration:generatePatrolGroup(item.index)
-            elseif item.type == "fuel" then
-                BattlefieldGeneration:generateFuelStorage(item.index)
+            end
+            if item.required and not placed then
+                log("WARNING: Could not place required " .. item.type .. " after " .. tries .. " tries")
             end
         end,
         onComplete = function()
-            if onComplete then
-                onComplete()
-            end
+            onComplete()
         end,
     })
 end
@@ -828,16 +831,7 @@ function BattlefieldGeneration:generateConvoy(index)
         return
     end
 
-    Virtualization:registerGroup({
-        name = "Convoy-" .. index,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    }, {
-        immortal = false,
-        invisible = false,
-    })
+    Virtualization:registerGroup(redGroundGroup("Convoy-" .. index, pos, units))
 end
 
 ---Place an artillery battery behind a frontline platoon, firing at it, or near
@@ -979,15 +973,7 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         return false
     end
 
-    local vGroup = Virtualization:registerGroup({
-        name = "Artillery-" .. index,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    }, {
-        immortal = false,
-        invisible = false,
+    local vGroup = Virtualization:registerGroup(redGroundGroup("Artillery-" .. index, pos, units), {
         fireAtPoint = fireTarget,
         hint = "ARTILLERY",
     })
@@ -1014,50 +1000,16 @@ function BattlefieldGeneration:generatePatrolGroup(index)
         formation = Formations:getRandomFormationType()
     end
 
-    local pos, units = placeWithRetries(randomBehindLinesAnchor, function(anchor)
-        return Terrain:findValidLayout(anchor, PATROL_SEARCH_RADIUS_METERS, function(candidate)
-            return Formations:buildPlatoonUnits(template, candidate, {
-                formation = formation,
-                facing = patrolHeading,
-                spacing = PATROL_SPACING_METERS,
-            })
-        end)
-    end)
+    local place = formationPlacer(template, formation, patrolHeading, PATROL_SEARCH_RADIUS_METERS, PATROL_SPACING_METERS)
+    local pos, units = placeWithRetries(randomBehindLinesAnchor, place)
     if not pos or not units then
         log("Skipping Patrol-" .. index .. " - no valid terrain")
         return
     end
 
     -- Use patrol type in group name for variety
-    local groupName = patrolType .. "-" .. index
-
-    Virtualization:registerGroup({
-        name = groupName,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    }, {
-        immortal = false,
-        invisible = false,
-    })
-
-    log("Generated " .. patrolType .. " at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
-end
-
----@generic T
----@param list T[]
----@return T[] copy Shuffled copy of list
-local function shuffled(list)
-    local copy = {}
-    for i, value in ipairs(list) do
-        copy[i] = value
-    end
-    for i = #copy, 2, -1 do
-        local j = math.random(i)
-        copy[i], copy[j] = copy[j], copy[i]
-    end
-    return copy
+    Virtualization:registerGroup(redGroundGroup(patrolType .. "-" .. index, pos, units))
+    log("Generated " .. patrolType .. " at " .. formatPosition(pos))
 end
 
 ---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
@@ -1232,24 +1184,13 @@ local function generateCompound(options)
         end
     end
 
-    local vGroup = Virtualization:registerGroup({
-        name = options.name,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    }, {
-        immortal = false,
-        invisible = false,
-        hint = options.hint,
-    })
+    local vGroup = Virtualization:registerGroup(redGroundGroup(options.name, pos, units), { hint = options.hint })
     if not vGroup then
         return false
     end
     spawnCompoundStatics(options.name, statics)
 
-    local position = math.floor(pos.x) .. ", " .. math.floor(pos.y)
-    log("Generated " .. options.label .. " at (" .. position .. ") with " .. #statics .. " statics")
+    log("Generated " .. options.label .. " at " .. formatPosition(pos) .. " with " .. #statics .. " statics")
     if hasSHORAD then
         generateTargetSHORAD(options.name, pos)
     end
@@ -1357,36 +1298,25 @@ function BattlefieldGeneration:generateFuelStorage(index)
     local facing = math.random() * Measure.tau
 
     -- Fuel storage needs flat ground near roads
-    local pos, units = placeWithRetries(pickAnchor, function(anchor)
-        return Terrain:findValidLayout(anchor, FUEL_STORAGE_SEARCH_RADIUS_METERS, function(candidate)
-            return Formations:buildPlatoonUnits(template, candidate, {
-                formation = Formations.FormationType.LINE,
-                facing = facing,
-                spacing = FUEL_TRUCK_SPACING_METERS,
-            })
-        end, {
+    local place = formationPlacer(
+        template,
+        Formations.FormationType.LINE,
+        facing,
+        FUEL_STORAGE_SEARCH_RADIUS_METERS,
+        FUEL_TRUCK_SPACING_METERS,
+        {
             maxSlope = FUEL_STORAGE_MAX_SLOPE_DEGREES,
             maxRoadDistance = FUEL_STORAGE_MAX_ROAD_DISTANCE_METERS,
-        })
-    end)
+        }
+    )
+    local pos, units = placeWithRetries(pickAnchor, place)
     if not pos or not units then
         log("Skipping FuelStorage-" .. index .. " - no valid terrain")
         return
     end
 
-    Virtualization:registerGroup({
-        name = "FuelStorage-" .. index,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    }, {
-        immortal = false,
-        invisible = false,
-        hint = "FUEL STORAGE",
-    })
-
-    log("Generated fuel storage at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
+    Virtualization:registerGroup(redGroundGroup("FuelStorage-" .. index, pos, units), { hint = "FUEL STORAGE" })
+    log("Generated fuel storage at " .. formatPosition(pos))
 end
 
 ---Get `config.approachRoute` with any keys from the region's
@@ -1419,46 +1349,112 @@ end
 ---@field approachDir Vec2 Unit vector from Krymsk toward the targets
 ---@field perpDir Vec2 Unit vector across the route
 
+local APPROACH_ROUTE_ARMOR_SEARCH_RADIUS_METERS = 200
+local APPROACH_ROUTE_ARMOR_SPACING_METERS = 30
+local APPROACH_ROUTE_CHECKPOINT_SEARCH_RADIUS_METERS = 150
+local APPROACH_ROUTE_CHECKPOINT_SPACING_METERS = 15
+local APPROACH_ROUTE_CHECKPOINT_MAX_ROAD_DISTANCE_METERS = 50
+
+---An approach route target type. `roll` rolls one target's composition and
+---returns its label, used in its group name and log lines, and a function
+---for placeWithRetries that lays it out around an anchor.
+---@class ApproachRouteTargetType
+---@field type string
+---@field countKey string Key in `targetsPerWaypoint`
+---@field roll fun(): string, fun(anchor: Vec2): Vec2?, PlacedUnit[]?
+
+---Approach route target types, in work item order.
+---@type ApproachRouteTargetType[]
+local APPROACH_ROUTE_TARGET_TYPES = {
+    {
+        type = "patrol",
+        countKey = "patrolCount",
+        roll = function()
+            local template, patrolType = UnitTemplates:getRandomScatteredPatrol()
+            local facing = math.random() * Measure.tau
+            local formation = Formations.FormationType.LINE
+            return patrolType,
+                formationPlacer(template, formation, facing, PATROL_SEARCH_RADIUS_METERS, PATROL_SPACING_METERS)
+        end,
+    },
+    {
+        type = "armor",
+        countKey = "armorCount",
+        roll = function()
+            local template = UnitTemplates:getRandomArmorPatrol()
+            local formation = Formations:getRandomFormationType()
+            local facing = math.random() * Measure.tau
+            return "Armor",
+                formationPlacer(
+                    template,
+                    formation,
+                    facing,
+                    APPROACH_ROUTE_ARMOR_SEARCH_RADIUS_METERS,
+                    APPROACH_ROUTE_ARMOR_SPACING_METERS
+                )
+        end,
+    },
+    {
+        type = "convoy",
+        countKey = "convoyCount",
+        roll = function()
+            -- Convoys are placed on a road, in a column following it
+            return "Convoy",
+                function(anchor)
+                    return Terrain:findRoadLayout(anchor, CONVOY_ROAD_SEARCH_RADIUS_METERS, buildRoadConvoyUnits)
+                end
+        end,
+    },
+    {
+        type = "checkpoint",
+        countKey = "checkpointCount",
+        roll = function()
+            local template = Formations:randomizeTemplate(UnitTemplates.Checkpoint)
+            local facing = math.random() * Measure.tau
+            return "Checkpoint",
+                formationPlacer(
+                    template,
+                    Formations.FormationType.LINE,
+                    facing,
+                    APPROACH_ROUTE_CHECKPOINT_SEARCH_RADIUS_METERS,
+                    APPROACH_ROUTE_CHECKPOINT_SPACING_METERS,
+                    { maxRoadDistance = APPROACH_ROUTE_CHECKPOINT_MAX_ROAD_DISTANCE_METERS }
+                )
+        end,
+    },
+}
+
+---@type table<string, ApproachRouteTargetType>
+local APPROACH_ROUTE_TARGETS_BY_TYPE = {}
+for _, target in ipairs(APPROACH_ROUTE_TARGET_TYPES) do
+    APPROACH_ROUTE_TARGETS_BY_TYPE[target.type] = target
+end
+
 ---Generation step 3: targets placed along the flight path from Krymsk to
 ---deep strike zones, in batches. Skipped in regions with a frontline.
----@param onComplete? fun()
+---@param onComplete fun()
 function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
-    local config = OperationInfinity.config
     local state = OperationInfinity.state
 
     -- Only generate for deep strike (noFrontline) regions
     local constraints = state.battlefield.spawnConstraints
     if not constraints or not constraints.noFrontline then
         log("Skipping approach route targets - not a deep strike zone")
-        if onComplete then
-            onComplete()
-        end
+        onComplete()
         return
     end
 
     local approachConfig = self:getApproachRouteConfig()
     if not approachConfig then
         log("No approach route configuration found")
-        if onComplete then
-            onComplete()
-        end
+        onComplete()
         return
     end
 
-    -- Calculate target centroid (center of all target aerodromes)
-    local aerodromes = state.battlefield.targetAerodromes
-    local centroid = { x = 0, y = 0 }
-    for _, aerodrome in ipairs(aerodromes) do
-        centroid.x = centroid.x + aerodrome.x
-        centroid.y = centroid.y + aerodrome.y
-    end
-    centroid.x = centroid.x / #aerodromes
-    centroid.y = centroid.y / #aerodromes
-
-    -- Calculate approach vector from Krymsk to target centroid
-    local homeAirbase = OperationInfinity.state.homeAirbase
+    -- Approach vector from Krymsk to the target centroid
+    local homeAirbase = state.homeAirbase
     ---@cast homeAirbase -nil
-    local approachDir, totalDistance = Spatial:getDirection(homeAirbase, centroid)
+    local approachDir, totalDistance = Spatial:getDirection(homeAirbase, targetCentroid())
 
     -- Perpendicular direction for lateral offsets: right of the route as seen from Krymsk
     local perpDir = { x = -approachDir.y, y = approachDir.x }
@@ -1499,53 +1495,24 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
                 .. " km from Krymsk)"
             )
 
-            -- Generate target counts for this waypoint
+            -- Roll every count for this waypoint, then add its work items
             local targetCounts = approachConfig.targetsPerWaypoint
-            local numPatrols = math.random(targetCounts.patrolCount[1], targetCounts.patrolCount[2])
-            local numArmor = math.random(targetCounts.armorCount[1], targetCounts.armorCount[2])
-            local numConvoys = math.random(targetCounts.convoyCount[1], targetCounts.convoyCount[2])
-            local numCheckpoints = math.random(targetCounts.checkpointCount[1], targetCounts.checkpointCount[2])
-
-            -- Add work items for each target type
-            for i = 1, numPatrols do
-                workItems[#workItems + 1] = {
-                    type = "patrol",
-                    waypointIndex = waypointIndex,
-                    targetIndex = i,
-                    waypointCenter = waypointCenter,
-                    approachDir = approachDir,
-                    perpDir = perpDir,
-                }
+            local counts = {}
+            for i, target in ipairs(APPROACH_ROUTE_TARGET_TYPES) do
+                local range = targetCounts[target.countKey]
+                counts[i] = math.random(range[1], range[2])
             end
-            for i = 1, numArmor do
-                workItems[#workItems + 1] = {
-                    type = "armor",
-                    waypointIndex = waypointIndex,
-                    targetIndex = i,
-                    waypointCenter = waypointCenter,
-                    approachDir = approachDir,
-                    perpDir = perpDir,
-                }
-            end
-            for i = 1, numConvoys do
-                workItems[#workItems + 1] = {
-                    type = "convoy",
-                    waypointIndex = waypointIndex,
-                    targetIndex = i,
-                    waypointCenter = waypointCenter,
-                    approachDir = approachDir,
-                    perpDir = perpDir,
-                }
-            end
-            for i = 1, numCheckpoints do
-                workItems[#workItems + 1] = {
-                    type = "checkpoint",
-                    waypointIndex = waypointIndex,
-                    targetIndex = i,
-                    waypointCenter = waypointCenter,
-                    approachDir = approachDir,
-                    perpDir = perpDir,
-                }
+            for i, target in ipairs(APPROACH_ROUTE_TARGET_TYPES) do
+                for targetIndex = 1, counts[i] do
+                    workItems[#workItems + 1] = {
+                        type = target.type,
+                        waypointIndex = waypointIndex,
+                        targetIndex = targetIndex,
+                        waypointCenter = waypointCenter,
+                        approachDir = approachDir,
+                        perpDir = perpDir,
+                    }
+                end
             end
         end
     end
@@ -1559,9 +1526,7 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
         end,
         onComplete = function()
             log("Approach route targets generated")
-            if onComplete then
-                onComplete()
-            end
+            onComplete()
         end,
     })
 end
@@ -1569,12 +1534,6 @@ end
 ---Place one approach route target beside the route near its waypoint.
 ---@param item ApproachRouteItem
 function BattlefieldGeneration:generateApproachRouteTarget(item)
-    local ARMOR_SEARCH_RADIUS_METERS = 200
-    local ARMOR_SPACING_METERS = 30
-    local CHECKPOINT_SEARCH_RADIUS_METERS = 150
-    local CHECKPOINT_SPACING_METERS = 15
-    local CHECKPOINT_MAX_ROAD_DISTANCE_METERS = 50
-
     local approachConfig = self:getApproachRouteConfig()
 
     -- Random position within the waypoint area, offset sideways from the route
@@ -1588,129 +1547,17 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
         }
     end
 
-    -- Group naming: AR = Approach Route
-    local groupPrefix = "AR-W" .. item.waypointIndex
-
-    if item.type == "patrol" then
-        -- Use existing scattered patrol system
-        local template, patrolType = UnitTemplates:getRandomScatteredPatrol()
-        local facing = math.random() * Measure.tau
-        local pos, units = placeWithRetries(pickAnchor, function(anchor)
-            return Terrain:findValidLayout(anchor, PATROL_SEARCH_RADIUS_METERS, function(candidate)
-                return Formations:buildPlatoonUnits(template, candidate, {
-                    formation = Formations.FormationType.LINE,
-                    facing = facing,
-                    spacing = PATROL_SPACING_METERS,
-                })
-            end)
-        end, true)
-        if not pos or not units then
-            log("Skipping approach route patrol - no valid terrain")
-            return
-        end
-
-        local groupName = groupPrefix .. "-" .. patrolType .. "-" .. item.targetIndex
-
-        Virtualization:registerGroup({
-            name = groupName,
-            center = pos,
-            units = units,
-            countryId = country.id.CJTF_RED,
-            category = Group.Category.GROUND,
-        }, {})
-
-        log(
-            "Generated approach route "
-            .. patrolType
-            .. " at ("
-            .. math.floor(pos.x)
-            .. ", "
-            .. math.floor(pos.y)
-            .. ")"
-        )
-    elseif item.type == "armor" then
-        -- Use armor patrol template for heavier targets
-        local template = UnitTemplates:getRandomArmorPatrol()
-        local formation = Formations:getRandomFormationType()
-        local facing = math.random() * Measure.tau
-        local pos, units = placeWithRetries(pickAnchor, function(anchor)
-            return Terrain:findValidLayout(anchor, ARMOR_SEARCH_RADIUS_METERS, function(candidate)
-                return Formations:buildPlatoonUnits(template, candidate, {
-                    formation = formation,
-                    facing = facing,
-                    spacing = ARMOR_SPACING_METERS,
-                })
-            end)
-        end, true)
-        if not pos or not units then
-            log("Skipping approach route armor - no valid terrain")
-            return
-        end
-
-        local groupName = groupPrefix .. "-Armor-" .. item.targetIndex
-
-        Virtualization:registerGroup({
-            name = groupName,
-            center = pos,
-            units = units,
-            countryId = country.id.CJTF_RED,
-            category = Group.Category.GROUND,
-        }, {})
-
-        log("Generated approach route armor at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
-    elseif item.type == "convoy" then
-        -- Convoys are placed on a road, in a column following it
-        local pos, units = placeWithRetries(pickAnchor, function(anchor)
-            return Terrain:findRoadLayout(anchor, CONVOY_ROAD_SEARCH_RADIUS_METERS, buildRoadConvoyUnits)
-        end, true)
-        if not pos or not units then
-            log("Skipping approach route convoy - no valid road")
-            return
-        end
-
-        local groupName = groupPrefix .. "-Convoy-" .. item.targetIndex
-
-        Virtualization:registerGroup({
-            name = groupName,
-            center = pos,
-            units = units,
-            countryId = country.id.CJTF_RED,
-            category = Group.Category.GROUND,
-        }, {})
-
-        log("Generated approach route convoy at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
-    elseif item.type == "checkpoint" then
-        -- Checkpoints near roads
-        local template = Formations:randomizeTemplate(UnitTemplates.Checkpoint)
-        local facing = math.random() * Measure.tau
-        local pos, units = placeWithRetries(pickAnchor, function(anchor)
-            return Terrain:findValidLayout(anchor, CHECKPOINT_SEARCH_RADIUS_METERS, function(candidate)
-                return Formations:buildPlatoonUnits(template, candidate, {
-                    formation = Formations.FormationType.LINE,
-                    facing = facing,
-                    spacing = CHECKPOINT_SPACING_METERS,
-                })
-            end, {
-                maxRoadDistance = CHECKPOINT_MAX_ROAD_DISTANCE_METERS,
-            })
-        end, true)
-        if not pos or not units then
-            log("Skipping approach route checkpoint - no valid terrain near roads")
-            return
-        end
-
-        local groupName = groupPrefix .. "-Checkpoint-" .. item.targetIndex
-
-        Virtualization:registerGroup({
-            name = groupName,
-            center = pos,
-            units = units,
-            countryId = country.id.CJTF_RED,
-            category = Group.Category.GROUND,
-        }, {})
-
-        log("Generated approach route checkpoint at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
+    local label, place = APPROACH_ROUTE_TARGETS_BY_TYPE[item.type].roll()
+    local pos, units = placeWithRetries(pickAnchor, place, true)
+    if not pos or not units then
+        log("Skipping approach route " .. label .. " - no valid terrain")
+        return
     end
+
+    -- Group naming: AR = Approach Route
+    local groupName = "AR-W" .. item.waypointIndex .. "-" .. label .. "-" .. item.targetIndex
+    Virtualization:registerGroup(redGroundGroup(groupName, pos, units))
+    log("Generated approach route " .. label .. " at " .. formatPosition(pos))
 end
 
 ---Find flat, dry ground for an air defense site minDist-maxDist from center
@@ -1759,24 +1606,15 @@ end
 
 ---Generation step 4: SAM sites for the difficulty, each long-range site with
 ---its paired point defense, in batches.
----@param onComplete? fun()
+---@param onComplete fun()
 function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
     local config = OperationInfinity.config
     local state = OperationInfinity.state
 
     local samCounts = config.samCounts[state.difficulty]
-    if not samCounts then
-        if onComplete then
-            onComplete()
-        end
-        return
-    end
-
     local samTemplates = UnitTemplates.SAMSites[state.difficulty]
-    if not samTemplates then
-        if onComplete then
-            onComplete()
-        end
+    if not samCounts or not samTemplates then
+        onComplete()
         return
     end
 
@@ -1859,9 +1697,7 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
             end
         end,
         onComplete = function()
-            if onComplete then
-                onComplete()
-            end
+            onComplete()
         end,
     })
 end
@@ -1924,30 +1760,13 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
         return nil
     end
 
-    local groupName = samType .. "-" .. index
-
     -- Register as permanent group (always spawned - SAM radars need to be active)
-    local pGroup = Virtualization:registerPermanentGroup({
-        name = groupName,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    })
+    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(samType .. "-" .. index, pos, units))
 
     -- Register with IADS (ignores SHORAD and Easy types)
     IADS:registerSAMSite(pGroup, samType, pos)
 
-    log(
-        "Generated "
-        .. samType
-        .. " at ("
-        .. math.floor(pos.x)
-        .. ", "
-        .. math.floor(pos.y)
-        .. ")"
-        .. (anchor and " as point defense" or "")
-    )
+    log("Generated " .. samType .. " at " .. formatPosition(pos) .. (anchor and " as point defense" or ""))
 
     return pos
 end
@@ -2158,7 +1977,7 @@ end
 
 ---Generation step 5: EWRs near the target aerodromes, registered with IADS,
 ---in batches. Every battlefield has at least one.
----@param onComplete? fun()
+---@param onComplete fun()
 function BattlefieldGeneration:generateEWRsBatched(onComplete)
     -- EWR count and type on difficulties whose samCounts and SAMSites have none
     local DEFAULT_EWR_COUNT = { 1, 2 }
@@ -2216,30 +2035,18 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
                 return
             end
 
-            local groupName = "EWR-" .. i
-
-            local pGroup = Virtualization:registerPermanentGroup({
-                name = groupName,
-                center = pos,
-                units = units,
-                countryId = country.id.CJTF_RED,
-                category = Group.Category.GROUND,
-            })
-
+            local pGroup = Virtualization:registerPermanentGroup(redGroundGroup("EWR-" .. i, pos, units))
             IADS:registerEWR(pGroup)
-
-            log("Generated EWR at (" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")")
+            log("Generated EWR at " .. formatPosition(pos))
         end,
         onComplete = function()
-            if onComplete then
-                onComplete()
-            end
+            onComplete()
         end,
     })
 end
 
 ---Generation step 6: SHORAD near each target aerodrome, in batches.
----@param onComplete? fun()
+---@param onComplete fun()
 function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
     local state = OperationInfinity.state
     local diff = state.difficulty
@@ -2247,9 +2054,7 @@ function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
 
     if not shoradTemplate or #shoradTemplate == 0 then
         log("No airbase SHORAD template for difficulty: " .. diff)
-        if onComplete then
-            onComplete()
-        end
+        onComplete()
         return
     end
 
@@ -2263,9 +2068,7 @@ function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
             BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, ctx.template)
         end,
         onComplete = function()
-            if onComplete then
-                onComplete()
-            end
+            onComplete()
         end,
     })
 end
@@ -2313,23 +2116,8 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
     local groupName = "AirbaseSHORAD-" .. safeName
 
     -- Register as permanent group (always spawned - needs to be active for airbase defense)
-    Virtualization:registerPermanentGroup({
-        name = groupName,
-        center = pos,
-        units = units,
-        countryId = country.id.CJTF_RED,
-        category = Group.Category.GROUND,
-    })
-
-    log(
-        "Generated airbase SHORAD for "
-        .. aerodrome.name
-        .. " at ("
-        .. math.floor(pos.x)
-        .. ", "
-        .. math.floor(pos.y)
-        .. ")"
-    )
+    Virtualization:registerPermanentGroup(redGroundGroup(groupName, pos, units))
+    log("Generated airbase SHORAD for " .. aerodrome.name .. " at " .. formatPosition(pos))
 end
 
 ---@param vGroup VirtualGroup An ISAF platoon with fireTargets
