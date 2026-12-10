@@ -670,7 +670,7 @@ When adding player slots, verify:
 
 ## References
 
-[^mp-runway-start]: Grimes (ED beta tester) in [Units spawn in different positions when mission is loaded in MP instead of SP](https://forum.dcs.world/topic/202645-units-spawn-in-different-positions-when-mission-is-loaded-in-mp-instead-of-sp/#findComment-3837042), March 2019.
+[^mp-runway-start]: [Units spawn in different positions when mission is loaded in MP instead of SP](https://forum.dcs.world/topic/202645-units-spawn-in-different-positions-when-mission-is-loaded-in-mp-instead-of-sp/#findComment-3837042).
 
 [^nevatim-bugs]: [2.9 Nevatim ramp starts still bugged](https://forum.dcs.world/topic/335545-29-nevatim-ramp-starts-still-bugged), [Nevatim Parking spots 8-22 cannot accommodate large aircraft](https://forum.dcs.world/topic/356219-nevatim-parking-spots-8-22-cannot-accommodate-large-aircraft/), and [NEVATIM TAXI ROUTES](https://forum.dcs.world/topic/379511-nevatim-taxi-routes/).
 
