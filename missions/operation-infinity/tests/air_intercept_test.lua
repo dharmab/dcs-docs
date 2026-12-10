@@ -30,6 +30,20 @@ local function airfield(name)
     error("no airfield " .. name)
 end
 
+---@param groupName string
+---@return string? airfieldName nil if the group has no active units
+local function launchAirfield(groupName)
+    local group = AirIntercept.state.groups[groupName]
+    return group and group.airfieldName
+end
+
+---@param groupName string
+---@return integer? activeCount nil if the group has no active units
+local function groupActiveCount(groupName)
+    local group = AirIntercept.state.groups[groupName]
+    return group and group.activeCount
+end
+
 local function interceptorGroups(env)
     local result = {}
     for _, g in ipairs(env.spawnedGroups()) do
@@ -134,7 +148,7 @@ h.test("airborne player in a zone draws interceptors", function()
     h.eq(g.side, coalition.side.RED)
     h.eq(#g.units, 1, "one intruder draws one fighter")
     h.ok(contains(UnitTemplates.Fighters.Normal.types, g.units[1].type), "unexpected type " .. g.units[1].type)
-    h.eq(AirIntercept.state.totalAirborne, 1)
+    h.eq(AirIntercept:activeInterceptorCount(), 1)
 end)
 
 h.test("player on the ground does not draw interceptors", function()
@@ -177,13 +191,13 @@ h.test("one loss raising several events frees one slot", function()
     end
     env.advance(AirIntercept.config.checkInterval)
     local g = interceptorGroups(env)[1]
-    h.eq(AirIntercept.state.totalAirborne, 2)
+    h.eq(AirIntercept:activeInterceptorCount(), 2)
 
     local unit = g.units[1].object
     env.fireEvent({ id = world.event.S_EVENT_CRASH, initiator = unit })
     env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = unit })
     env.fireEvent({ id = world.event.S_EVENT_UNIT_LOST, initiator = unit })
-    h.eq(AirIntercept.state.totalAirborne, 1)
+    h.eq(AirIntercept:activeInterceptorCount(), 1)
 end)
 
 h.test("every intercept airfield ID is the airbase of the same name", function()
@@ -268,7 +282,7 @@ h.test("wave size is limited to the free slots under the airborne cap", function
     local groups = interceptorGroups(env)
     h.eq(#groups, 1, "interceptor groups")
     h.eq(#groups[1].units, cap, "flight size")
-    h.eq(AirIntercept.state.totalAirborne, cap, "total airborne")
+    h.eq(AirIntercept:activeInterceptorCount(), cap, "total airborne")
 end)
 
 h.test("no spawn when the target is gone", function()
@@ -296,8 +310,8 @@ h.test("two airfields launch one wave per global cooldown", function()
 
     local groups = interceptorGroups(env)
     h.eq(#groups, 2, "after the global cooldown")
-    local first = AirIntercept.state.groupToAirfield[groups[1].name]
-    local second = AirIntercept.state.groupToAirfield[groups[2].name]
+    local first = launchAirfield(groups[1].name)
+    local second = launchAirfield(groups[2].name)
     h.ok(first ~= second, "both waves from " .. tostring(first))
     h.ok(groups[1].groupId ~= groups[2].groupId, "waves share a groupId")
 end)
@@ -305,18 +319,18 @@ end)
 h.test("landed interceptor frees its slot and is removed after a delay", function()
     local env = setup("Normal")
     local g = mozdokWave(env, 3)
-    h.eq(AirIntercept.state.totalAirborne, 2)
+    h.eq(AirIntercept:activeInterceptorCount(), 2)
 
     local landed = g.units[1]
     env.fireEvent({ id = world.event.S_EVENT_LAND, initiator = landed.object })
-    h.eq(AirIntercept.state.totalAirborne, 1, "after LAND")
+    h.eq(AirIntercept:activeInterceptorCount(), 1, "after LAND")
     h.ok(landed.object:isExist(), "removed before the delay")
 
     env.advance(LANDED_DESPAWN_DELAY_SECONDS)
     h.ok(not landed.object:isExist(), "still parked after the delay")
     -- DCS raises events for the removed unit; it must not free a second slot
     env.fireEvent({ id = world.event.S_EVENT_UNIT_LOST, initiator = landed.object })
-    h.eq(AirIntercept.state.totalAirborne, 1, "after removal")
+    h.eq(AirIntercept:activeInterceptorCount(), 1, "after removal")
 end)
 
 h.test("player landing in a zone is ignored", function()
@@ -324,7 +338,7 @@ h.test("player landing in a zone is ignored", function()
     mozdokWave(env, 1)
     local player = env.players[1]
     env.fireEvent({ id = world.event.S_EVENT_LAND, initiator = player.object })
-    h.eq(AirIntercept.state.totalAirborne, 1)
+    h.eq(AirIntercept:activeInterceptorCount(), 1)
     env.advance(LANDED_DESPAWN_DELAY_SECONDS * 2)
     h.ok(player.object:isExist(), "player removed after landing")
 end)
@@ -335,21 +349,19 @@ h.test("destroyed group is dropped from airfield tracking", function()
     h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 1)
     killGroup(env, g)
     h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 0)
-    h.eq(AirIntercept.state.groupAliveCount[g.name], nil, "alive count kept")
-    h.eq(AirIntercept.state.groupToAirfield[g.name], nil, "airfield lookup kept")
-    h.eq(AirIntercept.state.totalAirborne, 0)
+    h.eq(AirIntercept.state.groups[g.name], nil, "group still tracked")
+    h.eq(AirIntercept:activeInterceptorCount(), 0)
 end)
 
 h.test("loss in a group does not count against a group with a longer name", function()
     setup("Normal")
     local state = AirIntercept.state
-    state.groupAliveCount["Erusea-Interceptor-1"] = 1
-    state.groupAliveCount["Erusea-Interceptor-12"] = 2
-    state.totalAirborne = 3
+    state.groups["Erusea-Interceptor-1"] = { airfieldName = "Mozdok", activeCount = 1 }
+    state.groups["Erusea-Interceptor-12"] = { airfieldName = "Mozdok", activeCount = 2 }
     AirIntercept:handleUnitDeath("Erusea-Interceptor-12-1")
-    h.eq(state.groupAliveCount["Erusea-Interceptor-1"], 1, "group 1")
-    h.eq(state.groupAliveCount["Erusea-Interceptor-12"], 1, "group 12")
-    h.eq(state.totalAirborne, 2)
+    h.eq(groupActiveCount("Erusea-Interceptor-1"), 1, "group 1")
+    h.eq(groupActiveCount("Erusea-Interceptor-12"), 1, "group 12")
+    h.eq(AirIntercept:activeInterceptorCount(), 2)
 end)
 
 h.test("death of a unit that is not an interceptor is ignored", function()
@@ -357,8 +369,8 @@ h.test("death of a unit that is not an interceptor is ignored", function()
     local g = mozdokWave(env, 1)
     local player = env.players[1]
     env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = player.object })
-    h.eq(AirIntercept.state.totalAirborne, 1)
-    h.eq(AirIntercept.state.groupAliveCount[g.name], 1)
+    h.eq(AirIntercept:activeInterceptorCount(), 1)
+    h.eq(groupActiveCount(g.name), 1)
 end)
 
 h.test("player inside an exclusion does not draw interceptors", function()
@@ -385,7 +397,7 @@ h.test("the launch airfield nearest the intruder responds", function()
     env.advance(AirIntercept.config.checkInterval)
     local groups = interceptorGroups(env)
     h.eq(#groups, 1, "interceptor groups")
-    h.eq(AirIntercept.state.groupToAirfield[groups[1].name], "Kutaisi")
+    h.eq(launchAirfield(groups[1].name), "Kutaisi")
 end)
 
 -- Region key -> airbases that must not launch, because they are closer to
@@ -512,18 +524,18 @@ h.test("a flight that does not take off closes its airfield and the next airfiel
     env.addPlayer("Viper", kutaisi.position.x, kutaisi.position.y)
     env.advance(AirIntercept.config.checkInterval)
     local stuck = interceptorGroups(env)[1]
-    h.eq(AirIntercept.state.groupToAirfield[stuck.name], "Kutaisi", "first wave airfield")
+    h.eq(launchAirfield(stuck.name), "Kutaisi", "first wave airfield")
 
     env.advance(AirIntercept.config.departureParkingTimeout)
     h.ok(not stuck.object:isExist(), "stuck flight not removed")
-    h.eq(AirIntercept.state.totalAirborne, 0, "slots of the stuck flight")
+    h.eq(AirIntercept:activeInterceptorCount(), 0, "slots of the stuck flight")
     h.ok(AirIntercept.state.airfieldState.Kutaisi.closedUntil > timer.getTime(), "Kutaisi not closed")
     h.eq(AirIntercept.state.departures[stuck.name], nil, "departure still watched")
 
     env.advance(AirIntercept.config.checkInterval)
     local groups = interceptorGroups(env)
     h.eq(#groups, 2, "interceptor groups after the fallback")
-    local fallback = AirIntercept.state.groupToAirfield[groups[2].name]
+    local fallback = launchAirfield(groups[2].name)
     h.ok(fallback and fallback ~= "Kutaisi", "fallback wave from " .. tostring(fallback))
 end)
 
@@ -534,7 +546,7 @@ h.test("a flight that takes off keeps its airfield open", function()
     env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
     h.ok(g.object:isExist(), "flight removed after takeoff")
     h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
-    h.eq(AirIntercept.state.totalAirborne, 1)
+    h.eq(AirIntercept:activeInterceptorCount(), 1)
     h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
 end)
 
@@ -576,7 +588,7 @@ h.test("a flight that stops on the taxiway is removed and its airfield closed", 
     -- and the check exactly at the stall timeout can round either way
     env.advance(interval * 2)
     h.ok(not g.object:isExist(), "blocked flight not removed")
-    h.eq(AirIntercept.state.totalAirborne, 0, "slots of the blocked flight")
+    h.eq(AirIntercept:activeInterceptorCount(), 0, "slots of the blocked flight")
     h.ok(AirIntercept.state.airfieldState.Mozdok.closedUntil > timer.getTime(), "Mozdok not closed")
 end)
 
@@ -610,8 +622,8 @@ h.test("a wingman stuck after the lead takes off is removed alone", function()
     env.advance(AirIntercept.config.departureParkingTimeout + AirIntercept.config.departureCheckInterval)
     h.ok(g.units[1].object:isExist(), "lead removed")
     h.ok(not g.units[2].object:isExist(), "stuck wingman not removed")
-    h.eq(AirIntercept.state.totalAirborne, 1, "slots after the wingman")
-    h.eq(AirIntercept.state.groupAliveCount[g.name], 1, "group alive count")
+    h.eq(AirIntercept:activeInterceptorCount(), 1, "slots after the wingman")
+    h.eq(groupActiveCount(g.name), 1, "group alive count")
     h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0, "airfield closed")
     h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
 end)
@@ -627,7 +639,7 @@ h.test("a wingman that held for the lead is not removed when the lead takes off"
     h.ok(g.units[2].object:isExist(), "wingman removed right after the lead took off")
     takeOff(env, g, 2)
     env.advance(AirIntercept.config.departureStallTimeout)
-    h.eq(AirIntercept.state.totalAirborne, 2)
+    h.eq(AirIntercept:activeInterceptorCount(), 2)
 end)
 
 h.test("one stalled unit does not remove a flight whose other unit taxis", function()
@@ -666,13 +678,13 @@ h.test("a unit destroyed on the ground without an event frees its slot", functio
     local env = setup("Normal")
     local g = mozdokWave(env, 3)
     stopLaunching()
-    h.eq(AirIntercept.state.totalAirborne, 2, "slots before removal")
+    h.eq(AirIntercept:activeInterceptorCount(), 2, "slots before removal")
     for _, u in ipairs(g.units) do
         env.killUnit(u.name)
     end
     env.advance(AirIntercept.config.departureCheckInterval)
-    h.eq(AirIntercept.state.totalAirborne, 0, "slots after removal")
-    h.eq(AirIntercept.state.groupAliveCount[g.name], nil, "group still tracked")
+    h.eq(AirIntercept:activeInterceptorCount(), 0, "slots after removal")
+    h.eq(groupActiveCount(g.name), nil, "group still tracked")
     h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
 end)
 
