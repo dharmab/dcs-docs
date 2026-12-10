@@ -39,6 +39,7 @@ AirIntercept = {}
 ---@class InterceptGroundWatch
 ---@field anchor Vec2? Position when it last moved departureProgressDistance; nil until the unit is found
 ---@field anchorTime number Mission time at anchor
+---@field leftParking boolean True once it has moved departureProgressDistance from where it was first found
 
 ---An interceptor group from spawn until its last unit is airborne.
 ---@class InterceptDeparture
@@ -59,6 +60,10 @@ AirIntercept.config = {
     -- many seconds is stuck. Longer than a normal hold short of the runway.
     departureStallTimeout = 180,
     departureProgressDistance = 20,
+    -- Replaces departureStallTimeout until an aircraft first leaves its
+    -- parking spot, because AI can wait at parking for taxi clearance or
+    -- landing traffic
+    departureParkingTimeout = 360,
     -- Seconds after spawn by which every aircraft must be airborne, so one
     -- that creeps without reaching the runway is removed too
     departureDeadline = 600,
@@ -589,7 +594,7 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
     -- reference point the group table gives
     for _, u in ipairs(groupData.units) do
         ---@type InterceptGroundWatch
-        local watch = { anchor = nil, anchorTime = spawnTime }
+        local watch = { anchor = nil, anchorTime = spawnTime, leftParking = false }
         local unit = Unit.getByName(u.name)
         if unit and unit:isExist() then
             watch.anchor = Spatial:toVec2(unit:getPoint())
@@ -605,8 +610,7 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
 end
 
 ---Stop watching a unit that is airborne. The group's first airborne unit
----restarts the stall clock of the rest, which may have held for it.
----@param departure InterceptDeparture
+---restarts the stall clock of the rest, which may have held for it.---@param departure InterceptDeparture
 ---@param unitName string
 ---@param now number
 function AirIntercept:markAirborne(departure, unitName, now)
@@ -663,6 +667,9 @@ function AirIntercept:checkDeparture(groupName)
         local unit = Unit.getByName(unitName)
         if not unit or not unit:isExist() then
             departure.units[unitName] = nil
+            -- Free the slot; DCS may raise no event for a unit destroyed by
+            -- another script
+            self:handleUnitDeath(unitName)
         elseif unit:inAir() then
             self:markAirborne(departure, unitName, now)
         else
@@ -670,9 +677,11 @@ function AirIntercept:checkDeparture(groupName)
             local anchor = watch.anchor
             if not anchor then
                 watch.anchor = position
+                watch.anchorTime = now
             elseif Spatial:getDistance2D(position, anchor) >= config.departureProgressDistance then
                 watch.anchor = position
                 watch.anchorTime = now
+                watch.leftParking = true
             end
         end
     end
@@ -682,7 +691,9 @@ function AirIntercept:checkDeparture(groupName)
     local unitsOnGround = 0
     for unitName, watch in pairs(departure.units) do
         unitsOnGround = unitsOnGround + 1
-        if pastDeadline or now - watch.anchorTime >= config.departureStallTimeout then
+        local timeout = watch.leftParking and config.departureStallTimeout or config.departureParkingTimeout
+        local unitStalled = now - watch.anchorTime >= timeout
+        if pastDeadline or unitStalled then
             stalled[#stalled + 1] = unitName
         end
     end
@@ -691,7 +702,8 @@ function AirIntercept:checkDeparture(groupName)
         self.state.departures[groupName] = nil
         return nil
     end
-    if not departure.tookOff and #stalled == unitsOnGround then
+    local allUnitsStalled = #stalled == unitsOnGround
+    if not departure.tookOff and allUnitsStalled then
         self:removeStuckGroup(groupName, departure, pastDeadline)
         return nil
     end
@@ -718,7 +730,9 @@ function AirIntercept:stuckReason(pastDeadline)
         .. self.config.departureProgressDistance
         .. "m in "
         .. self.config.departureStallTimeout
-        .. "s"
+        .. "s ("
+        .. self.config.departureParkingTimeout
+        .. "s at parking)"
 end
 
 ---Remove a group none of whose units got airborne, and close its airfield.

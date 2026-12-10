@@ -514,7 +514,7 @@ h.test("a flight that does not take off closes its airfield and the next airfiel
     local stuck = interceptorGroups(env)[1]
     h.eq(AirIntercept.state.groupToAirfield[stuck.name], "Kutaisi", "first wave airfield")
 
-    env.advance(AirIntercept.config.departureStallTimeout)
+    env.advance(AirIntercept.config.departureParkingTimeout)
     h.ok(not stuck.object:isExist(), "stuck flight not removed")
     h.eq(AirIntercept.state.totalAirborne, 0, "slots of the stuck flight")
     h.ok(AirIntercept.state.airfieldState.Kutaisi.closedUntil > timer.getTime(), "Kutaisi not closed")
@@ -548,6 +548,19 @@ h.test("a flight that taxis longer than the stall timeout is not removed", funct
     takeOff(env, g)
     env.advance(AirIntercept.config.departureStallTimeout)
     h.ok(g.object:isExist(), "flight removed after takeoff")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
+end)
+
+-- AI waits at parking for taxi clearance or landing traffic
+h.test("a flight that waits at parking longer than the stall timeout is not removed", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    stopLaunching()
+    local interval = AirIntercept.config.departureCheckInterval
+    env.advance(AirIntercept.config.departureParkingTimeout - interval)
+    h.ok(g.object:isExist(), "flight waiting at parking removed")
+    taxi(env, g.units, AirIntercept.config.departureStallTimeout - interval, taxiStep())
+    h.ok(g.object:isExist(), "flight removed after it left parking")
     h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
 end)
 
@@ -594,7 +607,7 @@ h.test("a wingman stuck after the lead takes off is removed alone", function()
     local g = mozdokWave(env, 3)
     h.eq(#g.units, 2, "flight size")
     takeOff(env, g, 1)
-    env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
+    env.advance(AirIntercept.config.departureParkingTimeout + AirIntercept.config.departureCheckInterval)
     h.ok(g.units[1].object:isExist(), "lead removed")
     h.ok(not g.units[2].object:isExist(), "stuck wingman not removed")
     h.eq(AirIntercept.state.totalAirborne, 1, "slots after the wingman")
@@ -646,6 +659,21 @@ h.test("a unit destroyed on the ground stops its departure check", function()
     env.advance(AirIntercept.config.departureStallTimeout)
     h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
     h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0, "airfield closed")
+end)
+
+-- Group:destroy() from another script can raise no event
+h.test("a unit destroyed on the ground without an event frees its slot", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 3)
+    stopLaunching()
+    h.eq(AirIntercept.state.totalAirborne, 2, "slots before removal")
+    for _, u in ipairs(g.units) do
+        env.killUnit(u.name)
+    end
+    env.advance(AirIntercept.config.departureCheckInterval)
+    h.eq(AirIntercept.state.totalAirborne, 0, "slots after removal")
+    h.eq(AirIntercept.state.groupAliveCount[g.name], nil, "group still tracked")
+    h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
 end)
 
 h.test("a closed airfield reopens after the closed duration", function()
