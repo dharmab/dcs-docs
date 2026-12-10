@@ -1608,20 +1608,22 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
 
     -- Roll site counts
     local counts = {}
-    for samType, countRange in pairs(samCounts) do
+    for _, samType in ipairs(Units:sortedKeys(samCounts)) do
         if samType ~= "EWR" and samTemplates[samType] then
+            local countRange = samCounts[samType]
             counts[samType] = math.random(countRange[1], countRange[2])
         end
     end
+    local samTypes = Units:sortedKeys(counts)
 
     -- Long-range sites first, longest range first, so the most valuable
     -- sites get point defense when there isn't enough SHORAD for all
     local longRangeItems = {}
     local otherItems = {}
-    for samType, count in pairs(counts) do
+    for _, samType in ipairs(samTypes) do
         local typeData = IADS.siteTypes[samType]
         if not typeData or typeData.role ~= "SHORAD" then
-            for i = 1, count do
+            for i = 1, counts[samType] do
                 local item = { samType = samType, template = samTemplates[samType], index = i }
                 if typeData and typeData.role == "SAM" then
                     longRangeItems[#longRangeItems + 1] = item
@@ -1663,10 +1665,10 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
     end
 
     -- Leftover SHORAD keeps random placement
-    for samType, count in pairs(counts) do
+    for _, samType in ipairs(samTypes) do
         local typeData = IADS.siteTypes[samType]
         if typeData and typeData.role == "SHORAD" then
-            for i = (nextIndex[samType] or 0) + 1, count do
+            for i = (nextIndex[samType] or 0) + 1, counts[samType] do
                 workItems[#workItems + 1] = { samType = samType, template = samTemplates[samType], index = i }
             end
         end

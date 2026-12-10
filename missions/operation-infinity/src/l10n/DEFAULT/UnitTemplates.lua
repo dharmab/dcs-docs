@@ -799,7 +799,8 @@ function UnitTemplates:getRandomScatteredPatrol()
     -- Calculate total weight
     local totalWeight = 0
     local patrolTypes = {}
-    for typeName, config in pairs(self.ScatteredPatrols) do
+    for _, typeName in ipairs(Units:sortedKeys(self.ScatteredPatrols)) do
+        local config = self.ScatteredPatrols[typeName]
         totalWeight = totalWeight + config.weight
         patrolTypes[#patrolTypes + 1] = { name = typeName, config = config, weight = config.weight }
     end

@@ -454,6 +454,45 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
     end
 end)
 
+-- Describe every generated group, unit, and static, for comparing two runs
+local function describeBattlefield(env)
+    local lines = { OperationInfinity.state.battlefield.regionKey }
+    local function add(...)
+        local parts = {}
+        for i, v in ipairs({ ... }) do
+            parts[i] = type(v) == "number" and string.format("%.3f", v) or tostring(v)
+        end
+        lines[#lines + 1] = table.concat(parts, " ")
+    end
+    for _, list in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, g in ipairs(list) do
+            add(g.name, g.center.x, g.center.y)
+            for _, u in ipairs(g.units) do
+                add(" ", u.type, u.x, u.y, u.heading or 0)
+            end
+        end
+    end
+    for _, s in ipairs(env.statics) do
+        add(s.data.name, s.data.type, s.data.x, s.data.y)
+    end
+    return table.concat(lines, "\n")
+end
+
+h.test("generation does not depend on pairs order", function()
+    for _, playtime in ipairs({ "45", "90", "180" }) do
+        for _, difficulty in ipairs(DIFFICULTIES) do
+            local descriptions = {}
+            for _, order in ipairs({ "ascending", "descending" }) do
+                local env = h.load({ pairsOrder = order })
+                h.generate(env, difficulty, playtime)
+                descriptions[order] = describeBattlefield(env)
+            end
+            local isSame = descriptions.ascending == descriptions.descending
+            h.ok(isSame, playtime .. " minutes " .. difficulty .. " differs with pairs order")
+        end
+    end
+end)
+
 h.test("mission end flag is set when time runs out", function()
     local env = h.load()
     local limit = OperationInfinity.config.missionDuration or 28800

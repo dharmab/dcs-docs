@@ -646,7 +646,8 @@ end
 ---@return { key: string, region: AerodromeRegion }? selected nil if no region offers the playtime
 function OperationInfinity:selectRegionForPlaytime(playtime)
     local matchingRegions = {}
-    for key, region in pairs(self.config.aerodromeRegions) do
+    for _, key in ipairs(Units:sortedKeys(self.config.aerodromeRegions)) do
+        local region = self.config.aerodromeRegions[key]
         for _, pt in ipairs(region.playtimes) do
             if pt == playtime then
                 matchingRegions[#matchingRegions + 1] = { key = key, region = region }

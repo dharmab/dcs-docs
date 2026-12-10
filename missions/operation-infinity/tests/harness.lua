@@ -58,6 +58,46 @@ local function newScriptEnvironment()
     return scriptEnv
 end
 
+---Order keys of mixed types: by type name, then by value for numbers and
+---strings, then by tostring for other keys.
+---@param a any
+---@param b any
+---@return boolean
+local function keyLess(a, b)
+    local typeA, typeB = type(a), type(b)
+    if typeA ~= typeB then
+        return typeA < typeB
+    end
+    local isComparable = typeA == "number" or typeA == "string"
+    if isComparable then
+        return a < b
+    end
+    return tostring(a) < tostring(b)
+end
+
+---Build a `pairs` replacement that visits keys in sorted order, or in
+---reverse sorted order.
+---@param descending boolean
+---@return function
+local function orderedPairs(descending)
+    return function(t)
+        local keys = {}
+        for k in pairs(t) do
+            keys[#keys + 1] = k
+        end
+        table.sort(keys, keyLess)
+        local i = descending and #keys + 1 or 0
+        local step = descending and -1 or 1
+        return function()
+            i = i + step
+            local k = keys[i]
+            if k ~= nil then
+                return k, t[k]
+            end
+        end, t, nil
+    end
+end
+
 local baselineGlobals = {}
 for k in pairs(_G) do
     baselineGlobals[k] = true
@@ -82,6 +122,9 @@ end
 ---`options.seed` is the math.randomseed value (default 1). `options.quiet` keeps
 ---env.info output out of the console (default true). All options are passed to
 ---`Mock.install`, with `options.terrain` set to the shared terrain model.
+---`options.pairsOrder` ("ascending" or "descending") makes `pairs` in the
+---scripts visit keys in sorted or reverse sorted order. Lua leaves `pairs`
+---order unspecified, so generation must not depend on it.
 ---@param options? table
 ---@return MockEnv env Mock state returned by `Mock.install`
 function Harness.load(options)
@@ -93,6 +136,9 @@ function Harness.load(options)
     local env = Mock.install(options)
     env.mission = env.loadMission(missionDir .. "/mission")
     local scriptEnv = newScriptEnvironment()
+    if options.pairsOrder then
+        scriptEnv.pairs = orderedPairs(options.pairsOrder == "descending")
+    end
     for _, name in ipairs(Harness.scripts) do
         local chunk = assert(loadfile(scriptsDir .. "/" .. name .. ".lua"))
         setfenv(chunk, scriptEnv)

@@ -9,6 +9,7 @@ Load order is `Harness.scripts` in `tests/harness.lua`. When adding a script, al
 Style:
 
 - `array[#array + 1] = value`, not `table.insert()`
+- Iterate `Units:sortedKeys(t)`, not `pairs(t)`, where the order reaches `math.random` or generated output. LuaJIT changes `pairs` order between runs, so a seed would not repeat. `generation_test.lua` fails if generation depends on `pairs` order.
 - Name all magic numbers except -1, 0, and 1 as constants
 - Verbose logging is intentional; DCS has little observability. IADS state changes log with an `[IADS]` prefix.
 - Use `Logging`, `Measure`, `Units`, and `Spatial` for shared functionality

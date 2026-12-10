@@ -25,6 +25,21 @@ function Units:getNextUnitId()
     return self.state.unitCounter
 end
 
+---Get a table's string keys in sorted order. Iterate with this instead of
+---`pairs` wherever the order reaches `math.random` or generated output:
+---`pairs` order is unspecified, and LuaJIT changes it between runs, so a
+---seeded mission would not repeat.
+---@param t table<string, any>
+---@return string[]
+function Units:sortedKeys(t)
+    local keys = {}
+    for key in pairs(t) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
 ---Find a group table in the mission file. generate_comms.py writes the comm plan
 ---into the mission file, so scripts read radio and beacon settings from here.
 ---@param name string Group name
