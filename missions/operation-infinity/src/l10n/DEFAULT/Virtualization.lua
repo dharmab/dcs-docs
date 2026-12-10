@@ -85,6 +85,31 @@ function Virtualization:getRegisteredUnitCount()
     return count
 end
 
+---Build an unspawned red group from its definition and options.
+---@param groupData VirtualGroupData
+---@param options VirtualGroupOptions
+---@return VirtualGroup
+local function newGroup(groupData, options)
+    return {
+        name = groupData.name,
+        category = groupData.category or Group.Category.GROUND,
+        countryId = groupData.countryId or country.id.CJTF_RED,
+        coalition = coalition.side.RED,
+        center = groupData.center,
+        units = groupData.units,
+        isSpawned = false,
+        spawnedGroupName = nil,
+        destroyed = false,
+        options = {
+            immortal = options.immortal or false,
+            invisible = options.invisible or false,
+            holdFire = options.holdFire or false,
+            task = options.task,
+            fireAtPoint = options.fireAtPoint,
+        },
+    }
+end
+
 ---Register a group that spawns when a player is within `config.spawnDistance`.
 ---@param groupData VirtualGroupData
 ---@param options? VirtualGroupOptions
@@ -102,28 +127,9 @@ function Virtualization:registerGroup(groupData, options)
         end
     end
 
-    local vGroup = {
-        name = groupData.name,
-        category = groupData.category or Group.Category.GROUND,
-        countryId = groupData.countryId or country.id.CJTF_RED,
-        coalition = coalition.side.RED,
-        center = groupData.center,
-        units = groupData.units,
-        isSpawned = false,
-        spawnedGroupName = nil,
-        -- Map hint label; the group gets a fuzzed hint marker when set
-        hint = options.hint,
-        -- Called once when the last unit dies
-        onDestroyed = nil,
-        destroyed = false,
-        options = {
-            immortal = options.immortal or false,
-            invisible = options.invisible or false,
-            holdFire = options.holdFire or false,
-            task = options.task or nil,
-            fireAtPoint = options.fireAtPoint or nil,
-        },
-    }
+    local vGroup = newGroup(groupData, options)
+    -- Map hint label; the group gets a fuzzed hint marker when set
+    vGroup.hint = options.hint
 
     self.state.virtualGroups[#self.state.virtualGroups + 1] = vGroup
     log("Registered virtual group: " .. vGroup.name .. " with " .. #vGroup.units .. " units")
@@ -136,25 +142,7 @@ end
 ---@param options? VirtualGroupOptions
 ---@return VirtualGroup pGroup
 function Virtualization:registerPermanentGroup(groupData, options)
-    options = options or {}
-
-    local pGroup = {
-        name = groupData.name,
-        category = groupData.category or Group.Category.GROUND,
-        countryId = groupData.countryId or country.id.CJTF_RED,
-        coalition = coalition.side.RED,
-        center = groupData.center,
-        units = groupData.units,
-        isSpawned = false,
-        spawnedGroupName = nil,
-        options = {
-            immortal = options.immortal or false,
-            invisible = options.invisible or false,
-            holdFire = options.holdFire or false,
-            task = options.task or nil,
-            fireAtPoint = options.fireAtPoint or nil,
-        },
-    }
+    local pGroup = newGroup(groupData, options or {})
 
     self.state.permanentGroups[#self.state.permanentGroups + 1] = pGroup
     log("Registered permanent group: " .. pGroup.name)
@@ -197,51 +185,16 @@ function Virtualization:buildGroupData(vGroup)
     local tasks = {}
 
     if vGroup.options.immortal then
-        tasks[#tasks + 1] = {
-            enabled = true,
-            auto = false,
-            id = "WrappedAction",
-            number = #tasks + 1,
-            params = {
-                action = {
-                    id = "SetImmortal",
-                    params = { value = true },
-                },
-            },
-        }
+        tasks[#tasks + 1] = Units:wrappedAction(#tasks + 1, { id = "SetImmortal", params = { value = true } })
     end
 
     if vGroup.options.invisible then
-        tasks[#tasks + 1] = {
-            enabled = true,
-            auto = false,
-            id = "WrappedAction",
-            number = #tasks + 1,
-            params = {
-                action = {
-                    id = "SetInvisible",
-                    params = { value = true },
-                },
-            },
-        }
+        tasks[#tasks + 1] = Units:wrappedAction(#tasks + 1, { id = "SetInvisible", params = { value = true } })
     end
 
     if vGroup.options.holdFire then
-        tasks[#tasks + 1] = {
-            enabled = true,
-            auto = false,
-            id = "WrappedAction",
-            number = #tasks + 1,
-            params = {
-                action = {
-                    id = "Option",
-                    params = {
-                        name = AI.Option.Ground.id.ROE,
-                        value = AI.Option.Ground.val.ROE.WEAPON_HOLD,
-                    },
-                },
-            },
-        }
+        tasks[#tasks + 1] =
+            Units:optionTask(#tasks + 1, AI.Option.Ground.id.ROE, AI.Option.Ground.val.ROE.WEAPON_HOLD)
     end
 
     local fireAtPoint = vGroup.options.fireAtPoint
@@ -419,15 +372,7 @@ function Virtualization:spawnPermanentGroupsBatched(onComplete)
     BatchScheduler:processArray({
         array = toSpawn,
         callback = function(pGroup)
-            local groupData = Virtualization:buildGroupData(pGroup)
-            if groupData then
-                local group = coalition.addGroup(pGroup.countryId, pGroup.category, groupData)
-                if group then
-                    pGroup.isSpawned = true
-                    pGroup.spawnedGroupName = groupData.name
-                    log("Spawned permanent group: " .. groupData.name)
-                end
-            end
+            Virtualization:spawnGroup(pGroup)
         end,
         onComplete = function()
             if onComplete then
@@ -502,33 +447,22 @@ end
 ---@param despawnQueue VirtualGroup[]
 ---@param spawnQueue VirtualGroup[]
 function Virtualization:processQueues(despawnQueue, spawnQueue)
-    -- Process despawns first (frees resources)
-    if #despawnQueue > 0 then
-        BatchScheduler:processArray({
-            array = despawnQueue,
-            callback = function(vGroup)
-                Virtualization:despawnGroup(vGroup)
-            end,
-            onComplete = function()
-                -- Then process spawns
-                if #spawnQueue > 0 then
-                    BatchScheduler:processArray({
-                        array = spawnQueue,
-                        callback = function(vGroup)
-                            Virtualization:spawnGroup(vGroup)
-                        end,
-                    })
-                end
-            end,
-        })
-    elseif #spawnQueue > 0 then
-        BatchScheduler:processArray({
-            array = spawnQueue,
-            callback = function(vGroup)
-                Virtualization:spawnGroup(vGroup)
-            end,
-        })
-    end
+    -- Despawns go first to free units before spawning. processArray calls
+    -- onComplete at once for an empty array.
+    BatchScheduler:processArray({
+        array = despawnQueue,
+        callback = function(vGroup)
+            Virtualization:despawnGroup(vGroup)
+        end,
+        onComplete = function()
+            BatchScheduler:processArray({
+                array = spawnQueue,
+                callback = function(vGroup)
+                    Virtualization:spawnGroup(vGroup)
+                end,
+            })
+        end,
+    })
 end
 
 Virtualization.eventHandler = {}

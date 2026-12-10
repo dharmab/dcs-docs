@@ -178,26 +178,6 @@ local function safeUnitName(unit)
     return unitName
 end
 
----Build a ComboTask entry that sets an AI option.
----@param number integer Position in the ComboTask
----@param name integer AI.Option.Air.id value
----@param value integer|boolean
----@return table
-local function optionTask(number, name, value)
-    return {
-        enabled = true,
-        auto = false,
-        id = "WrappedAction",
-        number = number,
-        params = {
-            action = {
-                id = "Option",
-                params = { name = name, value = value },
-            },
-        },
-    }
-end
-
 ---Build a route turning point with no tasks.
 ---@param x number
 ---@param y number
@@ -477,8 +457,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                                         priority = 0,
                                     },
                                 },
-                                [2] = optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
-                                [3] = optionTask(
+                                [2] = Units:optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
+                                [3] = Units:optionTask(
                                     3,
                                     AI.Option.Air.id.RADAR_USING,
                                     AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
