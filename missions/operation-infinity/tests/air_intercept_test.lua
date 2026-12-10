@@ -477,9 +477,33 @@ h.test("Maykop draws interceptors from Maykop and the Patriot range around Kryms
     h.ok(targetsInZone > 0, "no target is in the intercept zone")
 end)
 
--- Fire S_EVENT_TAKEOFF for the first unit of a group, like DCS does after liftoff
-local function takeOff(env, g)
-    env.fireEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = g.units[1].object })
+-- Fire S_EVENT_TAKEOFF for one unit of a group, like DCS does after liftoff
+local function takeOff(env, g, index)
+    local unit = g.units[index or 1]
+    unit.inAir = true
+    env.fireEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = unit.object })
+end
+
+-- Move each unit `meters` north before every departure check for `seconds`.
+-- The mock has no AI, so taxiing is simulated here.
+local function taxi(env, units, seconds, meters)
+    local interval = AirIntercept.config.departureCheckInterval
+    for _ = 1, math.floor(seconds / interval) do
+        for _, u in ipairs(units) do
+            u.x = u.x + meters
+        end
+        env.advance(interval)
+    end
+end
+
+-- Taxi distance per check that counts as progress
+local function taxiStep()
+    return AirIntercept.config.departureProgressDistance * 2
+end
+
+-- Stop new waves, so a test longer than the spawn cooldown sees one flight
+local function stopLaunching()
+    AirIntercept.state.enabled = false
 end
 
 h.test("a flight that does not take off closes its airfield and the next airfield launches", function()
@@ -490,10 +514,11 @@ h.test("a flight that does not take off closes its airfield and the next airfiel
     local stuck = interceptorGroups(env)[1]
     h.eq(AirIntercept.state.groupToAirfield[stuck.name], "Kutaisi", "first wave airfield")
 
-    env.advance(AirIntercept.config.takeoffTimeout)
+    env.advance(AirIntercept.config.departureStallTimeout)
     h.ok(not stuck.object:isExist(), "stuck flight not removed")
     h.eq(AirIntercept.state.totalAirborne, 0, "slots of the stuck flight")
     h.ok(AirIntercept.state.airfieldState.Kutaisi.closedUntil > timer.getTime(), "Kutaisi not closed")
+    h.eq(AirIntercept.state.departures[stuck.name], nil, "departure still watched")
 
     env.advance(AirIntercept.config.checkInterval)
     local groups = interceptorGroups(env)
@@ -506,10 +531,119 @@ h.test("a flight that takes off keeps its airfield open", function()
     local env = setup("Normal")
     local g = mozdokWave(env, 1)
     takeOff(env, g)
-    env.advance(AirIntercept.config.takeoffTimeout)
+    env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
     h.ok(g.object:isExist(), "flight removed after takeoff")
     h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
     h.eq(AirIntercept.state.totalAirborne, 1)
+    h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
+end)
+
+-- DCS can start a "From Runway" flight in a shelter (server test, 2026-12-10)
+h.test("a flight that taxis longer than the stall timeout is not removed", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    stopLaunching()
+    taxi(env, g.units, AirIntercept.config.departureStallTimeout * 2, taxiStep())
+    h.ok(g.object:isExist(), "taxiing flight removed")
+    takeOff(env, g)
+    env.advance(AirIntercept.config.departureStallTimeout)
+    h.ok(g.object:isExist(), "flight removed after takeoff")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
+end)
+
+h.test("a flight that stops on the taxiway is removed and its airfield closed", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    stopLaunching()
+    local interval = AirIntercept.config.departureCheckInterval
+    taxi(env, g.units, interval * 3, taxiStep())
+    env.advance(AirIntercept.config.departureStallTimeout - interval)
+    h.ok(g.object:isExist(), "removed before the stall timeout")
+    env.advance(interval)
+    h.ok(not g.object:isExist(), "blocked flight not removed")
+    h.eq(AirIntercept.state.totalAirborne, 0, "slots of the blocked flight")
+    h.ok(AirIntercept.state.airfieldState.Mozdok.closedUntil > timer.getTime(), "Mozdok not closed")
+end)
+
+h.test("a hold short of the runway does not remove the flight", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    stopLaunching()
+    local interval = AirIntercept.config.departureCheckInterval
+    taxi(env, g.units, interval * 2, taxiStep())
+    env.advance(AirIntercept.config.departureStallTimeout - interval)
+    taxi(env, g.units, interval * 2, taxiStep())
+    env.advance(AirIntercept.config.departureStallTimeout - interval)
+    h.ok(g.object:isExist(), "holding flight removed")
+end)
+
+h.test("a unit in the air counts as airborne before S_EVENT_TAKEOFF", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    g.units[1].inAir = true
+    env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
+    h.ok(g.object:isExist(), "airborne flight removed")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
+    h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
+end)
+
+h.test("a wingman stuck after the lead takes off is removed alone", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 3)
+    h.eq(#g.units, 2, "flight size")
+    takeOff(env, g, 1)
+    env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
+    h.ok(g.units[1].object:isExist(), "lead removed")
+    h.ok(not g.units[2].object:isExist(), "stuck wingman not removed")
+    h.eq(AirIntercept.state.totalAirborne, 1, "slots after the wingman")
+    h.eq(AirIntercept.state.groupAliveCount[g.name], 1, "group alive count")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0, "airfield closed")
+    h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
+end)
+
+h.test("a wingman that held for the lead is not removed when the lead takes off", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 3)
+    stopLaunching()
+    local interval = AirIntercept.config.departureCheckInterval
+    env.advance(AirIntercept.config.departureStallTimeout - interval)
+    takeOff(env, g, 1)
+    env.advance(interval * 2)
+    h.ok(g.units[2].object:isExist(), "wingman removed right after the lead took off")
+    takeOff(env, g, 2)
+    env.advance(AirIntercept.config.departureStallTimeout)
+    h.eq(AirIntercept.state.totalAirborne, 2)
+end)
+
+h.test("one stalled unit does not remove a flight whose other unit taxis", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 3)
+    stopLaunching()
+    taxi(env, { g.units[1] }, AirIntercept.config.departureStallTimeout * 2, taxiStep())
+    h.ok(g.units[2].object:isExist(), "wingman removed while its lead taxied")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0)
+end)
+
+h.test("a flight that creeps without taking off is removed at the deadline", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    stopLaunching()
+    local config = AirIntercept.config
+    local checksBeforeDeadline = math.floor(config.departureDeadline / config.departureCheckInterval) - 1
+    taxi(env, g.units, checksBeforeDeadline * config.departureCheckInterval, taxiStep())
+    h.ok(g.object:isExist(), "removed before the deadline")
+    taxi(env, g.units, config.departureCheckInterval * 2, taxiStep())
+    h.ok(not g.object:isExist(), "creeping flight not removed")
+    h.ok(AirIntercept.state.airfieldState.Mozdok.closedUntil > timer.getTime(), "Mozdok not closed")
+end)
+
+h.test("a unit destroyed on the ground stops its departure check", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    killGroup(env, g)
+    env.advance(AirIntercept.config.departureStallTimeout)
+    h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
+    h.eq(AirIntercept.state.airfieldState.Mozdok.closedUntil, 0, "airfield closed")
 end)
 
 h.test("a closed airfield reopens after the closed duration", function()

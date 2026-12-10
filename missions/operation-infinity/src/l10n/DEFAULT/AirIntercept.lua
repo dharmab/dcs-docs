@@ -35,12 +35,33 @@ AirIntercept = {}
 ---@field spawnedGroups string[] Names of groups with live units
 ---@field closedUntil number Mission time; the airfield does not launch before it
 
+---Where an interceptor on the ground last made progress.
+---@class InterceptGroundWatch
+---@field anchor Vec2? Position when it last moved departureProgressDistance; nil until the unit is found
+---@field anchorTime number Mission time at anchor
+
+---An interceptor group from spawn until its last unit is airborne.
+---@class InterceptDeparture
+---@field airfieldName string
+---@field flightSize integer
+---@field spawnTime number
+---@field tookOff boolean True once any unit is airborne
+---@field units table<string, InterceptGroundWatch> Units still on the ground, by name
+
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
-    -- A flight with no S_EVENT_TAKEOFF this long after spawning is removed, and
-    -- its airfield is closed. AI on a runway damaged by an OCA strike stops
-    -- moving and does not take off.
-    takeoffTimeout = 180,
+    -- Interceptors on the ground are checked at this interval until they take
+    -- off. DCS sometimes starts a "From Runway" flight in a shelter, so it
+    -- taxis first. AI on a runway damaged by an OCA strike stops moving, and
+    -- AI blocked on a taxiway stops partway.
+    departureCheckInterval = 30,
+    -- An aircraft that has not moved departureProgressDistance meters in this
+    -- many seconds is stuck. Longer than a normal hold short of the runway.
+    departureStallTimeout = 180,
+    departureProgressDistance = 20,
+    -- Seconds after spawn by which every aircraft must be airborne, so one
+    -- that creeps without reaching the runway is removed too
+    departureDeadline = 600,
     -- Seconds a closed airfield does not launch. Most DCS craters despawn
     -- about an hour after the strike. Craters from runway-denial munitions
     -- last 8 hours or more (not verified), which is the whole mission. The
@@ -110,9 +131,9 @@ AirIntercept.state = {
     ---groupName -> airfield name (reverse lookup)
     ---@type table<string, string>
     groupToAirfield = {},
-    ---groupName -> true once any unit of the group fires S_EVENT_TAKEOFF
-    ---@type table<string, boolean>
-    groupTookOff = {},
+    ---groupName -> departure of a group with units still on the ground
+    ---@type table<string, InterceptDeparture>
+    departures = {},
     ---unitName -> true; DEAD/CRASH/UNIT_LOST can all fire for one unit
     ---@type table<string, boolean>
     deadUnits = {},
@@ -511,10 +532,7 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
             .. "s"
         )
 
-        local groupName = groupData.name
-        timer.scheduleFunction(function()
-            AirIntercept:checkTakeoff(groupName, airfield, flightSize)
-        end, nil, currentTime + self.config.takeoffTimeout)
+        self:watchDeparture(groupData, airfield, currentTime)
 
         return group
     else
@@ -551,7 +569,61 @@ function AirIntercept.eventHandler:onEvent(event)
     end
 end
 
----Record that an interceptor's group took off, so its airfield stays open.
+---Start watching a new group's departure. Every unit is checked each
+---`config.departureCheckInterval` until it is airborne or removed.
+---@param groupData table Group table passed to coalition.addGroup
+---@param airfield InterceptAirfield
+---@param spawnTime number
+function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
+    ---@type InterceptDeparture
+    local departure = {
+        airfieldName = airfield.name,
+        flightSize = #groupData.units,
+        spawnTime = spawnTime,
+        tookOff = false,
+        units = {},
+    }
+    -- DCS places each aircraft on the runway or a parking spot, not at the
+    -- airbase reference point the group table gives
+    for _, u in ipairs(groupData.units) do
+        ---@type InterceptGroundWatch
+        local watch = { anchor = nil, anchorTime = spawnTime }
+        local unit = Unit.getByName(u.name)
+        if unit and unit:isExist() then
+            watch.anchor = Spatial:toVec2(unit:getPoint())
+        end
+        departure.units[u.name] = watch
+    end
+    local groupName = groupData.name
+    self.state.departures[groupName] = departure
+
+    timer.scheduleFunction(function()
+        return AirIntercept:checkDeparture(groupName)
+    end, nil, spawnTime + self.config.departureCheckInterval)
+end
+
+---Stop watching a unit that is airborne. The group's first airborne unit
+---restarts the stall clock of the rest, which may have held for it.
+---@param departure InterceptDeparture
+---@param unitName string
+---@param now number
+function AirIntercept:markAirborne(departure, unitName, now)
+    if not departure.units[unitName] then
+        return
+    end
+    departure.units[unitName] = nil
+    log("Interceptor airborne: " .. unitName .. ", " .. math.floor(now - departure.spawnTime) .. "s after spawn")
+    if departure.tookOff then
+        return
+    end
+    departure.tookOff = true
+    for _, watch in pairs(departure.units) do
+        watch.anchorTime = now
+    end
+end
+
+---Record that an interceptor took off. `checkDeparture` also polls
+---`inAir`, because S_EVENT_TAKEOFF fires several seconds after liftoff.
 ---@param unit Unit?
 function AirIntercept:handleUnitTakeoff(unit)
     if not unit then
@@ -564,44 +636,131 @@ function AirIntercept:handleUnitTakeoff(unit)
         return
     end
     local groupName = string.match(unitName, "^(Erusea%-Interceptor%-%d+)%-%d+$")
-    if groupName then
-        self.state.groupTookOff[groupName] = true
+    local departure = groupName and self.state.departures[groupName]
+    if departure then
+        self:markAirborne(departure, unitName, timer.getTime())
     end
 end
 
----Scheduled `config.takeoffTimeout` after a spawn. If no unit of the group
----took off, remove the group and close its airfield, so the next intruder
----check launches from the next nearest open airfield.
+---Scheduled function: check each unit of a group that is still on the
+---ground. Before any unit is airborne, the group is stuck when every unit
+---has stalled; it is removed and its airfield closed, so the next intruder
+---check launches from the next nearest open airfield. After that, a stalled
+---unit is removed alone and the airfield stays open.
 ---@param groupName string
----@param airfield InterceptAirfield
----@param flightSize integer
-function AirIntercept:checkTakeoff(groupName, airfield, flightSize)
-    local tookOff = self.state.groupTookOff[groupName] == true
-    local isTracked = self.state.groupAliveCount[groupName] ~= nil
-    if tookOff or not isTracked then
-        return
+---@return number? nextTime nil when no unit of the group is left on the ground
+function AirIntercept:checkDeparture(groupName)
+    local departure = self.state.departures[groupName]
+    if not departure then
+        return nil
+    end
+    local config = self.config
+    local now = timer.getTime()
+
+    for unitName, watch in pairs(departure.units) do
+        local unit = Unit.getByName(unitName)
+        if not unit or not unit:isExist() then
+            departure.units[unitName] = nil
+        elseif unit:inAir() then
+            self:markAirborne(departure, unitName, now)
+        else
+            local position = Spatial:toVec2(unit:getPoint())
+            local anchor = watch.anchor
+            if not anchor then
+                watch.anchor = position
+            elseif Spatial:getDistance2D(position, anchor) >= config.departureProgressDistance then
+                watch.anchor = position
+                watch.anchorTime = now
+            end
+        end
     end
 
-    local afState = self.state.airfieldState[airfield.name]
+    local pastDeadline = now - departure.spawnTime >= config.departureDeadline
+    local stalled = {}
+    local unitsOnGround = 0
+    for unitName, watch in pairs(departure.units) do
+        unitsOnGround = unitsOnGround + 1
+        if pastDeadline or now - watch.anchorTime >= config.departureStallTimeout then
+            stalled[#stalled + 1] = unitName
+        end
+    end
+
+    if unitsOnGround == 0 then
+        self.state.departures[groupName] = nil
+        return nil
+    end
+    if not departure.tookOff and #stalled == unitsOnGround then
+        self:removeStuckGroup(groupName, departure, pastDeadline)
+        return nil
+    end
+    if departure.tookOff then
+        for _, unitName in ipairs(stalled) do
+            self:removeStuckUnit(departure, unitName, pastDeadline)
+        end
+        if next(departure.units) == nil then
+            self.state.departures[groupName] = nil
+            return nil
+        end
+    end
+    return now + config.departureCheckInterval
+end
+
+---Describe why a unit on the ground counts as stuck, for the log.
+---@param pastDeadline boolean
+---@return string
+function AirIntercept:stuckReason(pastDeadline)
+    if pastDeadline then
+        return "not airborne " .. self.config.departureDeadline .. "s after spawn"
+    end
+    return "did not move "
+        .. self.config.departureProgressDistance
+        .. "m in "
+        .. self.config.departureStallTimeout
+        .. "s"
+end
+
+---Remove a group none of whose units got airborne, and close its airfield.
+---@param groupName string
+---@param departure InterceptDeparture
+---@param pastDeadline boolean
+function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
+    self.state.departures[groupName] = nil
+    local afState = self.state.airfieldState[departure.airfieldName]
     afState.closedUntil = timer.getTime() + self.config.airfieldClosedDuration
     log(
-        airfield.name
+        departure.airfieldName
         .. ": "
         .. groupName
-        .. " did not take off within "
-        .. self.config.takeoffTimeout
-        .. "s, airfield closed for "
+        .. " "
+        .. self:stuckReason(pastDeadline)
+        .. " and never took off, airfield closed for "
         .. self.config.airfieldClosedDuration
         .. "s"
     )
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
-    for i = 1, flightSize do
+    for i = 1, departure.flightSize do
         self:handleUnitDeath(groupName .. "-" .. i)
     end
     local group = Group.getByName(groupName)
     if group and group:isExist() then
         group:destroy()
+    end
+end
+
+---Remove one unit stuck on the ground after another unit of its group took
+---off. The airfield stays open, because that unit got out.
+---@param departure InterceptDeparture
+---@param unitName string
+---@param pastDeadline boolean
+function AirIntercept:removeStuckUnit(departure, unitName, pastDeadline)
+    departure.units[unitName] = nil
+    log(departure.airfieldName .. ": " .. unitName .. " " .. self:stuckReason(pastDeadline) .. ", removed")
+    -- Free the slot before removal; DCS may raise no event for a destroyed unit
+    self:handleUnitDeath(unitName)
+    local unit = Unit.getByName(unitName)
+    if unit and unit:isExist() then
+        unit:destroy()
     end
 end
 
