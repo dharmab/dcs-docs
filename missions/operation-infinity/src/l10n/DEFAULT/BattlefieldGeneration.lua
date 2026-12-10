@@ -43,23 +43,9 @@ local function redGroundGroup(name, center, units)
     }
 end
 
----@param pos Vec2
----@return string text Position rounded down to whole meters, as "(x, y)"
-local function formatPosition(pos)
-    return "(" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")"
-end
-
 ---@return Vec2 centroid Mean position of the target aerodromes
 local function targetCentroid()
-    local aerodromes = OperationInfinity.state.battlefield.targetAerodromes
-    local centroid = { x = 0, y = 0 }
-    for _, aerodrome in ipairs(aerodromes) do
-        centroid.x = centroid.x + aerodrome.x
-        centroid.y = centroid.y + aerodrome.y
-    end
-    centroid.x = centroid.x / #aerodromes
-    centroid.y = centroid.y / #aerodromes
-    return centroid
+    return Spatial:centroid(OperationInfinity.state.battlefield.targetAerodromes)
 end
 
 ---@generic T
@@ -149,7 +135,7 @@ local function placeWithRetries(pickAnchor, place, isApproachRoute)
     end
     if fallbackDistance < MIN_TARGET_SEPARATION_METERS then
         local distanceText = math.floor(fallbackDistance) .. " m from the nearest target"
-        log("Crowded placement at " .. formatPosition(fallbackPos) .. ": " .. distanceText)
+        log("Crowded placement at " .. Spatial:formatPosition(fallbackPos) .. ": " .. distanceText)
     end
     local placed = OperationInfinity.state.battlefield.placedTargets
     placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y, isApproachRoute = isApproachRoute == true }
@@ -312,7 +298,7 @@ function BattlefieldGeneration:generateFrontline()
     local numPlatoons = math.random(config.frontline.platoonCountMin, config.frontline.platoonCountMax)
 
     log("Generating frontline with " .. numPlatoons .. " platoons")
-    log("Frontline center: " .. formatPosition(frontlineCenter))
+    log("Frontline center: " .. Spatial:formatPosition(frontlineCenter))
 
     -- Roll every gap first so the line can be centered on frontlineCenter
     local offsets = { 0 }
@@ -348,9 +334,9 @@ function BattlefieldGeneration:generateFrontline()
                 y = validPos.y,
                 engageDir = engageDir,
             }
-            log("Platoon " .. i .. " at " .. formatPosition(validPos))
+            log("Platoon " .. i .. " at " .. Spatial:formatPosition(validPos))
         else
-            log("Skipping platoon " .. i .. " - no valid terrain at " .. formatPosition(initialPos))
+            log("Skipping platoon " .. i .. " - no valid terrain at " .. Spatial:formatPosition(initialPos))
         end
     end
 
@@ -1009,7 +995,7 @@ function BattlefieldGeneration:generatePatrolGroup(index)
 
     -- Use patrol type in group name for variety
     Virtualization:registerGroup(redGroundGroup(patrolType .. "-" .. index, pos, units))
-    log("Generated " .. patrolType .. " at " .. formatPosition(pos))
+    log("Generated " .. patrolType .. " at " .. Spatial:formatPosition(pos))
 end
 
 ---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
@@ -1190,7 +1176,7 @@ local function generateCompound(options)
     end
     spawnCompoundStatics(options.name, statics)
 
-    log("Generated " .. options.label .. " at " .. formatPosition(pos) .. " with " .. #statics .. " statics")
+    log("Generated " .. options.label .. " at " .. Spatial:formatPosition(pos) .. " with " .. #statics .. " statics")
     if hasSHORAD then
         generateTargetSHORAD(options.name, pos)
     end
@@ -1316,7 +1302,7 @@ function BattlefieldGeneration:generateFuelStorage(index)
     end
 
     Virtualization:registerGroup(redGroundGroup("FuelStorage-" .. index, pos, units), { hint = "FUEL STORAGE" })
-    log("Generated fuel storage at " .. formatPosition(pos))
+    log("Generated fuel storage at " .. Spatial:formatPosition(pos))
 end
 
 ---Get `config.approachRoute` with any keys from the region's
@@ -1557,7 +1543,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     -- Group naming: AR = Approach Route
     local groupName = "AR-W" .. item.waypointIndex .. "-" .. label .. "-" .. item.targetIndex
     Virtualization:registerGroup(redGroundGroup(groupName, pos, units))
-    log("Generated approach route " .. label .. " at " .. formatPosition(pos))
+    log("Generated approach route " .. label .. " at " .. Spatial:formatPosition(pos))
 end
 
 ---Find flat, dry ground for an air defense site minDist-maxDist from center
@@ -1766,7 +1752,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
     -- Register with IADS (ignores SHORAD and Easy types)
     IADS:registerSAMSite(pGroup, samType, pos)
 
-    log("Generated " .. samType .. " at " .. formatPosition(pos) .. (anchor and " as point defense" or ""))
+    log("Generated " .. samType .. " at " .. Spatial:formatPosition(pos) .. (anchor and " as point defense" or ""))
 
     return pos
 end
@@ -2037,7 +2023,7 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
 
             local pGroup = Virtualization:registerPermanentGroup(redGroundGroup("EWR-" .. i, pos, units))
             IADS:registerEWR(pGroup)
-            log("Generated EWR at " .. formatPosition(pos))
+            log("Generated EWR at " .. Spatial:formatPosition(pos))
         end,
         onComplete = function()
             onComplete()
@@ -2117,7 +2103,7 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
 
     -- Register as permanent group (always spawned - needs to be active for airbase defense)
     Virtualization:registerPermanentGroup(redGroundGroup(groupName, pos, units))
-    log("Generated airbase SHORAD for " .. aerodrome.name .. " at " .. formatPosition(pos))
+    log("Generated airbase SHORAD for " .. aerodrome.name .. " at " .. Spatial:formatPosition(pos))
 end
 
 ---@param vGroup VirtualGroup An ISAF platoon with fireTargets
