@@ -13,6 +13,28 @@ h.test("random points stay inside the radius", function()
     end
 end)
 
+h.test("offsetPoint moves forward along the course and right of it", function()
+    h.load()
+    local origin = { x = 100, y = 200 }
+    -- Course east: forward is +y (east), right is -x (south)
+    local p = Spatial:offsetPoint(origin, math.pi / 2, 1000, 50)
+    h.near(p.x, 50, 1e-9)
+    h.near(p.y, 1200, 1e-9)
+end)
+
+h.test("centroid is the mean of the points", function()
+    h.load()
+    local c = Spatial:centroid({ { x = 0, y = 0 }, { x = 30, y = 0 }, { x = 0, y = 60 } })
+    h.near(c.x, 10, 1e-9)
+    h.near(c.y, 20, 1e-9)
+end)
+
+h.test("turn diameter at 45 degrees of bank", function()
+    h.load()
+    -- 2 * v^2 / (g * tan(45 degrees)) = 2 * 100^2 / 9.81
+    h.near(Spatial:turnDiameter(100, math.rad(45)), 2 * 100 * 100 / 9.81, 1e-6)
+end)
+
 h.test("IDs count up from 1001", function()
     h.load()
     h.eq(Units:getNextGroupId(), 1001)

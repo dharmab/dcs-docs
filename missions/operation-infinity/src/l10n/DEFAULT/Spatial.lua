@@ -39,6 +39,59 @@ function Spatial:toVec2(vec3)
     return { x = vec3.x, y = vec3.z }
 end
 
+---Convert a Vec2 to a Vec3 on the ground.
+---@param pos Vec2
+---@return Vec3
+function Spatial:toVec3OnGround(pos)
+    return { x = pos.x, y = land.getHeight(pos), z = pos.y }
+end
+
+---@param points Vec2[] At least one point
+---@return Vec2 centroid Mean position of the points
+function Spatial:centroid(points)
+    local centroid = { x = 0, y = 0 }
+    for _, point in ipairs(points) do
+        centroid.x = centroid.x + point.x
+        centroid.y = centroid.y + point.y
+    end
+    centroid.x = centroid.x / #points
+    centroid.y = centroid.y / #points
+    return centroid
+end
+
+---@param angle number Radians clockwise from north
+---@return Vec2
+function Spatial:unitVector(angle)
+    return { x = math.cos(angle), y = math.sin(angle) }
+end
+
+---Offset a point by `forward` meters along `course` and `right` meters to its right.
+---@param origin Vec2
+---@param course number Radians clockwise from north
+---@param forward number Meters
+---@param right number Meters
+---@return Vec2
+function Spatial:offsetPoint(origin, course, forward, right)
+    return {
+        x = origin.x + forward * math.cos(course) - right * math.sin(course),
+        y = origin.y + forward * math.sin(course) + right * math.cos(course),
+    }
+end
+
+---Get the diameter of a level turn.
+---@param trueAirspeed number m/s
+---@param bank number Radians
+---@return number diameter Meters
+function Spatial:turnDiameter(trueAirspeed, bank)
+    return 2 * trueAirspeed * trueAirspeed / (Measure.gravity * math.tan(bank))
+end
+
+---@param pos Vec2
+---@return string text Position rounded down to whole meters, as "(x, y)"
+function Spatial:formatPosition(pos)
+    return "(" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")"
+end
+
 ---Get the point at a distance and angle from a center point.
 ---@param center Vec2
 ---@param angle number Radians clockwise from north

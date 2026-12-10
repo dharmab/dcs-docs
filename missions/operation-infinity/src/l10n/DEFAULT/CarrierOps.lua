@@ -192,25 +192,6 @@ local function angleDifference(a, b)
     return diff
 end
 
----@param course number Radians
----@return Vec2
-local function unitVector(course)
-    return { x = math.cos(course), y = math.sin(course) }
-end
-
----Offset a point by `forward` meters along `course` and `right` meters to its right.
----@param origin Vec2
----@param course number Radians
----@param forward number Meters
----@param right number Meters
----@return Vec2
-local function offsetPoint(origin, course, forward, right)
-    return {
-        x = origin.x + forward * math.cos(course) - right * math.sin(course),
-        y = origin.y + forward * math.sin(course) + right * math.cos(course),
-    }
-end
-
 ---Get the distance from `pos` along `course` until leaving the circle.
 ---@param pos Vec2
 ---@param course number Radians
@@ -218,7 +199,7 @@ end
 ---@param radius number Meters
 ---@return number distance Meters; 0 if the course does not cross the circle
 local function distanceToCircleEdge(pos, course, center, radius)
-    local dir = unitVector(course)
+    local dir = Spatial:unitVector(course)
     local fx = pos.x - center.x
     local fy = pos.y - center.y
     local b = fx * dir.x + fy * dir.y
@@ -424,7 +405,7 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
         return
     end
 
-    local legEnd = offsetPoint(pos, course, legLength, 0)
+    local legEnd = Spatial:offsetPoint(pos, course, legLength, 0)
     if not isDeepWater(legEnd) then
         log(
             "WARNING: Into-wind leg end is not deep water at ("
@@ -471,7 +452,7 @@ function CarrierOps:startRepositionLeg(carrierUnit)
     local axis = self.state.windAxis or cfg.calmCourse
 
     -- Run back to the downwind side of the area, ready for the next into-wind leg
-    local target = offsetPoint(area, axis, -(area.radius - area.margin), 0)
+    local target = Spatial:offsetPoint(area, axis, -(area.radius - area.margin), 0)
     local dx = target.x - pos.x
     local dy = target.y - pos.y
     local course = normalizeAngle(math.atan2(dy, dx))
@@ -484,7 +465,7 @@ function CarrierOps:startRepositionLeg(carrierUnit)
     carrierUnit:getGroup():getController():setTask(shipRoute(pos, target, cfg.repositionSpeed))
     self:activateCarrierSystems(carrierUnit)
     -- Put the tanker beside the next into-wind leg, which starts at the target
-    self:updateRecoveryTanker(target, offsetPoint(area, axis, area.radius - area.margin, 0))
+    self:updateRecoveryTanker(target, Spatial:offsetPoint(area, axis, area.radius - area.margin, 0))
 
     log(
         string.format(
@@ -508,7 +489,7 @@ function CarrierOps:isLegComplete(pos)
     if math.sqrt(dx * dx + dy * dy) < self.config.carrier.arrivalDistance then
         return true
     end
-    local dir = unitVector(self.state.legCourse)
+    local dir = Spatial:unitVector(self.state.legCourse)
     return (dx * dir.x + dy * dir.y) < 0
 end
 
@@ -575,15 +556,15 @@ function CarrierOps:updateEscorts()
     ---@cast legEnd -nil
 
     local carrierPos = getUnitPosition2D(carrierUnit)
-    local legDir = unitVector(legCourse)
+    local legDir = Spatial:unitVector(legCourse)
 
     for _, escort in ipairs(self.config.escorts) do
         local group = Group.getByName(escort.groupName)
         local unit = group and group:getUnit(1)
         if unit and unit:isExist() then
             local escortPos = getUnitPosition2D(unit)
-            local station = offsetPoint(carrierPos, axis, escort.along, escort.across)
-            local stationEnd = offsetPoint(legEnd, axis, escort.along, escort.across)
+            local station = Spatial:offsetPoint(carrierPos, axis, escort.along, escort.across)
+            local stationEnd = Spatial:offsetPoint(legEnd, axis, escort.along, escort.across)
 
             -- Speed up or slow down to close the along-track gap to station
             local alongError = (station.x - escortPos.x) * legDir.x + (station.y - escortPos.y) * legDir.y
@@ -602,7 +583,7 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
     local cfg = self.config.planeGuard
     local carrierPos = getUnitPosition2D(carrierUnit)
     local heading = getUnitHeading(carrierUnit)
-    local station = offsetPoint(carrierPos, heading, cfg.ahead, cfg.starboard)
+    local station = Spatial:offsetPoint(carrierPos, heading, cfg.ahead, cfg.starboard)
 
     local groupData = {
         name = cfg.groupName,
@@ -678,7 +659,7 @@ function CarrierOps:updatePlaneGuard()
     local carrierPos = getUnitPosition2D(carrierUnit)
     local heading = getUnitHeading(carrierUnit)
     local carrierSpeed = getUnitSpeed(carrierUnit)
-    local station = offsetPoint(carrierPos, heading, cfg.ahead, cfg.starboard)
+    local station = Spatial:offsetPoint(carrierPos, heading, cfg.ahead, cfg.starboard)
     local heloPos = getUnitPosition2D(unit)
 
     local dx = station.x - heloPos.x
@@ -693,7 +674,7 @@ function CarrierOps:updatePlaneGuard()
     else
         -- Fly toward a point ahead of station, matching the carrier's speed and
         -- adding a correction for any along-track gap
-        aimPoint = offsetPoint(station, heading, cfg.leadDistance, 0)
+        aimPoint = Spatial:offsetPoint(station, heading, cfg.leadDistance, 0)
         local alongError = dx * math.cos(heading) + dy * math.sin(heading)
         speed = carrierSpeed + alongError * cfg.speedGain
         speed = math.max(cfg.minSpeed, math.min(cfg.cruiseSpeed, speed))
@@ -731,8 +712,8 @@ end
 ---@return AnchoredTrack
 local function anchoredTrack(mid, course, halfLength, hotOffset, returnOffset)
     return {
-        arcp = offsetPoint(mid, course, halfLength, hotOffset),
-        center = offsetPoint(mid, course, 0, hotOffset),
+        arcp = Spatial:offsetPoint(mid, course, halfLength, hotOffset),
+        center = Spatial:offsetPoint(mid, course, 0, hotOffset),
         course = course,
         legLength = 2 * halfLength,
         width = math.abs(returnOffset - hotOffset),
@@ -753,12 +734,12 @@ local function isTrackOverWater(mid, course, halfLength, hotOffset, returnOffset
     local turnOffset = (hotOffset + returnOffset) / 2
     local turnReach = halfLength + math.abs(returnOffset - hotOffset) / 2
     local checks = {
-        offsetPoint(mid, course, -halfLength, hotOffset),
-        offsetPoint(mid, course, halfLength, hotOffset),
-        offsetPoint(mid, course, -halfLength, returnOffset),
-        offsetPoint(mid, course, halfLength, returnOffset),
-        offsetPoint(mid, course, -turnReach, turnOffset),
-        offsetPoint(mid, course, turnReach, turnOffset),
+        Spatial:offsetPoint(mid, course, -halfLength, hotOffset),
+        Spatial:offsetPoint(mid, course, halfLength, hotOffset),
+        Spatial:offsetPoint(mid, course, -halfLength, returnOffset),
+        Spatial:offsetPoint(mid, course, halfLength, returnOffset),
+        Spatial:offsetPoint(mid, course, -turnReach, turnOffset),
+        Spatial:offsetPoint(mid, course, turnReach, turnOffset),
     }
     for _, point in ipairs(checks) do
         if not isDeepWater(point) then
@@ -768,20 +749,12 @@ local function isTrackOverWater(mid, course, halfLength, hotOffset, returnOffset
     return true
 end
 
----Get the diameter of a level turn.
----@param trueAirspeed number m/s
----@param bank number Radians
----@return number diameter Meters
-local function turnDiameter(trueAirspeed, bank)
-    return 2 * trueAirspeed * trueAirspeed / (Measure.gravity * math.tan(bank))
-end
-
 ---Get the width of the recovery tanker's track: its turn diameter at its
 ---orbit speed and bank.
 ---@return number width Meters
 function CarrierOps:getRecoveryTrackWidth()
     local cfg = self.config.recoveryTanker
-    return turnDiameter(cfg.speed, cfg.bank)
+    return Spatial:turnDiameter(cfg.speed, cfg.bank)
 end
 
 ---Compute an Anchored track beside the leg from legStart to legEnd: the hot
@@ -798,8 +771,8 @@ function CarrierOps:computeRecoveryTrack(legStart, legEnd)
     local mid = { x = (legStart.x + legEnd.x) / 2, y = (legStart.y + legEnd.y) / 2 }
     local halfLength = math.max(Spatial:getDistance2D(legStart, legEnd), cfg.minTrackLength) / 2
 
-    local right = offsetPoint(mid, course, 0, 1)
-    local left = offsetPoint(mid, course, 0, -1)
+    local right = Spatial:offsetPoint(mid, course, 0, 1)
+    local left = Spatial:offsetPoint(mid, course, 0, -1)
     local rightIsShoreward = Spatial:getDistance2D(right, cfg.shoreReference)
         < Spatial:getDistance2D(left, cfg.shoreReference)
     local side = rightIsShoreward and 1 or -1
@@ -916,7 +889,7 @@ function CarrierOps:validateOpArea()
     local dryPoints = 0
     for i = 0, samples - 1 do
         local angle = i * Measure.tau / samples
-        local pos = offsetPoint(area, angle, area.radius, 0)
+        local pos = Spatial:offsetPoint(area, angle, area.radius, 0)
         if not isDeepWater(pos) then
             dryPoints = dryPoints + 1
             log(string.format("WARNING: Operating area edge at bearing %03d is not deep water",

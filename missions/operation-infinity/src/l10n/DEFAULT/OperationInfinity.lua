@@ -431,20 +431,29 @@ local PLAYER_CHECK_INTERVAL = 5
 local log = Logging:create("OperationInfinity")
 local logError = Logging:createError("OperationInfinity")
 
+---Allocate an ID for an F10 map mark or drawing. Marks and drawings share
+---one ID space.
+---@return integer id
+function OperationInfinity:nextMarkerId()
+    self.state.markerCounter = self.state.markerCounter + 1
+    return self.state.markerCounter
+end
+
 ---Add a read-only F10 map mark for the blue coalition.
 ---@param text string
 ---@param pos Vec2
+---@return integer id Mark ID, for trigger.action.removeMark
 function OperationInfinity:addMarker(text, pos)
-    self.state.markerCounter = self.state.markerCounter + 1
-    local vec3 = { x = pos.x, y = land.getHeight(pos), z = pos.y }
+    local id = self:nextMarkerId()
     trigger.action.markToCoalition(
-        self.state.markerCounter,
+        id,
         text,
-        vec3,
+        Spatial:toVec3OnGround(pos),
         coalition.side.BLUE,
         true, -- readOnly (players cannot delete)
         "" -- no announcement message
     )
+    return id
 end
 
 ---Draw a hint circle that contains the group somewhere inside it, plus a
@@ -457,12 +466,11 @@ function OperationInfinity:addTargetHint(vGroup)
     local cfg = self.config.targetHints
     local center = Spatial:randomPointInRadius(vGroup.center, cfg.radius * cfg.maxOffsetFraction)
 
-    self.state.markerCounter = self.state.markerCounter + 1
-    local circleId = self.state.markerCounter
+    local circleId = self:nextMarkerId()
     trigger.action.circleToAll(
         coalition.side.BLUE,
         circleId,
-        { x = center.x, y = land.getHeight(center), z = center.y },
+        Spatial:toVec3OnGround(center),
         cfg.radius,
         HINT_LINE_COLOR,
         HINT_FILL_COLOR,
@@ -470,8 +478,7 @@ function OperationInfinity:addTargetHint(vGroup)
         true, -- readOnly
         ""
     )
-    self:addMarker(vGroup.hint, center)
-    local markId = self.state.markerCounter
+    local markId = self:addMarker(vGroup.hint, center)
 
     vGroup.hintCenter = center
     vGroup.onDestroyed = function()
@@ -492,11 +499,11 @@ function OperationInfinity:addEnemyConcentration(concentration)
     local cfg = self.config.enemyConcentrations
     local groups = concentration.groups
 
-    local middle = { x = 0, y = 0 }
-    for _, vGroup in ipairs(groups) do
-        middle.x = middle.x + vGroup.center.x / #groups
-        middle.y = middle.y + vGroup.center.y / #groups
+    local groupCenters = {}
+    for i, vGroup in ipairs(groups) do
+        groupCenters[i] = vGroup.center
     end
+    local middle = Spatial:centroid(groupCenters)
     local extent = 0
     for _, vGroup in ipairs(groups) do
         for _, unit in ipairs(vGroup.units) do
@@ -508,12 +515,11 @@ function OperationInfinity:addEnemyConcentration(concentration)
     local radius = math.max(cfg.radius, extent)
     local center = Spatial:randomPointInRadius(middle, (radius - extent) * cfg.maxOffsetFraction)
 
-    self.state.markerCounter = self.state.markerCounter + 1
-    local circleId = self.state.markerCounter
+    local circleId = self:nextMarkerId()
     trigger.action.circleToAll(
         coalition.side.BLUE,
         circleId,
-        { x = center.x, y = land.getHeight(center), z = center.y },
+        Spatial:toVec3OnGround(center),
         radius,
         CONCENTRATION_LINE_COLOR,
         CONCENTRATION_FILL_COLOR,
@@ -521,8 +527,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
         true, -- readOnly
         ""
     )
-    self:addMarker(cfg.label, center)
-    local markId = self.state.markerCounter
+    local markId = self:addMarker(cfg.label, center)
     concentration.center = center
     concentration.radius = radius
 
@@ -536,7 +541,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
         end
         trigger.action.removeMark(circleId)
         trigger.action.removeMark(markId)
-        log("Removed enemy concentration marker at (" .. math.floor(center.x) .. ", " .. math.floor(center.y) .. ")")
+        log("Removed enemy concentration marker at " .. Spatial:formatPosition(center))
     end
     for _, vGroup in ipairs(groups) do
         local previous = vGroup.onDestroyed
@@ -585,14 +590,11 @@ function OperationInfinity:addFEBAShape()
 
     -- Draw line segments connecting friendly positions along the front
     for i = 1, #positions - 1 do
-        self.state.markerCounter = self.state.markerCounter + 1
-        local p1 = positions[i]
-        local p2 = positions[i + 1]
         trigger.action.lineToAll(
             coalition.side.BLUE,
-            self.state.markerCounter,
-            { x = p1.x, y = land.getHeight(p1), z = p1.y },
-            { x = p2.x, y = land.getHeight(p2), z = p2.y },
+            self:nextMarkerId(),
+            Spatial:toVec3OnGround(positions[i]),
+            Spatial:toVec3OnGround(positions[i + 1]),
             FEBA_LINE_COLOR,
             LINE_TYPE_SOLID,
             true, -- readOnly
@@ -602,16 +604,15 @@ function OperationInfinity:addFEBAShape()
 
     -- Draw arrows from each ISAF position pointing toward its Erusea platoons
     for _, pos in ipairs(positions) do
-        self.state.markerCounter = self.state.markerCounter + 1
         local arrowEnd = {
             x = pos.x + pos.engageDir.x * FEBA_ARROW_LENGTH_METERS,
             y = pos.y + pos.engageDir.y * FEBA_ARROW_LENGTH_METERS,
         }
         trigger.action.arrowToAll(
             coalition.side.BLUE,
-            self.state.markerCounter,
-            { x = arrowEnd.x, y = land.getHeight(arrowEnd), z = arrowEnd.y },
-            { x = pos.x, y = land.getHeight(pos), z = pos.y },
+            self:nextMarkerId(),
+            Spatial:toVec3OnGround(arrowEnd),
+            Spatial:toVec3OnGround(pos),
             FEBA_LINE_COLOR,
             FEBA_ARROW_FILL_COLOR,
             LINE_TYPE_SOLID,
@@ -622,10 +623,9 @@ function OperationInfinity:addFEBAShape()
 
     -- Add FEBA label at center of the frontline (behind friendly lines)
     local centerPos = positions[math.ceil(#positions / 2)]
-    self.state.markerCounter = self.state.markerCounter + 1
     trigger.action.textToAll(
         coalition.side.BLUE,
-        self.state.markerCounter,
+        self:nextMarkerId(),
         {
             x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
             y = land.getHeight(centerPos),
@@ -1380,14 +1380,6 @@ local function indicatedToTrueAirspeed(iasMps, altitudeMeters)
     return iasMps * math.sqrt(ISA_SEA_LEVEL_DENSITY / density)
 end
 
----Get the diameter of a level turn.
----@param trueAirspeed number m/s
----@param bank number Radians
----@return number diameter Meters
-local function turnDiameter(trueAirspeed, bank)
-    return 2 * trueAirspeed * trueAirspeed / (Measure.gravity * math.tan(bank))
-end
-
 ---@param aircraft SupportAircraft
 ---@return number altitude Meters
 ---@return number tas True airspeed, m/s
@@ -1409,13 +1401,10 @@ function OperationInfinity:getSupportOrbit(regionKey, index)
     local forward = track.legLength / 2
     local _, speed = supportOrbitAltitudeAndSpeed(self.config.supportAircraft[index])
     return {
-        arcp = {
-            x = track.x + forward * math.cos(heading) - right * math.sin(heading),
-            y = track.y + forward * math.sin(heading) + right * math.cos(heading),
-        },
+        arcp = Spatial:offsetPoint(track, heading, forward, right),
         hotLegDir = heading,
         legLength = track.legLength,
-        width = turnDiameter(speed, self.config.supportTrackBank),
+        width = Spatial:turnDiameter(speed, self.config.supportTrackBank),
         clockWise = self.config.supportTrackClockwise,
     }
 end
