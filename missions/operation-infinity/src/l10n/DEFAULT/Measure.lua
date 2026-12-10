@@ -6,7 +6,6 @@ end
 _G.MeasureLoaded = true
 
 local DEGREES_PER_TURN = 360
-local SECONDS_PER_HOUR = 3600
 
 ---Units of measure. Scripts store quantities in SI units (meters, m/s, radians).
 ---Each field is one of its unit in SI: multiply to convert in, divide to
@@ -23,7 +22,9 @@ Measure = {}
 Measure.foot = 0.3048
 Measure.kilometer = 1000
 Measure.nauticalMile = 1852
-Measure.knot = Measure.nauticalMile / SECONDS_PER_HOUR
+Measure.minute = 60
+Measure.hour = 60 * Measure.minute
+Measure.knot = Measure.nauticalMile / Measure.hour
 ---One full turn in radians (2π)
 Measure.tau = 2 * math.pi
 ---Standard gravity, m/s²

@@ -42,14 +42,14 @@ OperationInfinity.config = {
     -- which are generated after the virtualized target groups
     airDefenseUnitReserve = 100,
 
-    -- Mission time limit (8 hours)
-    missionDuration = 28800,
+    -- Mission time limit (seconds)
+    missionDuration = 8 * Measure.hour,
     missionWarnings = {
-        { remaining = 3600, text = "1 hour" },
-        { remaining = 1800, text = "30 minutes" },
-        { remaining = 900, text = "15 minutes" },
-        { remaining = 600, text = "10 minutes" },
-        { remaining = 300, text = "5 minutes" },
+        { remaining = 1 * Measure.hour, text = "1 hour" },
+        { remaining = 30 * Measure.minute, text = "30 minutes" },
+        { remaining = 15 * Measure.minute, text = "15 minutes" },
+        { remaining = 10 * Measure.minute, text = "10 minutes" },
+        { remaining = 5 * Measure.minute, text = "5 minutes" },
     },
     missionEndFlag = "MISSION_TIME_EXPIRED",
 
@@ -760,29 +760,6 @@ function OperationInfinity:buildInterceptZone()
     return { circles = circles, exclusions = exclusions }
 end
 
----Generate a random position near an aerodrome. Constraints override the
----default distance range (`config.battlefieldDistance`) and the full circle of
----angles.
----@param aerodrome Vec2
----@param constraints? { minDistance?: number, maxDistance?: number, angleMin?: number, angleMax?: number }
----@return Vec2
-function OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
-    constraints = constraints or {}
-
-    -- Use constraints if provided, otherwise use defaults
-    local minDist = constraints.minDistance or self.config.battlefieldDistance.min
-    local maxDist = constraints.maxDistance or self.config.battlefieldDistance.max
-
-    local angle
-    if constraints.angleMin and constraints.angleMax then
-        angle = Spatial:randomBetween(constraints.angleMin, constraints.angleMax)
-    else
-        angle = math.random() * Measure.tau
-    end
-
-    return Spatial:pointAt(aerodrome, angle, Spatial:randomBetween(minDist, maxDist))
-end
-
 ---Add the coalition-wide F10 Mission Settings menu: difficulty, target by
 ---duration, and target aerodrome.
 function OperationInfinity:setupMenu()
@@ -837,11 +814,19 @@ function OperationInfinity:setupMenu()
     end
 end
 
+---Tell the coalition when settings can no longer change.
+---@return boolean generated True if the mission is already generated
+function OperationInfinity:rejectIfGenerated()
+    if self.state.missionGenerated then
+        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
+    end
+    return self.state.missionGenerated
+end
+
 ---F10 menu command. Generates the mission once a target is also chosen.
 ---@param difficulty string "VeryEasy", "Easy", "Normal", or "Hard"
 function OperationInfinity:selectDifficulty(difficulty)
-    if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
+    if self:rejectIfGenerated() then
         return
     end
 
@@ -855,8 +840,7 @@ end
 ---chosen region. Generates the mission once a difficulty is also chosen.
 ---@param playtime string Minutes, as an F10 menu key
 function OperationInfinity:selectPlaytime(playtime)
-    if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
+    if self:rejectIfGenerated() then
         return
     end
 
@@ -875,8 +859,7 @@ end
 ---Generates the mission once a difficulty is also chosen.
 ---@param regionKey string Key in `config.aerodromeRegions`
 function OperationInfinity:selectRegion(regionKey)
-    if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
+    if self:rejectIfGenerated() then
         return
     end
 
@@ -969,6 +952,22 @@ function OperationInfinity:generateBattlefield()
         trigger.action.outTextForCoalition(coalition.side.BLUE, msg, PROGRESS_MESSAGE_SECONDS)
     end
 
+    ---Build an air defense step function, skipped on Very Easy, where no
+    ---enemies shoot back.
+    ---@param msg string Progress message
+    ---@param generate fun(self: table, onComplete: fun()) BattlefieldGeneration method
+    ---@return fun(ctx: table, done: fun())
+    local function airDefenseStep(msg, generate)
+        return function(_, done)
+            if OperationInfinity.state.difficulty == "VeryEasy" then
+                done()
+                return
+            end
+            progress(msg)
+            generate(BattlefieldGeneration, done)
+        end
+    end
+
     -- Run generation as async sequence
     BatchScheduler:runSequence({
         context = genContext,
@@ -996,36 +995,18 @@ function OperationInfinity:generateBattlefield()
             },
             {
                 name = "air_defenses",
-                fn = function(ctx, done)
-                    if OperationInfinity.state.difficulty ~= "VeryEasy" then
-                        progress("Deploying air defenses...")
-                        BattlefieldGeneration:generateAirDefensesBatched(done)
-                    else
-                        done()
-                    end
-                end,
+                fn = airDefenseStep("Deploying air defenses...", BattlefieldGeneration.generateAirDefensesBatched),
             },
             {
                 name = "ewrs",
-                fn = function(ctx, done)
-                    if OperationInfinity.state.difficulty ~= "VeryEasy" then
-                        progress("Deploying radar networks...")
-                        BattlefieldGeneration:generateEWRsBatched(done)
-                    else
-                        done()
-                    end
-                end,
+                fn = airDefenseStep("Deploying radar networks...", BattlefieldGeneration.generateEWRsBatched),
             },
             {
                 name = "airbase_shorad",
-                fn = function(ctx, done)
-                    if OperationInfinity.state.difficulty ~= "VeryEasy" then
-                        progress("Deploying airbase defenses...")
-                        BattlefieldGeneration:generateAirbaseSHORADBatched(done)
-                    else
-                        done()
-                    end
-                end,
+                fn = airDefenseStep(
+                    "Deploying airbase defenses...",
+                    BattlefieldGeneration.generateAirbaseSHORADBatched
+                ),
             },
             {
                 name = "init_systems",
@@ -1605,10 +1586,13 @@ function OperationInfinity:startMissionTimer()
 
         if timeRemaining <= 0 and not OperationInfinity.state.missionTimer.expired then
             OperationInfinity.state.missionTimer.expired = true
+            local durationHours = string.format("%g", OperationInfinity.config.missionDuration / Measure.hour)
             trigger.action.outTextForCoalition(
                 coalition.side.BLUE,
                 "=== MISSION COMPLETE ===\n\n"
-                .. "The 8-hour operation window has ended.\n\n"
+                .. "The "
+                .. durationHours
+                .. "-hour operation window has ended.\n\n"
                 .. "Mission will restart shortly.\n\n"
                 .. "Thank you for flying!",
                 MISSION_END_MESSAGE_SECONDS
