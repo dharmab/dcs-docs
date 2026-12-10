@@ -577,13 +577,37 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
     end
 end
 
+---Generate a random position near an aerodrome. Constraints override the
+---default distance range (`OperationInfinity.config.battlefieldDistance`) and
+---the full circle of angles.
+---@param aerodrome Vec2
+---@param constraints? { minDistance?: number, maxDistance?: number, angleMin?: number, angleMax?: number }
+---@return Vec2
+function BattlefieldGeneration:randomPointNearAerodrome(aerodrome, constraints)
+    constraints = constraints or {}
+
+    -- Use constraints if provided, otherwise use defaults
+    local defaultDistance = OperationInfinity.config.battlefieldDistance
+    local minDist = constraints.minDistance or defaultDistance.min
+    local maxDist = constraints.maxDistance or defaultDistance.max
+
+    local angle
+    if constraints.angleMin and constraints.angleMax then
+        angle = Spatial:randomBetween(constraints.angleMin, constraints.angleMax)
+    else
+        angle = math.random() * Measure.tau
+    end
+
+    return Spatial:pointAt(aerodrome, angle, Spatial:randomBetween(minDist, maxDist))
+end
+
 ---Get a random anchor for a behind-lines target near one of the target aerodromes.
 ---@return Vec2
 local function randomBehindLinesAnchor()
     local battlefield = OperationInfinity.state.battlefield
     local aerodromes = battlefield.targetAerodromes
     local aerodrome = aerodromes[math.random(#aerodromes)]
-    return OperationInfinity:randomPointNearAerodrome(aerodrome, battlefield.spawnConstraints)
+    return BattlefieldGeneration:randomPointNearAerodrome(aerodrome, battlefield.spawnConstraints)
 end
 
 ---Get a random point on the line from a target aerodrome to a few miles behind

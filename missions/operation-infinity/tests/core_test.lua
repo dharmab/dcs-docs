@@ -304,7 +304,7 @@ h.test("aerodrome spawn points respect region constraints", function()
     local aerodrome = { x = 0, y = 0 }
     local constraints = { angleMin = math.pi * 0.5, angleMax = math.pi, minDistance = 5 * NM, maxDistance = 15 * NM }
     for _ = 1, 200 do
-        local p = OperationInfinity:randomPointNearAerodrome(aerodrome, constraints)
+        local p = BattlefieldGeneration:randomPointNearAerodrome(aerodrome, constraints)
         local d = Spatial:getDistance2D(p, aerodrome)
         h.ok(d >= 5 * NM - 1 and d <= 15 * NM + 1, "distance " .. d)
         local angle = math.atan2(p.y, p.x)
