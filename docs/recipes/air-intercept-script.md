@@ -834,6 +834,10 @@ end
 - Ensure interceptors spawn with weapons (check payload)
 - The 2-second delay before setting AI options is required
 
+### Interceptors Start at Parking Instead of the Runway
+
+In multiplayer, DCS turns every AI runway start at an airfield into a hot parking start. See [Spawn Known Issues](player-slots.md#spawn-known-issues). The interceptors taxi before takeoff, sometimes for several minutes. Expect a longer response time on a server than in singleplayer, and do not remove a flight for missing a fixed takeoff time while it is still taxiing.
+
 ### Airborne Count Not Updating
 
 - Verify event handler is registered with `world.addEventHandler`

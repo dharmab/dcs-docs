@@ -320,7 +320,9 @@ The waypoint `type` and `action` fields determine how the aircraft spawns:
 
 ## Spawn Known Issues
 
-**AI parking starts are unreliable.** AI aircraft starting from parking at airfields, FARPs, or carriers often get stuck taxiing, hit obstacles, or never reach the runway. Use runway or catapult starts for AI and reserve parking starts for players, who can sort out problems themselves.
+**AI runway starts become hot parking starts in multiplayer.** On a server, DCS turns every AI runway start at an airfield into a hot parking start, so no aircraft can be spawned onto a runway in front of a landing one. DCS picks the parking spot, sometimes one far from the runway, so the flight can taxi for several minutes before takeoff. Runway starts on ships still work.[^mp-runway-start] In a mission meant for multiplayer, give AI parking starts or air starts. Watch AI that start at parking for progress rather than a fixed takeoff time.
+
+**AI parking starts are unreliable.** AI aircraft starting from parking at airfields, FARPs, or carriers often get stuck taxiing, hit obstacles, or never reach the runway. In singleplayer, use runway or catapult starts for AI and reserve parking starts for players, who can sort out problems themselves. In multiplayer, airfield runway starts are not available (see above), so use air starts, or parking starts with a script that removes AI that stop moving.
 
 **Carrier spawns deadlock at time zero.** Aircraft set to spawn on a carrier at exactly mission time 0 can deadlock on deck. Set `start_time` to 1 instead.
 
@@ -667,6 +669,8 @@ When adding player slots, verify:
 - [DCS Forum: Dynamic Spawn Guide](https://forum.dcs.world/topic/352814-dynamic-spawn-guide/) - Official ED guide
 
 ## References
+
+[^mp-runway-start]: [Units spawn in different positions when mission is loaded in MP instead of SP](https://forum.dcs.world/topic/202645-units-spawn-in-different-positions-when-mission-is-loaded-in-mp-instead-of-sp/#findComment-3837042).
 
 [^nevatim-bugs]: [2.9 Nevatim ramp starts still bugged](https://forum.dcs.world/topic/335545-29-nevatim-ramp-starts-still-bugged), [Nevatim Parking spots 8-22 cannot accommodate large aircraft](https://forum.dcs.world/topic/356219-nevatim-parking-spots-8-22-cannot-accommodate-large-aircraft/), and [NEVATIM TAXI ROUTES](https://forum.dcs.world/topic/379511-nevatim-taxi-routes/).
 
