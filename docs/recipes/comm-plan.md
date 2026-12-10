@@ -87,6 +87,7 @@ Ranges and preset counts below come from each type's `panelRadio` table in Quagg
 | JF-17                                                                                      | [1] one 20-preset list shared by COMM1 and COMM2, both 30-399.975                                                 |
 | MiG-29 Fulcrum                                                                             | [1] R-862 V/UHF 100-149.975 + 220-399.975, 20 (cockpit channels 0-19); [2] ARK-19 ADF                             |
 | AJS37                                                                                      | [1] FR 22 103-400 AM, 47: Group 100-139 (indices 1-40), Special 1-3, E, F, G, H Guard 121.5 (indices 41-47)       |
+| C-130J-30                                                                                  | [1] UHF-1/2 225-399.975, 20; [2] VHF-1/2 AM 108-200.975 + FM 30-87.975 and 156-173.975, 10                        |
 | AV8BNA                                                                                     | [1] V/UHF Radio 1 30-400, 26; [2] V/UHF Radio 2 30-400, 26; [3] V/UHF RCS Presets, 30                             |
 | AH-64D_BLK_II                                                                              | [1] ARC-186 VHF AM 108-151.975, 10; [2] ARC-164 UHF 225-399.975, 10; [3] and [4] ARC-201D FM 30-87.975, 10        |
 | OH58D                                                                                      | [1] UHF AM 225-399.975, 20; [2] VHF AM 116-151.975, 20; [3] and [4] VHF FM 30-87.975, 21[^oh58d]                  |

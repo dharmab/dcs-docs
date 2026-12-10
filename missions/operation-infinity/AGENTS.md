@@ -36,6 +36,8 @@ Dynamic spawn at Krymsk and on the Stennis. Templates only apply when the wareho
 
 `F-14BU` is a real type string (Quaggles' datamine, display name "F-14B(U)").
 
+`C-130J-30` is the type string of the ASC C-130J and of the free AI version in `CoreMods/aircraft/C130J`. Its radios come from that entry's `panelRadio`. It has no refuelling receptacle. Its wsType `1, 1, 5, 346` comes from stock ME-saved missions. It has not been checked in a server test yet.
+
 ## Comms Plan
 
 Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
