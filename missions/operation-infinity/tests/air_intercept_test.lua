@@ -559,7 +559,9 @@ h.test("a flight that stops on the taxiway is removed and its airfield closed", 
     taxi(env, g.units, interval * 3, taxiStep())
     env.advance(AirIntercept.config.departureStallTimeout - interval)
     h.ok(g.object:isExist(), "removed before the stall timeout")
-    env.advance(interval)
+    -- Spawns run a frame after the zone check, so check times are fractional
+    -- and the check exactly at the stall timeout can round either way
+    env.advance(interval * 2)
     h.ok(not g.object:isExist(), "blocked flight not removed")
     h.eq(AirIntercept.state.totalAirborne, 0, "slots of the blocked flight")
     h.ok(AirIntercept.state.airfieldState.Mozdok.closedUntil > timer.getTime(), "Mozdok not closed")
