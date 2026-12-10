@@ -51,9 +51,9 @@ AirIntercept = {}
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
     -- Interceptors on the ground are checked at this interval until they take
-    -- off. DCS sometimes starts a "From Runway" flight in a shelter, so it
-    -- taxis first. AI on a runway damaged by an OCA strike stops moving, and
-    -- AI blocked on a taxiway stops partway.
+    -- off. They start hot at parking and taxi to the runway. AI on a runway
+    -- damaged by an OCA strike stops moving, and AI blocked on a taxiway
+    -- stops partway.
     departureCheckInterval = 30,
     -- An aircraft that has not moved departureProgressDistance meters in this
     -- many seconds is stuck. Longer than a normal hold short of the runway.
@@ -247,8 +247,10 @@ function AirIntercept:nearestAirfield(pos)
     return nearest
 end
 
----Build `coalition.addGroup` data for a flight that takes off from the
----airfield's runway and flies toward the target.
+---Build `coalition.addGroup` data for a flight that starts hot at the
+---airfield's parking, takes off, and flies toward the target. In multiplayer
+---DCS turns every AI runway start into a hot parking start, so the flight
+---starts at parking in single player too.
 ---@param airfield InterceptAirfield
 ---@param flightSize integer
 ---@param targetUnit Unit?
@@ -362,8 +364,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                 [1] = {
                     alt = spawn.alt,
                     alt_type = "BARO",
-                    type = "TakeOff",
-                    action = "From Runway",
+                    type = "TakeOffParkingHot",
+                    action = "From Parking Area Hot",
                     airdromeId = airfield.airdromeId,
                     x = spawn.x,
                     y = spawn.y,
@@ -583,8 +585,8 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
         tookOff = false,
         units = {},
     }
-    -- DCS places each aircraft on the runway or a parking spot, not at the
-    -- airbase reference point the group table gives
+    -- DCS places each aircraft at a parking spot, not at the airbase
+    -- reference point the group table gives
     for _, u in ipairs(groupData.units) do
         ---@type InterceptGroundWatch
         local watch = { anchor = nil, anchorTime = spawnTime }

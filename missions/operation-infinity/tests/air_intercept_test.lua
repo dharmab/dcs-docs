@@ -196,7 +196,7 @@ h.test("every intercept airfield ID is the airbase of the same name", function()
 end)
 
 -- A route point off the airdrome makes DCS air-start the group
-h.test("interceptors take off from the runway of their airfield", function()
+h.test("interceptors start hot at the parking of their airfield", function()
     for _, a in ipairs(AirIntercept.state.airfields) do
         local env = setup("Normal")
         env.addPlayer("Viper", a.position.x, a.position.y)
@@ -206,8 +206,8 @@ h.test("interceptors take off from the runway of their airfield", function()
         h.eq(#groups, 1, a.name .. " interceptor groups")
         local takeoff = groups[1].data.route.points[1]
         local base = airbaseById(a.airdromeId):getPoint()
-        h.eq(takeoff.type, "TakeOff", a.name .. " waypoint 1 type")
-        h.eq(takeoff.action, "From Runway", a.name .. " waypoint 1 action")
+        h.eq(takeoff.type, "TakeOffParkingHot", a.name .. " waypoint 1 type")
+        h.eq(takeoff.action, "From Parking Area Hot", a.name .. " waypoint 1 action")
         h.eq(takeoff.airdromeId, a.airdromeId, a.name .. " waypoint 1 airdromeId")
         h.eq(takeoff.x, base.x, a.name .. " waypoint 1 x")
         h.eq(takeoff.y, base.z, a.name .. " waypoint 1 y")
@@ -538,7 +538,7 @@ h.test("a flight that takes off keeps its airfield open", function()
     h.eq(AirIntercept.state.departures[g.name], nil, "departure still watched")
 end)
 
--- DCS can start a "From Runway" flight in a shelter (server test, 2026-12-10)
+-- A flight that starts at a parking spot far from the runway taxis for minutes
 h.test("a flight that taxis longer than the stall timeout is not removed", function()
     local env = setup("Normal")
     local g = mozdokWave(env, 1)
