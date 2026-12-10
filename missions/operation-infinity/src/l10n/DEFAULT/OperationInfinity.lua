@@ -42,14 +42,14 @@ OperationInfinity.config = {
     -- which are generated after the virtualized target groups
     airDefenseUnitReserve = 100,
 
-    -- Mission time limit (8 hours)
-    missionDuration = 28800,
+    -- Mission time limit (seconds)
+    missionDuration = 8 * Measure.hour,
     missionWarnings = {
-        { remaining = 3600, text = "1 hour" },
-        { remaining = 1800, text = "30 minutes" },
-        { remaining = 900, text = "15 minutes" },
-        { remaining = 600, text = "10 minutes" },
-        { remaining = 300, text = "5 minutes" },
+        { remaining = 1 * Measure.hour, text = "1 hour" },
+        { remaining = 30 * Measure.minute, text = "30 minutes" },
+        { remaining = 15 * Measure.minute, text = "15 minutes" },
+        { remaining = 10 * Measure.minute, text = "10 minutes" },
+        { remaining = 5 * Measure.minute, text = "5 minutes" },
     },
     missionEndFlag = "MISSION_TIME_EXPIRED",
 
@@ -1556,8 +1556,6 @@ end
 ---Schedule the mission time limit: warnings before the end, then the end
 ---message and `config.missionEndFlag`.
 function OperationInfinity:startMissionTimer()
-    local SECONDS_PER_HOUR = 3600
-
     log("Starting mission timer - " .. self.config.missionDuration .. " seconds")
 
     ---Issue due time warnings, and end the mission when time runs out. Called
@@ -1588,7 +1586,7 @@ function OperationInfinity:startMissionTimer()
 
         if timeRemaining <= 0 and not OperationInfinity.state.missionTimer.expired then
             OperationInfinity.state.missionTimer.expired = true
-            local durationHours = string.format("%g", OperationInfinity.config.missionDuration / SECONDS_PER_HOUR)
+            local durationHours = string.format("%g", OperationInfinity.config.missionDuration / Measure.hour)
             trigger.action.outTextForCoalition(
                 coalition.side.BLUE,
                 "=== MISSION COMPLETE ===\n\n"
