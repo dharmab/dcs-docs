@@ -65,6 +65,29 @@ function Units:getWaypointActions(groupData)
     return actions
 end
 
+---Build a ComboTask entry that runs an enroute command or option.
+---@param number integer Position in the ComboTask
+---@param action table Command or option, such as `{ id = "SetImmortal", params = { value = true } }`
+---@return table
+function Units:wrappedAction(number, action)
+    return {
+        enabled = true,
+        auto = false,
+        id = "WrappedAction",
+        number = number,
+        params = { action = action },
+    }
+end
+
+---Build a ComboTask entry that sets an AI option.
+---@param number integer Position in the ComboTask
+---@param name integer AI.Option id value
+---@param value integer|boolean
+---@return table
+function Units:optionTask(number, name, value)
+    return self:wrappedAction(number, { id = "Option", params = { name = name, value = value } })
+end
+
 ---@param modulation number 0 for AM, 1 for FM
 ---@return string name "AM", "FM", or the number as a string
 function Units:getModulationName(modulation)

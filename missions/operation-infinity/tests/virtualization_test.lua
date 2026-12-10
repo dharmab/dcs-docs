@@ -185,3 +185,34 @@ h.test("abandoned group calls onDestroyed once", function()
     checkAbandoned(env, vGroup, calls)
     h.eq(destroyedCalls, 1)
 end)
+
+local function registerPermanent(name)
+    return Virtualization:registerPermanentGroup({
+        name = name,
+        center = CENTER,
+        units = { { type = "1L13 EWR", x = CENTER.x, y = CENTER.y } },
+    })
+end
+
+h.test("permanent group abandoned when addGroup creates no units", function()
+    local env = h.load()
+    local failing = registerPermanent("Test-EWR-Empty")
+    local working = registerPermanent("Test-EWR")
+    stubAddGroup(function(countryId, category, data)
+        if data.name:find("^Test%-EWR%-Empty") then
+            local empty = {}
+            for k, v in pairs(data) do
+                empty[k] = v
+            end
+            empty.units = {}
+            return env.addGroup(countryId, category, empty)
+        end
+        return env.addGroup(countryId, category, data)
+    end)
+    Virtualization:spawnPermanentGroupsBatched(function() end)
+    env.advance(1)
+    h.ok(not failing.isSpawned, "empty permanent group marked spawned")
+    h.ok(failing.spawnFailed, "empty permanent group not marked spawnFailed")
+    h.ok(working.isSpawned, "permanent group after the failed one not spawned")
+    h.ok(liveGroup(env, working), "permanent group has no live group")
+end)
