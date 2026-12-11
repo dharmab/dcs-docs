@@ -34,6 +34,8 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 Dynamic spawn at Krymsk and on the Stennis. Templates only apply when the warehouse stock entry links them with `linkDynTempl`, so both bases stock each type explicitly (`unlimitedAircrafts = false`, per-type `unlimited = true`).
 
+Players can select a template group's slot. `lateActivation = true` keeps the aircraft from spawning, so the player has no aircraft and `coalition.getPlayers` does not list them. `checkTemplateSlots` runs in the player check loop. It compares each player's `net.get_player_info(id, 'slot')` with the template unit IDs, sends the player a message as group text and in chat, and moves them to spectators with `net.force_player_slot` after `TEMPLATE_SLOT_KICK_DELAY`. This has not been checked in a server test yet, including whether group text reaches a player in an unspawned group.
+
 `F-14BU` is a real type string (display name "F-14B(U)").
 
 Not yet checked in a server test: `C-130J-30`, `C-101EB`, `C-101CC`, `MB-339A`, `L-39C`, and `L-39ZA`. Their radios are read from `panelRadio` in Quaggles' datamine. The `C-130J-30` wsType is copied from stock ME-saved missions. The others' wsTypes are the datamine `attribute` first three numbers plus `WorldID`. The L-39 R-832M and the MB-339A SRT-651/N number presets from 0 (`firstChannel`).

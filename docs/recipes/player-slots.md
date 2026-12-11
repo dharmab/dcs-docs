@@ -137,12 +137,12 @@ The Stennis definition has `numParking = 4`, so only a handful of aircraft can s
 
 ### Dynamic Spawn Template Group
 
-A template group requires `dynSpawnTemplate = true` and `lateActivation = true` at the group level. `lateActivation` keeps the template out of the traditional slot selection screen:
+A template group has `dynSpawnTemplate = true` at the group level. `lateActivation = true` keeps the template aircraft from spawning at mission start. Players can still select the template's slot:
 
 ```lua
 [1] = {
     ["dynSpawnTemplate"] = true,  -- Marks this as a dynamic spawn template
-    ["lateActivation"] = true,    -- Hides from traditional slot screen
+    ["lateActivation"] = true,    -- Keeps the template aircraft from spawning
     ["groupId"] = 1,
     ["name"] = "F-4E Template",
     ["task"] = "CAP",
@@ -224,7 +224,7 @@ A template group requires `dynSpawnTemplate = true` and `lateActivation = true` 
 
 - Multiplayer only (not available in singleplayer)
 - Supercarrier module behavior is unverified (older notes claim dynamic spawn does not work on it). Carriers in general are supported; see "Enabling Dynamic Spawn on a Ship"
-- Template groups must use `lateActivation = true` to prevent them from appearing as traditional slots
+- Template groups appear in the slot list as traditional slots. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. A mission script can find these players by comparing `net.get_player_info(playerID, 'slot')` with the template unit IDs, and move them to spectators with `net.force_player_slot(playerID, 0, '')`
 - Each aircraft type needs its own template if you want custom waypoints
 - Hot start requires `allowHotStart = true` in the warehouse configuration; without it, only cold start is available
 
@@ -258,24 +258,24 @@ Player aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
 
 ### Group-Level Fields
 
-| Field              | Type    | Description                                                                      |
-| ------------------ | ------- | -------------------------------------------------------------------------------- |
-| `groupId`          | number  | Unique group ID (must be unique across all groups in mission)                    |
-| `name`             | string  | Group name (displayed in mission planning)                                       |
-| `task`             | string  | Primary task (e.g., "CAP", "CAS", "Ground Attack")                               |
-| `units`            | table   | Array of unit definitions                                                        |
-| `route`            | table   | Route with waypoints                                                             |
-| `x`                | number  | Initial X position (meters, map coordinates)                                     |
-| `y`                | number  | Initial Y position (meters, map coordinates)                                     |
-| `hidden`           | boolean | Hidden on planning map                                                           |
-| `uncontrolled`     | boolean | Starts with engines off, no AI control                                           |
-| `communication`    | boolean | Radio communications enabled                                                     |
-| `frequency`        | number  | Radio frequency (MHz)                                                            |
-| `modulation`       | number  | Radio modulation (0=AM, 1=FM)                                                    |
-| `start_time`       | number  | Spawn time offset from mission start (seconds)                                   |
-| `radioSet`         | boolean | Use preset radio frequencies                                                     |
-| `dynSpawnTemplate` | boolean | (Dynamic spawn only) Marks group as a template                                   |
-| `lateActivation`   | boolean | (Dynamic spawn only) Set to `true` to hide template from traditional slot screen |
+| Field              | Type    | Description                                                   |
+| ------------------ | ------- | ------------------------------------------------------------- |
+| `groupId`          | number  | Unique group ID (must be unique across all groups in mission) |
+| `name`             | string  | Group name (displayed in mission planning)                    |
+| `task`             | string  | Primary task (e.g., "CAP", "CAS", "Ground Attack")            |
+| `units`            | table   | Array of unit definitions                                     |
+| `route`            | table   | Route with waypoints                                          |
+| `x`                | number  | Initial X position (meters, map coordinates)                  |
+| `y`                | number  | Initial Y position (meters, map coordinates)                  |
+| `hidden`           | boolean | Hidden on planning map                                        |
+| `uncontrolled`     | boolean | Starts with engines off, no AI control                        |
+| `communication`    | boolean | Radio communications enabled                                  |
+| `frequency`        | number  | Radio frequency (MHz)                                         |
+| `modulation`       | number  | Radio modulation (0=AM, 1=FM)                                 |
+| `start_time`       | number  | Spawn time offset from mission start (seconds)                |
+| `radioSet`         | boolean | Use preset radio frequencies                                  |
+| `dynSpawnTemplate` | boolean | (Dynamic spawn only) Marks group as a template                |
+| `lateActivation`   | boolean | Group does not spawn until a trigger or script activates it   |
 
 ### Unit-Level Fields
 
