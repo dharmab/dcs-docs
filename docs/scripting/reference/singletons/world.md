@@ -73,14 +73,14 @@ The `world.getPlayer` function returns the player's unit in single-player missio
 ## world.getAirbases
 
 ```lua
-table world.getAirbases(number coalitionId)
+table world.getAirbases(number coalitionID)
 ```
 
 The `world.getAirbases` function returns all airbases belonging to a coalition. The returned list includes airports, FARPs, and carrier ships.
 
 **Parameters:**
 
-- `coalitionId` (number): Optional. If provided, the function returns only airbases for that coalition.
+- `coalitionID` (number): Optional. If provided, the function returns only airbases for that coalition.
 
 **Returns:** An array of Airbase objects.
 

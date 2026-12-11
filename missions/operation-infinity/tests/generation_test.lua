@@ -21,17 +21,17 @@ local function spawnEverything(env)
     env.advance(120)
 end
 
-local function checkUniqueIds(env)
-    local groupIds, groupNames, unitIds, unitNames = {}, {}, {}, {}
+local function checkUniqueIDs(env)
+    local groupIDs, groupNames, unitIDs, unitNames = {}, {}, {}, {}
     for _, g in ipairs(env.groups) do
-        local id = g.groupId
-        h.ok(not groupIds[id], "duplicate groupId " .. tostring(id) .. " (" .. g.name .. ")")
-        groupIds[id] = g.name
+        local id = g.groupID
+        h.ok(not groupIDs[id], "duplicate group ID " .. tostring(id) .. " (" .. g.name .. ")")
+        groupIDs[id] = g.name
         h.ok(not groupNames[g.name], "duplicate group name " .. g.name)
         groupNames[g.name] = true
         for _, u in ipairs(g.units) do
-            h.ok(not unitIds[u.unitId], "duplicate unitId " .. tostring(u.unitId) .. " (" .. u.name .. ")")
-            unitIds[u.unitId] = true
+            h.ok(not unitIDs[u.unitID], "duplicate unit ID " .. tostring(u.unitID) .. " (" .. u.name .. ")")
+            unitIDs[u.unitID] = true
             h.ok(not unitNames[u.name], "duplicate unit name " .. u.name)
             unitNames[u.name] = true
         end
@@ -141,7 +141,7 @@ local function checkCompoundPlacement(env)
     h.eq(compoundStatics, #env.statics, "statics outside a compound")
     for _, static in ipairs(env.statics) do
         local data = static.data
-        h.eq(static.countryId, country.id.CJTF_RED, data.name .. " country")
+        h.eq(static.countryID, country.id.CJTF_RED, data.name .. " country")
         h.ok(type(data.category) == "string" and type(data.shape_name) == "string", data.name .. " has no category")
         checkPosition(data.name, data)
     end
@@ -244,7 +244,7 @@ local function checkNoIsafTypesInRedGroups()
     local groupLists = { Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }
     for _, groups in ipairs(groupLists) do
         for _, group in ipairs(groups) do
-            local isRed = group.countryId == country.id.CJTF_RED
+            local isRed = group.countryID == country.id.CJTF_RED
             if isRed then
                 for _, unit in ipairs(group.units) do
                     h.ok(not isafTypes[unit.type], group.name .. " uses ISAF type " .. unit.type)
@@ -307,7 +307,7 @@ for _, combo in ipairs(combos) do
                 for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
                     h.ok(pGroup.isSpawned, pGroup.name .. " permanent group did not spawn")
                 end
-                checkUniqueIds(env)
+                checkUniqueIDs(env)
                 checkUnitData(env)
                 checkGroundPlacement(env)
                 checkLog(env)

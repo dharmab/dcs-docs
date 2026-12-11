@@ -4,7 +4,7 @@ An Airbase object is an airport, a FARP (Forward Arming and Refueling Point), or
 
 Inherits from: [Object](object.md), [CoalitionObject](coalition-object.md)
 
-`Airbase.getByName("name")`, `coalition.getAirbases(coalitionId)` (all airbases of a coalition), and `world.getAirbases()` (all airbases) return Airbase objects.
+`Airbase.getByName("name")`, `coalition.getAirbases(coalitionID)` (all airbases of a coalition), and `world.getAirbases()` (all airbases) return Airbase objects.
 
 The `Airbase.Category` enum defines the airbase categories:
 
@@ -127,14 +127,14 @@ The `airbase:setRadioSilentMode` method enables or disables the airbase's radio.
 ## airbase:setCoalition
 
 ```lua
-nil airbase:setCoalition(number coalitionId)
+nil airbase:setCoalition(number coalitionID)
 ```
 
 The `airbase:setCoalition` method changes the airbase's coalition, effectively capturing it.
 
 **Parameters:**
 
-- `coalitionId` (number): The new coalition from `coalition.side`.
+- `coalitionID` (number): The new coalition from `coalition.side`.
 
 ```lua
 airbase:setCoalition(coalition.side.BLUE)

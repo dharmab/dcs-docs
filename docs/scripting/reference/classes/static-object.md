@@ -4,7 +4,7 @@ A StaticObject is a non-moving object placed in the mission, such as a building,
 
 Inherits from: [Object](object.md), [CoalitionObject](coalition-object.md)
 
-`StaticObject.getByName("name")` and `coalition.getStaticObjects(coalitionId)` (all static objects of a coalition) return StaticObject objects.
+`StaticObject.getByName("name")` and `coalition.getStaticObjects(coalitionID)` (all static objects of a coalition) return StaticObject objects.
 
 ## StaticObject.getByName
 

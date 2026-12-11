@@ -3,7 +3,7 @@
 -- Keep in sync with docs/scripting/reference. Each function notes its page.
 
 -- Not covered by docs/scripting/reference yet
----@alias functionId number
+---@alias functionID number
 
 ---@class Warehouse
 Warehouse = {}
@@ -496,8 +496,8 @@ function Airbase:getUnit(index) end
 function Airbase:getWarehouse() end
 
 -- docs/scripting/reference/classes/airbase.md
----@param coalitionId number
-function Airbase:setCoalition(coalitionId) end
+---@param coalitionID number
+function Airbase:setCoalition(coalitionID) end
 
 -- docs/scripting/reference/classes/airbase.md
 ---@param silent boolean
@@ -520,64 +520,64 @@ function atmosphere.getWind(position) end
 function atmosphere.getWindWithTurbulence(position) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param countryId number
+---@param countryID number
 ---@param groupCategory number
 ---@param groupData table
 ---@return Group
-function coalition.addGroup(countryId, groupCategory, groupData) end
+function coalition.addGroup(countryID, groupCategory, groupData) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@param refPoint table
-function coalition.addRefPoint(coalitionId, refPoint) end
+function coalition.addRefPoint(coalitionID, refPoint) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param countryId number
+---@param countryID number
 ---@param staticData table
 ---@return StaticObject
-function coalition.addStaticObject(countryId, staticData) end
+function coalition.addStaticObject(countryID, staticData) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@return table
-function coalition.getAirbases(coalitionId) end
+function coalition.getAirbases(coalitionID) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param countryId number
+---@param countryID number
 ---@return number
-function coalition.getCountryCoalition(countryId) end
+function coalition.getCountryCoalition(countryID) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@param groupCategory? number
 ---@return table
-function coalition.getGroups(coalitionId, groupCategory) end
+function coalition.getGroups(coalitionID, groupCategory) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@return Vec3
-function coalition.getMainRefPoint(coalitionId) end
+function coalition.getMainRefPoint(coalitionID) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@return table
-function coalition.getPlayers(coalitionId) end
+function coalition.getPlayers(coalitionID) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@return table
-function coalition.getRefPoints(coalitionId) end
+function coalition.getRefPoints(coalitionID) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@param serviceType number
 ---@return table
-function coalition.getServiceProviders(coalitionId, serviceType) end
+function coalition.getServiceProviders(coalitionID, serviceType) end
 
 -- docs/scripting/reference/singletons/coalition.md
----@param coalitionId number
+---@param coalitionID number
 ---@return table
-function coalition.getStaticObjects(coalitionId) end
+function coalition.getStaticObjects(coalitionID) end
 
 -- docs/scripting/reference/classes/coalition-object.md
 ---@return number
@@ -635,9 +635,9 @@ function Controller:setCommand(command) end
 function Controller:setOnOff(on) end
 
 -- docs/scripting/reference/classes/controller.md
----@param optionId number
+---@param optionID number
 ---@param value any
-function Controller:setOption(optionId, value) end
+function Controller:setOption(optionID, value) end
 
 -- docs/scripting/reference/classes/controller.md
 ---@param speed number
@@ -814,22 +814,22 @@ function land.profile(start, finish) end
 function missionCommands.addCommand(name, path, handler, argument) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
----@param coalitionId number
+---@param coalitionID number
 ---@param name string
 ---@param path? table
 ---@param handler function
 ---@param argument any
 ---@return table
-function missionCommands.addCommandForCoalition(coalitionId, name, path, handler, argument) end
+function missionCommands.addCommandForCoalition(coalitionID, name, path, handler, argument) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
----@param groupId number
+---@param groupID number
 ---@param name string
 ---@param path? table
 ---@param handler function
 ---@param argument any
 ---@return table
-function missionCommands.addCommandForGroup(groupId, name, path, handler, argument) end
+function missionCommands.addCommandForGroup(groupID, name, path, handler, argument) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
 ---@param name string
@@ -838,32 +838,32 @@ function missionCommands.addCommandForGroup(groupId, name, path, handler, argume
 function missionCommands.addSubMenu(name, path) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
----@param coalitionId number
+---@param coalitionID number
 ---@param name string
 ---@param path? table
 ---@return table
-function missionCommands.addSubMenuForCoalition(coalitionId, name, path) end
+function missionCommands.addSubMenuForCoalition(coalitionID, name, path) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
----@param groupId number
+---@param groupID number
 ---@param name string
 ---@param path? table
 ---@return table
-function missionCommands.addSubMenuForGroup(groupId, name, path) end
+function missionCommands.addSubMenuForGroup(groupID, name, path) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
 ---@param path table
 function missionCommands.removeItem(path) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
----@param coalitionId number
+---@param coalitionID number
 ---@param path table
-function missionCommands.removeItemForCoalition(coalitionId, path) end
+function missionCommands.removeItemForCoalition(coalitionID, path) end
 
 -- docs/scripting/reference/singletons/mission-commands.md
----@param groupId number
+---@param groupID number
 ---@param path table
-function missionCommands.removeItemForGroup(groupId, path) end
+function missionCommands.removeItemForGroup(groupID, path) end
 
 -- docs/scripting/reference/singletons/net.md
 ---@param state string
@@ -1056,23 +1056,23 @@ function timer.getTime() end
 function timer.getTime0() end
 
 -- docs/scripting/reference/singletons/timer.md
----@param id functionId
+---@param id functionID
 function timer.removeFunction(id) end
 
 -- docs/scripting/reference/singletons/timer.md
 ---@param callback function
 ---@param argument any
 ---@param runTime number
----@return functionId
+---@return functionID
 function timer.scheduleFunction(callback, argument, runTime) end
 
 -- docs/scripting/reference/singletons/timer.md
----@param id functionId
+---@param id functionID
 ---@param newTime number
 function timer.setFunctionTime(id, newTime) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param id number
 ---@param startPoint Vec3
 ---@param endPoint Vec3
@@ -1082,7 +1082,7 @@ function timer.setFunctionTime(id, newTime) end
 ---@param readOnly boolean
 ---@param message string
 function trigger.action.arrowToAll(
-    coalitionId,
+    coalitionID,
     id,
     startPoint,
     endPoint,
@@ -1095,7 +1095,7 @@ function trigger.action.arrowToAll(
 end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param id number
 ---@param center Vec3
 ---@param radius number
@@ -1104,7 +1104,7 @@ end
 ---@param lineType number
 ---@param readOnly? boolean
 ---@param message? string
-function trigger.action.circleToAll(coalitionId, id, center, radius, color, fillColor, lineType, readOnly, message) end
+function trigger.action.circleToAll(coalitionID, id, center, radius, color, fillColor, lineType, readOnly, message) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param unitName string
@@ -1134,7 +1134,7 @@ function trigger.action.explosion(position, power) end
 function trigger.action.illuminationBomb(position, power) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param id number
 ---@param startPoint Vec3
 ---@param endPoint Vec3
@@ -1142,7 +1142,7 @@ function trigger.action.illuminationBomb(position, power) end
 ---@param lineType number
 ---@param readOnly? boolean
 ---@param message? string
-function trigger.action.lineToAll(coalitionId, id, startPoint, endPoint, color, lineType, readOnly, message) end
+function trigger.action.lineToAll(coalitionID, id, startPoint, endPoint, color, lineType, readOnly, message) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param id number
@@ -1156,51 +1156,51 @@ function trigger.action.markToAll(id, text, position, readOnly, message) end
 ---@param id number
 ---@param text string
 ---@param position Vec3
----@param coalitionId number
+---@param coalitionID number
 ---@param readOnly? boolean
 ---@param message? string
-function trigger.action.markToCoalition(id, text, position, coalitionId, readOnly, message) end
+function trigger.action.markToCoalition(id, text, position, coalitionID, readOnly, message) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param id number
 ---@param text string
 ---@param position Vec3
----@param groupId number
+---@param groupID number
 ---@param readOnly? boolean
 ---@param message? string
-function trigger.action.markToGroup(id, text, position, groupId, readOnly, message) end
+function trigger.action.markToGroup(id, text, position, groupID, readOnly, message) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param shapeId number
----@param coalitionId number
+---@param shapeID number
+---@param coalitionID number
 ---@param id number
 ---@param point1 Vec3
 ---@param ... any
-function trigger.action.markupToAll(shapeId, coalitionId, id, point1, ...) end
+function trigger.action.markupToAll(shapeID, coalitionID, id, point1, ...) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param soundFile string
 function trigger.action.outSound(soundFile) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param soundFile string
-function trigger.action.outSoundForCoalition(coalitionId, soundFile) end
+function trigger.action.outSoundForCoalition(coalitionID, soundFile) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param countryId number
+---@param countryID number
 ---@param soundFile string
-function trigger.action.outSoundForCountry(countryId, soundFile) end
+function trigger.action.outSoundForCountry(countryID, soundFile) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param groupId number
+---@param groupID number
 ---@param soundFile string
-function trigger.action.outSoundForGroup(groupId, soundFile) end
+function trigger.action.outSoundForGroup(groupID, soundFile) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param unitId number
+---@param unitID number
 ---@param soundFile string
-function trigger.action.outSoundForUnit(unitId, soundFile) end
+function trigger.action.outSoundForUnit(unitID, soundFile) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param text string
@@ -1209,32 +1209,32 @@ function trigger.action.outSoundForUnit(unitId, soundFile) end
 function trigger.action.outText(text, displayTime, clearView) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param text string
 ---@param displayTime number
 ---@param clearView? boolean
-function trigger.action.outTextForCoalition(coalitionId, text, displayTime, clearView) end
+function trigger.action.outTextForCoalition(coalitionID, text, displayTime, clearView) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param countryId number
+---@param countryID number
 ---@param text string
 ---@param displayTime number
 ---@param clearView? boolean
-function trigger.action.outTextForCountry(countryId, text, displayTime, clearView) end
+function trigger.action.outTextForCountry(countryID, text, displayTime, clearView) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param groupId number
+---@param groupID number
 ---@param text string
 ---@param displayTime number
 ---@param clearView? boolean
-function trigger.action.outTextForGroup(groupId, text, displayTime, clearView) end
+function trigger.action.outTextForGroup(groupID, text, displayTime, clearView) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param unitId number
+---@param unitID number
 ---@param text string
 ---@param displayTime number
 ---@param clearView? boolean
-function trigger.action.outTextForUnit(unitId, text, displayTime, clearView) end
+function trigger.action.outTextForUnit(unitID, text, displayTime, clearView) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param group Group
@@ -1242,7 +1242,7 @@ function trigger.action.outTextForUnit(unitId, text, displayTime, clearView) end
 function trigger.action.pushAITask(group, taskIndex) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param id number
 ---@param point1 Vec3
 ---@param point2 Vec3
@@ -1254,7 +1254,7 @@ function trigger.action.pushAITask(group, taskIndex) end
 ---@param readOnly boolean
 ---@param message string
 function trigger.action.quadToAll(
-    coalitionId,
+    coalitionID,
     id,
     point1,
     point2,
@@ -1279,7 +1279,7 @@ end
 function trigger.action.radioTransmission(soundFile, position, modulation, loop, frequency, power, name) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param id number
 ---@param startPoint Vec3
 ---@param endPoint Vec3
@@ -1289,7 +1289,7 @@ function trigger.action.radioTransmission(soundFile, position, modulation, loop,
 ---@param readOnly boolean
 ---@param message string
 function trigger.action.rectToAll(
-    coalitionId,
+    coalitionID,
     id,
     startPoint,
     endPoint,
@@ -1336,7 +1336,7 @@ function trigger.action.smoke(position, smokeColor) end
 function trigger.action.stopRadioTransmission(name) end
 
 -- docs/scripting/reference/singletons/trigger.md
----@param coalitionId number
+---@param coalitionID number
 ---@param id number
 ---@param point Vec3
 ---@param color table
@@ -1344,7 +1344,7 @@ function trigger.action.stopRadioTransmission(name) end
 ---@param fontSize number
 ---@param readOnly boolean
 ---@param text string
-function trigger.action.textToAll(coalitionId, id, point, color, fillColor, fontSize, readOnly, text) end
+function trigger.action.textToAll(coalitionID, id, point, color, fillColor, fontSize, readOnly, text) end
 
 -- docs/scripting/reference/singletons/trigger.md
 ---@param flagName string
@@ -1431,9 +1431,9 @@ function Weapon:getTarget() end
 function world.addEventHandler(handler) end
 
 -- docs/scripting/reference/singletons/world.md
----@param coalitionId? number
+---@param coalitionID? number
 ---@return table
-function world.getAirbases(coalitionId) end
+function world.getAirbases(coalitionID) end
 
 -- docs/scripting/reference/singletons/world.md
 ---@return table

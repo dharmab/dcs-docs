@@ -1,8 +1,8 @@
 # AI Options
 
-Options configure AI behavior settings. They are set using `controller:setOption(optionId, value)`:
+Options configure AI behavior settings. They are set using `controller:setOption(optionID, value)`:
 
-- `optionId` identifies **which option** to change. Constants under `AI.Option.<domain>.id` are numeric IDs.
+- `optionID` identifies **which option** to change. Constants under `AI.Option.<domain>.id` are numeric IDs.
 - `value` specifies **the setting** for that option. Depending on the option, this is a boolean (`true` or `false`), an enum value, or another number.
 
 ```lua
@@ -125,7 +125,7 @@ The `RTB_ON_BINGO` option controls whether aircraft automatically return to base
 
 | Argument   | Type              | Meaning                                                               |
 | ---------- | ----------------- | --------------------------------------------------------------------- |
-| `optionId` | Number            | `AI.Option.Air.id.RTB_ON_BINGO` (numeric ID `6`) selects this option. |
+| `optionID` | Number            | `AI.Option.Air.id.RTB_ON_BINGO` (numeric ID `6`) selects this option. |
 | `value`    | Boolean or number | See the values below.                                                 |
 
 | Value   | Behavior                                                                           |

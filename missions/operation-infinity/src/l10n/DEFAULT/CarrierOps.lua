@@ -103,7 +103,7 @@ CarrierOps.config = {
     planeGuard = {
         groupName = "Angel",
         type = "SH-60B",
-        countryId = country.id.CJTF_BLUE,
+        countryID = country.id.CJTF_BLUE,
         altitude = 300 * Measure.foot,
         -- Station relative to the carrier's bow (meters)
         ahead = 300,
@@ -315,13 +315,13 @@ function CarrierOps:activateCarrierSystems(carrierUnit)
         return
     end
 
-    for _, actionId in ipairs(CARRIER_SYSTEM_ACTIONS) do
-        local params = actions[actionId]
+    for _, actionID in ipairs(CARRIER_SYSTEM_ACTIONS) do
+        local params = actions[actionID]
         if params then
             params.unitId = carrierUnit:getID()
-            controller:setCommand({ id = actionId, params = params })
+            controller:setCommand({ id = actionID, params = params })
         else
-            log("WARNING: " .. actionId .. " missing from the carrier's first waypoint")
+            log("WARNING: " .. actionID .. " missing from the carrier's first waypoint")
         end
     end
     local unitData = groupData.units[1]
@@ -629,7 +629,7 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
         },
     }
 
-    local ok, result = pcall(coalition.addGroup, cfg.countryId, Group.Category.HELICOPTER, groupData)
+    local ok, result = pcall(coalition.addGroup, cfg.countryID, Group.Category.HELICOPTER, groupData)
     if not ok or not result then
         log("ERROR: Failed to spawn plane guard: " .. tostring(result))
         return

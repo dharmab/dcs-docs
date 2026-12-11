@@ -2,7 +2,7 @@
 
 A Group object is a group of units. AI is controlled per group.
 
-`Group.getByName("name")` (Mission Editor name), `unit:getGroup()`, and `coalition.getGroups(coalitionId)` (all groups of a coalition) return Group objects.
+`Group.getByName("name")` (Mission Editor name), `unit:getGroup()`, and `coalition.getGroups(coalitionID)` (all groups of a coalition) return Group objects.
 
 The `Group.Category` enum defines the group categories:
 
@@ -109,8 +109,8 @@ The `group:getID` method returns the group's unique numeric ID. Group-specific m
 **Returns:** The group ID as a number.
 
 ```lua
-local groupId = group:getID()
-missionCommands.addCommandForGroup(groupId, "Request Support", nil, requestSupport)
+local groupID = group:getID()
+missionCommands.addCommandForGroup(groupID, "Request Support", nil, requestSupport)
 ```
 
 ## group:getUnit

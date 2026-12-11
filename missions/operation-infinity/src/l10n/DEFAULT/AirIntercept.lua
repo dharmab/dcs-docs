@@ -38,7 +38,7 @@ AirIntercept = {}
 ---An Erusean airfield that launches interceptors.
 ---@class InterceptAirfield
 ---@field name string
----@field airdromeId integer
+---@field airdromeID integer
 ---@field position Vec2 Airbase reference point
 ---@field altitude number Meters
 
@@ -310,7 +310,7 @@ function AirIntercept:resolveAirfield(name)
     local p = airbase:getPoint()
     return {
         name = name,
-        airdromeId = airbase:getID(),
+        airdromeID = airbase:getID(),
         position = { x = p.x, y = p.z },
         altitude = p.y,
     }
@@ -396,8 +396,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local payload = UnitTemplates:getPayload(self.state.difficulty, aircraftType)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
-    local groupId = IDs:getNextGroupId()
-    local groupName = INTERCEPTOR_PREFIX .. groupId
+    local groupID = IDs:getNextGroupID()
+    local groupName = INTERCEPTOR_PREFIX .. groupID
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
@@ -413,10 +413,10 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     -- Build units
     local units = {}
     for i = 1, flightSize do
-        local unitId = IDs:getNextUnitId()
+        local unitID = IDs:getNextUnitID()
 
         local unit = {
-            unitId = unitId,
+            unitId = unitID,
             name = groupName .. "-" .. i,
             type = aircraftType,
             skill = skill,
@@ -427,19 +427,19 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
             speed = TAKEOFF_SPEED,
             heading = heading,
             psi = -heading,
-            onboard_num = string.format("%03d", unitId % ONBOARD_NUMBER_RANGE),
+            onboard_num = string.format("%03d", unitID % ONBOARD_NUMBER_RANGE),
             livery_id = "default",
             payload = payload or self.config.defaultPayload,
         }
 
         if NUMERIC_CALLSIGN_TYPES[aircraftType] then
-            unit.callsign = NUMERIC_CALLSIGN_BASE + unitId % NUMERIC_CALLSIGN_RANGE
+            unit.callsign = NUMERIC_CALLSIGN_BASE + unitID % NUMERIC_CALLSIGN_RANGE
         else
             unit.callsign = {
                 [1] = CHEVY_CALLSIGN_INDEX,
-                [2] = math.floor(groupId / CALLSIGN_DIGIT_BASE) % CALLSIGN_DIGIT_BASE + 1,
+                [2] = math.floor(groupID / CALLSIGN_DIGIT_BASE) % CALLSIGN_DIGIT_BASE + 1,
                 [3] = i,
-                ["name"] = "Chevy" .. ((groupId % CALLSIGN_DIGIT_BASE) + 1) .. i,
+                ["name"] = "Chevy" .. ((groupID % CALLSIGN_DIGIT_BASE) + 1) .. i,
             }
         end
 
@@ -448,7 +448,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
 
     -- Build group data
     local groupData = {
-        groupId = groupId,
+        groupId = groupID,
         name = groupName,
         task = "CAP",
         modulation = MODULATION_AM,
@@ -467,7 +467,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                     alt_type = "BARO",
                     type = "TakeOffParkingHot",
                     action = "From Parking Area Hot",
-                    airdromeId = airfield.airdromeId,
+                    airdromeId = airfield.airdromeID,
                     x = spawn.x,
                     y = spawn.y,
                     speed = TAKEOFF_SPEED,

@@ -77,12 +77,12 @@ function Mock.install(options)
     ---@field messages string[] trigger.action.outText* text
     ---@field markers { id: integer, text: string, pos: Vec3 }[]
     ---@field drawings { kind: string, args: any[] }[]
-    ---@field menus table[] F10 menu items, as `{ name, parent, fn, arg, groupId }`
+    ---@field menus table[] F10 menu items, as `{ name, parent, fn, arg, groupID }`
     ---@field flags table<string|integer, any> User flags
     ---@field groups MockGroupRecord[] Group records in spawn order
     ---@field groupsByName table<string, MockGroupRecord> Live groups
     ---@field unitsByName table<string, MockUnitRecord> Live units
-    ---@field statics { countryId: integer, data: table }[] Static objects from coalition.addStaticObject, in spawn order
+    ---@field statics { countryID: integer, data: table }[] Static objects from coalition.addStaticObject, in spawn order
     ---@field players MockUnitRecord[]
     ---@field detections table<string, Object[]> Group name to the objects its controller detects
     ---@field eventHandlers table[]
@@ -91,7 +91,7 @@ function Mock.install(options)
     local env = {
         now = 0,
         queue = {},
-        nextFunctionId = 0,
+        nextFunctionID = 0,
         log = {},
         messages = {},
         markers = {},
@@ -110,13 +110,13 @@ function Mock.install(options)
             return terrain:surfaceAt(x, z)
         end,
         wind = options.wind or { x = 0, z = 0 },
-        nextObjectId = AUTO_ID_START,
+        nextObjectID = AUTO_ID_START,
     }
 
     ---@return integer id
-    local function newObjectId()
-        env.nextObjectId = env.nextObjectId + 1
-        return env.nextObjectId
+    local function newObjectID()
+        env.nextObjectID = env.nextObjectID + 1
+        return env.nextObjectID
     end
 
     -- env and timer
@@ -144,9 +144,9 @@ function Mock.install(options)
             return 0
         end,
         scheduleFunction = function(fn, arg, time)
-            env.nextFunctionId = env.nextFunctionId + 1
-            env.queue[env.nextFunctionId] = { fn = fn, arg = arg, time = time }
-            return env.nextFunctionId
+            env.nextFunctionID = env.nextFunctionID + 1
+            env.queue[env.nextFunctionID] = { fn = fn, arg = arg, time = time }
+            return env.nextFunctionID
         end,
         removeFunction = function(id)
             env.queue[id] = nil
@@ -164,23 +164,23 @@ function Mock.install(options)
     function env.advance(seconds)
         local stop = env.now + seconds
         while true do
-            local nextId, nextEntry
+            local nextID, nextEntry
             for id, entry in pairs(env.queue) do
                 if
                     entry.time <= stop
-                    and (not nextEntry or entry.time < nextEntry.time or (entry.time == nextEntry.time and id < nextId))
+                    and (not nextEntry or entry.time < nextEntry.time or (entry.time == nextEntry.time and id < nextID))
                 then
-                    nextId, nextEntry = id, entry
+                    nextID, nextEntry = id, entry
                 end
             end
             if not nextEntry then
                 break
             end
-            env.queue[nextId] = nil
+            env.queue[nextID] = nil
             env.now = math.max(env.now, nextEntry.time)
             local nextTime = nextEntry.fn(nextEntry.arg, env.now)
             if nextTime then
-                env.queue[nextId] = { fn = nextEntry.fn, arg = nextEntry.arg, time = math.max(nextTime, env.now) }
+                env.queue[nextID] = { fn = nextEntry.fn, arg = nextEntry.arg, time = math.max(nextTime, env.now) }
             end
         end
         env.now = stop
@@ -309,7 +309,7 @@ function Mock.install(options)
         end
 
         function unit:getID()
-            return unitRecord.unitId
+            return unitRecord.unitID
         end
 
         function unit:isExist()
@@ -347,7 +347,7 @@ function Mock.install(options)
         end
 
         function unit:getCountry()
-            return groupRecord.countryId
+            return groupRecord.countryID
         end
 
         function unit:getLife()
@@ -393,12 +393,12 @@ function Mock.install(options)
 
     ---Create a group from a mission-format group table. Used by
     ---coalition.addGroup and by the mission file loader.
-    ---@param countryId number
+    ---@param countryID number
     ---@param category number Group.Category
     ---@param data table Mission-format group table
     ---@param extra? { lateActivation?: boolean, fromMission?: boolean }
     ---@return MockGroup group
-    function env.addGroup(countryId, category, data, extra)
+    function env.addGroup(countryID, category, data, extra)
         extra = extra or {}
         ---State of a mock group. Tests read and change it directly.
         ---@class MockGroupRecord
@@ -408,12 +408,12 @@ function Mock.install(options)
         ---@field on boolean? Set by Controller.setOnOff
         local record = {
             name = data.name,
-            groupId = data.groupId or newObjectId(),
+            groupID = data.groupId or newObjectID(),
             data = data,
-            countryId = countryId,
+            countryID = countryID,
             category = category,
             unitCategory = UNIT_CATEGORY_BY_GROUP[category],
-            side = BLUE_COUNTRIES[countryId] and 2 or 1,
+            side = BLUE_COUNTRIES[countryID] and 2 or 1,
             alive = true,
             active = not extra.lateActivation,
             fromMission = extra.fromMission or false,
@@ -441,7 +441,7 @@ function Mock.install(options)
             local unitRecord = {
                 name = u.name,
                 type = u.type,
-                unitId = u.unitId or newObjectId(),
+                unitID = u.unitId or newObjectID(),
                 x = u.x,
                 z = u.y,
                 alt = u.alt or defaultAlt,
@@ -463,7 +463,7 @@ function Mock.install(options)
         end
 
         function group:getID()
-            return record.groupId
+            return record.groupID
         end
 
         function group:isExist()
@@ -583,13 +583,13 @@ function Mock.install(options)
     ---@param name string Group, unit, and player name
     ---@param x number
     ---@param z number
-    ---@param playerOptions? { countryId?: number, type?: string, alt?: number }
+    ---@param playerOptions? { countryID?: number, type?: string, alt?: number }
     ---@return MockUnitRecord unitRecord
     function env.addPlayer(name, x, z, playerOptions)
         playerOptions = playerOptions or {}
-        local group = env.addGroup(playerOptions.countryId or 80, 0, {
+        local group = env.addGroup(playerOptions.countryID or 80, 0, {
             name = name,
-            groupId = newObjectId(),
+            groupId = newObjectID(),
             units = { { name = name, type = playerOptions.type or "F-16C_50", x = x, y = z } },
         }, { fromMission = true })
         local unitRecord = group.record.units[1]
@@ -692,8 +692,8 @@ function Mock.install(options)
 
     -- Singletons
 
-    coalition.addGroup = function(countryId, category, data)
-        return env.addGroup(countryId, category, data)
+    coalition.addGroup = function(countryID, category, data)
+        return env.addGroup(countryID, category, data)
     end
     coalition.getPlayers = function(side)
         local result = {}
@@ -714,9 +714,9 @@ function Mock.install(options)
         end
         return result
     end
-    -- Records each static in env.statics as { countryId, data }
-    coalition.addStaticObject = function(countryId, data)
-        env.statics[#env.statics + 1] = { countryId = countryId, data = data }
+    -- Records each static in env.statics as { countryID, data }
+    coalition.addStaticObject = function(countryID, data)
+        env.statics[#env.statics + 1] = { countryID = countryID, data = data }
         ---@class MockStaticObject: StaticObject
         local static = {}
         function static:getName()
@@ -863,11 +863,11 @@ function Mock.install(options)
         removeItemForCoalition = function(_, path)
             removeMenu(path)
         end,
-        addSubMenuForGroup = function(groupId, name, parent)
-            return addMenu({ groupId = groupId, name = name, parent = parent })
+        addSubMenuForGroup = function(groupID, name, parent)
+            return addMenu({ groupID = groupID, name = name, parent = parent })
         end,
-        addCommandForGroup = function(groupId, name, parent, fn, arg)
-            return addMenu({ groupId = groupId, name = name, parent = parent, fn = fn, arg = arg })
+        addCommandForGroup = function(groupID, name, parent, fn, arg)
+            return addMenu({ groupID = groupID, name = name, parent = parent, fn = fn, arg = arg })
         end,
         removeItemForGroup = function(_, path)
             removeMenu(path)

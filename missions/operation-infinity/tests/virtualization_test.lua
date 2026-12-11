@@ -162,13 +162,13 @@ end)
 
 h.test("group abandoned when addGroup creates no units", function()
     local env, vGroup = setup()
-    local calls = stubAddGroup(function(countryId, category, data)
+    local calls = stubAddGroup(function(countryID, category, data)
         local empty = {}
         for k, v in pairs(data) do
             empty[k] = v
         end
         empty.units = {}
-        return env.addGroup(countryId, category, empty)
+        return env.addGroup(countryID, category, empty)
     end)
     checkAbandoned(env, vGroup, calls)
 end)
@@ -198,16 +198,16 @@ h.test("permanent group abandoned when addGroup creates no units", function()
     local env = h.load()
     local failing = registerPermanent("Test-EWR-Empty")
     local working = registerPermanent("Test-EWR")
-    stubAddGroup(function(countryId, category, data)
+    stubAddGroup(function(countryID, category, data)
         if data.name:find("^Test%-EWR%-Empty") then
             local empty = {}
             for k, v in pairs(data) do
                 empty[k] = v
             end
             empty.units = {}
-            return env.addGroup(countryId, category, empty)
+            return env.addGroup(countryID, category, empty)
         end
-        return env.addGroup(countryId, category, data)
+        return env.addGroup(countryID, category, data)
     end)
     Virtualization:spawnPermanentGroupsBatched(function() end)
     env.advance(1)

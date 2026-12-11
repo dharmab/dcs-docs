@@ -7,8 +7,8 @@ The mission scripting API has no `unit:setLife()`. There are two workarounds: ca
 Run this in a [Lua](https://www.lua.org/about.html) environment with `net.dostring_in` access, such as a server hook, with permission to execute code in the `mission` state (see [cross-environment execution](../scripting/reference/singletons/net.md#netdostring_in)). The hook needs the target unit's numeric ID, not its name or a `Unit` object. In mission scripting, `unit:getID()` returns the ID; pass it to the hook through your own integration.
 
 ```lua
--- In a server hook; unitId is the target unit's numeric ID.
-net.dostring_in("mission", [[a_unit_set_life_percentage(]] .. unitId .. "," .. 100 .. ")")
+-- In a server hook; unitID is the target unit's numeric ID.
+net.dostring_in("mission", [[a_unit_set_life_percentage(]] .. unitID .. "," .. 100 .. ")")
 ```
 
 The `100` argument sets life to 100 percent. This calls an internal trigger command, **not** a supported SSE API; it may change in future DCS versions. Enabling cross-environment execution has security implications, so use it only in a trusted environment.

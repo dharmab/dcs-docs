@@ -7,7 +7,7 @@ Functions that accept coordinate parameters for spawning (such as `addGroup`, `a
 ## coalition.addGroup
 
 ```lua
-Group coalition.addGroup(number countryId, number groupCategory, table groupData)
+Group coalition.addGroup(number countryID, number groupCategory, table groupData)
 ```
 
 The `coalition.addGroup` function spawns a group of any unit type into the mission.
@@ -16,7 +16,7 @@ You must add a delay before accessing the group's controller after spawning, bec
 
 **Parameters:**
 
-- `countryId` (number): The country ID from the `country.id` enum.
+- `countryID` (number): The country ID from the `country.id` enum.
 - `groupCategory` (number): The category from `Group.Category`. Valid values are AIRPLANE, HELICOPTER, GROUND, SHIP, and TRAIN.
 - `groupData` (table): The complete group definition. See the structure below.
 
@@ -108,14 +108,14 @@ end, nil, timer.getTime() + 1)
 ## coalition.addStaticObject
 
 ```lua
-StaticObject coalition.addStaticObject(number countryId, table staticData)
+StaticObject coalition.addStaticObject(number countryID, table staticData)
 ```
 
 The `coalition.addStaticObject` function spawns a static object into the mission.
 
 **Parameters:**
 
-- `countryId` (number): The country ID from the `country.id` enum.
+- `countryID` (number): The country ID from the `country.id` enum.
 - `staticData` (table): The static object definition.
 
 **Returns:** The spawned StaticObject.
@@ -135,14 +135,14 @@ coalition.addStaticObject(country.id.USA, staticData)
 ## coalition.getGroups
 
 ```lua
-table coalition.getGroups(number coalitionId, number groupCategory)
+table coalition.getGroups(number coalitionID, number groupCategory)
 ```
 
 The `coalition.getGroups` function returns all groups belonging to a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 - `groupCategory` (number): Optional. If provided, the function filters the results by `Group.Category`.
 
 **Returns:** An array of Group objects.
@@ -157,28 +157,28 @@ end
 ## coalition.getStaticObjects
 
 ```lua
-table coalition.getStaticObjects(number coalitionId)
+table coalition.getStaticObjects(number coalitionID)
 ```
 
 The `coalition.getStaticObjects` function returns all static objects belonging to a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 
 **Returns:** An array of StaticObject objects.
 
 ## coalition.getPlayers
 
 ```lua
-table coalition.getPlayers(number coalitionId)
+table coalition.getPlayers(number coalitionID)
 ```
 
 The `coalition.getPlayers` function returns all human player units in a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 
 **Returns:** An array of Unit objects containing only player-controlled units.
 
@@ -193,28 +193,28 @@ end
 ## coalition.getAirbases
 
 ```lua
-table coalition.getAirbases(number coalitionId)
+table coalition.getAirbases(number coalitionID)
 ```
 
 The `coalition.getAirbases` function returns all airbases belonging to a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 
 **Returns:** An array of Airbase objects.
 
 ## coalition.getServiceProviders
 
 ```lua
-table coalition.getServiceProviders(number coalitionId, number serviceType)
+table coalition.getServiceProviders(number coalitionID, number serviceType)
 ```
 
 The `coalition.getServiceProviders` function returns groups providing a specific service.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 - `serviceType` (number): The service type from the `coalition.service` enum. Valid values are ATC (0), AWACS (1), TANKER (2), and FAC (3).
 
 **Returns:** An array of Group objects providing the specified service.
@@ -226,41 +226,41 @@ local tankers = coalition.getServiceProviders(coalition.side.BLUE, coalition.ser
 ## coalition.addRefPoint
 
 ```lua
-nil coalition.addRefPoint(number coalitionId, table refPoint)
+nil coalition.addRefPoint(number coalitionID, table refPoint)
 ```
 
 The `coalition.addRefPoint` function adds a reference point (such as a bullseye or custom waypoint) for a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 - `refPoint` (table): The reference point definition. This table must contain a `callsign` field (a string) and a `point` field (a Vec3).
 
 ## coalition.getRefPoints
 
 ```lua
-table coalition.getRefPoints(number coalitionId)
+table coalition.getRefPoints(number coalitionID)
 ```
 
 The `coalition.getRefPoints` function returns all reference points for a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 
 **Returns:** A table of reference points indexed by callsign.
 
 ## coalition.getMainRefPoint
 
 ```lua
-Vec3 coalition.getMainRefPoint(number coalitionId)
+Vec3 coalition.getMainRefPoint(number coalitionID)
 ```
 
 The `coalition.getMainRefPoint` function returns the main bullseye position for a coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 
 **Returns:** The bullseye position as a Vec3.
 
@@ -272,14 +272,14 @@ env.info("Blue bullseye at: " .. bullseye.x .. ", " .. bullseye.z)
 ## coalition.getCountryCoalition
 
 ```lua
-number coalition.getCountryCoalition(number countryId)
+number coalition.getCountryCoalition(number countryID)
 ```
 
 The `coalition.getCountryCoalition` function returns which coalition a country belongs to.
 
 **Parameters:**
 
-- `countryId` (number): The country ID from the `country.id` enum.
+- `countryID` (number): The country ID from the `country.id` enum.
 
 **Returns:** The coalition from `coalition.side`.
 

@@ -52,7 +52,7 @@ local hours = math.floor(currentTimeOfDay / 3600) % 24
 ## timer.scheduleFunction
 
 ```lua
-functionId timer.scheduleFunction(function callback, any argument, number runTime)
+functionID timer.scheduleFunction(function callback, any argument, number runTime)
 ```
 
 The `timer.scheduleFunction` function schedules a function to run at a specific mission time. The callback receives the provided argument and the scheduled time as its parameters. If the callback returns a number, the game reschedules it for that mission time. A function scheduled for a past time runs on the next simulation frame.
@@ -86,36 +86,36 @@ timer.scheduleFunction(delayedMessage, {message = "5 minutes elapsed!", duration
 ## timer.removeFunction
 
 ```lua
-nil timer.removeFunction(functionId id)
+nil timer.removeFunction(functionID id)
 ```
 
 The `timer.removeFunction` function removes a scheduled function so it will not run. It has no effect if the function already ran or was removed.
 
 **Parameters:**
 
-- `id` (functionId): The ID returned by `timer.scheduleFunction`.
+- `id` (functionID): The ID returned by `timer.scheduleFunction`.
 
 ```lua
-local funcId = timer.scheduleFunction(myCallback, nil, timer.getTime() + 60)
-timer.removeFunction(funcId)
+local funcID = timer.scheduleFunction(myCallback, nil, timer.getTime() + 60)
+timer.removeFunction(funcID)
 ```
 
 ## timer.setFunctionTime
 
 ```lua
-nil timer.setFunctionTime(functionId id, number newTime)
+nil timer.setFunctionTime(functionID id, number newTime)
 ```
 
 The `timer.setFunctionTime` function changes when a scheduled function will run.
 
 **Parameters:**
 
-- `id` (functionId): The ID returned by `timer.scheduleFunction`.
+- `id` (functionID): The ID returned by `timer.scheduleFunction`.
 - `newTime` (number): The new mission time in seconds when the function should run.
 
 ```lua
-local funcId = timer.scheduleFunction(myCallback, nil, timer.getTime() + 60)
-timer.setFunctionTime(funcId, timer.getTime() + 90)
+local funcID = timer.scheduleFunction(myCallback, nil, timer.getTime() + 60)
+timer.setFunctionTime(funcID, timer.getTime() + 90)
 ```
 
 ## See Also

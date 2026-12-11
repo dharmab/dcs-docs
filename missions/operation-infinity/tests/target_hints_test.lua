@@ -102,11 +102,11 @@ h.test("hint is removed when the group fails to spawn", function()
     local markCount = #env.markers
 
     local addGroup = coalition.addGroup
-    coalition.addGroup = function(countryId, category, data)
+    coalition.addGroup = function(countryID, category, data)
         if data.name:find(vGroup.name .. "-", 1, true) == 1 then
             error("bad group data")
         end
-        return addGroup(countryId, category, data)
+        return addGroup(countryID, category, data)
     end
 
     env.addPlayer("Spawner", vGroup.center.x, vGroup.center.y)

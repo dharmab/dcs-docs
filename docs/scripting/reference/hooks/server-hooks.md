@@ -471,15 +471,15 @@ Returns the mission result score for a side.
 #### Sim.getUnitProperty
 
 ```lua
-any Sim.getUnitProperty(number missionId, number propertyId)
+any Sim.getUnitProperty(number missionID, number propertyID)
 ```
 
 Returns a property of a unit by its mission ID.
 
 **Parameters:**
 
-- `missionId` (number): The unit's mission ID.
-- `propertyId` (number): One of the `Sim.UNIT_*` constants.
+- `missionID` (number): The unit's mission ID.
+- `propertyID` (number): One of the `Sim.UNIT_*` constants.
 
 **Property Constants:**
 
@@ -505,28 +505,28 @@ Returns a property of a unit by its mission ID.
 #### Sim.getUnitType
 
 ```lua
-string Sim.getUnitType(number missionId)
+string Sim.getUnitType(number missionID)
 ```
 
-Returns the unit type for a mission ID. This is a shortcut for `Sim.getUnitProperty(missionId, Sim.UNIT_TYPE)`.
+Returns the unit type for a mission ID. This is a shortcut for `Sim.getUnitProperty(missionID, Sim.UNIT_TYPE)`.
 
 **Parameters:**
 
-- `missionId` (number): The unit's mission ID.
+- `missionID` (number): The unit's mission ID.
 
 **Returns:** The unit type string.
 
 #### Sim.getUnitTypeAttribute
 
 ```lua
-string Sim.getUnitTypeAttribute(string typeId, string attribute)
+string Sim.getUnitTypeAttribute(string typeID, string attribute)
 ```
 
 Returns a database attribute for a unit type.
 
 **Parameters:**
 
-- `typeId` (string): The unit type (e.g., "Ural").
+- `typeID` (string): The unit type (e.g., "Ural").
 - `attribute` (string): The attribute name.
 
 **Returns:** The attribute value.
