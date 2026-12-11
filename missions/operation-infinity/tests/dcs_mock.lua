@@ -87,6 +87,8 @@ function Mock.install(options)
     ---@field unitsByName table<string, MockUnitRecord> Live units
     ---@field statics { countryId: integer, data: table }[] Static objects from coalition.addStaticObject, in spawn order
     ---@field players MockUnitRecord[]
+    ---@field netPlayers MockNetPlayer[] Connected players, including those without an aircraft
+    ---@field chat { text: string, playerId: number }[] net.send_chat_to messages
     ---@field detections table<string, Object[]> Group name to the objects its controller detects
     ---@field eventHandlers table[]
     ---@field unknown table<string, true> Dotted names of unmocked API reads
@@ -106,6 +108,8 @@ function Mock.install(options)
         unitsByName = {},
         statics = {},
         players = {},
+        netPlayers = {},
+        chat = {},
         detections = {},
         eventHandlers = {},
         unknown = {},
@@ -441,7 +445,7 @@ function Mock.install(options)
             ---@class MockUnitRecord
             ---@field object MockUnit
             ---@field playerName string?
-            ---@field playerId number? net player ID. Set by env.addPlayer
+            ---@field netPlayer MockNetPlayer? Set by env.addPlayer
             ---@field emission boolean? Set by enableEmission. nil until called
             local unitRecord = {
                 name = u.name,
@@ -588,28 +592,44 @@ function Mock.install(options)
     ---@param name string Group, unit, and player name
     ---@param x number
     ---@param z number
-    ---`playerOptions.groupId` sets the group ID, such as a template group's ID
-    ---to put the player in a template slot.
-    ---@param playerOptions? { countryId?: number, type?: string, alt?: number, groupId?: number }
+    ---@param playerOptions? { countryId?: number, type?: string, alt?: number }
     ---@return MockUnitRecord unitRecord
     function env.addPlayer(name, x, z, playerOptions)
         playerOptions = playerOptions or {}
         local group = env.addGroup(playerOptions.countryId or 80, 0, {
             name = name,
-            groupId = playerOptions.groupId or newObjectId(),
+            groupId = newObjectId(),
             units = { { name = name, type = playerOptions.type or "F-16C_50", x = x, y = z } },
         }, { fromMission = true })
         local unitRecord = group.record.units[1]
         unitRecord.alt = playerOptions.alt or 6000
         unitRecord.inAir = unitRecord.alt > TERRAIN_HEIGHT
         unitRecord.playerName = name
-        unitRecord.playerId = env.nextPlayerId
-        env.nextPlayerId = env.nextPlayerId + 1
+        unitRecord.netPlayer = env.connectPlayer(name, tostring(unitRecord.unitId))
+        unitRecord.netPlayer.unitRecord = unitRecord
         env.players[#env.players + 1] = unitRecord
         return unitRecord
     end
 
-    ---Remove a player and destroy its group.
+    ---Connect a player in a slot without an aircraft, such as the slot of a
+    ---late activation group.
+    ---@param name string Player name
+    ---@param slotId string Slot ID, or "" for spectators
+    ---@return MockNetPlayer netPlayer
+    function env.connectPlayer(name, slotId)
+        ---@class MockNetPlayer
+        ---@field id number net player ID
+        ---@field name string
+        ---@field slot string Slot ID, or "" for spectators
+        ---@field unitRecord MockUnitRecord? The player's aircraft, if spawned
+        local netPlayer = { id = env.nextPlayerId, name = name, slot = slotId }
+        env.nextPlayerId = env.nextPlayerId + 1
+        env.netPlayers[#env.netPlayers + 1] = netPlayer
+        return netPlayer
+    end
+
+    ---Remove a player's aircraft and destroy its group. The player stays
+    ---connected, as a spectator.
     ---@param unitRecord MockUnitRecord Returned by `env.addPlayer`
     function env.removePlayer(unitRecord)
         for i, p in ipairs(env.players) do
@@ -618,6 +638,8 @@ function Mock.install(options)
                 break
             end
         end
+        unitRecord.netPlayer.slot = ""
+        unitRecord.netPlayer.unitRecord = nil
         env.groupsByName[unitRecord.name].object:destroy()
     end
 
@@ -863,28 +885,36 @@ function Mock.install(options)
         end
     end
     ---@param playerId number
-    ---@return MockUnitRecord? unitRecord nil if no player has the ID
+    ---@return MockNetPlayer? netPlayer nil if no player has the ID
     local function findPlayer(playerId)
-        for _, p in ipairs(env.players) do
-            if p.playerId == playerId then
+        for _, p in ipairs(env.netPlayers) do
+            if p.id == playerId then
                 return p
             end
         end
         return nil
     end
-    -- Only players in units are connected. Moving a player to spectators
-    -- removes the player and destroys its group.
+    -- The server (player ID 1) is not listed. Moving a player to spectators
+    -- removes the player's aircraft and destroys its group.
     namespace(env, "net", {
         get_player_list = function()
             local ids = {}
-            for _, p in ipairs(env.players) do
-                ids[#ids + 1] = p.playerId
+            for _, p in ipairs(env.netPlayers) do
+                ids[#ids + 1] = p.id
             end
             return ids
         end,
         get_name = function(playerId)
             local p = findPlayer(playerId)
-            return p and p.playerName
+            return p and p.name
+        end,
+        get_player_info = function(playerId, attribute)
+            assert(attribute == "name" or attribute == "slot", "the mock has no player attribute " .. tostring(attribute))
+            local p = findPlayer(playerId)
+            return p and p[attribute]
+        end,
+        send_chat_to = function(text, playerId)
+            env.chat[#env.chat + 1] = { text = text, playerId = playerId }
         end,
         force_player_slot = function(playerId, sideId, slotId)
             assert(sideId == 0 and slotId == "", "the mock only moves players to spectators")
@@ -892,7 +922,10 @@ function Mock.install(options)
             if not p then
                 return false
             end
-            env.removePlayer(p)
+            if p.unitRecord then
+                env.removePlayer(p.unitRecord)
+            end
+            p.slot = ""
             return true
         end,
     })
