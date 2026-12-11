@@ -1163,11 +1163,11 @@ end
 ---@param groupName string
 ---@return string text "unknown" if the group is not in the mission file
 local function missionCommsText(groupName)
-    local groupData = Units:getMissionGroup(groupName)
+    local groupData = MissionFile:getGroup(groupName)
     if not groupData then
         return "unknown"
     end
-    return Units:getAircraftCommsText(groupData)
+    return MissionFile:getAircraftCommsText(groupData)
 end
 
 ---Format the callsigns and frequencies of all support assets, one per line.

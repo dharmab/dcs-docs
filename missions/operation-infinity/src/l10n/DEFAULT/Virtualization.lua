@@ -185,16 +185,16 @@ function Virtualization:buildGroupData(vGroup)
     local tasks = {}
 
     if vGroup.options.immortal then
-        tasks[#tasks + 1] = Units:wrappedAction(#tasks + 1, { id = "SetImmortal", params = { value = true } })
+        tasks[#tasks + 1] = Tasks:wrappedAction(#tasks + 1, { id = "SetImmortal", params = { value = true } })
     end
 
     if vGroup.options.invisible then
-        tasks[#tasks + 1] = Units:wrappedAction(#tasks + 1, { id = "SetInvisible", params = { value = true } })
+        tasks[#tasks + 1] = Tasks:wrappedAction(#tasks + 1, { id = "SetInvisible", params = { value = true } })
     end
 
     if vGroup.options.holdFire then
         tasks[#tasks + 1] =
-            Units:optionTask(#tasks + 1, AI.Option.Ground.id.ROE, AI.Option.Ground.val.ROE.WEAPON_HOLD)
+            Tasks:optionTask(#tasks + 1, AI.Option.Ground.id.ROE, AI.Option.Ground.val.ROE.WEAPON_HOLD)
     end
 
     local fireAtPoint = vGroup.options.fireAtPoint
