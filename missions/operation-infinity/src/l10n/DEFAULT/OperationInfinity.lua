@@ -446,7 +446,7 @@ local logError = Logging:createError("OperationInfinity")
 ---Allocate an ID for an F10 map mark or drawing. Marks and drawings share
 ---one ID space.
 ---@return integer id
-function OperationInfinity:nextMarkerId()
+function OperationInfinity:nextMarkerID()
     self.state.markerCounter = self.state.markerCounter + 1
     return self.state.markerCounter
 end
@@ -456,7 +456,7 @@ end
 ---@param pos Vec2
 ---@return integer id Mark ID, for trigger.action.removeMark
 function OperationInfinity:addMarker(text, pos)
-    local id = self:nextMarkerId()
+    local id = self:nextMarkerID()
     trigger.action.markToCoalition(
         id,
         text,
@@ -478,10 +478,10 @@ function OperationInfinity:addTargetHint(vGroup)
     local cfg = self.config.targetHints
     local center = Spatial:randomPointInRadius(vGroup.center, cfg.radius * cfg.maxOffsetFraction)
 
-    local circleId = self:nextMarkerId()
+    local circleID = self:nextMarkerID()
     trigger.action.circleToAll(
         coalition.side.BLUE,
-        circleId,
+        circleID,
         Spatial:toVec3OnGround(center),
         cfg.radius,
         HINT_LINE_COLOR,
@@ -490,12 +490,12 @@ function OperationInfinity:addTargetHint(vGroup)
         true, -- readOnly
         ""
     )
-    local markId = self:addMarker(vGroup.hint, center)
+    local markID = self:addMarker(vGroup.hint, center)
 
     vGroup.hintCenter = center
     vGroup.onDestroyed = function()
-        trigger.action.removeMark(circleId)
-        trigger.action.removeMark(markId)
+        trigger.action.removeMark(circleID)
+        trigger.action.removeMark(markID)
         local why = vGroup.spawnFailed and "failed to spawn" or "destroyed"
         log("Removed hint for " .. vGroup.name .. " (" .. why .. ")")
     end
@@ -527,10 +527,10 @@ function OperationInfinity:addEnemyConcentration(concentration)
     local radius = math.max(cfg.radius, extent)
     local center = Spatial:randomPointInRadius(middle, (radius - extent) * cfg.maxOffsetFraction)
 
-    local circleId = self:nextMarkerId()
+    local circleID = self:nextMarkerID()
     trigger.action.circleToAll(
         coalition.side.BLUE,
-        circleId,
+        circleID,
         Spatial:toVec3OnGround(center),
         radius,
         CONCENTRATION_LINE_COLOR,
@@ -539,7 +539,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
         true, -- readOnly
         ""
     )
-    local markId = self:addMarker(cfg.label, center)
+    local markID = self:addMarker(cfg.label, center)
     concentration.center = center
     concentration.radius = radius
 
@@ -551,8 +551,8 @@ function OperationInfinity:addEnemyConcentration(concentration)
                 return
             end
         end
-        trigger.action.removeMark(circleId)
-        trigger.action.removeMark(markId)
+        trigger.action.removeMark(circleID)
+        trigger.action.removeMark(markID)
         log("Removed enemy concentration marker at " .. Spatial:formatPosition(center))
     end
     for _, vGroup in ipairs(groups) do
@@ -604,7 +604,7 @@ function OperationInfinity:addFEBAShape()
     for i = 1, #positions - 1 do
         trigger.action.lineToAll(
             coalition.side.BLUE,
-            self:nextMarkerId(),
+            self:nextMarkerID(),
             Spatial:toVec3OnGround(positions[i]),
             Spatial:toVec3OnGround(positions[i + 1]),
             FEBA_LINE_COLOR,
@@ -622,7 +622,7 @@ function OperationInfinity:addFEBAShape()
         }
         trigger.action.arrowToAll(
             coalition.side.BLUE,
-            self:nextMarkerId(),
+            self:nextMarkerID(),
             Spatial:toVec3OnGround(arrowEnd),
             Spatial:toVec3OnGround(pos),
             FEBA_LINE_COLOR,
@@ -637,7 +637,7 @@ function OperationInfinity:addFEBAShape()
     local centerPos = positions[math.ceil(#positions / 2)]
     trigger.action.textToAll(
         coalition.side.BLUE,
-        self:nextMarkerId(),
+        self:nextMarkerID(),
         {
             x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
             y = land.getHeight(centerPos),
@@ -1125,8 +1125,8 @@ end
 
 ---Show the target area, target aerodrome coordinates, support assets, and
 ---difficulty.
----@param groupId? number Group to show the message to; nil shows it to the blue coalition
-function OperationInfinity:displayCoordinates(groupId)
+---@param groupID? number Group to show the message to; nil shows it to the blue coalition
+function OperationInfinity:displayCoordinates(groupID)
     if not self.state.missionGenerated then
         return
     end
@@ -1155,8 +1155,8 @@ function OperationInfinity:displayCoordinates(groupId)
     )
 
     -- No group means the generation-complete announcement, which goes to everyone
-    if groupId then
-        trigger.action.outTextForGroup(groupId, msg, INFO_MESSAGE_SECONDS)
+    if groupID then
+        trigger.action.outTextForGroup(groupID, msg, INFO_MESSAGE_SECONDS)
     else
         trigger.action.outTextForCoalition(coalition.side.BLUE, msg, INFO_MESSAGE_SECONDS)
     end
@@ -1231,18 +1231,18 @@ function OperationInfinity:getSupportAssetText()
 end
 
 ---Add (or replace) the group's F10 Mission Info command.
----@param groupId number
-function OperationInfinity:addMissionInfoMenu(groupId)
-    missionCommands.removeItemForGroup(groupId, { "Mission Info" })
-    missionCommands.addCommandForGroup(groupId, "Mission Info", nil, function()
-        OperationInfinity:displayCoordinates(groupId)
+---@param groupID number
+function OperationInfinity:addMissionInfoMenu(groupID)
+    missionCommands.removeItemForGroup(groupID, { "Mission Info" })
+    missionCommands.addCommandForGroup(groupID, "Mission Info", nil, function()
+        OperationInfinity:displayCoordinates(groupID)
     end)
 end
 
 ---Add the Mission Info command for every known player group.
 function OperationInfinity:setupMissionInfoMenu()
-    for _, groupId in pairs(self.state.menuGroups) do
-        self:addMissionInfoMenu(groupId)
+    for _, groupID in pairs(self.state.menuGroups) do
+        self:addMissionInfoMenu(groupID)
     end
 end
 
@@ -1255,11 +1255,11 @@ function OperationInfinity:setupGroupMenus(group)
     if self.state.menuGroups[groupName] then
         return
     end
-    local groupId = group:getID()
-    self.state.menuGroups[groupName] = groupId
+    local groupID = group:getID()
+    self.state.menuGroups[groupName] = groupID
 
     if self.state.missionGenerated then
-        self:addMissionInfoMenu(groupId)
+        self:addMissionInfoMenu(groupID)
     end
 end
 
@@ -1517,7 +1517,7 @@ function OperationInfinity:checkForNewPlayers()
 
             local name = player:getName()
             if group and not self.state.knownPlayers[name] then
-                local groupId = group:getID()
+                local groupID = group:getID()
                 self.state.knownPlayers[name] = true
                 log("New player joined: " .. name)
 
@@ -1525,11 +1525,11 @@ function OperationInfinity:checkForNewPlayers()
                 timer.scheduleFunction(function()
                     if OperationInfinity.state.missionGenerated then
                         -- Mission already generated - show coordinates
-                        OperationInfinity:displayCoordinates(groupId)
+                        OperationInfinity:displayCoordinates(groupID)
                     else
                         -- Mission not yet generated - show welcome message with instructions
                         trigger.action.outTextForGroup(
-                            groupId,
+                            groupID,
                             "=== OPERATION INFINITY ===\n\n"
                             .. "Welcome to Operation Infinity!\n\n"
                             .. "Use the F10 menu to select:\n"

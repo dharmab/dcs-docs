@@ -17,14 +17,14 @@ IDs.state = {
     unitCounter = 1000,
 }
 
----@return number groupId
-function IDs:getNextGroupId()
+---@return number groupID
+function IDs:getNextGroupID()
     self.state.groupCounter = self.state.groupCounter + 1
     return self.state.groupCounter
 end
 
----@return number unitId
-function IDs:getNextUnitId()
+---@return number unitID
+function IDs:getNextUnitID()
     self.state.unitCounter = self.state.unitCounter + 1
     return self.state.unitCounter
 end

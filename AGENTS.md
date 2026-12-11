@@ -23,6 +23,8 @@ Document Lua with LuaLS annotations: a `---` description, `---@param`, and `---@
 
 Use camelCase for locals, parameters, functions, and fields. Use UPPER_SNAKE_CASE for constants. Use PascalCase for globals, modules, classes, and locals or fields that refer to them.
 
+In camelCase and PascalCase names, keep a word in all caps if it is usually written in all caps: `groupID`, `getNextUnitID`, `IDs`. Keys that DCS reads or writes keep the DCS spelling, such as `groupId` and `unitId` in group tables.
+
 ## Checks
 
 After editing files, run `make format` then `make check`. CI runs `make check`.

@@ -25,14 +25,14 @@ trigger.action.outText("Mission objective updated!", 10)
 ## trigger.action.outTextForCoalition
 
 ```lua
-nil trigger.action.outTextForCoalition(number coalitionId, string text, number displayTime, boolean clearView)
+nil trigger.action.outTextForCoalition(number coalitionID, string text, number displayTime, boolean clearView)
 ```
 
 The `trigger.action.outTextForCoalition` function displays a message only to players of a specific coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition to display the message to. Use `coalition.side.NEUTRAL` (0), `coalition.side.RED` (1), or `coalition.side.BLUE` (2).
+- `coalitionID` (number): The coalition to display the message to. Use `coalition.side.NEUTRAL` (0), `coalition.side.RED` (1), or `coalition.side.BLUE` (2).
 - `text` (string): The message to display.
 - `displayTime` (number): The duration in seconds that the message remains visible.
 - `clearView` (boolean): Optional. If true, the function clears other messages before displaying this one.
@@ -44,14 +44,14 @@ trigger.action.outTextForCoalition(coalition.side.BLUE, "Blue team: reinforcemen
 ## trigger.action.outTextForCountry
 
 ```lua
-nil trigger.action.outTextForCountry(number countryId, string text, number displayTime, boolean clearView)
+nil trigger.action.outTextForCountry(number countryID, string text, number displayTime, boolean clearView)
 ```
 
 The `trigger.action.outTextForCountry` function displays a message only to players of a specific country.[^text]
 
 **Parameters:**
 
-- `countryId` (number): The country to display the message to, from the `country.id` enum.
+- `countryID` (number): The country to display the message to, from the `country.id` enum.
 - `text` (string): The message to display.
 - `displayTime` (number): The duration in seconds that the message remains visible.
 - `clearView` (boolean): Optional. If true, the function clears other messages before displaying this one.
@@ -63,14 +63,14 @@ trigger.action.outTextForCountry(country.id.USA, "US forces: hold at the FLOT", 
 ## trigger.action.outTextForGroup
 
 ```lua
-nil trigger.action.outTextForGroup(number groupId, string text, number displayTime, boolean clearView)
+nil trigger.action.outTextForGroup(number groupID, string text, number displayTime, boolean clearView)
 ```
 
 The `trigger.action.outTextForGroup` function displays a message only to players in a specific group.
 
 **Parameters:**
 
-- `groupId` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
+- `groupID` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
 - `text` (string): The message to display.
 - `displayTime` (number): The duration in seconds that the message remains visible.
 - `clearView` (boolean): Optional. If true, the function clears other messages before displaying this one.
@@ -85,14 +85,14 @@ end
 ## trigger.action.outTextForUnit
 
 ```lua
-nil trigger.action.outTextForUnit(number unitId, string text, number displayTime, boolean clearView)
+nil trigger.action.outTextForUnit(number unitID, string text, number displayTime, boolean clearView)
 ```
 
 The `trigger.action.outTextForUnit` function displays a message only to a specific player unit.
 
 **Parameters:**
 
-- `unitId` (number): The unit's numeric ID. Call `unit:getID()` on a Unit object to obtain this value.
+- `unitID` (number): The unit's numeric ID. Call `unit:getID()` on a Unit object to obtain this value.
 - `text` (string): The message to display.
 - `displayTime` (number): The duration in seconds that the message remains visible.
 - `clearView` (boolean): Optional. If true, the function clears other messages before displaying this one.
@@ -118,53 +118,53 @@ The sound file must be inside the `.miz`. See [MIZ File Format](../../../mission
 ## trigger.action.outSoundForCoalition
 
 ```lua
-nil trigger.action.outSoundForCoalition(number coalitionId, string soundFile)
+nil trigger.action.outSoundForCoalition(number coalitionID, string soundFile)
 ```
 
 The `trigger.action.outSoundForCoalition` function plays a sound file to players of one coalition.[^sound]
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition, from `coalition.side`.
+- `coalitionID` (number): The coalition, from `coalition.side`.
 - `soundFile` (string): The path of the sound file inside the `.miz`.
 
 ## trigger.action.outSoundForCountry
 
 ```lua
-nil trigger.action.outSoundForCountry(number countryId, string soundFile)
+nil trigger.action.outSoundForCountry(number countryID, string soundFile)
 ```
 
 The `trigger.action.outSoundForCountry` function plays a sound file to players of one country.[^sound]
 
 **Parameters:**
 
-- `countryId` (number): The country, from `country.id`.
+- `countryID` (number): The country, from `country.id`.
 - `soundFile` (string): The path of the sound file inside the `.miz`.
 
 ## trigger.action.outSoundForGroup
 
 ```lua
-nil trigger.action.outSoundForGroup(number groupId, string soundFile)
+nil trigger.action.outSoundForGroup(number groupID, string soundFile)
 ```
 
 The `trigger.action.outSoundForGroup` function plays a sound file to players in one group.[^sound]
 
 **Parameters:**
 
-- `groupId` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
+- `groupID` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
 - `soundFile` (string): The path of the sound file inside the `.miz`.
 
 ## trigger.action.outSoundForUnit
 
 ```lua
-nil trigger.action.outSoundForUnit(number unitId, string soundFile)
+nil trigger.action.outSoundForUnit(number unitID, string soundFile)
 ```
 
 The `trigger.action.outSoundForUnit` function plays a sound file to the player in one unit.[^sound]
 
 **Parameters:**
 
-- `unitId` (number): The unit's numeric ID. Call `unit:getID()` on a Unit object to obtain this value.
+- `unitID` (number): The unit's numeric ID. Call `unit:getID()` on a Unit object to obtain this value.
 - `soundFile` (string): The path of the sound file inside the `.miz`.
 
 ## trigger.action.radioTransmission
@@ -373,7 +373,7 @@ trigger.action.markToAll(1000, "BULLSEYE", {x = -280000, y = 0, z = 650000}, tru
 ## trigger.action.markToCoalition
 
 ```lua
-nil trigger.action.markToCoalition(number id, string text, Vec3 position, number coalitionId, boolean readOnly, string message)
+nil trigger.action.markToCoalition(number id, string text, Vec3 position, number coalitionID, boolean readOnly, string message)
 ```
 
 The `trigger.action.markToCoalition` function adds a labelled mark point to the F10 map for one coalition.[^markers]
@@ -383,7 +383,7 @@ The `trigger.action.markToCoalition` function adds a labelled mark point to the 
 - `id` (number): A unique ID for the mark. Marks and drawings share one ID space, so an ID already used by either is rejected.
 - `text` (string): The label shown on the mark.
 - `position` (Vec3): The world position of the mark.
-- `coalitionId` (number): The coalition that can see the mark, from `coalition.side`.
+- `coalitionID` (number): The coalition that can see the mark, from `coalition.side`.
 - `readOnly` (boolean): Optional. If true, players cannot edit or delete the mark.
 - `message` (string): Optional. Text for an on-screen message box shown when the mark is added. The text does not appear on the F10 map.
 
@@ -394,7 +394,7 @@ trigger.action.markToCoalition(1001, "SUPPLY DEPOT", {x = -280000, y = 0, z = 65
 ## trigger.action.markToGroup
 
 ```lua
-nil trigger.action.markToGroup(number id, string text, Vec3 position, number groupId, boolean readOnly, string message)
+nil trigger.action.markToGroup(number id, string text, Vec3 position, number groupID, boolean readOnly, string message)
 ```
 
 The `trigger.action.markToGroup` function adds a labelled mark point to the F10 map for one group.[^markers]
@@ -404,7 +404,7 @@ The `trigger.action.markToGroup` function adds a labelled mark point to the F10 
 - `id` (number): A unique ID for the mark. Marks and drawings share one ID space, so an ID already used by either is rejected.
 - `text` (string): The label shown on the mark.
 - `position` (Vec3): The world position of the mark.
-- `groupId` (number): The group that can see the mark. Call `group:getID()` on a Group object to obtain this value.
+- `groupID` (number): The group that can see the mark. Call `group:getID()` on a Group object to obtain this value.
 - `readOnly` (boolean): Optional. If true, players cannot edit or delete the mark.
 - `message` (string): Optional. Text for an on-screen message box shown when the mark is added. The text does not appear on the F10 map.
 
@@ -418,7 +418,7 @@ end
 ## trigger.action.circleToAll
 
 ```lua
-nil trigger.action.circleToAll(number coalitionId, number id, Vec3 center, number radius, table color, table fillColor, number lineType, boolean readOnly, string message)
+nil trigger.action.circleToAll(number coalitionID, number id, Vec3 center, number radius, table color, table fillColor, number lineType, boolean readOnly, string message)
 ```
 
 The `trigger.action.circleToAll` function draws a circle on the F10 map.[^markers]
@@ -427,7 +427,7 @@ In multiplayer, players see drawings for coalition -1 and their own coalition. I
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition that can see the circle, from `coalition.side`, or -1 for all coalitions.
+- `coalitionID` (number): The coalition that can see the circle, from `coalition.side`, or -1 for all coalitions.
 - `id` (number): A unique ID, shared with marks.
 - `center` (Vec3): The world position of the circle center.
 - `radius` (number): The radius in meters.
@@ -444,14 +444,14 @@ trigger.action.circleToAll(-1, 1002, {x = -280000, y = 0, z = 650000}, 1500, {1,
 ## trigger.action.lineToAll
 
 ```lua
-nil trigger.action.lineToAll(number coalitionId, number id, Vec3 startPoint, Vec3 endPoint, table color, number lineType, boolean readOnly, string message)
+nil trigger.action.lineToAll(number coalitionID, number id, Vec3 startPoint, Vec3 endPoint, table color, number lineType, boolean readOnly, string message)
 ```
 
 The `trigger.action.lineToAll` function draws a line between two points on the F10 map.[^drawings]
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition that can see the line, from `coalition.side`, or -1 for all coalitions.
+- `coalitionID` (number): The coalition that can see the line, from `coalition.side`, or -1 for all coalitions.
 - `id` (number): A unique ID, shared with marks.
 - `startPoint` (Vec3): The world position of one end.
 - `endPoint` (Vec3): The world position of the other end.
@@ -467,7 +467,7 @@ trigger.action.lineToAll(-1, 1010, {x = -280000, y = 0, z = 650000}, {x = -27000
 ## trigger.action.rectToAll
 
 ```lua
-nil trigger.action.rectToAll(number coalitionId, number id, Vec3 startPoint, Vec3 endPoint, table color, table fillColor, number lineType, boolean readOnly, string message)
+nil trigger.action.rectToAll(number coalitionID, number id, Vec3 startPoint, Vec3 endPoint, table color, table fillColor, number lineType, boolean readOnly, string message)
 ```
 
 The `trigger.action.rectToAll` function draws a rectangle on the F10 map. `startPoint` and `endPoint` are opposite corners.[^drawings]
@@ -481,7 +481,7 @@ trigger.action.rectToAll(-1, 1011, {x = -280000, y = 0, z = 650000}, {x = -27500
 ## trigger.action.quadToAll
 
 ```lua
-nil trigger.action.quadToAll(number coalitionId, number id, Vec3 point1, Vec3 point2, Vec3 point3, Vec3 point4, table color, table fillColor, number lineType, boolean readOnly, string message)
+nil trigger.action.quadToAll(number coalitionID, number id, Vec3 point1, Vec3 point2, Vec3 point3, Vec3 point4, table color, table fillColor, number lineType, boolean readOnly, string message)
 ```
 
 The `trigger.action.quadToAll` function draws a quadrilateral with the given corners on the F10 map.[^drawings]
@@ -491,7 +491,7 @@ The `trigger.action.quadToAll` function draws a quadrilateral with the given cor
 ## trigger.action.arrowToAll
 
 ```lua
-nil trigger.action.arrowToAll(number coalitionId, number id, Vec3 startPoint, Vec3 endPoint, table color, table fillColor, number lineType, boolean readOnly, string message)
+nil trigger.action.arrowToAll(number coalitionID, number id, Vec3 startPoint, Vec3 endPoint, table color, table fillColor, number lineType, boolean readOnly, string message)
 ```
 
 The `trigger.action.arrowToAll` function draws an arrow on the F10 map. The arrowhead is at `startPoint`. The width and head size are fixed.[^drawings]
@@ -508,14 +508,14 @@ trigger.action.arrowToAll(-1, 1012, target, staging, {1, 0, 0, 1}, {1, 0, 0, 0.5
 ## trigger.action.textToAll
 
 ```lua
-nil trigger.action.textToAll(number coalitionId, number id, Vec3 point, table color, table fillColor, number fontSize, boolean readOnly, string text)
+nil trigger.action.textToAll(number coalitionID, number id, Vec3 point, table color, table fillColor, number fontSize, boolean readOnly, string text)
 ```
 
 The `trigger.action.textToAll` function draws text on the F10 map. The text scales with the map zoom.[^drawings]
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition that can see the text, from `coalition.side`, or -1 for all coalitions.
+- `coalitionID` (number): The coalition that can see the text, from `coalition.side`, or -1 for all coalitions.
 - `id` (number): A unique ID, shared with marks.
 - `point` (Vec3): The world position of the text.
 - `color` (table): The text color as `{r, g, b, a}`, each 0 to 1.
@@ -531,15 +531,15 @@ trigger.action.textToAll(-1, 1013, {x = -280000, y = 0, z = 650000}, {1, 1, 1, 1
 ## trigger.action.markupToAll
 
 ```lua
-nil trigger.action.markupToAll(number shapeId, number coalitionId, number id, Vec3 point1, ... , table color, table fillColor, number lineType, boolean readOnly, string message)
+nil trigger.action.markupToAll(number shapeID, number coalitionID, number id, Vec3 point1, ... , table color, table fillColor, number lineType, boolean readOnly, string message)
 ```
 
-The `trigger.action.markupToAll` function draws any type of F10 map drawing. `shapeId` selects the type, and the remaining arguments follow that type's function. It is the only function that draws a freeform polygon.[^drawings]
+The `trigger.action.markupToAll` function draws any type of F10 map drawing. `shapeID` selects the type, and the remaining arguments follow that type's function. It is the only function that draws a freeform polygon.[^drawings]
 
 **Parameters:**
 
-- `shapeId` (number): 1 Line, 2 Circle, 3 Rect, 4 Arrow, 5 Text, 6 Quad, 7 Freeform.
-- `coalitionId` (number): The coalition that can see the drawing, from `coalition.side`, or -1 for all coalitions.
+- `shapeID` (number): 1 Line, 2 Circle, 3 Rect, 4 Arrow, 5 Text, 6 Quad, 7 Freeform.
+- `coalitionID` (number): The coalition that can see the drawing, from `coalition.side`, or -1 for all coalitions.
 - `id` (number): A unique ID, shared with marks.
 - `point1, ...` (Vec3): The drawing's points. A freeform drawing takes three or more points.
 - `color`, `fillColor`, `lineType`, `readOnly`, `message`: As in `rectToAll`.
@@ -747,8 +747,8 @@ These `trigger.action` functions are thin Lua wrappers around other API calls. C
 | `trigger.action.removeOtherCommand(name)`                                     | `missionCommands.removeItem({name})`                                                     |
 | `trigger.action.addOtherCommandForCoalition(side, name, flagName, flagValue)` | `missionCommands.addCommandForCoalition(side, name, nil, ...)`                           |
 | `trigger.action.removeOtherCommandForCoalition(side, name)`                   | `missionCommands.removeItemForCoalition(side, {name})`                                   |
-| `trigger.action.addOtherCommandForGroup(groupId, name, flagName, flagValue)`  | `missionCommands.addCommandForGroup(groupId, name, nil, ...)`                            |
-| `trigger.action.removeOtherCommandForGroup(groupId, name)`                    | `missionCommands.removeItemForGroup(groupId, {name})`                                    |
+| `trigger.action.addOtherCommandForGroup(groupID, name, flagName, flagValue)`  | `missionCommands.addCommandForGroup(groupID, name, nil, ...)`                            |
+| `trigger.action.removeOtherCommandForGroup(groupID, name)`                    | `missionCommands.removeItemForGroup(groupID, {name})`                                    |
 
 If `flagValue` is omitted, the `addOtherCommand*` functions set the flag to `true`. `deactivateGroup` destroys the group; it cannot be activated again.
 

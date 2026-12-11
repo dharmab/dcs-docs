@@ -54,7 +54,7 @@ local function interceptorGroups(env)
     return result
 end
 
-local function airbaseById(id)
+local function airbaseByID(id)
     for _, airbase in ipairs(world.getAirbases()) do
         if airbase:getID() == id then
             return airbase
@@ -218,9 +218,9 @@ end)
 h.test("every intercept airfield ID is the airbase of the same name", function()
     h.load()
     for _, a in ipairs(AirIntercept.state.airfields) do
-        local airbase = airbaseById(a.airdromeId)
-        h.ok(airbase, a.name .. " airdromeId " .. a.airdromeId .. " is not an airbase")
-        h.eq(airbase:getName(), a.name, "airdromeId " .. a.airdromeId)
+        local airbase = airbaseByID(a.airdromeID)
+        h.ok(airbase, a.name .. " airdrome ID " .. a.airdromeID .. " is not an airbase")
+        h.eq(airbase:getName(), a.name, "airdrome ID " .. a.airdromeID)
     end
 end)
 
@@ -234,10 +234,10 @@ h.test("interceptors start hot at the parking of their airfield", function()
         local groups = interceptorGroups(env)
         h.eq(#groups, 1, a.name .. " interceptor groups")
         local takeoff = groups[1].data.route.points[1]
-        local base = airbaseById(a.airdromeId):getPoint()
+        local base = airbaseByID(a.airdromeID):getPoint()
         h.eq(takeoff.type, "TakeOffParkingHot", a.name .. " waypoint 1 type")
         h.eq(takeoff.action, "From Parking Area Hot", a.name .. " waypoint 1 action")
-        h.eq(takeoff.airdromeId, a.airdromeId, a.name .. " waypoint 1 airdromeId")
+        h.eq(takeoff.airdromeId, a.airdromeID, a.name .. " waypoint 1 airdromeId")
         h.eq(takeoff.x, base.x, a.name .. " waypoint 1 x")
         h.eq(takeoff.y, base.z, a.name .. " waypoint 1 y")
         for _, u in ipairs(groups[1].units) do
@@ -255,7 +255,7 @@ h.test("interceptors fly to the target weapons free", function()
     local points = g.data.route.points
     h.eq(#points, 3, "route points")
 
-    local base = airbaseById(airfield("Mozdok").airdromeId):getPoint()
+    local base = airbaseByID(airfield("Mozdok").airdromeID):getPoint()
     h.eq(points[2].x, (base.x + target.x) / 2, "waypoint 2 x is halfway")
     h.eq(points[2].y, (base.z + target.z) / 2, "waypoint 2 y is halfway")
     h.eq(points[3].x, target.x, "waypoint 3 x is the target")
@@ -328,7 +328,7 @@ h.test("two airfields launch one wave per global cooldown", function()
     local first = launchAirfield(groups[1].name)
     local second = launchAirfield(groups[2].name)
     h.ok(first ~= second, "both waves from " .. tostring(first))
-    h.ok(groups[1].groupId ~= groups[2].groupId, "waves share a groupId")
+    h.ok(groups[1].groupID ~= groups[2].groupID, "waves share a group ID")
 end)
 
 h.test("landed interceptor frees its slot and is removed after a delay", function()

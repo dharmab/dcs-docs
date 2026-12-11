@@ -53,7 +53,7 @@ local function redGroundGroup(name, center, units)
         name = name,
         center = center,
         units = units,
-        countryId = country.id.CJTF_RED,
+        countryID = country.id.CJTF_RED,
         category = Group.Category.GROUND,
     }
 end
@@ -526,7 +526,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         name = "ISAF-F" .. index,
         center = isafValidPos,
         units = isafUnits,
-        countryId = country.id.CJTF_BLUE,
+        countryID = country.id.CJTF_BLUE,
         category = Group.Category.GROUND,
     }, {
         immortal = true,
