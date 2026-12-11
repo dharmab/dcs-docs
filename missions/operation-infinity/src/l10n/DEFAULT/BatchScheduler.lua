@@ -1,9 +1,10 @@
 -- Frame budget scheduler
 --
 -- DCS halts a mission script that exceeds its time limit within a single
--- simulation frame. This module divides long tasks, such as battlefield
--- generation and ground unit spawning, across many frames. This prevents
--- script termination and keeps server frame times stable during generation.
+-- simulation frame. This module divides long tasks across many frames:
+-- battlefield generation, drawing the F10 map markings, and the periodic
+-- check that spawns and despawns ground units near players. This prevents
+-- script termination and keeps server frame times stable.
 
 -- Guard against multiple script loads
 if _G.BatchSchedulerLoaded then
