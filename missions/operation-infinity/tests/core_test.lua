@@ -408,6 +408,21 @@ h.test("layouts with maxUnitSlope skip positions where a unit is on a slope", fu
     h.ok(Terrain:findValidLayout(west, 0, buildPair, options, 0), "flat layout rejected")
 end)
 
+h.test("layouts with landCoverClearance skip positions next to forest", function()
+    h.load()
+    -- Forest starts 150 m east of OPEN_GROUND
+    local forestStart = OPEN_GROUND.y + 150
+    rawset(Terrain, "isBlockedLandCover", function(_, p)
+        return p.y >= forestStart
+    end)
+    local options = { landCoverClearance = 200 }
+    h.eq(Terrain:findValidLayout(OPEN_GROUND, 0, buildOneUnit, options, 0), nil)
+    -- Without the option, the unit's own cell is open
+    h.ok(Terrain:findValidLayout(OPEN_GROUND, 0, buildOneUnit, {}, 0), "open position rejected")
+    local west = { x = OPEN_GROUND.x, y = OPEN_GROUND.y - 100 }
+    h.ok(Terrain:findValidLayout(west, 0, buildOneUnit, options, 0), "clear position rejected")
+end)
+
 h.test("road-bound layouts are skipped when the nearest road is too far", function()
     h.load()
     local farAway = OPEN_GROUND.x - Terrain.config.maxRoadSnapDistance - 1000
