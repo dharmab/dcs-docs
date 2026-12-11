@@ -42,11 +42,6 @@ OperationInfinity = {}
 ---@field width number Meters
 ---@field clockWise boolean
 
----Dynamic spawn template group that contains a player slot.
----@class TemplateSlot
----@field groupID number
----@field groupName string
-
 ---Center of a target placed by BattlefieldGeneration.
 ---@class PlacedTarget: Vec2
 ---@field isApproachRoute boolean
@@ -407,14 +402,6 @@ OperationInfinity.state = {
 
     -- Player tracking
     knownPlayers = {},
-
-    -- Dynamic spawn template groups, keyed by unit ID. Set by init
-    ---@type table<number, TemplateSlot>
-    templateSlots = {},
-
-    -- Players in a template slot who are waiting to be moved to spectators,
-    -- keyed by player ID
-    pendingTemplateKicks = {},
 
     -- Group IDs with per-group F10 items, keyed by group name
     menuGroups = {},
@@ -1516,94 +1503,20 @@ function OperationInfinity:activateSupportAircraft(regionKey)
     end
 end
 
----Record the group ID and name of every dynamic spawn template group in the
----mission file.
-function OperationInfinity:findTemplateGroups()
-    for _, groupData in ipairs(MissionFile:getGroups()) do
-        if groupData.dynSpawnTemplate then
-            for _, unitData in ipairs(groupData.units) do
-                self.state.templateSlots[unitData.unitId] = { groupID = groupData.groupId, groupName = groupData.name }
-            end
-        end
-    end
-end
-
----Find the template group of a slot ID. A slot ID is the unit ID, followed by
----`_` and the seat number for the back seats of multi-seat aircraft.
----@param slotID string
----@return TemplateSlot? template nil if the slot is not in a template group
-function OperationInfinity:getTemplateSlot(slotID)
-    local unitID = tonumber(string.match(slotID, "^(%d+)"))
-    return unitID and self.state.templateSlots[unitID]
-end
-
----Tell a player in a dynamic spawn template slot to use dynamic spawn, then
----move them to spectators after `TEMPLATE_SLOT_KICK_DELAY`. Template groups
----are listed as ordinary slots, but late activation keeps their aircraft from
----spawning, so the player has no aircraft.
----@param playerID number
----@param slotID string
----@param template TemplateSlot
-function OperationInfinity:rejectTemplateSlot(playerID, slotID, template)
-    local TEMPLATE_SLOT_KICK_DELAY = 10
-
-    if self.state.pendingTemplateKicks[playerID] then
-        return
-    end
-    self.state.pendingTemplateKicks[playerID] = true
-    local playerName = net.get_name(playerID)
-    log("Player " .. playerName .. " selected template slot " .. template.groupName .. "; moving to spectators")
-
-    local message = "=== WRONG SLOT ===\n\n"
-        .. "This slot is a dynamic spawn template and is not flyable.\n\n"
-        .. "Return to the slot list and choose Dynamic Spawn at Krymsk or on the Stennis.\n\n"
-        .. "You will be moved to spectators in "
-        .. TEMPLATE_SLOT_KICK_DELAY
-        .. " seconds."
-    trigger.action.outTextForGroup(
-        template.groupID,
-        message,
-        TEMPLATE_SLOT_KICK_DELAY,
-        true -- Clear other messages so this one is not lost among them
-    )
-    -- The group's aircraft does not exist, so also send the message in chat
-    net.send_chat_to(message, playerID)
-
-    timer.scheduleFunction(function()
-        OperationInfinity.state.pendingTemplateKicks[playerID] = nil
-        local stillInSlot = net.get_player_info(playerID, "slot") == slotID
-        if not stillInSlot then
-            log("Player " .. playerName .. " left template slot " .. template.groupName .. " before being moved")
-            return
-        end
-        net.force_player_slot(playerID, 0, "")
-        log("Moved player " .. playerName .. " from template slot " .. template.groupName .. " to spectators")
-    end, nil, timer.getTime() + TEMPLATE_SLOT_KICK_DELAY)
-end
-
----Move every player in a dynamic spawn template slot to spectators.
-function OperationInfinity:checkTemplateSlots()
-    for _, playerID in ipairs(net.get_player_list()) do
-        local slotID = net.get_player_info(playerID, "slot") or ""
-        local template = self:getTemplateSlot(slotID)
-        if template then
-            self:rejectTemplateSlot(playerID, slotID, template)
-        end
-    end
-end
-
 ---Set up F10 menus for every player group, and send each new player a welcome
 ---message, or the mission info once the mission is generated.
 function OperationInfinity:checkForNewPlayers()
     local players = coalition.getPlayers(coalition.side.BLUE)
 
     for _, player in ipairs(players) do
-        local group = player and player:isExist() and player:getGroup()
-        if group then
-            self:setupGroupMenus(group)
+        if player and player:isExist() then
+            local group = player:getGroup()
+            if group then
+                self:setupGroupMenus(group)
+            end
 
             local name = player:getName()
-            if not self.state.knownPlayers[name] then
+            if group and not self.state.knownPlayers[name] then
                 local groupID = group:getID()
                 self.state.knownPlayers[name] = true
                 log("New player joined: " .. name)
@@ -1740,7 +1653,6 @@ function OperationInfinity:init()
     log("Initializing Operation Infinity...")
 
     self:resolveAirbasePositions()
-    self:findTemplateGroups()
 
     -- Random number generator seeding is not required in this environment
 
@@ -1753,7 +1665,6 @@ function OperationInfinity:init()
     -- Start player check loop - runs early to catch singleplayer and first multiplayer joiners
     -- The welcome message is displayed by checkForNewPlayers when players are detected
     timer.scheduleFunction(function(_, time)
-        OperationInfinity:checkTemplateSlots()
         OperationInfinity:checkForNewPlayers()
         return time + PLAYER_CHECK_INTERVAL
     end, nil, timer.getTime() + PLAYER_CHECK_FIRST_DELAY)
