@@ -38,6 +38,8 @@ Dynamic spawn at Krymsk and on the Stennis. Templates only apply when the wareho
 
 `C-130J-30` is the type string of the ASC C-130J and of the free AI version in `CoreMods/aircraft/C130J`. Its radios come from that entry's `panelRadio`. It has no refuelling receptacle. Its wsType `1, 1, 5, 346` comes from stock ME-saved missions. It has not been checked in a server test yet.
 
+`C-101EB`, `C-101CC`, `MB-339A`, `L-39C`, and `L-39ZA` radios come from `panelRadio` in Quaggles' datamine (DCS 2.9.27). None has a refuelling receptacle. Their wsTypes are the datamine `attribute` first three numbers plus `WorldID`, not an ME save. The L-39 R-832M and the MB-339A SRT-651/N number their presets from 0 (`firstChannel`). They have not been checked in a server test yet.
+
 ## Comms Plan
 
 Follow `docs/recipes/comm-plan.md`. Mission-specific rules:

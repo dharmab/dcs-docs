@@ -280,6 +280,50 @@
         { "label": "UHF-1/2", "channels": ["@primary-boom"] },
         { "label": "VHF-1/2", "channels": ["Magic VHF", "Civil Guard"] }
       ]
+    },
+    "C-101EB": {
+      "name": "C-101EB Aviojet",
+      "file": "c-101eb",
+      "refuel": "none",
+      "radios": [{ "label": "ARC-164 UHF", "channels": ["@primary-boom"] }]
+    },
+    "C-101CC": {
+      "name": "C-101CC Aviojet",
+      "file": "c-101cc",
+      "refuel": "none",
+      "radios": [
+        {
+          "label": "V/TVU-740 V/UHF",
+          "channels": ["@primary-boom", "Civil Guard"]
+        }
+      ]
+    },
+    "MB-339A": {
+      "name": "MB-339A",
+      "file": "mb-339a",
+      "refuel": "none",
+      "radios": [
+        { "label": "ARC-150 UHF", "channels": ["@primary-boom"] },
+        {
+          "label": "SRT-651/N V/UHF",
+          "channels": ["@aux-boom", "@overflow", "@yellow", "Civil Guard"],
+          "firstChannel": 0
+        }
+      ]
+    },
+    "L-39C": {
+      "name": "L-39C Albatros",
+      "file": "l-39c",
+      "firstChannel": 0,
+      "refuel": "none",
+      "radios": [{ "label": "R-832M V/UHF", "channels": ["@primary-boom"] }]
+    },
+    "L-39ZA": {
+      "name": "L-39ZA Albatros",
+      "file": "l-39za",
+      "firstChannel": 0,
+      "refuel": "none",
+      "radios": [{ "label": "R-832M V/UHF", "channels": ["@primary-boom"] }]
     }
   },
   "tankers": [

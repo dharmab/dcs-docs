@@ -117,6 +117,12 @@ AirIntercept.config = {
         ["AJS37"] = 0.5,
         ["Su-25"] = 0.5,
         ["Su-25T"] = 0.5,
+        -- Trainer/light attack (weight 0.5)
+        ["C-101EB"] = 0.5,
+        ["C-101CC"] = 0.5,
+        ["MB-339A"] = 0.5,
+        ["L-39C"] = 0.5,
+        ["L-39ZA"] = 0.5,
         -- Transport (weight 0.25)
         ["C-130J-30"] = 0.25,
     },

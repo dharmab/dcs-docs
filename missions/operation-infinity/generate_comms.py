@@ -97,12 +97,15 @@ class RadioSpec(TypedDict):
     # Without channels, the radio keeps its presets in the mission
     channels: NotRequired[list[str]]
     presetNames: NotRequired[bool]
+    # Overrides the aircraft's firstChannel for this radio
+    firstChannel: NotRequired[int]
 
 
 class AircraftSpec(TypedDict):
     """A player aircraft type. firstChannel is the cockpit number of mission
-    channel 1. refuel ("boom", "probe", or "none") lists the tankers on
-    Flaming Cliffs cards; "none" lists no tankers on any card. boom is the
+    channel 1, unless a radio sets its own. refuel ("boom", "probe", or
+    "none") lists the tankers on Flaming Cliffs cards; "none" lists no tankers
+    on any card. boom is the
     fastest boom the aircraft can use; fast-boom aircraft list both boom
     tankers."""
 
@@ -182,11 +185,12 @@ def fail(message: str) -> NoReturn:
 @dataclass(frozen=True)
 class Radio:
     """A template radio. channels is None for a radio left on its mission
-    presets."""
+    presets. first_channel is the cockpit number of mission channel 1."""
 
     label: str
     channels: list[str] | None
     preset_names: bool
+    first_channel: int
 
 
 @dataclass(frozen=True)
@@ -244,6 +248,7 @@ class Plan:
                 radio["label"],
                 self.resolve(radio["channels"], base) if "channels" in radio else None,
                 radio.get("presetNames", False),
+                radio.get("firstChannel", info.get("firstChannel", 1)),
             )
             for radio in info.get("radios", [])
         ]
@@ -465,10 +470,10 @@ def carrier_line(plan: Plan) -> str:
     )
 
 
-def primary_channels(radios: list[Radio]) -> list[str] | None:
+def primary_radio(radios: list[Radio]) -> Radio | None:
     for radio in radios:
         if radio.channels and radio.channels[0] == PRIMARY_FIRST:
-            return radio.channels
+            return radio
     return None
 
 
@@ -499,7 +504,6 @@ def render_card(
     plan: Plan, template: Template, title: str, carrier_capable: bool
 ) -> str:
     info = plan.aircraft[template.type]
-    first_channel = info.get("firstChannel", 1)
     radios = plan.radios(template.type, template.base)
     out = [f"# {title}", ""]
 
@@ -515,14 +519,14 @@ def render_card(
         if radio.channels is None:
             continue
         rows = [
-            [str(ch - 1 + first_channel), plan.format(name), name.upper()]
+            [str(ch - 1 + radio.first_channel), plan.format(name), name.upper()]
             for ch, name in enumerate(radio.channels, 1)
         ]
         out += [f"## {radio.label}", ""]
         add_table(out, ["Ch", "Freq", "Name"], rows)
         out.append("")
 
-    primary = primary_channels(radios)
+    primary = primary_radio(radios)
     rows = []
     for tanker in listed_tankers(plan, info, radios, carrier_capable):
         frequency = tanker["frequency"]
@@ -534,9 +538,11 @@ def render_card(
             tacan_text(tanker["tacan"]),
         ]
         if primary is not None:
-            if frequency not in primary:
+            assert primary.channels is not None
+            if frequency not in primary.channels:
                 fail(f"{tanker['group']} not on the {info['name']} primary radio")
-            row.append(str(primary.index(frequency) + first_channel))
+            preset = primary.channels.index(frequency) + primary.first_channel
+            row.append(str(preset))
         rows.append(row)
 
     header = ["Callsign", "Type", "Note", "Freq", "TACAN"]

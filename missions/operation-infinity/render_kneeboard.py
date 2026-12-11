@@ -60,6 +60,11 @@ QUOTES = {
     "su-25": "Fighter Pilots Make Movies. Attack Pilots Make History.",
     "su-25t": "Fighter Pilots Make Movies. Attack Pilots Make History.",
     "c-130j": "Second to None.",
+    "c-101eb": "Though she be but little, she is fierce.",
+    "c-101cc": "Though she be but little, she is fierce.",
+    "mb-339a": "Though she be but little, she is fierce.",
+    "l-39c": "Though she be but little, she is fierce.",
+    "l-39za": "Though she be but little, she is fierce.",
 }
 BASE_SUFFIXES = ("-shore", "-carrier")
 # File name prefix by card suffix: shore and single-base cards come first
