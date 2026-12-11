@@ -23,6 +23,7 @@ Terrain = {}
 ---@field ignoreScenery? boolean True for units placed on a road
 ---@field minRoadDistance? number Meters every unit must be from a road (`Terrain:findValidLayout` only)
 ---@field maxUnitSlope? number Degrees under every unit (`Terrain:findValidLayout` only)
+---@field landCoverClearance? number Meters around every unit that must be clear of forest and water (`Terrain:findValidLayout` only)
 
 ---@class RoadColumnPosition: Vec2
 ---@field heading number Radians
@@ -292,6 +293,24 @@ function Terrain:areValidUnitPositions(units)
     return true
 end
 
+---Check the land cover mask on a circle of LAND_COVER_CLEARANCE_SAMPLES points
+---around every position. A unit on open ground next to a forest cell fails.
+---@param positions Vec2[]
+---@param clearance number Meters
+---@return boolean
+function Terrain:areClearOfLandCover(positions, clearance)
+    local LAND_COVER_CLEARANCE_SAMPLES = 8
+    for _, pos in ipairs(positions) do
+        for i = 1, LAND_COVER_CLEARANCE_SAMPLES do
+            local samplePos = Spatial:pointAt(pos, i * Measure.tau / LAND_COVER_CLEARANCE_SAMPLES, clearance)
+            if self:isBlockedLandCover(samplePos) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
 ---Check the ground under every unit is no steeper than maxSlope within
 ---`config.unitSampleRadius`. The group center check samples 50 m out, so it
 ---misses a local slope under one object.
@@ -493,6 +512,10 @@ end
 ---With `options.maxUnitSlope`, the ground under every unit must be no steeper
 ---than that many degrees (`Terrain:areOnFlatGround`). Statics do not tilt with
 ---the ground, so on a slope they float on one side and sink on the other.
+---
+---With `options.landCoverClearance`, the land cover mask must also be clear
+---that far around every unit (`Terrain:areClearOfLandCover`). Artillery uses
+---this so trees at a forest edge do not block the guns' fire.
 ---@generic T: Vec2
 ---@param center Vec2
 ---@param radius number Meters
@@ -524,6 +547,9 @@ function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempt
             return nil
         end
         if options.maxUnitSlope and not self:areOnFlatGround(units, options.maxUnitSlope) then
+            return nil
+        end
+        if options.landCoverClearance and not self:areClearOfLandCover(units, options.landCoverClearance) then
             return nil
         end
         return units

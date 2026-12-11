@@ -872,6 +872,8 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
     local ARTILLERY_SEARCH_RADIUS_METERS = 300
     local ARTILLERY_MAX_SLOPE_DEGREES = 8
     local ARTILLERY_SPACING_METERS = 40
+    -- One land cover mask cell (200 m), so no gun is in a cell next to forest
+    local ARTILLERY_LAND_COVER_CLEARANCE_METERS = 200
     -- A battery's distance to its fire target stays this far inside its
     -- range, leaving room for the spread of the gun line and the target circle
     local ARTILLERY_RANGE_MARGIN_METERS = 500
@@ -977,8 +979,12 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         return units
     end
 
-    -- Artillery needs flatter terrain
-    local layoutOptions = { maxSlope = ARTILLERY_MAX_SLOPE_DEGREES }
+    -- Artillery needs flatter terrain and open ground around the guns, so
+    -- trees at a forest edge do not block their fire
+    local layoutOptions = {
+        maxSlope = ARTILLERY_MAX_SLOPE_DEGREES,
+        landCoverClearance = ARTILLERY_LAND_COVER_CLEARANCE_METERS,
+    }
     local pos, units = placeWithRetries(pickAnchor, function(anchor)
         local candidatePos, candidateUnits =
             Terrain:findValidLayout(anchor, ARTILLERY_SEARCH_RADIUS_METERS, buildBatteryUnits, layoutOptions)
