@@ -34,6 +34,8 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 Dynamic spawn at Krymsk and on the Stennis. Templates only apply when the warehouse stock entry links them with `linkDynTempl`, so both bases stock each type explicitly (`unlimitedAircrafts = false`, per-type `unlimited = true`).
 
+Players can slot into the template groups directly, even with `lateActivation = true`. The player check loop (`checkForNewPlayers`) finds a player whose group ID is a `dynSpawnTemplate` group, sends a message telling them to use dynamic spawn, and moves them to spectators with `net.force_player_slot` after `TEMPLATE_SLOT_KICK_DELAY`. This has not been checked in a server test yet.
+
 `F-14BU` is a real type string (Quaggles' datamine, display name "F-14B(U)").
 
 `C-130J-30` is the type string of the ASC C-130J and of the free AI version in `CoreMods/aircraft/C130J`. Its radios come from that entry's `panelRadio`. It has no refuelling receptacle. Its wsType `1, 1, 5, 346` comes from stock ME-saved missions. It has not been checked in a server test yet.

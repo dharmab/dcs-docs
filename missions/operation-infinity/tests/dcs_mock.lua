@@ -25,6 +25,9 @@ local AIRBASES = {
     { name = "Vaziani", id = 31, x = -311545, z = 904352 },
 }
 
+-- net player ID of the first client; ID 1 is the server
+local FIRST_CLIENT_PLAYER_ID = 2
+
 local BLUE_COUNTRIES = { [2] = true, [80] = true }
 
 ---Create a stub that records reads. Any field read from a namespace that the
@@ -111,6 +114,7 @@ function Mock.install(options)
         end,
         wind = options.wind or { x = 0, z = 0 },
         nextObjectId = AUTO_ID_START,
+        nextPlayerId = FIRST_CLIENT_PLAYER_ID,
     }
 
     ---@return integer id
@@ -437,6 +441,7 @@ function Mock.install(options)
             ---@class MockUnitRecord
             ---@field object MockUnit
             ---@field playerName string?
+            ---@field playerId number? net player ID. Set by env.addPlayer
             ---@field emission boolean? Set by enableEmission. nil until called
             local unitRecord = {
                 name = u.name,
@@ -583,19 +588,23 @@ function Mock.install(options)
     ---@param name string Group, unit, and player name
     ---@param x number
     ---@param z number
-    ---@param playerOptions? { countryId?: number, type?: string, alt?: number }
+    ---`playerOptions.groupId` sets the group ID, such as a template group's ID
+    ---to put the player in a template slot.
+    ---@param playerOptions? { countryId?: number, type?: string, alt?: number, groupId?: number }
     ---@return MockUnitRecord unitRecord
     function env.addPlayer(name, x, z, playerOptions)
         playerOptions = playerOptions or {}
         local group = env.addGroup(playerOptions.countryId or 80, 0, {
             name = name,
-            groupId = newObjectId(),
+            groupId = playerOptions.groupId or newObjectId(),
             units = { { name = name, type = playerOptions.type or "F-16C_50", x = x, y = z } },
         }, { fromMission = true })
         local unitRecord = group.record.units[1]
         unitRecord.alt = playerOptions.alt or 6000
         unitRecord.inAir = unitRecord.alt > TERRAIN_HEIGHT
         unitRecord.playerName = name
+        unitRecord.playerId = env.nextPlayerId
+        env.nextPlayerId = env.nextPlayerId + 1
         env.players[#env.players + 1] = unitRecord
         return unitRecord
     end
@@ -853,6 +862,41 @@ function Mock.install(options)
             end
         end
     end
+    ---@param playerId number
+    ---@return MockUnitRecord? unitRecord nil if no player has the ID
+    local function findPlayer(playerId)
+        for _, p in ipairs(env.players) do
+            if p.playerId == playerId then
+                return p
+            end
+        end
+        return nil
+    end
+    -- Only players in units are connected. Moving a player to spectators
+    -- removes the player and destroys its group.
+    namespace(env, "net", {
+        get_player_list = function()
+            local ids = {}
+            for _, p in ipairs(env.players) do
+                ids[#ids + 1] = p.playerId
+            end
+            return ids
+        end,
+        get_name = function(playerId)
+            local p = findPlayer(playerId)
+            return p and p.playerName
+        end,
+        force_player_slot = function(playerId, sideId, slotId)
+            assert(sideId == 0 and slotId == "", "the mock only moves players to spectators")
+            local p = findPlayer(playerId)
+            if not p then
+                return false
+            end
+            env.removePlayer(p)
+            return true
+        end,
+    })
+
     namespace(env, "missionCommands", {
         addSubMenuForCoalition = function(_, name, parent)
             return addMenu({ name = name, parent = parent })
