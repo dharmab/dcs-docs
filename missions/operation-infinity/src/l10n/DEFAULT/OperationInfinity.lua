@@ -1,3 +1,15 @@
+-- Operation Infinity main script
+--
+-- Generates a randomized battlefield for each session. Players select a
+-- difficulty and a target area in the F10 Mission Settings menu.  When
+-- both settings are made, the menu is removed and the
+-- battlefield is generated.
+--
+-- After generation, the F10 map shows the target aerodromes, the FEBA, and
+-- hint circles around targets and armor concentrations. Each flight receives
+-- an F10 Mission Info item with target aerodrome coordinates in lat/long and
+-- MGRS, support aircraft frequencies and TACAN channels, and tanker tracks.
+
 -- Guard against multiple script loads (belt-and-suspenders with trigger flag)
 if _G.OperationInfinityLoaded then
     env.info("[OperationInfinity] Script already loaded, skipping re-initialization")
@@ -32,7 +44,7 @@ OperationInfinity = {}
 
 ---Dynamic spawn template group that contains a player slot.
 ---@class TemplateSlot
----@field groupId number
+---@field groupID number
 ---@field groupName string
 
 ---Center of a target placed by BattlefieldGeneration.
@@ -447,7 +459,7 @@ local logError = Logging:createError("OperationInfinity")
 ---Allocate an ID for an F10 map mark or drawing. Marks and drawings share
 ---one ID space.
 ---@return integer id
-function OperationInfinity:nextMarkerId()
+function OperationInfinity:nextMarkerID()
     self.state.markerCounter = self.state.markerCounter + 1
     return self.state.markerCounter
 end
@@ -457,7 +469,7 @@ end
 ---@param pos Vec2
 ---@return integer id Mark ID, for trigger.action.removeMark
 function OperationInfinity:addMarker(text, pos)
-    local id = self:nextMarkerId()
+    local id = self:nextMarkerID()
     trigger.action.markToCoalition(
         id,
         text,
@@ -479,10 +491,10 @@ function OperationInfinity:addTargetHint(vGroup)
     local cfg = self.config.targetHints
     local center = Spatial:randomPointInRadius(vGroup.center, cfg.radius * cfg.maxOffsetFraction)
 
-    local circleId = self:nextMarkerId()
+    local circleID = self:nextMarkerID()
     trigger.action.circleToAll(
         coalition.side.BLUE,
-        circleId,
+        circleID,
         Spatial:toVec3OnGround(center),
         cfg.radius,
         HINT_LINE_COLOR,
@@ -491,12 +503,12 @@ function OperationInfinity:addTargetHint(vGroup)
         true, -- readOnly
         ""
     )
-    local markId = self:addMarker(vGroup.hint, center)
+    local markID = self:addMarker(vGroup.hint, center)
 
     vGroup.hintCenter = center
     vGroup.onDestroyed = function()
-        trigger.action.removeMark(circleId)
-        trigger.action.removeMark(markId)
+        trigger.action.removeMark(circleID)
+        trigger.action.removeMark(markID)
         local why = vGroup.spawnFailed and "failed to spawn" or "destroyed"
         log("Removed hint for " .. vGroup.name .. " (" .. why .. ")")
     end
@@ -528,10 +540,10 @@ function OperationInfinity:addEnemyConcentration(concentration)
     local radius = math.max(cfg.radius, extent)
     local center = Spatial:randomPointInRadius(middle, (radius - extent) * cfg.maxOffsetFraction)
 
-    local circleId = self:nextMarkerId()
+    local circleID = self:nextMarkerID()
     trigger.action.circleToAll(
         coalition.side.BLUE,
-        circleId,
+        circleID,
         Spatial:toVec3OnGround(center),
         radius,
         CONCENTRATION_LINE_COLOR,
@@ -540,7 +552,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
         true, -- readOnly
         ""
     )
-    local markId = self:addMarker(cfg.label, center)
+    local markID = self:addMarker(cfg.label, center)
     concentration.center = center
     concentration.radius = radius
 
@@ -552,8 +564,8 @@ function OperationInfinity:addEnemyConcentration(concentration)
                 return
             end
         end
-        trigger.action.removeMark(circleId)
-        trigger.action.removeMark(markId)
+        trigger.action.removeMark(circleID)
+        trigger.action.removeMark(markID)
         log("Removed enemy concentration marker at " .. Spatial:formatPosition(center))
     end
     for _, vGroup in ipairs(groups) do
@@ -605,7 +617,7 @@ function OperationInfinity:addFEBAShape()
     for i = 1, #positions - 1 do
         trigger.action.lineToAll(
             coalition.side.BLUE,
-            self:nextMarkerId(),
+            self:nextMarkerID(),
             Spatial:toVec3OnGround(positions[i]),
             Spatial:toVec3OnGround(positions[i + 1]),
             FEBA_LINE_COLOR,
@@ -623,7 +635,7 @@ function OperationInfinity:addFEBAShape()
         }
         trigger.action.arrowToAll(
             coalition.side.BLUE,
-            self:nextMarkerId(),
+            self:nextMarkerID(),
             Spatial:toVec3OnGround(arrowEnd),
             Spatial:toVec3OnGround(pos),
             FEBA_LINE_COLOR,
@@ -638,7 +650,7 @@ function OperationInfinity:addFEBAShape()
     local centerPos = positions[math.ceil(#positions / 2)]
     trigger.action.textToAll(
         coalition.side.BLUE,
-        self:nextMarkerId(),
+        self:nextMarkerID(),
         {
             x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
             y = land.getHeight(centerPos),
@@ -1126,8 +1138,8 @@ end
 
 ---Show the target area, target aerodrome coordinates, support assets, and
 ---difficulty.
----@param groupId? number Group to show the message to; nil shows it to the blue coalition
-function OperationInfinity:displayCoordinates(groupId)
+---@param groupID? number Group to show the message to; nil shows it to the blue coalition
+function OperationInfinity:displayCoordinates(groupID)
     if not self.state.missionGenerated then
         return
     end
@@ -1156,8 +1168,8 @@ function OperationInfinity:displayCoordinates(groupId)
     )
 
     -- No group means the generation-complete announcement, which goes to everyone
-    if groupId then
-        trigger.action.outTextForGroup(groupId, msg, INFO_MESSAGE_SECONDS)
+    if groupID then
+        trigger.action.outTextForGroup(groupID, msg, INFO_MESSAGE_SECONDS)
     else
         trigger.action.outTextForCoalition(coalition.side.BLUE, msg, INFO_MESSAGE_SECONDS)
     end
@@ -1176,11 +1188,11 @@ end
 ---@param groupName string
 ---@return string text "unknown" if the group is not in the mission file
 local function missionCommsText(groupName)
-    local groupData = Units:getMissionGroup(groupName)
+    local groupData = MissionFile:getGroup(groupName)
     if not groupData then
         return "unknown"
     end
-    return Units:getAircraftCommsText(groupData)
+    return MissionFile:getAircraftCommsText(groupData)
 end
 
 ---Format the callsigns and frequencies of all support assets, one per line.
@@ -1232,18 +1244,18 @@ function OperationInfinity:getSupportAssetText()
 end
 
 ---Add (or replace) the group's F10 Mission Info command.
----@param groupId number
-function OperationInfinity:addMissionInfoMenu(groupId)
-    missionCommands.removeItemForGroup(groupId, { "Mission Info" })
-    missionCommands.addCommandForGroup(groupId, "Mission Info", nil, function()
-        OperationInfinity:displayCoordinates(groupId)
+---@param groupID number
+function OperationInfinity:addMissionInfoMenu(groupID)
+    missionCommands.removeItemForGroup(groupID, { "Mission Info" })
+    missionCommands.addCommandForGroup(groupID, "Mission Info", nil, function()
+        OperationInfinity:displayCoordinates(groupID)
     end)
 end
 
 ---Add the Mission Info command for every known player group.
 function OperationInfinity:setupMissionInfoMenu()
-    for _, groupId in pairs(self.state.menuGroups) do
-        self:addMissionInfoMenu(groupId)
+    for _, groupID in pairs(self.state.menuGroups) do
+        self:addMissionInfoMenu(groupID)
     end
 end
 
@@ -1256,11 +1268,11 @@ function OperationInfinity:setupGroupMenus(group)
     if self.state.menuGroups[groupName] then
         return
     end
-    local groupId = group:getID()
-    self.state.menuGroups[groupName] = groupId
+    local groupID = group:getID()
+    self.state.menuGroups[groupName] = groupID
 
     if self.state.missionGenerated then
-        self:addMissionInfoMenu(groupId)
+        self:addMissionInfoMenu(groupID)
     end
 end
 
@@ -1507,10 +1519,10 @@ end
 ---Record the group ID and name of every dynamic spawn template group in the
 ---mission file.
 function OperationInfinity:findTemplateGroups()
-    for _, groupData in ipairs(Units:getMissionGroups()) do
+    for _, groupData in ipairs(MissionFile:getGroups()) do
         if groupData.dynSpawnTemplate then
             for _, unitData in ipairs(groupData.units) do
-                self.state.templateSlots[unitData.unitId] = { groupId = groupData.groupId, groupName = groupData.name }
+                self.state.templateSlots[unitData.unitId] = { groupID = groupData.groupId, groupName = groupData.name }
             end
         end
     end
@@ -1518,28 +1530,28 @@ end
 
 ---Find the template group of a slot ID. A slot ID is the unit ID, followed by
 ---`_` and the seat number for the back seats of multi-seat aircraft.
----@param slotId string
+---@param slotID string
 ---@return TemplateSlot? template nil if the slot is not in a template group
-function OperationInfinity:getTemplateSlot(slotId)
-    local unitId = tonumber(string.match(slotId, "^(%d+)"))
-    return unitId and self.state.templateSlots[unitId]
+function OperationInfinity:getTemplateSlot(slotID)
+    local unitID = tonumber(string.match(slotID, "^(%d+)"))
+    return unitID and self.state.templateSlots[unitID]
 end
 
 ---Tell a player in a dynamic spawn template slot to use dynamic spawn, then
 ---move them to spectators after `TEMPLATE_SLOT_KICK_DELAY`. Template groups
 ---are listed as ordinary slots, but late activation keeps their aircraft from
 ---spawning, so the player has no aircraft.
----@param playerId number
----@param slotId string
+---@param playerID number
+---@param slotID string
 ---@param template TemplateSlot
-function OperationInfinity:rejectTemplateSlot(playerId, slotId, template)
+function OperationInfinity:rejectTemplateSlot(playerID, slotID, template)
     local TEMPLATE_SLOT_KICK_DELAY = 10
 
-    if self.state.pendingTemplateKicks[playerId] then
+    if self.state.pendingTemplateKicks[playerID] then
         return
     end
-    self.state.pendingTemplateKicks[playerId] = true
-    local playerName = net.get_name(playerId)
+    self.state.pendingTemplateKicks[playerID] = true
+    local playerName = net.get_name(playerID)
     log("Player " .. playerName .. " selected template slot " .. template.groupName .. "; moving to spectators")
 
     local message = "=== WRONG SLOT ===\n\n"
@@ -1549,33 +1561,33 @@ function OperationInfinity:rejectTemplateSlot(playerId, slotId, template)
         .. TEMPLATE_SLOT_KICK_DELAY
         .. " seconds."
     trigger.action.outTextForGroup(
-        template.groupId,
+        template.groupID,
         message,
         TEMPLATE_SLOT_KICK_DELAY,
         true -- Clear other messages so this one is not lost among them
     )
     -- The group's aircraft does not exist, so also send the message in chat
-    net.send_chat_to(message, playerId)
+    net.send_chat_to(message, playerID)
 
     timer.scheduleFunction(function()
-        OperationInfinity.state.pendingTemplateKicks[playerId] = nil
-        local stillInSlot = net.get_player_info(playerId, "slot") == slotId
+        OperationInfinity.state.pendingTemplateKicks[playerID] = nil
+        local stillInSlot = net.get_player_info(playerID, "slot") == slotID
         if not stillInSlot then
             log("Player " .. playerName .. " left template slot " .. template.groupName .. " before being moved")
             return
         end
-        net.force_player_slot(playerId, 0, "")
+        net.force_player_slot(playerID, 0, "")
         log("Moved player " .. playerName .. " from template slot " .. template.groupName .. " to spectators")
     end, nil, timer.getTime() + TEMPLATE_SLOT_KICK_DELAY)
 end
 
 ---Move every player in a dynamic spawn template slot to spectators.
 function OperationInfinity:checkTemplateSlots()
-    for _, playerId in ipairs(net.get_player_list()) do
-        local slotId = net.get_player_info(playerId, "slot") or ""
-        local template = self:getTemplateSlot(slotId)
+    for _, playerID in ipairs(net.get_player_list()) do
+        local slotID = net.get_player_info(playerID, "slot") or ""
+        local template = self:getTemplateSlot(slotID)
         if template then
-            self:rejectTemplateSlot(playerId, slotId, template)
+            self:rejectTemplateSlot(playerID, slotID, template)
         end
     end
 end
@@ -1592,7 +1604,7 @@ function OperationInfinity:checkForNewPlayers()
 
             local name = player:getName()
             if not self.state.knownPlayers[name] then
-                local groupId = group:getID()
+                local groupID = group:getID()
                 self.state.knownPlayers[name] = true
                 log("New player joined: " .. name)
 
@@ -1600,11 +1612,11 @@ function OperationInfinity:checkForNewPlayers()
                 timer.scheduleFunction(function()
                     if OperationInfinity.state.missionGenerated then
                         -- Mission already generated - show coordinates
-                        OperationInfinity:displayCoordinates(groupId)
+                        OperationInfinity:displayCoordinates(groupID)
                     else
                         -- Mission not yet generated - show welcome message with instructions
                         trigger.action.outTextForGroup(
-                            groupId,
+                            groupID,
                             "=== OPERATION INFINITY ===\n\n"
                             .. "Welcome to Operation Infinity!\n\n"
                             .. "Use the F10 menu to select:\n"

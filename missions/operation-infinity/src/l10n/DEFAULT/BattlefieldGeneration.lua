@@ -1,3 +1,18 @@
+-- Battlefield generation
+--
+-- Generates the ground order of battle for the selected target area:
+--
+-- - A frontline engagement between ISAF and Erusean armor along a curved FEBA
+-- - Artillery batteries, supply depots, encampments, repair points, fuel
+--   storage, convoys, and patrols in the Erusean rear area
+-- - In deep strike areas with no frontline, targets along the ingress route
+--   from Krymsk
+-- - SAM sites oriented toward the threat axis, early warning radars (EWRs),
+--   and short-range air defense (SHORAD) at the target aerodromes
+--
+-- Positions are randomized each session. Placement rejects forest, water,
+-- buildings, and slopes too steep for vehicles.
+
 -- Guard against multiple script loads
 if _G.BattlefieldGenerationLoaded then
     env.info("[BattlefieldGeneration] Script already loaded, skipping")
@@ -38,7 +53,7 @@ local function redGroundGroup(name, center, units)
         name = name,
         center = center,
         units = units,
-        countryId = country.id.CJTF_RED,
+        countryID = country.id.CJTF_RED,
         category = Group.Category.GROUND,
     }
 end
@@ -511,7 +526,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         name = "ISAF-F" .. index,
         center = isafValidPos,
         units = isafUnits,
-        countryId = country.id.CJTF_BLUE,
+        countryID = country.id.CJTF_BLUE,
         category = Group.Category.GROUND,
     }, {
         immortal = true,

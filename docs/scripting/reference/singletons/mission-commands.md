@@ -66,14 +66,14 @@ The `missionCommands.removeItem` function removes a command or submenu from the 
 ## missionCommands.addCommandForCoalition
 
 ```lua
-table missionCommands.addCommandForCoalition(number coalitionId, string name, table path, function handler, any argument)
+table missionCommands.addCommandForCoalition(number coalitionID, string name, table path, function handler, any argument)
 ```
 
 The `missionCommands.addCommandForCoalition` function adds a command visible only to players of a specific coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 - `name` (string): The menu item text.
 - `path` (table): The parent menu path. Pass nil to add the command to the root menu.
 - `handler` (function): The function called when the player selects the command.
@@ -84,14 +84,14 @@ The `missionCommands.addCommandForCoalition` function adds a command visible onl
 ## missionCommands.addSubMenuForCoalition
 
 ```lua
-table missionCommands.addSubMenuForCoalition(number coalitionId, string name, table path)
+table missionCommands.addSubMenuForCoalition(number coalitionID, string name, table path)
 ```
 
 The `missionCommands.addSubMenuForCoalition` function adds a submenu visible only to players of a specific coalition.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 - `name` (string): The submenu text.
 - `path` (table): The parent menu path. Pass nil to add the submenu to the root menu.
 
@@ -100,27 +100,27 @@ The `missionCommands.addSubMenuForCoalition` function adds a submenu visible onl
 ## missionCommands.removeItemForCoalition
 
 ```lua
-nil missionCommands.removeItemForCoalition(number coalitionId, table path)
+nil missionCommands.removeItemForCoalition(number coalitionID, table path)
 ```
 
 The `missionCommands.removeItemForCoalition` function removes a coalition-specific menu item.
 
 **Parameters:**
 
-- `coalitionId` (number): The coalition from `coalition.side`.
+- `coalitionID` (number): The coalition from `coalition.side`.
 - `path` (table): The path table returned when the item was created.
 
 ## missionCommands.addCommandForGroup
 
 ```lua
-table missionCommands.addCommandForGroup(number groupId, string name, table path, function handler, any argument)
+table missionCommands.addCommandForGroup(number groupID, string name, table path, function handler, any argument)
 ```
 
 The `missionCommands.addCommandForGroup` function adds a command visible only to players in a specific group. It is the usual way to create per-player menus.
 
 **Parameters:**
 
-- `groupId` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
+- `groupID` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
 - `name` (string): The menu item text.
 - `path` (table): The parent menu path. Pass nil to add the command to the root menu.
 - `handler` (function): The function called when the player selects the command.
@@ -131,12 +131,12 @@ The `missionCommands.addCommandForGroup` function adds a command visible only to
 ```lua
 local function setupPlayerMenu(unit)
     local group = unit:getGroup()
-    local groupId = group:getID()
+    local groupID = group:getID()
 
-    local menu = missionCommands.addSubMenuForGroup(groupId, "Player Actions", nil)
-    missionCommands.addCommandForGroup(groupId, "Check Fuel", menu, function()
+    local menu = missionCommands.addSubMenuForGroup(groupID, "Player Actions", nil)
+    missionCommands.addCommandForGroup(groupID, "Check Fuel", menu, function()
         local fuel = unit:getFuel() * 100
-        trigger.action.outTextForGroup(groupId, "Fuel: " .. math.floor(fuel) .. "%", 5)
+        trigger.action.outTextForGroup(groupID, "Fuel: " .. math.floor(fuel) .. "%", 5)
     end)
 end
 ```
@@ -144,14 +144,14 @@ end
 ## missionCommands.addSubMenuForGroup
 
 ```lua
-table missionCommands.addSubMenuForGroup(number groupId, string name, table path)
+table missionCommands.addSubMenuForGroup(number groupID, string name, table path)
 ```
 
 The `missionCommands.addSubMenuForGroup` function adds a submenu visible only to players in a specific group.
 
 **Parameters:**
 
-- `groupId` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
+- `groupID` (number): The group's numeric ID. Call `group:getID()` on a Group object to obtain this value.
 - `name` (string): The submenu text.
 - `path` (table): The parent menu path. Pass nil to add the submenu to the root menu.
 
@@ -160,14 +160,14 @@ The `missionCommands.addSubMenuForGroup` function adds a submenu visible only to
 ## missionCommands.removeItemForGroup
 
 ```lua
-nil missionCommands.removeItemForGroup(number groupId, table path)
+nil missionCommands.removeItemForGroup(number groupID, table path)
 ```
 
 The `missionCommands.removeItemForGroup` function removes a group-specific menu item.
 
 **Parameters:**
 
-- `groupId` (number): The group's numeric ID.
+- `groupID` (number): The group's numeric ID.
 - `path` (table): The path table returned when the item was created.
 
 ## See Also

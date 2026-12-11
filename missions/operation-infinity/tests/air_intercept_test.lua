@@ -54,7 +54,7 @@ local function interceptorGroups(env)
     return result
 end
 
-local function airbaseById(id)
+local function airbaseByID(id)
     for _, airbase in ipairs(world.getAirbases()) do
         if airbase:getID() == id then
             return airbase
@@ -192,20 +192,35 @@ h.test("one loss raising several events frees one slot", function()
     env.advance(AirIntercept.config.checkInterval)
     local g = interceptorGroups(env)[1]
     h.eq(AirIntercept:activeInterceptorCount(), 2)
+    -- The mock has no AI, so stop the departure check removing the other unit
+    -- as stuck on the ground while the slot delay runs
+    AirIntercept.state.departures[g.name] = nil
 
     local unit = g.units[1].object
     env.fireEvent({ id = world.event.S_EVENT_CRASH, initiator = unit })
     env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = unit })
     env.fireEvent({ id = world.event.S_EVENT_UNIT_LOST, initiator = unit })
+    env.advance(AirIntercept.config.spawnCooldownMax)
+    h.eq(groupActiveCount(g.name), 1)
+end)
+
+h.test("a destroyed interceptor holds its slot until the delay ends", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
     h.eq(AirIntercept:activeInterceptorCount(), 1)
+    killGroup(env, g)
+    env.advance(AirIntercept.config.spawnCooldownMin - AirIntercept.config.checkInterval)
+    h.eq(groupActiveCount(g.name), 1, "slot freed before the minimum delay")
+    env.advance(AirIntercept.config.spawnCooldownMax)
+    h.eq(groupActiveCount(g.name), nil, "slot held after the maximum delay")
 end)
 
 h.test("every intercept airfield ID is the airbase of the same name", function()
     h.load()
     for _, a in ipairs(AirIntercept.state.airfields) do
-        local airbase = airbaseById(a.airdromeId)
-        h.ok(airbase, a.name .. " airdromeId " .. a.airdromeId .. " is not an airbase")
-        h.eq(airbase:getName(), a.name, "airdromeId " .. a.airdromeId)
+        local airbase = airbaseByID(a.airdromeID)
+        h.ok(airbase, a.name .. " airdrome ID " .. a.airdromeID .. " is not an airbase")
+        h.eq(airbase:getName(), a.name, "airdrome ID " .. a.airdromeID)
     end
 end)
 
@@ -219,10 +234,10 @@ h.test("interceptors start hot at the parking of their airfield", function()
         local groups = interceptorGroups(env)
         h.eq(#groups, 1, a.name .. " interceptor groups")
         local takeoff = groups[1].data.route.points[1]
-        local base = airbaseById(a.airdromeId):getPoint()
+        local base = airbaseByID(a.airdromeID):getPoint()
         h.eq(takeoff.type, "TakeOffParkingHot", a.name .. " waypoint 1 type")
         h.eq(takeoff.action, "From Parking Area Hot", a.name .. " waypoint 1 action")
-        h.eq(takeoff.airdromeId, a.airdromeId, a.name .. " waypoint 1 airdromeId")
+        h.eq(takeoff.airdromeId, a.airdromeID, a.name .. " waypoint 1 airdromeId")
         h.eq(takeoff.x, base.x, a.name .. " waypoint 1 x")
         h.eq(takeoff.y, base.z, a.name .. " waypoint 1 y")
         for _, u in ipairs(groups[1].units) do
@@ -240,7 +255,7 @@ h.test("interceptors fly to the target weapons free", function()
     local points = g.data.route.points
     h.eq(#points, 3, "route points")
 
-    local base = airbaseById(airfield("Mozdok").airdromeId):getPoint()
+    local base = airbaseByID(airfield("Mozdok").airdromeID):getPoint()
     h.eq(points[2].x, (base.x + target.x) / 2, "waypoint 2 x is halfway")
     h.eq(points[2].y, (base.z + target.z) / 2, "waypoint 2 y is halfway")
     h.eq(points[3].x, target.x, "waypoint 3 x is the target")
@@ -313,7 +328,7 @@ h.test("two airfields launch one wave per global cooldown", function()
     local first = launchAirfield(groups[1].name)
     local second = launchAirfield(groups[2].name)
     h.ok(first ~= second, "both waves from " .. tostring(first))
-    h.ok(groups[1].groupId ~= groups[2].groupId, "waves share a groupId")
+    h.ok(groups[1].groupID ~= groups[2].groupID, "waves share a group ID")
 end)
 
 h.test("landed interceptor frees its slot and is removed after a delay", function()
@@ -348,9 +363,8 @@ h.test("destroyed group is dropped from airfield tracking", function()
     local g = mozdokWave(env, 3)
     h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 1)
     killGroup(env, g)
-    h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 0)
+    env.advance(AirIntercept.config.spawnCooldownMax)
     h.eq(AirIntercept.state.groups[g.name], nil, "group still tracked")
-    h.eq(AirIntercept:activeInterceptorCount(), 0)
 end)
 
 h.test("loss in a group does not count against a group with a longer name", function()

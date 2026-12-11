@@ -48,7 +48,7 @@ AirfieldIntercept = {}
 ---@field zoneCenter Vec2 Defense zone center
 ---@field zoneRadius number Defense zone radius in meters
 ---@field spawnPoint Vec2 Interceptor spawn point, near the runway
----@field countryId integer Country of the spawned aircraft
+---@field countryID integer Country of the spawned aircraft
 ---@field interceptor table Aircraft type, skill, payload, and properties
 ---@field maxAirborne integer Maximum interceptors in the air at once
 ---@field maxTotal integer? Interceptors available in total. nil is unlimited
@@ -80,7 +80,7 @@ AirfieldIntercept.config = {
             -- Spawn point for interceptors (should be near runway)
             spawnPoint = {x = -220500, y = 563000},
             -- Country ID for spawned aircraft
-            countryId = country.id.RUSSIA,
+            countryID = country.id.RUSSIA,
             -- Interceptor configuration
             interceptor = {
                 type = "MiG-29A",
@@ -119,7 +119,7 @@ AirfieldIntercept.config = {
             zoneCenter = {x = -285000, y = 683000},
             zoneRadius = 45000,
             spawnPoint = {x = -284600, y = 685000},
-            countryId = country.id.RUSSIA,
+            countryID = country.id.RUSSIA,
             interceptor = {
                 type = "Su-27",
                 skill = "Average",
@@ -178,14 +178,14 @@ function AirfieldIntercept:getDistance2D(pos1, pos2)
     return math.sqrt(dx * dx + dy * dy)
 end
 
----@return integer groupId
-function AirfieldIntercept:getNextGroupId()
+---@return integer groupID
+function AirfieldIntercept:getNextGroupID()
     self.state.groupCounter = self.state.groupCounter + 1
     return self.state.groupCounter
 end
 
----@return integer unitId
-function AirfieldIntercept:getNextUnitId()
+---@return integer unitID
+function AirfieldIntercept:getNextUnitID()
     self.state.unitCounter = self.state.unitCounter + 1
     return self.state.unitCounter
 end
@@ -250,14 +250,14 @@ end
 ---@param targetUnit Unit
 ---@return table groupData
 function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
-    local groupId = self:getNextGroupId()
-    local groupName = airfield.name .. " Interceptor " .. groupId
+    local groupID = self:getNextGroupID()
+    local groupName = airfield.name .. " Interceptor " .. groupID
     local config = airfield.interceptor
     
     -- Build units array
     local units = {}
     for i = 1, flightSize do
-        local unitId = self:getNextUnitId()
+        local unitID = self:getNextUnitID()
         local callsign = self:generateCallsign()
         
         -- Offset wingmen positions slightly
@@ -265,7 +265,7 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
         local offsetY = (i - 1) * 30
         
         units[i] = {
-            unitId = unitId,
+            unitId = unitID,
             name = groupName .. "-" .. i,
             type = config.type,
             skill = config.skill,
@@ -343,7 +343,7 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
     
     -- Complete group data
     local groupData = {
-        groupId = groupId,
+        groupId = groupID,
         name = groupName,
         task = "CAP",
         modulation = 0,
@@ -403,7 +403,7 @@ function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     
     -- Create and spawn the group
     local groupData = self:createInterceptorGroup(airfield, flightSize, targetUnit)
-    local group = coalition.addGroup(airfield.countryId, Group.Category.AIRPLANE, groupData)
+    local group = coalition.addGroup(airfield.countryID, Group.Category.AIRPLANE, groupData)
     
     if group then
         -- Update state
@@ -603,7 +603,7 @@ AirfieldIntercept:init()
 | `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                    |
 | `zoneRadius`  | number        | Defense zone radius in meters                               |
 | `spawnPoint`  | Vec2          | Aircraft spawn location near runway                         |
-| `countryId`   | number        | Country ID for spawned aircraft (e.g., `country.id.RUSSIA`) |
+| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.RUSSIA`) |
 | `interceptor` | table         | Aircraft configuration (see below)                          |
 | `maxAirborne` | number        | Maximum interceptors in the air simultaneously              |
 | `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                  |
@@ -698,7 +698,7 @@ AirfieldIntercept.config.airfields = {
         zoneCenter = {x = -83000, y = 835000},
         zoneRadius = 50000,
         spawnPoint = {x = -83500, y = 834000},
-        countryId = country.id.RUSSIA,
+        countryID = country.id.RUSSIA,
         interceptor = {
             type = "MiG-29A",
             skill = "Good",
@@ -716,7 +716,7 @@ AirfieldIntercept.config.airfields = {
         zoneCenter = {x = -125000, y = 759000},
         zoneRadius = 40000,
         spawnPoint = {x = -125500, y = 760000},
-        countryId = country.id.RUSSIA,
+        countryID = country.id.RUSSIA,
         interceptor = {
             type = "Su-27",
             skill = "Average",
@@ -810,7 +810,7 @@ end
 - [ ] Coordinates are in map coordinate system (Vec2: `{x, y}`)
 - [ ] `zoneRadius` is appropriate for airfield defense (40-60 km typical)
 - [ ] `spawnPoint` is near a runway for realistic takeoffs
-- [ ] `countryId` matches the coalition (e.g., Russia for RED)
+- [ ] `countryID` matches the coalition (e.g., Russia for RED)
 - [ ] Payload CLSIDs match the aircraft type
 - [ ] `maxAirborne` prevents overwhelming players
 - [ ] `maxTotal` set appropriately (or `nil` for infinite)
@@ -822,7 +822,7 @@ end
 ### Interceptors Not Spawning
 
 - Verify coordinates are correct for your map
-- Check that `countryId` is valid and belongs to RED coalition
+- Check that `countryID` is valid and belongs to RED coalition
 - Ensure `maxAirborne` and `maxTotal` allow spawning
 - Verify `spawnCooldown` has elapsed since last spawn
 - Check `dcs.log` for error messages

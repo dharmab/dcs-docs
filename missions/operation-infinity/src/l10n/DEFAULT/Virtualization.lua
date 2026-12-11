@@ -1,3 +1,12 @@
+-- Ground unit virtualization
+--
+-- Limits the number of active ground units to reduce server CPU load. Ground
+-- groups are spawned when a player is within 100 nm and despawned when all
+-- players are beyond 120 nm.
+--
+-- Destroyed units are not respawned. Damaged units respawn at full health.
+-- SAM sites, EWRs, and airbase SHORAD are permanent and are never despawned.
+
 -- Guard against multiple script loads
 if _G.VirtualizationLoaded then
     env.info("[Virtualization] Script already loaded, skipping")
@@ -19,7 +28,7 @@ Virtualization = {}
 ---@class VirtualGroupData
 ---@field name string
 ---@field category? number Group.Category (default GROUND)
----@field countryId? number country.id (default CJTF_RED)
+---@field countryID? number country.id (default CJTF_RED)
 ---@field center Vec2
 ---@field units VirtualUnit[]
 
@@ -40,7 +49,7 @@ Virtualization = {}
 ---@class VirtualGroup
 ---@field name string
 ---@field category number Group.Category
----@field countryId number country.id
+---@field countryID number country.id
 ---@field coalition number coalition.side
 ---@field center Vec2
 ---@field units VirtualUnit[]
@@ -93,7 +102,7 @@ local function newGroup(groupData, options)
     return {
         name = groupData.name,
         category = groupData.category or Group.Category.GROUND,
-        countryId = groupData.countryId or country.id.CJTF_RED,
+        countryID = groupData.countryID or country.id.CJTF_RED,
         coalition = coalition.side.RED,
         center = groupData.center,
         units = groupData.units,
@@ -158,15 +167,15 @@ function Virtualization:buildGroupData(vGroup)
     local DEFAULT_FIRE_RADIUS_METERS = 50
     local DEFAULT_FIRE_EXPEND_QUANTITY = 200
 
-    local groupId = Units:getNextGroupId()
-    local groupName = vGroup.name .. "-" .. groupId
+    local groupID = IDs:getNextGroupID()
+    local groupName = vGroup.name .. "-" .. groupID
     local units = {}
 
     for i, vUnit in ipairs(vGroup.units) do
         if vUnit.health == nil or vUnit.health > 0 then
-            local unitId = Units:getNextUnitId()
+            local unitID = IDs:getNextUnitID()
             units[#units + 1] = {
-                unitId = unitId,
+                unitId = unitID,
                 name = groupName .. "-Unit-" .. i,
                 type = vUnit.type,
                 skill = vUnit.skill or "Average",
@@ -185,16 +194,16 @@ function Virtualization:buildGroupData(vGroup)
     local tasks = {}
 
     if vGroup.options.immortal then
-        tasks[#tasks + 1] = Units:wrappedAction(#tasks + 1, { id = "SetImmortal", params = { value = true } })
+        tasks[#tasks + 1] = Tasks:wrappedAction(#tasks + 1, { id = "SetImmortal", params = { value = true } })
     end
 
     if vGroup.options.invisible then
-        tasks[#tasks + 1] = Units:wrappedAction(#tasks + 1, { id = "SetInvisible", params = { value = true } })
+        tasks[#tasks + 1] = Tasks:wrappedAction(#tasks + 1, { id = "SetInvisible", params = { value = true } })
     end
 
     if vGroup.options.holdFire then
         tasks[#tasks + 1] =
-            Units:optionTask(#tasks + 1, AI.Option.Ground.id.ROE, AI.Option.Ground.val.ROE.WEAPON_HOLD)
+            Tasks:optionTask(#tasks + 1, AI.Option.Ground.id.ROE, AI.Option.Ground.val.ROE.WEAPON_HOLD)
     end
 
     local fireAtPoint = vGroup.options.fireAtPoint
@@ -218,7 +227,7 @@ function Virtualization:buildGroupData(vGroup)
     end
 
     local groupData = {
-        groupId = groupId,
+        groupId = groupID,
         name = groupName,
         task = "Ground Nothing",
         visible = false,
@@ -265,7 +274,7 @@ function Virtualization:spawnGroup(vGroup)
         return nil
     end
 
-    local ok, result = pcall(coalition.addGroup, vGroup.countryId, vGroup.category, groupData)
+    local ok, result = pcall(coalition.addGroup, vGroup.countryID, vGroup.category, groupData)
     local group = ok and result or nil
 
     if group and group:getSize() > 0 then

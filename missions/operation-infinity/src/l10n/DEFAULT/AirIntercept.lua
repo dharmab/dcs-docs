@@ -1,3 +1,27 @@
+-- Enemy interceptors
+--
+-- Erusean airfields near the target area launch interceptors against blue
+-- aircraft in the intercept zone. The intercept zone covers the frontline and
+-- the target area, excluding the engagement range of ISAF Patriot batteries.
+-- Each flight launches from the open airfield nearest its target.
+--
+-- Very Easy has no interceptors. Interceptors carry IR missiles on Easy,
+-- semi-active radar homing (SARH) missiles on Normal, and active radar homing
+-- missiles on Hard.
+--
+-- The maximum number of airborne interceptors scales with the number of
+-- players, weighted by aircraft role. Air superiority fighters have the
+-- highest weight, followed by multirole fighters, then attack aircraft and
+-- trainers.
+--
+-- A destroyed interceptor is not replaced for a random 5 to 13 minutes.
+--
+-- Interceptors start from parking. If a flight fails to take off, for example
+-- because of runway craters, its airfield is closed. A closed airfield retries
+-- every 15 minutes and remains closed while flights still fail to take off.
+-- While an airfield is closed, the next nearest open airfield launches in its
+-- place.
+
 -- Guard against multiple script loads
 if _G.AirInterceptLoaded then
     env.info("[AirIntercept] Script already loaded, skipping")
@@ -14,7 +38,7 @@ AirIntercept = {}
 ---An Erusean airfield that launches interceptors.
 ---@class InterceptAirfield
 ---@field name string
----@field airdromeId integer
+---@field airdromeID integer
 ---@field position Vec2 Airbase reference point
 ---@field altitude number Meters
 
@@ -286,7 +310,7 @@ function AirIntercept:resolveAirfield(name)
     local p = airbase:getPoint()
     return {
         name = name,
-        airdromeId = airbase:getID(),
+        airdromeID = airbase:getID(),
         position = { x = p.x, y = p.z },
         altitude = p.y,
     }
@@ -372,8 +396,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local payload = UnitTemplates:getPayload(self.state.difficulty, aircraftType)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
-    local groupId = Units:getNextGroupId()
-    local groupName = INTERCEPTOR_PREFIX .. groupId
+    local groupID = IDs:getNextGroupID()
+    local groupName = INTERCEPTOR_PREFIX .. groupID
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
@@ -389,10 +413,10 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     -- Build units
     local units = {}
     for i = 1, flightSize do
-        local unitId = Units:getNextUnitId()
+        local unitID = IDs:getNextUnitID()
 
         local unit = {
-            unitId = unitId,
+            unitId = unitID,
             name = groupName .. "-" .. i,
             type = aircraftType,
             skill = skill,
@@ -403,19 +427,19 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
             speed = TAKEOFF_SPEED,
             heading = heading,
             psi = -heading,
-            onboard_num = string.format("%03d", unitId % ONBOARD_NUMBER_RANGE),
+            onboard_num = string.format("%03d", unitID % ONBOARD_NUMBER_RANGE),
             livery_id = "default",
             payload = payload or self.config.defaultPayload,
         }
 
         if NUMERIC_CALLSIGN_TYPES[aircraftType] then
-            unit.callsign = NUMERIC_CALLSIGN_BASE + unitId % NUMERIC_CALLSIGN_RANGE
+            unit.callsign = NUMERIC_CALLSIGN_BASE + unitID % NUMERIC_CALLSIGN_RANGE
         else
             unit.callsign = {
                 [1] = CHEVY_CALLSIGN_INDEX,
-                [2] = math.floor(groupId / CALLSIGN_DIGIT_BASE) % CALLSIGN_DIGIT_BASE + 1,
+                [2] = math.floor(groupID / CALLSIGN_DIGIT_BASE) % CALLSIGN_DIGIT_BASE + 1,
                 [3] = i,
-                ["name"] = "Chevy" .. ((groupId % CALLSIGN_DIGIT_BASE) + 1) .. i,
+                ["name"] = "Chevy" .. ((groupID % CALLSIGN_DIGIT_BASE) + 1) .. i,
             }
         end
 
@@ -424,7 +448,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
 
     -- Build group data
     local groupData = {
-        groupId = groupId,
+        groupId = groupID,
         name = groupName,
         task = "CAP",
         modulation = MODULATION_AM,
@@ -443,7 +467,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                     alt_type = "BARO",
                     type = "TakeOffParkingHot",
                     action = "From Parking Area Hot",
-                    airdromeId = airfield.airdromeId,
+                    airdromeId = airfield.airdromeID,
                     x = spawn.x,
                     y = spawn.y,
                     speed = TAKEOFF_SPEED,
@@ -465,8 +489,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                                         priority = 0,
                                     },
                                 },
-                                [2] = Units:optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
-                                [3] = Units:optionTask(
+                                [2] = Tasks:optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
+                                [3] = Tasks:optionTask(
                                     3,
                                     AI.Option.Air.id.RADAR_USING,
                                     AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
@@ -569,7 +593,7 @@ function AirIntercept.eventHandler:onEvent(event)
     then
         local unitName = safeUnitName(event.initiator)
         if unitName then
-            AirIntercept:handleUnitDeath(unitName)
+            AirIntercept:handleUnitKilled(unitName)
         end
     elseif event.id == world.event.S_EVENT_LAND then
         AirIntercept:handleUnitLanded(event.initiator)
@@ -813,22 +837,57 @@ function AirIntercept:handleUnitLanded(unit)
     end, nil, timer.getTime() + LANDED_DESPAWN_DELAY_SECONDS)
 end
 
----Remove an interceptor from the airborne count, once per unit, and stop
----tracking its group when all its units are gone.
+---Mark an interceptor as gone, once per unit.
 ---@param unitName string "<groupName>-<N>"
-function AirIntercept:handleUnitDeath(unitName)
+---@return string? groupName nil if the unit is not an interceptor or is already gone
+function AirIntercept:markUnitGone(unitName)
     local groupName = interceptorGroupName(unitName)
     if not groupName then
-        return
+        return nil
     end
 
     -- One loss can raise DEAD, CRASH and UNIT_LOST, and a landed unit is
     -- counted on LAND before it is destroyed; count each unit only once
     if self.state.deadUnits[unitName] then
-        return
+        return nil
     end
     self.state.deadUnits[unitName] = true
+    return groupName
+end
 
+---Remove an interceptor from the airborne count now, once per unit. Used for
+---interceptors that landed or were removed.
+---@param unitName string "<groupName>-<N>"
+function AirIntercept:handleUnitDeath(unitName)
+    local groupName = self:markUnitGone(unitName)
+    if groupName then
+        self:releaseSlot(groupName, unitName)
+    end
+end
+
+---Remove a destroyed interceptor from the airborne count after a random
+---delay between `config.spawnCooldownMin` and `config.spawnCooldownMax`, so
+---a kill does not free a slot for a replacement at once. Landed and stuck
+---interceptors free their slots at once (`AirIntercept:handleUnitDeath`).
+---@param unitName string "<groupName>-<N>"
+function AirIntercept:handleUnitKilled(unitName)
+    local groupName = self:markUnitGone(unitName)
+    if not groupName then
+        return
+    end
+
+    local delay = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
+    log("Interceptor destroyed: " .. unitName .. ", slot frees in " .. delay .. "s")
+    timer.scheduleFunction(function()
+        self:releaseSlot(groupName, unitName)
+    end, nil, timer.getTime() + delay)
+end
+
+---Decrement the group's active count, and stop tracking the group when all
+---its units are gone.
+---@param groupName string
+---@param unitName string
+function AirIntercept:releaseSlot(groupName, unitName)
     local group = self.state.groups[groupName]
     if not group then
         return

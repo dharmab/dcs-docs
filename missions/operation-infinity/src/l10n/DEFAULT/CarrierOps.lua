@@ -1,3 +1,16 @@
+-- Carrier operations
+--
+-- Maintains CVN-74 John C. Stennis for continuous flight operations. The
+-- carrier steams into the wind at the speed that gives 25 knots of wind over
+-- the deck, and repositions downwind when it reaches the edge of its operating
+-- area.
+--
+-- Escorts hold assigned stations relative to the carrier. An SH-60B plane
+-- guard holds station off the starboard side. The S-3B recovery tanker flies
+-- an anchored track beside each into-wind leg.
+--
+-- Carrier operations begin at mission start, independent of the F10 settings.
+
 -- Guard against multiple script loads
 if _G.CarrierOpsLoaded then
     env.info("[CarrierOps] Script already loaded, skipping")
@@ -8,8 +21,6 @@ _G.CarrierOpsLoaded = true
 ---Keeps the CVN-74 carrier strike group steaming into the wind, holds the
 ---escorts on station, and flies a plane guard helicopter on the carrier's
 ---starboard side.
----
----DCS map: x = north, y (Vec3 z) = east. Headings are clockwise from north.
 CarrierOps = {}
 
 ---An Anchored orbit track. `arcp` is the forward end of the hot leg.
@@ -92,7 +103,7 @@ CarrierOps.config = {
     planeGuard = {
         groupName = "Angel",
         type = "SH-60B",
-        countryId = country.id.CJTF_BLUE,
+        countryID = country.id.CJTF_BLUE,
         altitude = 300 * Measure.foot,
         -- Station relative to the carrier's bow (meters)
         ahead = 300,
@@ -258,11 +269,11 @@ end
 ---@return table? groupData
 ---@return table<string, table>? actions Params keyed by action id
 function CarrierOps:getCarrierMissionData()
-    local groupData = Units:getMissionGroup(self.config.carrier.groupName)
+    local groupData = MissionFile:getGroup(self.config.carrier.groupName)
     if not groupData then
         return nil, nil
     end
-    return groupData, Units:getWaypointActions(groupData)
+    return groupData, MissionFile:getWaypointActions(groupData)
 end
 
 ---Format the carrier's systems from the mission file, for example
@@ -280,7 +291,7 @@ function CarrierOps:getSystemsText()
     return string.format(
         "%.1f MHz %s, TACAN %d%s %s, ICLS %d, Link 4 %.1f",
         unitData.frequency / HZ_PER_MHZ,
-        Units:getModulationName(unitData.modulation),
+        MissionFile:getModulationName(unitData.modulation),
         beacon.channel,
         beacon.modeChannel,
         beacon.callsign,
@@ -304,13 +315,13 @@ function CarrierOps:activateCarrierSystems(carrierUnit)
         return
     end
 
-    for _, actionId in ipairs(CARRIER_SYSTEM_ACTIONS) do
-        local params = actions[actionId]
+    for _, actionID in ipairs(CARRIER_SYSTEM_ACTIONS) do
+        local params = actions[actionID]
         if params then
             params.unitId = carrierUnit:getID()
-            controller:setCommand({ id = actionId, params = params })
+            controller:setCommand({ id = actionID, params = params })
         else
-            log("WARNING: " .. actionId .. " missing from the carrier's first waypoint")
+            log("WARNING: " .. actionID .. " missing from the carrier's first waypoint")
         end
     end
     local unitData = groupData.units[1]
@@ -618,7 +629,7 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
         },
     }
 
-    local ok, result = pcall(coalition.addGroup, cfg.countryId, Group.Category.HELICOPTER, groupData)
+    local ok, result = pcall(coalition.addGroup, cfg.countryID, Group.Category.HELICOPTER, groupData)
     if not ok or not result then
         log("ERROR: Failed to spawn plane guard: " .. tostring(result))
         return
@@ -858,8 +869,8 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
 
     -- A new route can drop the beacon, as it does on ships, so re-issue the
     -- one on the tanker's first waypoint in the mission file
-    local groupData = Units:getMissionGroup(cfg.groupName)
-    local beacon = groupData and Units:getWaypointActions(groupData).ActivateBeacon
+    local groupData = MissionFile:getGroup(cfg.groupName)
+    local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
     if beacon then
         controller:setCommand({ id = "ActivateBeacon", params = beacon })
     else

@@ -33,7 +33,7 @@ The `object:getCountry` method returns the object's country.
 **Returns:** A country ID from the `country.id` enum.
 
 ```lua
-local countryId = unit:getCountry()
+local countryID = unit:getCountry()
 ```
 
 ## See Also

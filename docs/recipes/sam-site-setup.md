@@ -1038,8 +1038,8 @@ local IADS = {
 ---Finds the IADS groups, turns on the EWRs, and turns off the SAM radars.
 function IADS:init()
     -- Find all groups matching our prefixes
-    for _, coalitionId in pairs({coalition.side.RED, coalition.side.BLUE}) do
-        local groups = coalition.getGroups(coalitionId, Group.Category.GROUND)
+    for _, coalitionID in pairs({coalition.side.RED, coalition.side.BLUE}) do
+        local groups = coalition.getGroups(coalitionID, Group.Category.GROUND)
         for _, group in ipairs(groups or {}) do
             if group:isExist() then
                 local name = group:getName()

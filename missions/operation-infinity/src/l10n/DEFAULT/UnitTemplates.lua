@@ -1,3 +1,17 @@
+-- Unit templates
+--
+-- Defines the composition of each group type at each difficulty: frontline
+-- platoons, SAM sites, SHORAD, artillery batteries, supply depots,
+-- encampments, repair points, and patrols.
+--
+-- Also defines interceptor types, pilot skill levels, and loadouts for each
+-- difficulty.
+--
+-- Groups mix equivalent vehicles of the same role. For example, a tank
+-- platoon can field Leclercs, Leopard 2s, or Challenger 2s. This adds variety
+-- between groups of the same type and makes the battlefield more visually
+-- interesting.
+
 -- Guard against multiple script loads
 if _G.UnitTemplatesLoaded then
     env.info("[UnitTemplates] Script already loaded, skipping")

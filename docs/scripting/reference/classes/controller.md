@@ -101,14 +101,14 @@ controller:setCommand(startCommand)
 ## controller:setOption
 
 ```lua
-nil controller:setOption(number optionId, any value)
+nil controller:setOption(number optionID, any value)
 ```
 
 The `controller:setOption` method sets an AI behavior option.
 
 **Parameters:**
 
-- `optionId` (number): The option ID from `AI.Option.[Air/Ground/Naval].id`.
+- `optionID` (number): The option ID from `AI.Option.[Air/Ground/Naval].id`.
 - `value` (any): The option value from the corresponding enum.
 
 ```lua

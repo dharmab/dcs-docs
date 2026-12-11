@@ -1,33 +1,23 @@
+-- Mission file data
+--
+-- Reads the radio frequencies, TACAN channels, and carrier systems of groups
+-- placed in the Mission Editor, for display in F10 Mission Info.
+
 -- Guard against multiple script loads
-if _G.UnitsLoaded then
-    env.info("[Units] Script already loaded, skipping")
+if _G.MissionFileLoaded then
+    env.info("[MissionFile] Script already loaded, skipping")
     return
 end
-_G.UnitsLoaded = true
+_G.MissionFileLoaded = true
 
----Centralized ID generation to prevent collisions across scripts, and lookups of
----groups as placed in the mission file (`env.mission`).
-Units = {}
-Units.state = {
-    groupCounter = 1000,
-    unitCounter = 1000,
-}
-
----@return number groupId
-function Units:getNextGroupId()
-    self.state.groupCounter = self.state.groupCounter + 1
-    return self.state.groupCounter
-end
-
----@return number unitId
-function Units:getNextUnitId()
-    self.state.unitCounter = self.state.unitCounter + 1
-    return self.state.unitCounter
-end
+---Lookups of groups as placed in the mission file (`env.mission`).
+---generate_comms.py writes the comm plan into the mission file, so scripts
+---read radio and beacon settings from here.
+MissionFile = {}
 
 ---List every group table in the mission file.
 ---@return table[] groups
-function Units:getMissionGroups()
+function MissionFile:getGroups()
     local MISSION_GROUP_CATEGORIES = { "plane", "helicopter", "vehicle", "ship" }
 
     local result = {}
@@ -44,12 +34,11 @@ function Units:getMissionGroups()
     return result
 end
 
----Find a group table in the mission file. generate_comms.py writes the comm plan
----into the mission file, so scripts read radio and beacon settings from here.
+---Find a group table in the mission file.
 ---@param name string Group name
 ---@return table? groupData
-function Units:getMissionGroup(name)
-    for _, groupData in ipairs(self:getMissionGroups()) do
+function MissionFile:getGroup(name)
+    for _, groupData in ipairs(self:getGroups()) do
         if groupData.name == name then
             return groupData
         end
@@ -60,7 +49,7 @@ end
 ---Copy the params of each action on a mission group's first waypoint.
 ---@param groupData table Group table from the mission file
 ---@return table<string, table> actions Params keyed by action id
-function Units:getWaypointActions(groupData)
+function MissionFile:getWaypointActions(groupData)
     local actions = {}
     for _, task in ipairs(groupData.route.points[1].task.params.tasks) do
         local action = task.params and task.params.action
@@ -75,32 +64,9 @@ function Units:getWaypointActions(groupData)
     return actions
 end
 
----Build a ComboTask entry that runs an enroute command or option.
----@param number integer Position in the ComboTask
----@param action table Command or option, such as `{ id = "SetImmortal", params = { value = true } }`
----@return table
-function Units:wrappedAction(number, action)
-    return {
-        enabled = true,
-        auto = false,
-        id = "WrappedAction",
-        number = number,
-        params = { action = action },
-    }
-end
-
----Build a ComboTask entry that sets an AI option.
----@param number integer Position in the ComboTask
----@param name integer AI.Option id value
----@param value integer|boolean
----@return table
-function Units:optionTask(number, name, value)
-    return self:wrappedAction(number, { id = "Option", params = { name = name, value = value } })
-end
-
 ---@param modulation number 0 for AM, 1 for FM
 ---@return string name "AM", "FM", or the number as a string
-function Units:getModulationName(modulation)
+function MissionFile:getModulationName(modulation)
     local MODULATION_NAMES = { [0] = "AM", [1] = "FM" }
 
     return MODULATION_NAMES[modulation] or tostring(modulation)
@@ -110,7 +76,7 @@ end
 ---action on its first waypoint, for example "270.5 MHz AM, TACAN 100X".
 ---@param groupData table Group table from the mission file
 ---@return string
-function Units:getAircraftCommsText(groupData)
+function MissionFile:getAircraftCommsText(groupData)
     local beacon = self:getWaypointActions(groupData).ActivateBeacon
     local text = string.format("%.1f MHz %s", groupData.frequency, self:getModulationName(groupData.modulation))
     if beacon then
@@ -119,4 +85,4 @@ function Units:getAircraftCommsText(groupData)
     return text
 end
 
-env.info("[Units] Loaded successfully")
+env.info("[MissionFile] Loaded successfully")

@@ -1,3 +1,10 @@
+-- Terrain validation
+--
+-- Validates candidate ground unit positions. A position is rejected if it is
+-- in forest or water, near buildings or other scenery objects, or on ground
+-- with excessive slope or roughness. Also places convoys and checkpoints on
+-- roads.
+
 -- Guard against multiple script loads
 if _G.TerrainLoaded then
     env.info("[Terrain] Script already loaded, skipping")

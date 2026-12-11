@@ -31,14 +31,14 @@ h.test("carrier systems are re-issued from the mission file", function()
     for _, c in ipairs(group.commands) do
         commands[c.id] = c.params
     end
-    local unitId = Unit.getByName(CARRIER):getID()
+    local unitID = Unit.getByName(CARRIER):getID()
     for _, task in ipairs(group.data.route.points[1].task.params.tasks) do
         local action = task.params and task.params.action
         if action then
             local command = commands[action.id]
             h.ok(command, action.id .. " not issued")
             for key, value in pairs(action.params) do
-                local expected = key == "unitId" and unitId or value
+                local expected = key == "unitId" and unitID or value
                 h.eq(command[key], expected, action.id .. "." .. key)
             end
         end
