@@ -1,3 +1,12 @@
+-- Ground unit virtualization
+--
+-- Limits the number of active ground units to reduce server CPU load. Ground
+-- groups are spawned when a player is within 100 nm and despawned when all
+-- players are beyond 120 nm.
+--
+-- Destroyed units are not respawned. Damaged units respawn at full health.
+-- SAM sites, EWRs, and airbase SHORAD are permanent and are never despawned.
+
 -- Guard against multiple script loads
 if _G.VirtualizationLoaded then
     env.info("[Virtualization] Script already loaded, skipping")

@@ -1,3 +1,10 @@
+-- Frame budget scheduler
+--
+-- DCS halts a mission script that exceeds its time limit within a single
+-- simulation frame. This module divides long tasks, such as battlefield
+-- generation and ground unit spawning, across many frames. This prevents
+-- script termination and keeps server frame times stable during generation.
+
 -- Guard against multiple script loads
 if _G.BatchSchedulerLoaded then
     env.info("[BatchScheduler] Script already loaded, skipping")

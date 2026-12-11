@@ -1,3 +1,15 @@
+-- Operation Infinity main script
+--
+-- Generates a randomized battlefield for each session. Players select a
+-- difficulty and a target area in the F10 Mission Settings menu.  When
+-- both settings are made, the menu is removed and the
+-- battlefield is generated.
+--
+-- After generation, the F10 map shows the target aerodromes, the FEBA, and
+-- hint circles around targets and armor concentrations. Each flight receives
+-- an F10 Mission Info item with target aerodrome coordinates in lat/long and
+-- MGRS, support aircraft frequencies and TACAN channels, and tanker tracks.
+
 -- Guard against multiple script loads (belt-and-suspenders with trigger flag)
 if _G.OperationInfinityLoaded then
     env.info("[OperationInfinity] Script already loaded, skipping re-initialization")

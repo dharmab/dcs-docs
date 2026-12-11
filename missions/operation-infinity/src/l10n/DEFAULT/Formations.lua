@@ -1,3 +1,9 @@
+-- Ground unit formations
+--
+-- Arranges ground groups in line, wedge, echelon left, or echelon right
+-- formation, with random variation in unit spacing. Unit counts per type vary,
+-- so groups of the same type differ in composition.
+
 -- Guard against multiple script loads
 if _G.FormationsLoaded then
     env.info("[Formations] Script already loaded, skipping")

@@ -1,3 +1,16 @@
+-- Carrier operations
+--
+-- Maintains CVN-74 John C. Stennis for continuous flight operations. The
+-- carrier steams into the wind at the speed that gives 25 knots of wind over
+-- the deck, and repositions downwind when it reaches the edge of its operating
+-- area.
+--
+-- Escorts hold assigned stations relative to the carrier. An SH-60B plane
+-- guard holds station off the starboard side. The S-3B recovery tanker flies
+-- an anchored track beside each into-wind leg.
+--
+-- Carrier operations begin at mission start, independent of the F10 settings.
+
 -- Guard against multiple script loads
 if _G.CarrierOpsLoaded then
     env.info("[CarrierOps] Script already loaded, skipping")

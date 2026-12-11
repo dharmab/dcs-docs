@@ -1,3 +1,23 @@
+-- Integrated air defense system (IADS)
+--
+-- On Normal and Hard, long-range SAM sites operate under emission control
+-- (EMCON). A site's radars remain off until cued, which denies early RWR
+-- warning and anti-radiation missile (ARM) targeting. Rules, in priority
+-- order:
+--
+-- 1. ARM defense: a site shuts down its radars when an ARM aimed at it is
+--    within a randomized time to impact, and remains dark for a random period.
+-- 2. Missile guidance: a site keeps radiating while its own missiles are in
+--    flight.
+-- 3. Cueing: a site radiates when an early warning radar (EWR) track is
+--    within its cue range, or when ground observers report a low-altitude
+--    aircraft near a target aerodrome.
+-- 4. Autonomous operation: a site with no operational EWR nearby radiates at
+--    random intervals.
+--
+-- SHORAD systems (SA-8, SA-15) are not under emission control and use default
+-- DCS AI behavior.
+
 -- Guard against multiple script loads
 if _G.IADSLoaded then
     env.info("[IADS] Script already loaded, skipping")

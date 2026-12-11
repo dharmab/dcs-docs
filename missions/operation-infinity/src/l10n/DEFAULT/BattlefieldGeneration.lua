@@ -1,3 +1,18 @@
+-- Battlefield generation
+--
+-- Generates the ground order of battle for the selected target area:
+--
+-- - A frontline engagement between ISAF and Erusean armor along a curved FEBA
+-- - Artillery batteries, supply depots, encampments, repair points, fuel
+--   storage, convoys, and patrols in the Erusean rear area
+-- - In deep strike areas with no frontline, targets along the ingress route
+--   from Krymsk
+-- - SAM sites oriented toward the threat axis, early warning radars (EWRs),
+--   and short-range air defense (SHORAD) at the target aerodromes
+--
+-- Positions are randomized each session. Placement rejects forest, water,
+-- buildings, and slopes too steep for vehicles.
+
 -- Guard against multiple script loads
 if _G.BattlefieldGenerationLoaded then
     env.info("[BattlefieldGeneration] Script already loaded, skipping")

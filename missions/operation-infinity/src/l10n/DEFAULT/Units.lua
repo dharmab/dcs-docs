@@ -1,3 +1,8 @@
+-- Unit identifiers
+--
+-- DCS requires every group and unit to have a unique ID number. This module
+-- assigns an unused ID to each group and unit that the mission scripts spawn.
+
 -- Guard against multiple script loads
 if _G.UnitsLoaded then
     env.info("[Units] Script already loaded, skipping")
