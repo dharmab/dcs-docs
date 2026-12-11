@@ -465,8 +465,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
                                         priority = 0,
                                     },
                                 },
-                                [2] = Units:optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
-                                [3] = Units:optionTask(
+                                [2] = Tasks:optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
+                                [3] = Tasks:optionTask(
                                     3,
                                     AI.Option.Air.id.RADAR_USING,
                                     AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY

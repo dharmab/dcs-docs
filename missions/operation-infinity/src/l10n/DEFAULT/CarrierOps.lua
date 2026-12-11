@@ -258,11 +258,11 @@ end
 ---@return table? groupData
 ---@return table<string, table>? actions Params keyed by action id
 function CarrierOps:getCarrierMissionData()
-    local groupData = Units:getMissionGroup(self.config.carrier.groupName)
+    local groupData = MissionFile:getGroup(self.config.carrier.groupName)
     if not groupData then
         return nil, nil
     end
-    return groupData, Units:getWaypointActions(groupData)
+    return groupData, MissionFile:getWaypointActions(groupData)
 end
 
 ---Format the carrier's systems from the mission file, for example
@@ -280,7 +280,7 @@ function CarrierOps:getSystemsText()
     return string.format(
         "%.1f MHz %s, TACAN %d%s %s, ICLS %d, Link 4 %.1f",
         unitData.frequency / HZ_PER_MHZ,
-        Units:getModulationName(unitData.modulation),
+        MissionFile:getModulationName(unitData.modulation),
         beacon.channel,
         beacon.modeChannel,
         beacon.callsign,
@@ -858,8 +858,8 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
 
     -- A new route can drop the beacon, as it does on ships, so re-issue the
     -- one on the tanker's first waypoint in the mission file
-    local groupData = Units:getMissionGroup(cfg.groupName)
-    local beacon = groupData and Units:getWaypointActions(groupData).ActivateBeacon
+    local groupData = MissionFile:getGroup(cfg.groupName)
+    local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
     if beacon then
         controller:setCommand({ id = "ActivateBeacon", params = beacon })
     else

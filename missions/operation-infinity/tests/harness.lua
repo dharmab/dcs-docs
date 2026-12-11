@@ -14,6 +14,8 @@ Harness.scripts = {
     "Logging",
     "Measure",
     "Units",
+    "MissionFile",
+    "Tasks",
     "Spatial",
     "BatchScheduler",
     "TerrainData",
