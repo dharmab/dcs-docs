@@ -569,7 +569,7 @@ function AirIntercept.eventHandler:onEvent(event)
     then
         local unitName = safeUnitName(event.initiator)
         if unitName then
-            AirIntercept:handleUnitDeath(unitName)
+            AirIntercept:handleUnitKilled(unitName)
         end
     elseif event.id == world.event.S_EVENT_LAND then
         AirIntercept:handleUnitLanded(event.initiator)
@@ -813,22 +813,57 @@ function AirIntercept:handleUnitLanded(unit)
     end, nil, timer.getTime() + LANDED_DESPAWN_DELAY_SECONDS)
 end
 
----Remove an interceptor from the airborne count, once per unit, and stop
----tracking its group when all its units are gone.
+---Mark an interceptor as gone, once per unit.
 ---@param unitName string "<groupName>-<N>"
-function AirIntercept:handleUnitDeath(unitName)
+---@return string? groupName nil if the unit is not an interceptor or is already gone
+function AirIntercept:markUnitGone(unitName)
     local groupName = interceptorGroupName(unitName)
     if not groupName then
-        return
+        return nil
     end
 
     -- One loss can raise DEAD, CRASH and UNIT_LOST, and a landed unit is
     -- counted on LAND before it is destroyed; count each unit only once
     if self.state.deadUnits[unitName] then
-        return
+        return nil
     end
     self.state.deadUnits[unitName] = true
+    return groupName
+end
 
+---Remove an interceptor from the airborne count now, once per unit. Used for
+---interceptors that landed or were removed.
+---@param unitName string "<groupName>-<N>"
+function AirIntercept:handleUnitDeath(unitName)
+    local groupName = self:markUnitGone(unitName)
+    if groupName then
+        self:releaseSlot(groupName, unitName)
+    end
+end
+
+---Remove a destroyed interceptor from the airborne count after a random
+---delay between `config.spawnCooldownMin` and `config.spawnCooldownMax`, so
+---a kill does not free a slot for a replacement at once. Landed and stuck
+---interceptors free their slots at once (`AirIntercept:handleUnitDeath`).
+---@param unitName string "<groupName>-<N>"
+function AirIntercept:handleUnitKilled(unitName)
+    local groupName = self:markUnitGone(unitName)
+    if not groupName then
+        return
+    end
+
+    local delay = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
+    log("Interceptor destroyed: " .. unitName .. ", slot frees in " .. delay .. "s")
+    timer.scheduleFunction(function()
+        self:releaseSlot(groupName, unitName)
+    end, nil, timer.getTime() + delay)
+end
+
+---Decrement the group's active count, and stop tracking the group when all
+---its units are gone.
+---@param groupName string
+---@param unitName string
+function AirIntercept:releaseSlot(groupName, unitName)
     local group = self.state.groups[groupName]
     if not group then
         return
