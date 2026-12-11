@@ -1,3 +1,23 @@
+-- Integrated air defense system (IADS)
+--
+-- On Normal and Hard, long-range SAM sites operate under emission control
+-- (EMCON). A site's radars remain off until cued, which denies early RWR
+-- warning and anti-radiation missile (ARM) targeting. Rules, in priority
+-- order:
+--
+-- 1. ARM defense: a site shuts down its radars when an ARM aimed at it is
+--    within a randomized time to impact, and remains dark for a random period.
+-- 2. Missile guidance: a site keeps radiating while its own missiles are in
+--    flight.
+-- 3. Cueing: a site radiates when an early warning radar (EWR) track is
+--    within its cue range, or when ground observers report a low-altitude
+--    aircraft near a target aerodrome.
+-- 4. Autonomous operation: a site with no operational EWR nearby radiates at
+--    random intervals.
+--
+-- SHORAD systems (SA-8, SA-15) are not under emission control and use default
+-- DCS AI behavior.
+
 -- Guard against multiple script loads
 if _G.IADSLoaded then
     env.info("[IADS] Script already loaded, skipping")
@@ -5,15 +25,25 @@ if _G.IADSLoaded then
 end
 _G.IADSLoaded = true
 
----Integrated air defense system: emission control for long-range SAM sites on
----Normal and Hard difficulties. Rules in priority order:
+---Turns SAM site radars on and off with `Group:enableEmission`. Only site
+---types with role "SAM" in `IADS.siteTypes` are registered.
 ---
----1. HARM defense: go dark when an ARM aimed at the site gets close
----2. Keep guiding: stay on while the site's own missiles are in flight
----3. Cueing: turn on when an EWR track or spy report is inside cue range
----4. Autonomous fallback: random pulses when no EWR is alive nearby
+---`IADS:update` runs on a timer. It collects cued targets, then calls
+---`IADS:evaluateSite` for each site. `evaluateSite` checks four rules in
+---order and applies the first that matches. A site that matches none is dark.
 ---
----SHORAD (SA-8, SA-15) stays on DCS default AI as point defense.
+---1. HARM defense: `IADS:handleShot` tracks blue ARMs from `S_EVENT_SHOT`,
+---   and `IADS:checkARM` darkens each site an ARM is aimed at.
+---2. Guiding: `handleShot` records the site's own missiles. The site emits
+---   while any of them exist.
+---3. Cueing: `IADS:getEWRTargets` reads EWR radar detections, and
+---   `IADS:getSpyTargets` adds spy reports. A spy report is the position of a
+---   low-flying blue aircraft near a target aerodrome, as reported by ground
+---   observers. It becomes a cued target after a random delay and expires
+---   after a fixed time. A cued target within the site's cue range turns it
+---   on.
+---4. Autonomous: a site with no live EWR in range pulses its radar on a
+---   random schedule (`IADS:updatePulse`).
 IADS = {}
 
 ---@class IADSEWR

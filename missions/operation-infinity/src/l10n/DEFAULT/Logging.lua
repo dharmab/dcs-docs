@@ -1,3 +1,7 @@
+-- Logging
+--
+-- Writes diagnostic messages from the mission scripts to dcs.log.
+
 -- Guard against multiple script loads
 if _G.LoggingLoaded then
     env.info("[Logging] Script already loaded, skipping")

@@ -1,3 +1,8 @@
+-- Units of measure
+--
+-- Converts between SI units and aviation and maritime units, and between
+-- radians and degrees.
+
 -- Guard against multiple script loads
 if _G.MeasureLoaded then
     env.info("[Measure] Script already loaded, skipping")

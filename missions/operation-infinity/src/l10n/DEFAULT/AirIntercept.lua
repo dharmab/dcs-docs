@@ -1,3 +1,27 @@
+-- Enemy interceptors
+--
+-- Erusean airfields near the target area launch interceptors against blue
+-- aircraft in the intercept zone. The intercept zone covers the frontline and
+-- the target area, excluding the engagement range of ISAF Patriot batteries.
+-- Each flight launches from the open airfield nearest its target.
+--
+-- Very Easy has no interceptors. Interceptors carry IR missiles on Easy,
+-- semi-active radar homing (SARH) missiles on Normal, and active radar homing
+-- missiles on Hard.
+--
+-- The maximum number of airborne interceptors scales with the number of
+-- players, weighted by aircraft role. Air superiority fighters have the
+-- highest weight, followed by multirole fighters, then attack aircraft and
+-- trainers.
+--
+-- A destroyed interceptor is not replaced for a random 5 to 13 minutes.
+--
+-- Interceptors start from parking. If a flight fails to take off, for example
+-- because of runway craters, its airfield is closed. A closed airfield retries
+-- every 15 minutes and remains closed while flights still fail to take off.
+-- While an airfield is closed, the next nearest open airfield launches in its
+-- place.
+
 -- Guard against multiple script loads
 if _G.AirInterceptLoaded then
     env.info("[AirIntercept] Script already loaded, skipping")
@@ -372,7 +396,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local payload = UnitTemplates:getPayload(self.state.difficulty, aircraftType)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
-    local groupId = Units:getNextGroupId()
+    local groupId = IDs:getNextGroupId()
     local groupName = INTERCEPTOR_PREFIX .. groupId
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
@@ -389,7 +413,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     -- Build units
     local units = {}
     for i = 1, flightSize do
-        local unitId = Units:getNextUnitId()
+        local unitId = IDs:getNextUnitId()
 
         local unit = {
             unitId = unitId,

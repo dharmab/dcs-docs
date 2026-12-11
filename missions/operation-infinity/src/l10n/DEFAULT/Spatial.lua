@@ -1,3 +1,10 @@
+-- Map geometry
+--
+-- Calculates distances, bearings, and offsets between map positions, and
+-- generates random positions within circles and rings. Other scripts use
+-- these calculations to place units, route ships and aircraft, and report
+-- bearing and range.
+
 -- Guard against multiple script loads
 if _G.SpatialLoaded then
     env.info("[Spatial] Script already loaded, skipping")

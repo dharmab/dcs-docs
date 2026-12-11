@@ -1,3 +1,12 @@
+-- Ground unit virtualization
+--
+-- Limits the number of active ground units to reduce server CPU load. Ground
+-- groups are spawned when a player is within 100 nm and despawned when all
+-- players are beyond 120 nm.
+--
+-- Destroyed units are not respawned. Damaged units respawn at full health.
+-- SAM sites, EWRs, and airbase SHORAD are permanent and are never despawned.
+
 -- Guard against multiple script loads
 if _G.VirtualizationLoaded then
     env.info("[Virtualization] Script already loaded, skipping")
@@ -158,13 +167,13 @@ function Virtualization:buildGroupData(vGroup)
     local DEFAULT_FIRE_RADIUS_METERS = 50
     local DEFAULT_FIRE_EXPEND_QUANTITY = 200
 
-    local groupId = Units:getNextGroupId()
+    local groupId = IDs:getNextGroupId()
     local groupName = vGroup.name .. "-" .. groupId
     local units = {}
 
     for i, vUnit in ipairs(vGroup.units) do
         if vUnit.health == nil or vUnit.health > 0 then
-            local unitId = Units:getNextUnitId()
+            local unitId = IDs:getNextUnitId()
             units[#units + 1] = {
                 unitId = unitId,
                 name = groupName .. "-Unit-" .. i,
