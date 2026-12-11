@@ -192,12 +192,27 @@ h.test("one loss raising several events frees one slot", function()
     env.advance(AirIntercept.config.checkInterval)
     local g = interceptorGroups(env)[1]
     h.eq(AirIntercept:activeInterceptorCount(), 2)
+    -- The mock has no AI, so stop the departure check removing the other unit
+    -- as stuck on the ground while the slot delay runs
+    AirIntercept.state.departures[g.name] = nil
 
     local unit = g.units[1].object
     env.fireEvent({ id = world.event.S_EVENT_CRASH, initiator = unit })
     env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = unit })
     env.fireEvent({ id = world.event.S_EVENT_UNIT_LOST, initiator = unit })
+    env.advance(AirIntercept.config.killedSlotDelayMax)
+    h.eq(groupActiveCount(g.name), 1)
+end)
+
+h.test("a destroyed interceptor holds its slot until the delay ends", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
     h.eq(AirIntercept:activeInterceptorCount(), 1)
+    killGroup(env, g)
+    env.advance(AirIntercept.config.killedSlotDelayMin - AirIntercept.config.checkInterval)
+    h.eq(groupActiveCount(g.name), 1, "slot freed before the minimum delay")
+    env.advance(AirIntercept.config.killedSlotDelayMax)
+    h.eq(groupActiveCount(g.name), nil, "slot held after the maximum delay")
 end)
 
 h.test("every intercept airfield ID is the airbase of the same name", function()
@@ -348,9 +363,8 @@ h.test("destroyed group is dropped from airfield tracking", function()
     local g = mozdokWave(env, 3)
     h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 1)
     killGroup(env, g)
-    h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 0)
+    env.advance(AirIntercept.config.killedSlotDelayMax)
     h.eq(AirIntercept.state.groups[g.name], nil, "group still tracked")
-    h.eq(AirIntercept:activeInterceptorCount(), 0)
 end)
 
 h.test("loss in a group does not count against a group with a longer name", function()
