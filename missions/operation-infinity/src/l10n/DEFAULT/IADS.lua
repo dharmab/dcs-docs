@@ -37,8 +37,11 @@ _G.IADSLoaded = true
 ---2. Guiding: `handleShot` records the site's own missiles. The site emits
 ---   while any of them exist.
 ---3. Cueing: `IADS:getEWRTargets` reads EWR radar detections, and
----   `IADS:getSpyTargets` adds spy reports. A cued target within the site's
----   cue range turns it on.
+---   `IADS:getSpyTargets` adds spy reports. A spy report is the position of a
+---   low-flying blue aircraft near a target aerodrome, as reported by ground
+---   observers. It becomes a cued target after a random delay and expires
+---   after a fixed time. A cued target within the site's cue range turns it
+---   on.
 ---4. Autonomous: a site with no live EWR in range pulses its radar on a
 ---   random schedule (`IADS:updatePulse`).
 IADS = {}
