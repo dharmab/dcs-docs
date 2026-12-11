@@ -224,7 +224,7 @@ A template group has `dynSpawnTemplate = true` at the group level. `lateActivati
 
 - Multiplayer only (not available in singleplayer)
 - Supercarrier module behavior is unverified (older notes claim dynamic spawn does not work on it). Carriers in general are supported; see "Enabling Dynamic Spawn on a Ship"
-- Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning
+- Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. This is the intended result, because it encourages players to use dynamic slots
 - Each aircraft type needs its own template if you want custom waypoints
 - Hot start requires `allowHotStart = true` in the warehouse configuration; without it, only cold start is available
 
