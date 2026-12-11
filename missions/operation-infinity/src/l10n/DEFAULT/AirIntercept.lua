@@ -14,7 +14,7 @@
 -- highest weight, followed by multirole fighters, then attack aircraft and
 -- trainers.
 --
--- A destroyed interceptor is not replaced for a random 5 to 10 minutes.
+-- A destroyed interceptor is not replaced for a random 5 to 13 minutes.
 --
 -- Interceptors start from parking. If a flight fails to take off, for example
 -- because of runway craters, its airfield is closed. A closed airfield retries
