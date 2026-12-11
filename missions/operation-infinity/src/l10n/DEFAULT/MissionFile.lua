@@ -15,32 +15,22 @@ _G.MissionFileLoaded = true
 ---read radio and beacon settings from here.
 MissionFile = {}
 
----List every group table in the mission file.
----@return table[] groups
-function MissionFile:getGroups()
+---Find a group table in the mission file.
+---@param name string Group name
+---@return table? groupData
+function MissionFile:getGroup(name)
     local MISSION_GROUP_CATEGORIES = { "plane", "helicopter", "vehicle", "ship" }
 
-    local result = {}
     for _, side in pairs(env.mission.coalition) do
         for _, countryData in ipairs(side.country or {}) do
             for _, category in ipairs(MISSION_GROUP_CATEGORIES) do
                 local groups = countryData[category] and countryData[category].group or {}
                 for _, groupData in ipairs(groups) do
-                    result[#result + 1] = groupData
+                    if groupData.name == name then
+                        return groupData
+                    end
                 end
             end
-        end
-    end
-    return result
-end
-
----Find a group table in the mission file.
----@param name string Group name
----@return table? groupData
-function MissionFile:getGroup(name)
-    for _, groupData in ipairs(self:getGroups()) do
-        if groupData.name == name then
-            return groupData
         end
     end
     return nil

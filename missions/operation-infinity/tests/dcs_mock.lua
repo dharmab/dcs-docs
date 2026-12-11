@@ -25,9 +25,6 @@ local AIRBASES = {
     { name = "Vaziani", id = 31, x = -311545, z = 904352 },
 }
 
--- net player ID of the first client; ID 1 is the server
-local FIRST_CLIENT_PLAYER_ID = 2
-
 local BLUE_COUNTRIES = { [2] = true, [80] = true }
 
 ---Create a stub that records reads. Any field read from a namespace that the
@@ -87,8 +84,6 @@ function Mock.install(options)
     ---@field unitsByName table<string, MockUnitRecord> Live units
     ---@field statics { countryID: integer, data: table }[] Static objects from coalition.addStaticObject, in spawn order
     ---@field players MockUnitRecord[]
-    ---@field netPlayers MockNetPlayer[] Connected players, including those without an aircraft
-    ---@field chat { text: string, playerID: number }[] net.send_chat_to messages
     ---@field detections table<string, Object[]> Group name to the objects its controller detects
     ---@field eventHandlers table[]
     ---@field unknown table<string, true> Dotted names of unmocked API reads
@@ -108,8 +103,6 @@ function Mock.install(options)
         unitsByName = {},
         statics = {},
         players = {},
-        netPlayers = {},
-        chat = {},
         detections = {},
         eventHandlers = {},
         unknown = {},
@@ -118,7 +111,6 @@ function Mock.install(options)
         end,
         wind = options.wind or { x = 0, z = 0 },
         nextObjectID = AUTO_ID_START,
-        nextPlayerID = FIRST_CLIENT_PLAYER_ID,
     }
 
     ---@return integer id
@@ -445,7 +437,6 @@ function Mock.install(options)
             ---@class MockUnitRecord
             ---@field object MockUnit
             ---@field playerName string?
-            ---@field netPlayer MockNetPlayer? Set by env.addPlayer
             ---@field emission boolean? Set by enableEmission. nil until called
             local unitRecord = {
                 name = u.name,
@@ -605,31 +596,11 @@ function Mock.install(options)
         unitRecord.alt = playerOptions.alt or 6000
         unitRecord.inAir = unitRecord.alt > TERRAIN_HEIGHT
         unitRecord.playerName = name
-        unitRecord.netPlayer = env.connectPlayer(name, tostring(unitRecord.unitID))
-        unitRecord.netPlayer.unitRecord = unitRecord
         env.players[#env.players + 1] = unitRecord
         return unitRecord
     end
 
-    ---Connect a player in a slot without an aircraft, such as the slot of a
-    ---late activation group.
-    ---@param name string Player name
-    ---@param slotID string Slot ID, or "" for spectators
-    ---@return MockNetPlayer netPlayer
-    function env.connectPlayer(name, slotID)
-        ---@class MockNetPlayer
-        ---@field id number net player ID
-        ---@field name string
-        ---@field slot string Slot ID, or "" for spectators
-        ---@field unitRecord MockUnitRecord? The player's aircraft, if spawned
-        local netPlayer = { id = env.nextPlayerID, name = name, slot = slotID }
-        env.nextPlayerID = env.nextPlayerID + 1
-        env.netPlayers[#env.netPlayers + 1] = netPlayer
-        return netPlayer
-    end
-
-    ---Remove a player's aircraft and destroy its group. The player stays
-    ---connected, as a spectator.
+    ---Remove a player and destroy its group.
     ---@param unitRecord MockUnitRecord Returned by `env.addPlayer`
     function env.removePlayer(unitRecord)
         for i, p in ipairs(env.players) do
@@ -638,8 +609,6 @@ function Mock.install(options)
                 break
             end
         end
-        unitRecord.netPlayer.slot = ""
-        unitRecord.netPlayer.unitRecord = nil
         env.groupsByName[unitRecord.name].object:destroy()
     end
 
@@ -884,52 +853,6 @@ function Mock.install(options)
             end
         end
     end
-    ---@param playerID number
-    ---@return MockNetPlayer? netPlayer nil if no player has the ID
-    local function findPlayer(playerID)
-        for _, p in ipairs(env.netPlayers) do
-            if p.id == playerID then
-                return p
-            end
-        end
-        return nil
-    end
-    -- The server (player ID 1) is not listed. Moving a player to spectators
-    -- removes the player's aircraft and destroys its group.
-    namespace(env, "net", {
-        get_player_list = function()
-            local ids = {}
-            for _, p in ipairs(env.netPlayers) do
-                ids[#ids + 1] = p.id
-            end
-            return ids
-        end,
-        get_name = function(playerID)
-            local p = findPlayer(playerID)
-            return p and p.name
-        end,
-        get_player_info = function(playerID, attribute)
-            assert(attribute == "name" or attribute == "slot", "the mock has no player attribute " .. tostring(attribute))
-            local p = findPlayer(playerID)
-            return p and p[attribute]
-        end,
-        send_chat_to = function(text, playerID)
-            env.chat[#env.chat + 1] = { text = text, playerID = playerID }
-        end,
-        force_player_slot = function(playerID, sideID, slotID)
-            assert(sideID == 0 and slotID == "", "the mock only moves players to spectators")
-            local p = findPlayer(playerID)
-            if not p then
-                return false
-            end
-            if p.unitRecord then
-                env.removePlayer(p.unitRecord)
-            end
-            p.slot = ""
-            return true
-        end,
-    })
-
     namespace(env, "missionCommands", {
         addSubMenuForCoalition = function(_, name, parent)
             return addMenu({ name = name, parent = parent })

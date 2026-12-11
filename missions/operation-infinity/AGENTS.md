@@ -34,7 +34,7 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 Dynamic spawn at Krymsk and on the Stennis. Templates only apply when the warehouse stock entry links them with `linkDynTempl`, so both bases stock each type explicitly (`unlimitedAircrafts = false`, per-type `unlimited = true`).
 
-Players can select a template group's slot. `lateActivation = true` keeps the aircraft from spawning, so the player has no aircraft and `coalition.getPlayers` does not list them. `checkTemplateSlots` runs in the player check loop. It compares each player's `net.get_player_info(id, 'slot')` with the template unit IDs, sends the player a message as group text and in chat, and moves them to spectators with `net.force_player_slot` after `TEMPLATE_SLOT_KICK_DELAY`. This has not been checked in a server test yet, including whether group text reaches a player in an unspawned group.
+Template groups have `lateActivation = true`. Players can still select a template group's slot, but its aircraft does not spawn.
 
 `F-14BU` is a real type string (display name "F-14B(U)").
 
