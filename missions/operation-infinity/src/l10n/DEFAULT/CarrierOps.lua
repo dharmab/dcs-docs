@@ -21,8 +21,6 @@ _G.CarrierOpsLoaded = true
 ---Keeps the CVN-74 carrier strike group steaming into the wind, holds the
 ---escorts on station, and flies a plane guard helicopter on the carrier's
 ---starboard side.
----
----DCS map: x = north, y (Vec3 z) = east. Headings are clockwise from north.
 CarrierOps = {}
 
 ---An Anchored orbit track. `arcp` is the forward end of the hot leg.
