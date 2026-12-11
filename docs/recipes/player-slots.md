@@ -258,24 +258,24 @@ Player aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
 
 ### Group-Level Fields
 
-| Field              | Type    | Description                                                                                           |
-| ------------------ | ------- | ----------------------------------------------------------------------------------------------------- |
-| `groupId`          | number  | Unique group ID (must be unique across all groups in mission)                                         |
-| `name`             | string  | Group name (displayed in mission planning)                                                            |
-| `task`             | string  | Primary task (e.g., "CAP", "CAS", "Ground Attack")                                                    |
-| `units`            | table   | Array of unit definitions                                                                             |
-| `route`            | table   | Route with waypoints                                                                                  |
-| `x`                | number  | Initial X position (meters, map coordinates)                                                          |
-| `y`                | number  | Initial Y position (meters, map coordinates)                                                          |
-| `hidden`           | boolean | Hidden on planning map                                                                                |
-| `uncontrolled`     | boolean | Starts with engines off, no AI control                                                                |
-| `communication`    | boolean | Radio communications enabled                                                                          |
-| `frequency`        | number  | Radio frequency (MHz)                                                                                 |
-| `modulation`       | number  | Radio modulation (0=AM, 1=FM)                                                                         |
-| `start_time`       | number  | Spawn time offset from mission start (seconds)                                                        |
-| `radioSet`         | boolean | Use preset radio frequencies                                                                          |
-| `dynSpawnTemplate` | boolean | (Dynamic spawn only) Marks group as a template                                                        |
-| `lateActivation`   | boolean | Group does not spawn until a trigger or script activates it. Set to `true` on dynamic spawn templates |
+| Field              | Type    | Description                                                   |
+| ------------------ | ------- | ------------------------------------------------------------- |
+| `groupId`          | number  | Unique group ID (must be unique across all groups in mission) |
+| `name`             | string  | Group name (displayed in mission planning)                    |
+| `task`             | string  | Primary task (e.g., "CAP", "CAS", "Ground Attack")            |
+| `units`            | table   | Array of unit definitions                                     |
+| `route`            | table   | Route with waypoints                                          |
+| `x`                | number  | Initial X position (meters, map coordinates)                  |
+| `y`                | number  | Initial Y position (meters, map coordinates)                  |
+| `hidden`           | boolean | Hidden on planning map                                        |
+| `uncontrolled`     | boolean | Starts with engines off, no AI control                        |
+| `communication`    | boolean | Radio communications enabled                                  |
+| `frequency`        | number  | Radio frequency (MHz)                                         |
+| `modulation`       | number  | Radio modulation (0=AM, 1=FM)                                 |
+| `start_time`       | number  | Spawn time offset from mission start (seconds)                |
+| `radioSet`         | boolean | Use preset radio frequencies                                  |
+| `dynSpawnTemplate` | boolean | (Dynamic spawn only) Marks group as a template                |
+| `lateActivation`   | boolean | Group does not spawn until a trigger or script activates it   |
 
 ### Unit-Level Fields
 
