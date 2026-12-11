@@ -41,6 +41,11 @@ The following aircraft are available via Dynamic Spawn at Krymsk:
 - Su-25 Frogfoot
 - Su-25T Frogfoot
 - C-130J Super Hercules
+- C-101EB Aviojet
+- C-101CC Aviojet
+- MB-339A
+- L-39C Albatros
+- L-39ZA Albatros
 
 The following aircraft can also spawn on the carrier CVN-74 John C. Stennis:
 
@@ -78,6 +83,11 @@ Each aircraft's preset card is a page on its kneeboard. Per-aircraft preset card
 - [Su-25 Frogfoot](comms/su-25.md)
 - [Su-25T Frogfoot](comms/su-25t.md)
 - [C-130J Super Hercules](comms/c-130j.md)
+- [C-101EB Aviojet](comms/c-101eb.md)
+- [C-101CC Aviojet](comms/c-101cc.md)
+- [MB-339A](comms/mb-339a.md)
+- [L-39C Albatros](comms/l-39c.md)
+- [L-39ZA Albatros](comms/l-39za.md)
 
 Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), pushed by the SRS server or installed by each player.
 
