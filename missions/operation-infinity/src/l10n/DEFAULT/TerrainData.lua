@@ -8,8 +8,9 @@
 -- areas.
 --
 -- The DCS scripting engine has no function to check whether a location is
--- forest, so terrain validation requires this map. For checks over large
--- areas, it is also faster than querying the terrain one point at a time.
+-- forest, so terrain validation requires this map to keep vehicles from
+-- spawning inside forests. For checks over large areas, it is also faster
+-- than querying the terrain one point at a time.
 
 ---Land cover mask of forest, water, and ground off the terrain mesh.
 TerrainData = {
