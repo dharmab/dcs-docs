@@ -80,11 +80,6 @@ AirIntercept.config = {
     spawnCooldownMin = 5 * Measure.minute, -- Minimum seconds between spawns
     spawnCooldownMax = 13 * Measure.minute, -- Maximum seconds between spawns
     globalSpawnCooldown = 3 * Measure.minute, -- Minimum seconds between spawns from ANY airfield
-    -- A destroyed interceptor counts toward the airborne cap for a random
-    -- delay in this range, so a kill does not free a slot for a replacement
-    -- at once. Landed and stuck interceptors free their slots at once.
-    killedSlotDelayMin = 5 * Measure.minute,
-    killedSlotDelayMax = 10 * Measure.minute,
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
@@ -847,7 +842,9 @@ function AirIntercept:handleUnitDeath(unitName)
 end
 
 ---Remove a destroyed interceptor from the airborne count after a random
----delay between `config.killedSlotDelayMin` and `config.killedSlotDelayMax`.
+---delay between `config.spawnCooldownMin` and `config.spawnCooldownMax`, so
+---a kill does not free a slot for a replacement at once. Landed and stuck
+---interceptors free their slots at once (`AirIntercept:handleUnitDeath`).
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:handleUnitKilled(unitName)
     local groupName = self:markUnitGone(unitName)
@@ -855,7 +852,7 @@ function AirIntercept:handleUnitKilled(unitName)
         return
     end
 
-    local delay = math.random(self.config.killedSlotDelayMin, self.config.killedSlotDelayMax)
+    local delay = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
     log("Interceptor destroyed: " .. unitName .. ", slot frees in " .. delay .. "s")
     timer.scheduleFunction(function()
         self:releaseSlot(groupName, unitName)
