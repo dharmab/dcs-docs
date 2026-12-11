@@ -13,7 +13,7 @@ local scriptsDir = missionDir .. "/l10n/DEFAULT"
 Harness.scripts = {
     "Logging",
     "Measure",
-    "Units",
+    "IDs",
     "MissionFile",
     "Tasks",
     "Spatial",

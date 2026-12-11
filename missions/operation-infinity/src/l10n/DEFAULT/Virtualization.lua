@@ -167,13 +167,13 @@ function Virtualization:buildGroupData(vGroup)
     local DEFAULT_FIRE_RADIUS_METERS = 50
     local DEFAULT_FIRE_EXPEND_QUANTITY = 200
 
-    local groupId = Units:getNextGroupId()
+    local groupId = IDs:getNextGroupId()
     local groupName = vGroup.name .. "-" .. groupId
     local units = {}
 
     for i, vUnit in ipairs(vGroup.units) do
         if vUnit.health == nil or vUnit.health > 0 then
-            local unitId = Units:getNextUnitId()
+            local unitId = IDs:getNextUnitId()
             units[#units + 1] = {
                 unitId = unitId,
                 name = groupName .. "-Unit-" .. i,

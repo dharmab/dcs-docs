@@ -396,7 +396,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local payload = UnitTemplates:getPayload(self.state.difficulty, aircraftType)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
-    local groupId = Units:getNextGroupId()
+    local groupId = IDs:getNextGroupId()
     local groupName = INTERCEPTOR_PREFIX .. groupId
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
@@ -413,7 +413,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     -- Build units
     local units = {}
     for i = 1, flightSize do
-        local unitId = Units:getNextUnitId()
+        local unitId = IDs:getNextUnitId()
 
         local unit = {
             unitId = unitId,

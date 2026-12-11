@@ -11,7 +11,7 @@ Style:
 - `array[#array + 1] = value`, not `table.insert()`
 - Name all magic numbers except -1, 0, and 1 as constants
 - Verbose logging is intentional; DCS has little observability. IADS state changes log with an `[IADS]` prefix.
-- Use `Logging`, `Measure`, `Units`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
+- Use `Logging`, `Measure`, `IDs`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
 - Store quantities in meters, m/s, and radians. Convert other units with the `Measure` fields (`20000 * Measure.foot`) and round for display with `Measure.toFeet` and the other `to` functions
 
 ## Tests

@@ -1,4 +1,4 @@
--- Shared helpers: Spatial, Units, Formations, BatchScheduler, Terrain, and
+-- Shared helpers: Spatial, IDs, Formations, BatchScheduler, Terrain, and
 -- OperationInfinity utility functions
 local h = require("harness")
 
@@ -37,9 +37,9 @@ end)
 
 h.test("IDs count up from 1001", function()
     h.load()
-    h.eq(Units:getNextGroupId(), 1001)
-    h.eq(Units:getNextGroupId(), 1002)
-    h.eq(Units:getNextUnitId(), 1001)
+    h.eq(IDs:getNextGroupId(), 1001)
+    h.eq(IDs:getNextGroupId(), 1002)
+    h.eq(IDs:getNextUnitId(), 1001)
 end)
 
 h.test("generated IDs start above the mission file's IDs", function()
@@ -51,8 +51,8 @@ h.test("generated IDs start above the mission file's IDs", function()
             maxUnitId = math.max(maxUnitId, u.unitId or 0)
         end
     end
-    h.ok(Units.state.groupCounter >= maxGroupId, "group IDs overlap the mission file")
-    h.ok(Units.state.unitCounter >= maxUnitId, "unit IDs overlap the mission file")
+    h.ok(IDs.state.groupCounter >= maxGroupId, "group IDs overlap the mission file")
+    h.ok(IDs.state.unitCounter >= maxUnitId, "unit IDs overlap the mission file")
 end)
 
 h.test("formations have one position per unit and keep spacing", function()
