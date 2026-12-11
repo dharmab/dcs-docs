@@ -25,15 +25,22 @@ if _G.IADSLoaded then
 end
 _G.IADSLoaded = true
 
----Integrated air defense system: emission control for long-range SAM sites on
----Normal and Hard difficulties. Rules in priority order:
+---Turns SAM site radars on and off with `Group:enableEmission`. Only site
+---types with role "SAM" in `IADS.siteTypes` are registered.
 ---
----1. HARM defense: go dark when an ARM aimed at the site gets close
----2. Keep guiding: stay on while the site's own missiles are in flight
----3. Cueing: turn on when an EWR track or spy report is inside cue range
----4. Autonomous fallback: random pulses when no EWR is alive nearby
+---`IADS:update` runs on a timer. It collects cued targets, then calls
+---`IADS:evaluateSite` for each site. `evaluateSite` checks four rules in
+---order and applies the first that matches. A site that matches none is dark.
 ---
----SHORAD (SA-8, SA-15) stays on DCS default AI as point defense.
+---1. HARM defense: `IADS:handleShot` tracks blue ARMs from `S_EVENT_SHOT`,
+---   and `IADS:checkARM` darkens each site an ARM is aimed at.
+---2. Guiding: `handleShot` records the site's own missiles. The site emits
+---   while any of them exist.
+---3. Cueing: `IADS:getEWRTargets` reads EWR radar detections, and
+---   `IADS:getSpyTargets` adds spy reports. A cued target within the site's
+---   cue range turns it on.
+---4. Autonomous: a site with no live EWR in range pulses its radar on a
+---   random schedule (`IADS:updatePulse`).
 IADS = {}
 
 ---@class IADSEWR
