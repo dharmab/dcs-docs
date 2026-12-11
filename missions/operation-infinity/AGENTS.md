@@ -34,11 +34,9 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 Dynamic spawn at Krymsk and on the Stennis. Templates only apply when the warehouse stock entry links them with `linkDynTempl`, so both bases stock each type explicitly (`unlimitedAircrafts = false`, per-type `unlimited = true`).
 
-`F-14BU` is a real type string (Quaggles' datamine, display name "F-14B(U)").
+`F-14BU` is a real type string (display name "F-14B(U)").
 
-`C-130J-30` is the type string of the ASC C-130J and of the free AI version in `CoreMods/aircraft/C130J`. Its radios come from that entry's `panelRadio`. It has no refuelling receptacle. Its wsType `1, 1, 5, 346` comes from stock ME-saved missions. It has not been checked in a server test yet.
-
-`C-101EB`, `C-101CC`, `MB-339A`, `L-39C`, and `L-39ZA` radios come from `panelRadio` in Quaggles' datamine (DCS 2.9.27). None has a refuelling receptacle. Their wsTypes are the datamine `attribute` first three numbers plus `WorldID`, not an ME save. The L-39 R-832M and the MB-339A SRT-651/N number their presets from 0 (`firstChannel`). They have not been checked in a server test yet.
+Not yet checked in a server test: `C-130J-30`, `C-101EB`, `C-101CC`, `MB-339A`, `L-39C`, and `L-39ZA`. Their radios are read from `panelRadio` in Quaggles' datamine. The `C-130J-30` wsType is copied from stock ME-saved missions. The others' wsTypes are the datamine `attribute` first three numbers plus `WorldID`. The L-39 R-832M and the MB-339A SRT-651/N number presets from 0 (`firstChannel`).
 
 ## Comms Plan
 
@@ -67,8 +65,8 @@ After changing a card, run `uv run python render_kneeboard.py` to re-render the 
 
 ## Gotchas
 
-- The intercept zone is built after generation (`OperationInfinity:buildInterceptZone`): a circle around each frontline platoon and placed target (approach route targets on Hard only), minus the `Patriot ln` threat range around each ISAF launcher. Launch airfields are the region aerodromes at least as far from Krymsk as the target area (`getInterceptAirfields`).
-- Interceptors start hot at parking (`TakeOffParkingHot`), because in multiplayer DCS turns every AI runway start into a hot parking start. DCS picks the spot, sometimes a shelter far from the runway, and the flight can taxi for minutes (server test, 2026-12-10). AI on a runway damaged by an OCA strike stops moving, and AI blocked on a taxiway stops partway. `checkDeparture` polls each interceptor on the ground every `departureCheckInterval` until `S_EVENT_TAKEOFF` or `inAir()`. The event fires several seconds after liftoff, so `inAir()` matters. An aircraft is stuck when it has not moved `departureProgressDistance` in `departureStallTimeout` (`departureParkingTimeout` before it first leaves parking, because AI waits there for taxi clearance), or is still on the ground `departureDeadline` after spawn. A flight with no unit airborne is removed once every unit is stuck, and its airfield is closed for `airfieldClosedDuration`; the nearest open airfield launches instead. After a unit takes off, a stuck wingman is removed alone and the airfield stays open.
+- The intercept zone is built after generation (`OperationInfinity:buildInterceptZone`). Launch airfields are chosen by `getInterceptAirfields`.
+- Interceptors start hot at parking (`TakeOffParkingHot`), because in multiplayer DCS turns every AI runway start into a hot parking start. DCS picks the spot and the flight can taxi for minutes (server test, 2026-12-10). AI stops on a damaged runway or a blocked taxiway, so `checkDeparture` in `AirIntercept.lua` removes stuck interceptors and closes their airfield. `S_EVENT_TAKEOFF` fires several seconds after liftoff, so it also checks `inAir()`.
 - Interceptors read their spawn point from the airbase at runtime. A route point off the airdrome makes DCS air-start the group.
 - Interceptor removal can fire DEAD, CRASH, UNIT_LOST, and LAND for one aircraft; removals are de-duplicated by unit name.
 - The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`; `CarrierOps` re-tasks it beside each into-wind leg.
