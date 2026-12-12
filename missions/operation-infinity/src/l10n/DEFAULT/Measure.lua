@@ -5,7 +5,7 @@
 
 -- Guard against multiple script loads
 if _G.MeasureLoaded then
-    env.info("[Measure] Script already loaded, skipping")
+    Logging:create("Measure").info("script already loaded")
     return
 end
 _G.MeasureLoaded = true
@@ -66,4 +66,4 @@ function Measure.toHeadingDegrees(radians)
     return degrees
 end
 
-env.info("[Measure] Loaded successfully")
+Logging:create("Measure").info("script loaded")

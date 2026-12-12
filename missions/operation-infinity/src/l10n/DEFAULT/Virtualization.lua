@@ -9,7 +9,7 @@
 
 -- Guard against multiple script loads
 if _G.VirtualizationLoaded then
-    env.info("[Virtualization] Script already loaded, skipping")
+    Logging:create("Virtualization").info("script already loaded")
     return
 end
 _G.VirtualizationLoaded = true
@@ -131,7 +131,11 @@ function Virtualization:registerGroup(groupData, options)
         local projectedUnits = self:getRegisteredUnitCount() + #groupData.units
         local overBudget = projectedUnits > maxUnits
         if overBudget then
-            log("Unit budget reached (" .. maxUnits .. "); skipping group " .. groupData.name)
+            log.info("group over budget", {
+                group = groupData.name,
+                units = #groupData.units,
+                maxVirtualUnits = maxUnits,
+            })
             return nil
         end
     end
@@ -141,7 +145,11 @@ function Virtualization:registerGroup(groupData, options)
     vGroup.hint = options.hint
 
     self.state.virtualGroups[#self.state.virtualGroups + 1] = vGroup
-    log("Registered virtual group: " .. vGroup.name .. " with " .. #vGroup.units .. " units")
+    log.debug("virtual group registered", {
+        group = vGroup.name,
+        units = #vGroup.units,
+        center = Logging.position(vGroup.center),
+    })
 
     return vGroup
 end
@@ -154,7 +162,11 @@ function Virtualization:registerPermanentGroup(groupData, options)
     local pGroup = newGroup(groupData, options or {})
 
     self.state.permanentGroups[#self.state.permanentGroups + 1] = pGroup
-    log("Registered permanent group: " .. pGroup.name)
+    log.debug("permanent group registered", {
+        group = pGroup.name,
+        units = #pGroup.units,
+        center = Logging.position(pGroup.center),
+    })
 
     return pGroup
 end
@@ -267,20 +279,30 @@ end
 ---@param vGroup VirtualGroup
 ---@return Group? group
 function Virtualization:spawnGroup(vGroup)
+    local groupLog = log.with({ group = vGroup.name })
     local groupData = self:buildGroupData(vGroup)
 
     if not groupData then
-        log("Cannot spawn " .. vGroup.name .. " - all units destroyed")
+        groupLog.info("group spawn skipped", { reason = "allUnitsDestroyed" })
         return nil
     end
 
+    -- A bad group table can crash DCS inside coalition.addGroup; this line
+    -- records what was being spawned.
+    groupLog.debug("group spawning", {
+        spawnedGroup = groupData.name,
+        units = #groupData.units,
+    })
     local ok, result = pcall(coalition.addGroup, vGroup.countryID, vGroup.category, groupData)
     local group = ok and result or nil
 
     if group and group:getSize() > 0 then
         vGroup.isSpawned = true
         vGroup.spawnedGroupName = groupData.name
-        log("Spawned group: " .. groupData.name .. " with " .. #groupData.units .. " units")
+        groupLog.info("group spawned", {
+            spawnedGroup = groupData.name,
+            units = #groupData.units,
+        })
         return group
     end
 
@@ -298,7 +320,10 @@ end
 ---@param vGroup VirtualGroup
 ---@param reason string
 function Virtualization:abandonGroup(vGroup, reason)
-    log("ERROR: Failed to spawn group " .. vGroup.name .. " (" .. reason .. "); abandoning it")
+    log.error("group spawn failed", {
+        group = vGroup.name,
+        reason = reason,
+    })
     vGroup.spawnFailed = true
     vGroup.destroyed = true
     if vGroup.onDestroyed then
@@ -351,7 +376,10 @@ function Virtualization:despawnGroup(vGroup)
         self:checkGroupDestroyed(vGroup)
 
         group:destroy()
-        log("Despawned group: " .. vGroup.spawnedGroupName)
+        log.info("group despawned", {
+            group = vGroup.name,
+            spawnedGroup = vGroup.spawnedGroupName,
+        })
     end
 
     vGroup.isSpawned = false
@@ -376,14 +404,23 @@ function Virtualization:spawnPermanentGroupsBatched(onComplete)
         return
     end
 
-    log("Spawning " .. #toSpawn .. " permanent groups (batched)")
+    log.info("permanent groups spawning", { groups = #toSpawn })
 
+    local spawned = 0
     BatchScheduler:processArray({
+        name = "permanentGroupSpawn",
         array = toSpawn,
         callback = function(pGroup)
-            Virtualization:spawnGroup(pGroup)
+            if Virtualization:spawnGroup(pGroup) then
+                spawned = spawned + 1
+            end
         end,
         onComplete = function()
+            log.info("permanent groups spawned", {
+                attempted = #toSpawn,
+                spawned = spawned,
+                failed = #toSpawn - spawned,
+            })
             if onComplete then
                 onComplete()
             end
@@ -423,6 +460,7 @@ end
 ---@param playerPositions Vec2[]
 function Virtualization:updateBatched(playerPositions)
     BatchScheduler:processArray({
+        name = "virtualizationScan",
         array = self.state.virtualGroups,
         context = {
             playerPositions = playerPositions,
@@ -456,18 +494,39 @@ end
 ---@param despawnQueue VirtualGroup[]
 ---@param spawnQueue VirtualGroup[]
 function Virtualization:processQueues(despawnQueue, spawnQueue)
+    local queuesAreEmpty = #despawnQueue == 0 and #spawnQueue == 0
+    if queuesAreEmpty then
+        return
+    end
+
+    local spawned = 0
     -- Despawns go first to free units before spawning. processArray calls
     -- onComplete at once for an empty array.
     BatchScheduler:processArray({
+        name = "virtualGroupDespawn",
         array = despawnQueue,
         callback = function(vGroup)
             Virtualization:despawnGroup(vGroup)
         end,
         onComplete = function()
             BatchScheduler:processArray({
+                name = "virtualGroupSpawn",
                 array = spawnQueue,
                 callback = function(vGroup)
-                    Virtualization:spawnGroup(vGroup)
+                    if Virtualization:spawnGroup(vGroup) then
+                        spawned = spawned + 1
+                    end
+                end,
+                onComplete = function()
+                    local stats = Virtualization:getStats()
+                    log.info("virtualization pass completed", {
+                        despawned = #despawnQueue,
+                        spawnAttempted = #spawnQueue,
+                        spawned = spawned,
+                        spawnFailed = #spawnQueue - spawned,
+                        spawnedGroups = stats.spawnedGroups,
+                        spawnedUnits = stats.spawnedUnits,
+                    })
                 end,
             })
         end,
@@ -492,7 +551,10 @@ function Virtualization.eventHandler:onEvent(event)
             if ok and unitName then
                 Virtualization:handleUnitDeath(unitName)
             else
-                log("Error getting unit name in death event: " .. tostring(unitName))
+                log.warning("death event unreadable", {
+                    eventID = event.id,
+                    reason = tostring(unitName),
+                })
             end
         end
     end
@@ -510,7 +572,7 @@ function Virtualization:checkGroupDestroyed(vGroup)
         end
     end
     vGroup.destroyed = true
-    log("Group destroyed: " .. vGroup.name)
+    log.info("group destroyed", { group = vGroup.name })
     if vGroup.onDestroyed then
         vGroup.onDestroyed(vGroup)
     end
@@ -532,7 +594,11 @@ function Virtualization:handleUnitDeath(unitName)
             local vUnit = vGroup.units[index]
             if vUnit then
                 vUnit.health = 0
-                log("Unit killed: " .. unitName)
+                log.info("unit killed", {
+                    group = vGroup.name,
+                    unit = unitName,
+                    unitType = vUnit.type,
+                })
                 self:checkGroupDestroyed(vGroup)
             end
             return
@@ -546,11 +612,9 @@ function Virtualization:init()
     local FIRST_UPDATE_DELAY = 5
 
     if self.state.initialized then
-        log("Already initialized!")
+        log.warning("already initialized")
         return
     end
-
-    log("Initializing Virtualization System...")
 
     world.addEventHandler(self.eventHandler)
 
@@ -559,7 +623,12 @@ function Virtualization:init()
     end, nil, timer.getTime() + FIRST_UPDATE_DELAY)
 
     self.state.initialized = true
-    log("Initialization complete")
+    log.info("initialized", {
+        virtualGroups = #self.state.virtualGroups,
+        permanentGroups = #self.state.permanentGroups,
+        spawnDistance = self.config.spawnDistance,
+        despawnDistance = self.config.despawnDistance,
+    })
 end
 
 ---Count virtual groups and units. Spawned units exclude dead units.
@@ -590,4 +659,4 @@ function Virtualization:getStats()
     }
 end
 
-env.info("[Virtualization] Loaded successfully")
+log.info("script loaded")

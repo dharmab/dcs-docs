@@ -6,7 +6,7 @@
 
 -- Guard against multiple script loads
 if _G.FormationsLoaded then
-    env.info("[Formations] Script already loaded, skipping")
+    Logging:create("Formations").info("script already loaded")
     return
 end
 _G.FormationsLoaded = true
@@ -303,4 +303,4 @@ function Formations:addAmmoTrucks(units, truckType, facing, maxDistance, rearOff
     return trucks
 end
 
-env.info("[Formations] Loaded successfully")
+Logging:create("Formations").info("script loaded")

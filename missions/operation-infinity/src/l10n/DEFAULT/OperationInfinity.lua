@@ -12,7 +12,7 @@
 
 -- Guard against multiple script loads (belt-and-suspenders with trigger flag)
 if _G.OperationInfinityLoaded then
-    env.info("[OperationInfinity] Script already loaded, skipping re-initialization")
+    Logging:create("OperationInfinity").info("script already loaded")
     return
 end
 _G.OperationInfinityLoaded = true
@@ -441,7 +441,6 @@ local PLAYER_CHECK_FIRST_DELAY = 2
 local PLAYER_CHECK_INTERVAL = 5
 
 local log = Logging:create("OperationInfinity")
-local logError = Logging:createError("OperationInfinity")
 
 ---Allocate an ID for an F10 map mark or drawing. Marks and drawings share
 ---one ID space.
@@ -496,8 +495,11 @@ function OperationInfinity:addTargetHint(vGroup)
     vGroup.onDestroyed = function()
         trigger.action.removeMark(circleID)
         trigger.action.removeMark(markID)
-        local why = vGroup.spawnFailed and "failed to spawn" or "destroyed"
-        log("Removed hint for " .. vGroup.name .. " (" .. why .. ")")
+        log.info("target hint removed", {
+            group = vGroup.name,
+            hint = vGroup.hint,
+            reason = vGroup.spawnFailed and "spawnFailed" or "destroyed",
+        })
     end
 end
 
@@ -553,7 +555,7 @@ function OperationInfinity:addEnemyConcentration(concentration)
         end
         trigger.action.removeMark(circleID)
         trigger.action.removeMark(markID)
-        log("Removed enemy concentration marker at " .. Spatial:formatPosition(center))
+        log.info("enemy concentration removed", { center = Logging.position(center) })
     end
     for _, vGroup in ipairs(groups) do
         local previous = vGroup.onDestroyed
@@ -580,7 +582,7 @@ function OperationInfinity:addFEBAShape()
     local positions = frontline.isafPositions
 
     if #positions < 1 then
-        log("No ISAF positions for frontline, skipping FEBA shape")
+        log.info("FEBA skipped", { reason = "noISAFPositions" })
         return
     end
 
@@ -650,7 +652,7 @@ function OperationInfinity:addFEBAShape()
         "FEBA"
     )
 
-    log("Added FEBA shape with " .. #positions .. " positions")
+    log.debug("FEBA drawn", { positions = #positions })
 end
 
 ---Select a random region that offers the given playtime.
@@ -667,7 +669,7 @@ function OperationInfinity:selectRegionForPlaytime(playtime)
         end
     end
     if #matchingRegions == 0 then
-        log("WARNING: No regions match playtime " .. playtime)
+        log.warning("no region for playtime", { playtime = playtime })
         return nil
     end
     return matchingRegions[math.random(#matchingRegions)]
@@ -711,7 +713,7 @@ end
 function OperationInfinity:getInterceptAirfields()
     local home = self.state.homeAirbase
     if not home then
-        logError("Home airbase position is not resolved; no airfields launch interceptors")
+        log.error("home airbase unresolved", { consequence = "noInterceptAirfields" })
         return {}
     end
     local nearestTargetDistance = math.huge
@@ -766,7 +768,7 @@ function OperationInfinity:buildInterceptZone()
         end
     end
     if #exclusions == 0 then
-        log("WARNING: no " .. config.patriotLauncherType .. " found, the intercept zone has no exclusions")
+        log.warning("intercept zone without exclusions", { launcherType = config.patriotLauncherType })
     end
 
     return { circles = circles, exclusions = exclusions }
@@ -843,6 +845,7 @@ function OperationInfinity:selectDifficulty(difficulty)
     end
 
     self.state.difficulty = difficulty
+    log.info("setting selected", { difficulty = difficulty })
     trigger.action.outTextForCoalition(coalition.side.BLUE, "Difficulty set to: " .. difficulty, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
@@ -858,6 +861,7 @@ function OperationInfinity:selectPlaytime(playtime)
 
     self.state.playtime = playtime
     self.state.chosenRegionKey = nil
+    log.info("setting selected", { playtime = playtime })
     trigger.action.outTextForCoalition(
         coalition.side.BLUE,
         "Playtime set to: " .. playtime .. " minutes",
@@ -877,6 +881,7 @@ function OperationInfinity:selectRegion(regionKey)
 
     self.state.chosenRegionKey = regionKey
     self.state.playtime = nil
+    log.info("setting selected", { region = regionKey })
     local regionName = self.config.aerodromeRegions[regionKey].name
     trigger.action.outTextForCoalition(coalition.side.BLUE, "Target set to: " .. regionName, SETTING_MESSAGE_SECONDS)
 
@@ -913,7 +918,10 @@ function OperationInfinity:generateBattlefield()
     local selected = self:selectTargetRegion()
     if not selected then
         local message = "No region available for playtime " .. tostring(self.state.playtime)
-        logError(message)
+        log.error("battlefield generation failed", {
+            reason = "noRegionForPlaytime",
+            playtime = tostring(self.state.playtime),
+        })
         trigger.action.outTextForCoalition(coalition.side.BLUE, "ERROR: " .. message, ERROR_MESSAGE_SECONDS)
         return
     end
@@ -941,16 +949,16 @@ function OperationInfinity:generateBattlefield()
             .. " nm."
     end
 
-    log(
-        "Generating battlefield - Difficulty: "
-        .. self.state.difficulty
-        .. ", Playtime: "
-        .. tostring(self.state.playtime)
-        .. ", Region: "
-        .. selected.region.name
-    )
-
     Virtualization.config.maxVirtualUnits = self.config.maxSpawnedUnits - self.config.airDefenseUnitReserve
+    local generationStartTime = timer.getTime()
+
+    log.info("battlefield generating", {
+        difficulty = self.state.difficulty,
+        playtime = tostring(self.state.playtime),
+        region = selected.key,
+        regionChosenByPlayer = self.state.chosenRegionKey ~= nil,
+        maxVirtualUnits = Virtualization.config.maxVirtualUnits,
+    })
 
     -- Store context for async generation
     local genContext = {
@@ -972,6 +980,7 @@ function OperationInfinity:generateBattlefield()
     local function airDefenseStep(msg, generate)
         return function(_, done)
             if OperationInfinity.state.difficulty == "VeryEasy" then
+                log.info("air defense step skipped", { progress = msg, reason = "veryEasy" })
                 done()
                 return
             end
@@ -1086,7 +1095,14 @@ function OperationInfinity:generateBattlefield()
             -- Add Mission Info menu for on-demand target info
             OperationInfinity:setupMissionInfoMenu()
 
-            log("Battlefield generation complete")
+            BattlefieldGeneration:logPlacementSummary()
+            local stats = Virtualization:getStats()
+            log.info("battlefield generated", {
+                durationSeconds = math.floor(timer.getTime() - generationStartTime),
+                virtualGroups = stats.totalGroups,
+                virtualUnits = stats.totalUnits,
+                permanentGroups = #Virtualization.state.permanentGroups,
+            })
         end,
     })
 end
@@ -1270,7 +1286,6 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
     -- Aerodrome objective marks are this far (min/max meters) from the aerodrome
     local OBJECTIVE_MARK_OFFSET_METERS = { 1000, 3000 }
 
-    log("Generating map markers (batched)...")
 
     -- Build array of all markers to create
     local markerItems = {}
@@ -1314,24 +1329,27 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
         end
     end
 
+    local markerCounts = {}
     BatchScheduler:processArray({
+        name = "mapMarkers",
         array = markerItems,
         callback = function(item)
             if item.type == "feba_shape" then
                 OperationInfinity:addFEBAShape()
             elseif item.type == "enemy_concentration" then
                 OperationInfinity:addEnemyConcentration(item.concentration)
-                log("Added enemy concentration with " .. #item.concentration.groups .. " platoons")
+                log.debug("enemy concentration drawn", { platoons = #item.concentration.groups })
             elseif item.type == "target_hint" then
                 OperationInfinity:addTargetHint(item.vGroup)
-                log("Added target hint: " .. item.vGroup.hint .. " for " .. item.vGroup.name)
+                log.debug("target hint drawn", { group = item.vGroup.name, hint = item.vGroup.hint })
             else
                 OperationInfinity:addMarker(item.label, item.pos)
-                log("Added " .. item.type .. " marker: " .. item.label)
+                log.debug("marker drawn", { markerType = item.type, label = item.label })
             end
+            markerCounts[item.type] = (markerCounts[item.type] or 0) + 1
         end,
         onComplete = function()
-            log("Map markers generated")
+            log.info("map markers drawn", { markers = markerCounts })
             if onComplete then
                 onComplete()
             end
@@ -1347,7 +1365,7 @@ function OperationInfinity:getRacetrackPosition(regionKey)
     local racetrack = self.config.supportRacetracks[regionKey]
     if not racetrack then
         -- Default to northwest if region not found
-        log("WARNING: No racetrack config for region '" .. tostring(regionKey) .. "', using default")
+        log.warning("racetrack defaulted", { region = tostring(regionKey), fallback = "northwest" })
         racetrack = self.config.supportRacetracks.northwest
     end
     local homeAirbase = self.state.homeAirbase
@@ -1408,17 +1426,14 @@ end
 function OperationInfinity:activateSupportAircraft(regionKey)
     local racetrack = self:getRacetrackPosition(regionKey)
 
-    log("Activating support aircraft for region: " .. tostring(regionKey))
-    log(
-        string.format(
-            "Support track hot leg center (%d, %d), hot leg %03d",
-            math.floor(racetrack.x),
-            math.floor(racetrack.y),
-            Measure.toHeadingDegrees(racetrack.hotLegHeading)
-        )
-    )
+    log.info("support aircraft activating", {
+        region = tostring(regionKey),
+        hotLegCenter = Logging.position(racetrack),
+        hotLegDegrees = Measure.toHeadingDegrees(racetrack.hotLegHeading),
+    })
 
     for i, aircraft in ipairs(self.config.supportAircraft) do
+        local aircraftLog = log.with({ group = aircraft.name })
         -- Activate late activation group (spawns the aircraft)
         local group = Group.getByName(aircraft.name)
         if group then
@@ -1426,9 +1441,9 @@ function OperationInfinity:activateSupportAircraft(regionKey)
             -- The mission can run 8 hours; without this the aircraft go
             -- bingo, RTB and are never replaced
             group:getController():setCommand({ id = "SetUnlimitedFuel", params = { value = true } })
-            log("Activated group with unlimited fuel: " .. aircraft.name)
+            aircraftLog.info("support aircraft activated")
         else
-            log("WARNING: Could not find group to activate: " .. aircraft.name)
+            aircraftLog.warning("support aircraft not found")
         end
 
         -- Each aircraft's track is shifted right of the previous one; altitude
@@ -1452,8 +1467,6 @@ function OperationInfinity:activateSupportAircraft(regionKey)
             },
         }
         local groupName = aircraft.name
-        local logArcpX = math.floor(orbit.arcp.x)
-        local logArcpY = math.floor(orbit.arcp.y)
 
         ---Push the orbit task once the aircraft is airborne. Called by
         ---timer.scheduleFunction.
@@ -1474,7 +1487,7 @@ function OperationInfinity:activateSupportAircraft(regionKey)
                 local ctrl = grp:getController()
                 if ctrl then
                     ctrl:pushTask(orbitTask)
-                    log("Pushed orbit task to " .. groupName .. " with ARCP (" .. logArcpX .. ", " .. logArcpY .. ")")
+                    aircraftLog.info("orbit task pushed")
                 end
                 return nil -- Done, stop polling
             else
@@ -1485,21 +1498,14 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         -- Start polling after an initial delay; the groups air-start over Krymsk
         timer.scheduleFunction(checkAndPushOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
 
-        log(
-            "Will push orbit task to "
-            .. aircraft.name
-            .. " once airborne, alt "
-            .. aircraft.altitudeFt
-            .. " ft, "
-            .. aircraft.iasKnots
-            .. " KIAS ("
-            .. math.floor(orbitSpeed)
-            .. " m/s TAS), ARCP ("
-            .. logArcpX
-            .. ", "
-            .. logArcpY
-            .. ")"
-        )
+        aircraftLog.info("orbit planned", {
+            altitudeFeet = aircraft.altitudeFt,
+            iasKnots = aircraft.iasKnots,
+            tasKnots = Measure.toKnots(orbitSpeed),
+            arcp = Logging.position(orbit.arcp),
+            legNauticalMiles = Measure.toNauticalMiles(orbit.legLength),
+            widthNauticalMiles = Measure.toNauticalMiles(orbit.width),
+        })
     end
 end
 
@@ -1519,7 +1525,11 @@ function OperationInfinity:checkForNewPlayers()
             if group and not self.state.knownPlayers[name] then
                 local groupID = group:getID()
                 self.state.knownPlayers[name] = true
-                log("New player joined: " .. name)
+                log.info("player joined", {
+                    player = name,
+                    group = group:getName(),
+                    unitType = player:getTypeName(),
+                })
 
                 -- Schedule welcome/status message after a short delay
                 timer.scheduleFunction(function()
@@ -1568,7 +1578,7 @@ end
 ---Schedule the mission time limit: warnings before the end, then the end
 ---message and `config.missionEndFlag`.
 function OperationInfinity:startMissionTimer()
-    log("Starting mission timer - " .. self.config.missionDuration .. " seconds")
+    log.info("mission timer started", { missionDuration = self.config.missionDuration })
 
     ---Issue due time warnings, and end the mission when time runs out. Called
     ---by timer.scheduleFunction.
@@ -1592,7 +1602,7 @@ function OperationInfinity:startMissionTimer()
                     .. "RTB and land before time expires!",
                     INFO_MESSAGE_SECONDS
                 )
-                log("Mission time warning: " .. warning.text .. " remaining")
+                log.info("mission time warning", { remaining = warning.remaining })
             end
         end
 
@@ -1609,7 +1619,7 @@ function OperationInfinity:startMissionTimer()
                 .. "Thank you for flying!",
                 MISSION_END_MESSAGE_SECONDS
             )
-            log("Mission time expired - setting end flag")
+            log.info("mission time expired", { missionEndFlag = OperationInfinity.config.missionEndFlag })
             trigger.action.setUserFlag(OperationInfinity.config.missionEndFlag, 1)
             return nil
         end
@@ -1646,11 +1656,9 @@ end
 ---player check loop. Runs once.
 function OperationInfinity:init()
     if self.state.initialized then
-        log("Already initialized!")
+        log.warning("already initialized")
         return
     end
-
-    log("Initializing Operation Infinity...")
 
     self:resolveAirbasePositions()
 
@@ -1670,9 +1678,9 @@ function OperationInfinity:init()
     end, nil, timer.getTime() + PLAYER_CHECK_FIRST_DELAY)
 
     self.state.initialized = true
-    log("Initialization complete")
+    log.info("initialized")
 end
 
 OperationInfinity:init()
 
-env.info("[OperationInfinity] Loaded successfully")
+log.info("script loaded")

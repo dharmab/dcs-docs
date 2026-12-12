@@ -58,6 +58,49 @@ local function namespace(env, name, tbl)
     _G[name] = setmetatable(tbl, getmetatable(stub))
 end
 
+local JSON_ESCAPES = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
+
+---Encode a value as JSON, like net.lua2json. Object keys are sorted so test
+---output is stable. Raises an error on functions and other values JSON
+---cannot represent.
+---@param value any
+---@return string json
+local function toJSON(value)
+    local kind = type(value)
+    if kind == "nil" then
+        return "null"
+    elseif kind == "boolean" or kind == "number" then
+        return tostring(value)
+    elseif kind == "string" then
+        return '"' .. value:gsub('[%c"\\]', function(c)
+            return JSON_ESCAPES[c] or string.format("\\u%04x", c:byte())
+        end) .. '"'
+    elseif kind ~= "table" then
+        error("cannot encode " .. kind .. " as JSON")
+    end
+    local isArray = #value > 0 or next(value) == nil
+    local parts = {}
+    if isArray then
+        for i = 1, #value do
+            parts[i] = toJSON(value[i])
+        end
+        return "[" .. table.concat(parts, ",") .. "]"
+    end
+    local keys = {}
+    for key in pairs(value) do
+        keys[#keys + 1] = tostring(key)
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local item = value[key]
+        if item == nil then
+            item = value[tonumber(key)]
+        end
+        parts[#parts + 1] = toJSON(key) .. ":" .. toJSON(item)
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
 ---Install a fresh mock environment into _G and return its state table.
 ---
 ---`options.terrain` (required) is a TerrainModel that answers surface, road,
@@ -132,6 +175,8 @@ function Mock.install(options)
             env.log[#env.log + 1] = "ERROR " .. message
         end,
     })
+
+    namespace(env, "net", { lua2json = toJSON })
 
     namespace(env, "timer", {
         getTime = function()
@@ -688,6 +733,30 @@ function Mock.install(options)
             end
         end
         return false
+    end
+
+    ---Find log lines from Logging with an event name.
+    ---@param event string Event, such as `"target skipped"`
+    ---@param text? string Plain text that the line must also contain, such as `"index":4`
+    ---@return string[] lines Matching lines, in log order
+    function env.logEvents(event, text)
+        local eventField = '"event":"' .. event .. '"'
+        local matches = {}
+        for _, line in ipairs(env.log) do
+            local hasEvent = line:find(eventField, 1, true) ~= nil
+            local hasText = text == nil or line:find(text, 1, true) ~= nil
+            if hasEvent and hasText then
+                matches[#matches + 1] = line
+            end
+        end
+        return matches
+    end
+
+    ---@param event string Event name
+    ---@param text? string Plain text that the line must also contain
+    ---@return boolean found True if Logging wrote a line with the event
+    function env.logHasEvent(event, text)
+        return #env.logEvents(event, text) > 0
     end
 
     -- Singletons

@@ -13,7 +13,7 @@
 
 -- Guard against multiple script loads
 if _G.CarrierOpsLoaded then
-    env.info("[CarrierOps] Script already loaded, skipping")
+    Logging:create("CarrierOps").info("script already loaded")
     return
 end
 _G.CarrierOpsLoaded = true
@@ -311,7 +311,7 @@ function CarrierOps:activateCarrierSystems(carrierUnit)
     local controller = carrierUnit:getGroup():getController()
     local groupData, actions = self:getCarrierMissionData()
     if not groupData then
-        log("ERROR: Carrier group '" .. self.config.carrier.groupName .. "' not in the mission file")
+        log.error("carrier group not in mission", { group = self.config.carrier.groupName })
         return
     end
 
@@ -321,7 +321,7 @@ function CarrierOps:activateCarrierSystems(carrierUnit)
             params.unitId = carrierUnit:getID()
             controller:setCommand({ id = actionID, params = params })
         else
-            log("WARNING: " .. actionID .. " missing from the carrier's first waypoint")
+            log.warning("carrier system missing", { action = actionID })
         end
     end
     local unitData = groupData.units[1]
@@ -334,7 +334,7 @@ function CarrierOps:activateCarrierSystems(carrierUnit)
         },
     })
 
-    log("Carrier systems active: " .. self:getSystemsText() .. ", ACLS on")
+    log.info("carrier systems activated", { systems = self:getSystemsText() .. ", ACLS on" })
 end
 
 ---Build a Mission task that sails from fromPos to toPos.
@@ -410,7 +410,10 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
 
     local legLength = distanceToCircleEdge(pos, course, area, area.radius - area.margin)
     if legLength < cfg.arrivalDistance * 2 then
-        log("Into-wind leg too short (" .. math.floor(legLength) .. " m), repositioning first")
+        log.info("into-wind leg too short", {
+            legLength = math.floor(legLength),
+            minLegLength = cfg.arrivalDistance * 2,
+        })
         self.state.windAxis = course
         self:startRepositionLeg(carrierUnit)
         return
@@ -418,13 +421,7 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
 
     local legEnd = Spatial:offsetPoint(pos, course, legLength, 0)
     if not isDeepWater(legEnd) then
-        log(
-            "WARNING: Into-wind leg end is not deep water at ("
-            .. math.floor(legEnd.x)
-            .. ", "
-            .. math.floor(legEnd.y)
-            .. ")"
-        )
+        log.warning("leg end not deep water", { legEnd = Logging.position(legEnd) })
     end
 
     self.state.phase = "INTO_WIND"
@@ -439,17 +436,15 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
     self:activateCarrierSystems(carrierUnit)
     self:updateRecoveryTanker(pos, legEnd)
 
-    log(
-        string.format(
-            "INTO_WIND: wind from %03d at %d kt, course %03d at %d kt (WOD ~%d kt), leg %.1f nm",
-            Measure.toHeadingDegrees(windFrom),
-            Measure.toKnots(windSpeed),
-            Measure.toHeadingDegrees(course),
-            Measure.toKnots(speed),
-            Measure.toKnots(speed + windSpeed * math.cos(angleDifference(course, windFrom))),
-            legLength / Measure.nauticalMile
-        )
-    )
+    log.info("into-wind leg started", {
+        windFromDegrees = Measure.toHeadingDegrees(windFrom),
+        windSpeedKnots = Measure.toKnots(windSpeed),
+        courseDegrees = Measure.toHeadingDegrees(course),
+        speedKnots = Measure.toKnots(speed),
+        windOverDeckKnots = Measure.toKnots(speed + windSpeed * math.cos(angleDifference(course, windFrom))),
+        legNauticalMiles = Measure.toNauticalMiles(legLength),
+        legEnd = Logging.position(legEnd),
+    })
 
     self:updateEscorts()
 end
@@ -478,14 +473,12 @@ function CarrierOps:startRepositionLeg(carrierUnit)
     -- Put the tanker beside the next into-wind leg, which starts at the target
     self:updateRecoveryTanker(target, Spatial:offsetPoint(area, axis, area.radius - area.margin, 0))
 
-    log(
-        string.format(
-            "REPOSITION: course %03d at %d kt, %.1f nm to downwind start point",
-            Measure.toHeadingDegrees(course),
-            Measure.toKnots(cfg.repositionSpeed),
-            math.sqrt(dx * dx + dy * dy) / Measure.nauticalMile
-        )
-    )
+    log.info("reposition leg started", {
+        courseDegrees = Measure.toHeadingDegrees(course),
+        speedKnots = Measure.toKnots(cfg.repositionSpeed),
+        legNauticalMiles = Measure.toNauticalMiles(math.sqrt(dx * dx + dy * dy)),
+        legEnd = Logging.position(target),
+    })
 
     self:updateEscorts()
 end
@@ -510,7 +503,7 @@ end
 function CarrierOps:checkCarrier()
     local carrierUnit = self:getCarrierUnit()
     if not carrierUnit then
-        log("Carrier not found or destroyed; stopping carrier control")
+        log.warning("carrier lost", { unit = self.config.carrier.unitName })
         return false
     end
 
@@ -538,7 +531,12 @@ function CarrierOps:checkCarrier()
             and angleDifference(windFrom, self.state.plannedWindFrom) > cfg.replanWindShift
         local changed = math.abs(windSpeed - self.state.plannedWindSpeed) > cfg.replanWindSpeedChange
         if shifted or changed then
-            log("Wind changed, replanning into-wind leg")
+            log.info("wind changed", {
+                plannedWindFromDegrees = Measure.toHeadingDegrees(self.state.plannedWindFrom),
+                plannedWindSpeedKnots = Measure.toKnots(self.state.plannedWindSpeed),
+                windFromDegrees = Measure.toHeadingDegrees(windFrom),
+                windSpeedKnots = Measure.toKnots(windSpeed),
+            })
             self:startIntoWindLeg(carrierUnit)
         end
     end
@@ -559,7 +557,7 @@ function CarrierOps:updateEscorts()
     local legEnd = self.state.legEnd
     local legIsPlanned = axis and legCourse and legEnd
     if not legIsPlanned then
-        log("WARNING: updateEscorts: carrier leg not planned for phase " .. tostring(self.state.phase))
+        log.warning("escort update without leg", { phase = tostring(self.state.phase) })
         return
     end
     ---@cast axis -nil
@@ -629,16 +627,17 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
         },
     }
 
+    log.info("plane guard spawning", { group = cfg.groupName, unitType = cfg.type })
     local ok, result = pcall(coalition.addGroup, cfg.countryID, Group.Category.HELICOPTER, groupData)
     if not ok or not result then
-        log("ERROR: Failed to spawn plane guard: " .. tostring(result))
+        log.error("plane guard spawn failed", { group = cfg.groupName, reason = tostring(result) })
         return
     end
 
     local controller = result:getController()
     controller:setCommand({ id = "SetUnlimitedFuel", params = { value = true } })
     controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_HOLD)
-    log("Plane guard " .. cfg.type .. " spawned on carrier's starboard side with unlimited fuel")
+    log.info("plane guard spawned", { group = cfg.groupName, unitType = cfg.type })
 end
 
 ---Keep the plane guard on station beside the carrier, and respawn it after a
@@ -656,7 +655,7 @@ function CarrierOps:updatePlaneGuard()
         local now = timer.getTime()
         if not self.state.planeGuardRespawnAt then
             self.state.planeGuardRespawnAt = now + cfg.respawnDelay
-            log("Plane guard lost, respawning in " .. cfg.respawnDelay .. " s")
+            log.info("plane guard lost", { group = cfg.groupName, respawnDelay = cfg.respawnDelay })
         elseif now >= self.state.planeGuardRespawnAt then
             self.state.planeGuardRespawnAt = nil
             if group then
@@ -797,7 +796,7 @@ function CarrierOps:computeRecoveryTrack(legStart, legEnd)
         end
         offset = offset / 2
     end
-    log("WARNING: Recovery tanker track is over land on the shore side; flying it along the leg, turning seaward")
+    log.warning("tanker track over land", { fallback = "alongLegTurningSeaward" })
     return anchoredTrack(mid, course, halfLength, 0, -side * width)
 end
 
@@ -874,20 +873,17 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
     if beacon then
         controller:setCommand({ id = "ActivateBeacon", params = beacon })
     else
-        log("WARNING: no ActivateBeacon on " .. cfg.groupName .. "'s first waypoint in the mission file")
+        log.warning("tanker beacon missing", { group = cfg.groupName })
     end
 
-    log(
-        string.format(
-            "Recovery tanker track: hot leg %03d, %.1f nm legs, %.1f nm wide, %s turns, ARCP (%d, %d)",
-            Measure.toHeadingDegrees(track.course),
-            track.legLength / Measure.nauticalMile,
-            track.width / Measure.nauticalMile,
-            track.clockWise and "right" or "left",
-            math.floor(track.arcp.x),
-            math.floor(track.arcp.y)
-        )
-    )
+    log.info("tanker track set", {
+        group = cfg.groupName,
+        hotLegDegrees = Measure.toHeadingDegrees(track.course),
+        legNauticalMiles = Measure.toNauticalMiles(track.legLength),
+        widthNauticalMiles = Measure.toNauticalMiles(track.width),
+        turns = track.clockWise and "right" or "left",
+        arcp = Logging.position(track.arcp),
+    })
 end
 
 ---Log a warning for each sampled point on the operating area edge that is not
@@ -903,13 +899,10 @@ function CarrierOps:validateOpArea()
         local pos = Spatial:offsetPoint(area, angle, area.radius, 0)
         if not isDeepWater(pos) then
             dryPoints = dryPoints + 1
-            log(string.format("WARNING: Operating area edge at bearing %03d is not deep water",
-                Measure.toHeadingDegrees(angle)))
+            log.warning("operating area edge not deep water", { bearingDegrees = Measure.toHeadingDegrees(angle) })
         end
     end
-    if dryPoints == 0 then
-        log("Operating area validated: all " .. samples .. " edge samples are deep water")
-    end
+    log.info("operating area validated", { samples = samples, dryPoints = dryPoints })
 end
 
 ---Start the first leg, spawn the plane guard, and schedule the carrier,
@@ -917,7 +910,7 @@ end
 function CarrierOps:init()
     local carrierUnit = self:getCarrierUnit()
     if not carrierUnit then
-        log("ERROR: Carrier unit '" .. self.config.carrier.unitName .. "' not found; carrier ops disabled")
+        log.error("carrier not found", { unit = self.config.carrier.unitName })
         return
     end
 
@@ -928,7 +921,7 @@ function CarrierOps:init()
     timer.scheduleFunction(function(_, time)
         local ok, keepRunning = pcall(CarrierOps.checkCarrier, CarrierOps)
         if not ok then
-            log("ERROR in checkCarrier: " .. tostring(keepRunning))
+            log.error("loop failed", { loop = "checkCarrier", reason = tostring(keepRunning) })
             return time + CarrierOps.config.carrier.checkInterval
         end
         if keepRunning then
@@ -940,7 +933,7 @@ function CarrierOps:init()
     timer.scheduleFunction(function(_, time)
         local ok, err = pcall(CarrierOps.updateEscorts, CarrierOps)
         if not ok then
-            log("ERROR in updateEscorts: " .. tostring(err))
+            log.error("loop failed", { loop = "updateEscorts", reason = tostring(err) })
         end
         return time + CarrierOps.config.escortCheckInterval
     end, nil, timer.getTime() + self.config.escortCheckInterval)
@@ -948,14 +941,14 @@ function CarrierOps:init()
     timer.scheduleFunction(function(_, time)
         local ok, err = pcall(CarrierOps.updatePlaneGuard, CarrierOps)
         if not ok then
-            log("ERROR in updatePlaneGuard: " .. tostring(err))
+            log.error("loop failed", { loop = "updatePlaneGuard", reason = tostring(err) })
         end
         return time + CarrierOps.config.planeGuard.updateInterval
     end, nil, timer.getTime() + self.config.planeGuard.updateInterval)
 
-    log("Carrier operations started")
+    log.info("carrier ops started")
 end
 
 CarrierOps:init()
 
-env.info("[CarrierOps] Loaded successfully")
+log.info("script loaded")

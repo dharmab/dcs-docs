@@ -5,7 +5,7 @@
 
 -- Guard against multiple script loads
 if _G.MissionFileLoaded then
-    env.info("[MissionFile] Script already loaded, skipping")
+    Logging:create("MissionFile").info("script already loaded")
     return
 end
 _G.MissionFileLoaded = true
@@ -75,4 +75,4 @@ function MissionFile:getAircraftCommsText(groupData)
     return text
 end
 
-env.info("[MissionFile] Loaded successfully")
+Logging:create("MissionFile").info("script loaded")

@@ -20,7 +20,7 @@
 
 -- Guard against multiple script loads
 if _G.IADSLoaded then
-    env.info("[IADS] Script already loaded, skipping")
+    Logging:create("IADS").info("script already loaded")
     return
 end
 _G.IADSLoaded = true
@@ -152,7 +152,7 @@ function IADS:registerEWR(pGroup)
         center = pGroup.center,
         alive = true,
     }
-    log("Registered EWR: " .. pGroup.name)
+    log.debug("EWR registered", { site = pGroup.name })
 end
 
 ---Register a SAM site for emission control.
@@ -163,7 +163,10 @@ end
 function IADS:registerSAMSite(pGroup, siteType, center)
     local typeData = self.siteTypes[siteType]
     if not typeData or typeData.role ~= "SAM" then
-        log("Not under emission control: " .. pGroup.name .. " (" .. siteType .. ")")
+        log.debug("site not under emission control", {
+            site = pGroup.name,
+            siteType = siteType,
+        })
         return nil
     end
 
@@ -187,15 +190,12 @@ function IADS:registerSAMSite(pGroup, siteType, center)
     }
 
     self.state.samSites[#self.state.samSites + 1] = samSite
-    log(
-        "Registered SAM site: "
-        .. pGroup.name
-        .. " ("
-        .. siteType
-        .. ", cue "
-        .. math.floor(samSite.cueRange / Measure.kilometer)
-        .. " km)"
-    )
+    log.debug("SAM site registered", {
+        site = pGroup.name,
+        siteType = siteType,
+        cueRange = math.floor(samSite.cueRange),
+        autonomousRange = math.floor(samSite.autonomousRange),
+    })
 
     return samSite
 end
@@ -248,7 +248,12 @@ function IADS:setEmission(samSite, active, reason)
 
     group:enableEmission(active)
     samSite.emitting = active
-    log(samSite.pGroup.spawnedGroupName .. " radar " .. (active and "ON" or "OFF") .. " (" .. reason .. ")")
+    log.info("radar emission changed", {
+        site = samSite.name,
+        spawnedGroup = samSite.pGroup.spawnedGroupName,
+        emitting = active,
+        reason = reason,
+    })
 end
 
 ---Rule 1 (HARM defense): roll the ARM time to impact at which a site shuts
@@ -279,11 +284,14 @@ function IADS:trackARM(weapon)
         rolls = {}, -- SAM site -> shutdown ETA roll
         triggered = {}, -- SAM site -> true once this ARM shut it down
     }
-    log("Tracking ARM: " .. weapon:getTypeName() .. " (" .. #self.state.trackedARMs .. " in flight)")
+    log.info("ARM tracked", {
+        weaponType = weapon:getTypeName(),
+        armsInFlight = #self.state.trackedARMs,
+    })
 
     if not self.state.harmLoopRunning then
         self.state.harmLoopRunning = true
-        log("HARM loop started")
+        log.info("HARM loop started")
         timer.scheduleFunction(function(_, time)
             return IADS:updateARMs()
         end, nil, timer.getTime() + self.config.harmUpdateInterval)
@@ -299,7 +307,11 @@ function IADS:startDarkPeriod(samSite, now, reason)
     if darkUntil > samSite.darkUntil then
         samSite.darkUntil = darkUntil
     end
-    log(samSite.name .. " dark for " .. math.floor(samSite.darkUntil - now) .. "s (" .. reason .. ")")
+    log.info("dark period started", {
+        site = samSite.name,
+        darkSeconds = math.floor(samSite.darkUntil - now),
+        reason = reason,
+    })
     self:setEmission(samSite, false, reason)
 end
 
@@ -334,19 +346,15 @@ function IADS:checkARM(arm, now)
                     if not roll then
                         roll = self:rollShutdownETA()
                         arm.rolls[samSite] = roll
-                        log(
-                            "ARM aimed at "
-                            .. samSite.name
-                            .. ": ETA "
-                            .. math.floor(eta)
-                            .. "s, shutdown at "
-                            .. math.floor(roll)
-                            .. "s"
-                        )
+                        log.info("ARM aimed at site", {
+                            site = samSite.name,
+                            etaSeconds = math.floor(eta),
+                            shutdownETASeconds = math.floor(roll),
+                        })
                     end
                     if not arm.triggered[samSite] and eta <= roll then
                         arm.triggered[samSite] = true
-                        self:startDarkPeriod(samSite, now, "HARM ETA " .. math.floor(eta) .. "s")
+                        self:startDarkPeriod(samSite, now, "harmETA")
                     end
                 end
             end
@@ -370,7 +378,7 @@ function IADS:updateARMs()
 
     if #remaining == 0 then
         self.state.harmLoopRunning = false
-        log("HARM loop stopped: no ARMs in flight")
+        log.info("HARM loop stopped")
         return nil
     end
 
@@ -399,7 +407,7 @@ function IADS:getEWRTargets(cuedTargets)
             local group = getLiveGroup(ewr.pGroup)
             if not group then
                 ewr.alive = false
-                log("EWR destroyed: " .. ewr.name)
+                log.info("EWR destroyed", { site = ewr.name })
             else
                 local targets = group:getController():getDetectedTargets(Controller.Detection.RADAR)
                 for _, target in ipairs(targets) do
@@ -409,7 +417,7 @@ function IADS:getEWRTargets(cuedTargets)
                         if not seen[id] then
                             seen[id] = true
                             local pos = Spatial:toVec2(object:getPoint())
-                            cuedTargets[#cuedTargets + 1] = { x = pos.x, y = pos.y, source = "EWR cue" }
+                            cuedTargets[#cuedTargets + 1] = { x = pos.x, y = pos.y, source = "ewrCue" }
                         end
                     end
                 end
@@ -463,7 +471,8 @@ function IADS:runSpyCycle(now)
         end
     end
 
-    log("Spy cycle: " .. reported .. " aircraft reported")
+    local spyLog = reported > 0 and log.info or log.debug
+    spyLog("spy cycle completed", { reported = reported })
 end
 
 ---Rule 3 (cueing): run a spy cycle when one is due, then append active spy
@@ -481,7 +490,7 @@ function IADS:getSpyTargets(now, cuedTargets)
         if now < report.expiresAt then
             remaining[#remaining + 1] = report
             if now >= report.activeAt then
-                cuedTargets[#cuedTargets + 1] = { x = report.x, y = report.y, source = "spy report" }
+                cuedTargets[#cuedTargets + 1] = { x = report.x, y = report.y, source = "spyReport" }
             end
         end
     end
@@ -537,7 +546,7 @@ end
 function IADS:startPulse(samSite, now)
     local pulseOnUntil = now + Spatial:randomBetween(self.config.pulseOnMin, self.config.pulseOnMax)
     samSite.pulseOnUntil = pulseOnUntil
-    self:setEmission(samSite, true, "autonomous pulse")
+    self:setEmission(samSite, true, "autonomousPulse")
 
     -- Pulses are shorter than the main loop, so end them on their own timer
     timer.scheduleFunction(function(_, time)
@@ -556,18 +565,18 @@ end
 function IADS:updatePulse(samSite, group, now)
     if samSite.pulseOnUntil then
         if now < samSite.pulseOnUntil then
-            self:setEmission(samSite, true, "autonomous pulse")
+            self:setEmission(samSite, true, "autonomousPulse")
             return
         end
         if ownRadarHasTarget(samSite, group) then
             samSite.pulseOnUntil = now + self.config.autonomousTrackHoldTime
-            log(samSite.name .. " holding pulse on own radar track")
-            self:setEmission(samSite, true, "autonomous track")
+            log.info("pulse held", { site = samSite.name })
+            self:setEmission(samSite, true, "autonomousTrack")
             return
         end
         samSite.pulseOnUntil = nil
         samSite.nextPulseTime = now + Spatial:randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
-        self:setEmission(samSite, false, "pulse over")
+        self:setEmission(samSite, false, "pulseOver")
         return
     end
 
@@ -576,7 +585,7 @@ function IADS:updatePulse(samSite, group, now)
         return
     end
 
-    self:setEmission(samSite, false, "autonomous, between pulses")
+    self:setEmission(samSite, false, "betweenPulses")
 end
 
 ---Apply the emission control rules to a site, in priority order.
@@ -592,13 +601,13 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
     if not group then
         samSite.alive = false
         samSite.emitting = false
-        log("SAM site destroyed: " .. samSite.name)
+        log.info("SAM site destroyed", { site = samSite.name })
         return
     end
 
     -- Rule 1: HARM dark period
     if now < samSite.darkUntil then
-        self:setEmission(samSite, false, "HARM dark period")
+        self:setEmission(samSite, false, "harmDarkPeriod")
         return
     end
 
@@ -627,12 +636,10 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
         if autonomous then
             samSite.pulseOnUntil = nil
             samSite.nextPulseTime = now + Spatial:randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
-            log(
-                samSite.name
-                .. " autonomous: no live EWR within "
-                .. math.floor(self.config.ewrDetectionRange / Measure.kilometer)
-                .. " km"
-            )
+            log.info("site autonomous", {
+                site = samSite.name,
+                ewrDetectionRange = self.config.ewrDetectionRange,
+            })
         end
     end
     if autonomous then
@@ -640,7 +647,7 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
         return
     end
 
-    self:setEmission(samSite, false, "no cue")
+    self:setEmission(samSite, false, "noCue")
 end
 
 ---Scheduled function: collect cued targets and evaluate every site.
@@ -673,7 +680,7 @@ function IADS.eventHandler:onEvent(event)
         IADS:handleShot(event.initiator, event.weapon)
     end)
     if not ok then
-        log("Error handling shot event: " .. tostring(err))
+        log.error("shot event failed", { reason = tostring(err) })
     end
 end
 
@@ -695,7 +702,11 @@ function IADS:handleShot(initiator, weapon)
     local samSite = self.state.sitesByGroupName[group:getName()]
     if samSite then
         samSite.missiles[#samSite.missiles + 1] = weapon
-        log(samSite.name .. " fired " .. weapon:getTypeName() .. " (" .. #samSite.missiles .. " in flight)")
+        log.info("SAM fired", {
+            site = samSite.name,
+            weaponType = weapon:getTypeName(),
+            missilesInFlight = #samSite.missiles,
+        })
         self:setEmission(samSite, true, "guiding")
     end
 end
@@ -715,20 +726,16 @@ function IADS:enable(difficulty)
     self.state.difficulty = difficulty
 
     if not EMISSION_CONTROL_DIFFICULTIES[difficulty] then
-        log("No emission control on " .. difficulty)
+        log.info("emission control disabled", { difficulty = difficulty })
         return
     end
 
     self.state.enabled = true
-    log(
-        "Enabled with difficulty: "
-        .. difficulty
-        .. " ("
-        .. #self.state.samSites
-        .. " sites, "
-        .. #self.state.ewrs
-        .. " EWRs)"
-    )
+    log.info("emission control enabled", {
+        difficulty = difficulty,
+        samSites = #self.state.samSites,
+        ewrs = #self.state.ewrs,
+    })
 
     -- Alarm state RED keeps tracks, so a site fires as soon as it emits
     for _, samSite in ipairs(self.state.samSites) do
@@ -740,7 +747,9 @@ function IADS:enable(difficulty)
             samSite.emitting = false
         else
             samSite.alive = false
-            log("WARNING: SAM site not spawned: " .. samSite.name)
+            log.warning("SAM site not spawned", {
+                site = samSite.name,
+            })
         end
     end
 
@@ -757,12 +766,12 @@ end
 ---Mark IADS initialized. Runs once.
 function IADS:init()
     if self.state.initialized then
-        log("Already initialized!")
+        log.warning("already initialized")
         return
     end
 
     self.state.initialized = true
-    log("Initialization complete")
+    log.info("initialized")
 end
 
 ---@return { enabled: boolean, difficulty: string?, ewrCount: integer, samSiteCount: integer, activeRadars: integer, trackedARMs: integer }
@@ -784,4 +793,4 @@ function IADS:getStats()
     }
 end
 
-env.info("[IADS] Loaded successfully")
+log.info("script loaded")

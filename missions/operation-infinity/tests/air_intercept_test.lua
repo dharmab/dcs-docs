@@ -244,7 +244,7 @@ h.test("interceptors start hot at the parking of their airfield", function()
             h.eq(u.x, base.x, u.name .. " x")
             h.eq(u.z, base.z, u.name .. " y")
         end
-        h.ok(not env.logContains("falling back to configured spawn point"), a.name .. " used the fallback spawn")
+        h.ok(not env.logHasEvent("airfield not found"), a.name .. " was not found")
     end
 end)
 

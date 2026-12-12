@@ -10,7 +10,7 @@ local SEEDS = {}
 for seed = 1, seedCount do
     SEEDS[seed] = seed
 end
-local GENERATION_COMPLETE = "Battlefield generation complete"
+local GENERATION_COMPLETE = "battlefield generated"
 
 -- Put a player over every target aerodrome and every virtual group so all
 -- of them spawn, then check the spawned world
@@ -153,10 +153,9 @@ end
 local MIN_TARGET_SEPARATION_METERS = 1000
 local function checkTargetSeparation(env)
     local function wasCrowded(vGroup)
-        local coords = math.floor(vGroup.center.x) .. ", " .. math.floor(vGroup.center.y)
-        local line = "Crowded placement at (" .. coords .. ")"
-        -- logContains takes a Lua pattern; escape the parentheses and minus signs
-        return env.logContains((line:gsub("%p", "%%%0")))
+        local pos = Logging.position(vGroup.center)
+        local position = '"position":{"x":' .. pos.x .. ',"y":' .. pos.y .. "}"
+        return env.logHasEvent("crowded placement", position)
     end
     local targets = {}
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
@@ -287,7 +286,7 @@ for _, combo in ipairs(combos) do
             for _, seed in ipairs(SEEDS) do
                 local env = h.load({ seed = seed })
                 h.generate(env, difficulty, combo.playtime, combo.region)
-                h.ok(env.logContains(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
+                h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
                 -- Very Easy has no air defenses
                 local hasAirDefenses = difficulty ~= "VeryEasy"
@@ -373,7 +372,7 @@ h.test("F10 menu choices start generation and remove the settings menu", functio
     h.ok(not OperationInfinity.state.missionGenerated, "generated before playtime was chosen")
     env.runMenu("45 Minutes (Western Caucasus)")
     env.advance(600)
-    h.ok(env.logContains(GENERATION_COMPLETE))
+    h.ok(env.logHasEvent(GENERATION_COMPLETE))
     for _, m in ipairs(env.menus) do
         h.ok(m.name ~= "Mission Settings", "settings menu still present")
     end
@@ -385,7 +384,7 @@ h.test("F10 target aerodrome choice generates that region", function()
     h.ok(not OperationInfinity.state.missionGenerated, "generated before difficulty was chosen")
     env.runMenu("Normal (IADS, semi-active radar missiles)")
     env.advance(600)
-    h.ok(env.logContains(GENERATION_COMPLETE))
+    h.ok(env.logHasEvent(GENERATION_COMPLETE))
     h.eq(OperationInfinity.state.battlefield.regionKey, "central_coast")
     h.eq(OperationInfinity.state.playtime, nil)
 end)
@@ -405,13 +404,13 @@ end
 h.test("first EWR is placed on a steeper slope when no ground is flat enough", function()
     local env = generateWithSlope(2)
     h.eq(countEWRs(), 1)
-    h.ok(env.logContains("placed it on a slope of up to 3 degrees"))
+    h.ok(env.logHasEvent("EWR slope relaxed", '"maxSlope":3'))
 end)
 
 h.test("first EWR is placed without terrain checks when no ground is valid", function()
     local env = generateWithSlope(45)
     h.eq(countEWRs(), 1)
-    h.ok(env.logContains("placing it without terrain checks"))
+    h.ok(env.logHasEvent("EWR placed without terrain checks"))
 end)
 
 h.test("every region has a target aerodrome menu item", function()

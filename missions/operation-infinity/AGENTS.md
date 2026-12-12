@@ -10,9 +10,26 @@ Style:
 
 - `array[#array + 1] = value`, not `table.insert()`
 - Name all magic numbers except -1, 0, and 1 as constants
-- Verbose logging is intentional; DCS has little observability. IADS state changes log with an `[IADS]` prefix.
 - Use `Logging`, `Measure`, `IDs`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
 - Store quantities in meters, m/s, and radians. Convert other units with the `Measure` fields (`20000 * Measure.foot`) and round for display with `Measure.toFeet` and the other `to` functions
+
+## Logging
+
+`Logging` writes each line to `dcs.log` as one JSON object with `event`, `level`, `module`, `run`, and the call's fields. `run` is a random ID per mission load. The logs are the main forensic record of a server session, so log verbosely:
+
+```lua
+local log = Logging:create("Virtualization")
+log.info("group spawned", { group = vGroup.name, units = #units })
+```
+
+- Log every decision with the inputs behind it. A skip records its reason (`reason = "noTerrain"`), and a fallback records what it fell back to.
+- Inside a batch, log each item at debug and a summary of outcomes at info. `BatchScheduler:processArray` logs `batch completed` with its `name`. BattlefieldGeneration counts placements with `recordPlacement` and logs `placement summary` when generation ends.
+- Log before an operation that can crash DCS or fail, such as `coalition.addGroup`, then log the failure at error. Wrap DCS calls that can raise errors in `pcall`.
+- In loops that run on a timer, log state changes rather than state.
+- Levels: debug for per-item detail, info for decisions and summaries, warning for a fallback that degrades the mission, error when something the mission meant to do did not happen.
+- The event is a short plain phrase, such as `"target skipped"`; there is no separate message. Put values in fields, not in the event. Field keys are camelCase. Name fields in display units with the unit, such as `courseDegrees`. Write positions with `Logging.position`.
+- `log.with({ group = name })` returns a logger that adds the fields to every line, so one query on `group` returns that group's history.
+- Test log lines with `env.logHasEvent(event, text)` in `tests/dcs_mock.lua`, not with message text.
 
 ## Tests
 

@@ -14,12 +14,10 @@
 
 -- Guard against multiple script loads
 if _G.UnitTemplatesLoaded then
-    env.info("[UnitTemplates] Script already loaded, skipping")
+    Logging:create("UnitTemplates").info("script already loaded")
     return
 end
 _G.UnitTemplatesLoaded = true
-
-env.info("[UnitTemplates] Script loading...")
 
 ---Unit compositions for all difficulty levels.
 UnitTemplates = {}
@@ -945,4 +943,4 @@ function UnitTemplates:getPayload(difficulty, aircraftType)
     return config.payloads[aircraftType]
 end
 
-env.info("[UnitTemplates] Loaded successfully")
+Logging:create("UnitTemplates").info("script loaded")

@@ -7,7 +7,7 @@
 
 -- Guard against multiple script loads
 if _G.TerrainLoaded then
-    env.info("[Terrain] Script already loaded, skipping")
+    Logging:create("Terrain").info("script already loaded")
     return
 end
 _G.TerrainLoaded = true
@@ -41,6 +41,42 @@ Terrain.config = {
 }
 
 local log = Logging:create("Terrain")
+
+---Rejected positions for one check in a failed search.
+---@class TerrainRejection
+---@field count integer Positions the check rejected
+---@field closest? number Measured value nearest the limit, for checks that measure one
+
+---Record a rejected position under the check that rejected it, for search
+---failure log lines. Every measured check fails above its limit, so the
+---lowest value is the closest to passing.
+---@param rejections table<string, TerrainRejection>
+---@param reason string?
+---@param measured number?
+local function countRejection(rejections, reason, measured)
+    local key = reason or "unknown"
+    local rejection = rejections[key] or { count = 0 }
+    rejection.count = rejection.count + 1
+    -- A missing road measures math.huge, which JSON cannot encode
+    local isFinite = measured ~= nil and measured < math.huge
+    local isClosest = isFinite and (rejection.closest == nil or measured < rejection.closest)
+    if isClosest then
+        -- One decimal place is enough to compare with the limit
+        rejection.closest = math.floor(measured * 10 + 0.5) / 10
+    end
+    rejections[key] = rejection
+end
+
+---Limits of the measured checks, for search failure log lines.
+---@param options TerrainOptions
+---@return table<string, number>
+local function searchLimits(options)
+    return {
+        maxSlope = options.maxSlope or Terrain.config.defaultMaxSlope,
+        maxRoughness = options.maxRoughness or Terrain.config.defaultMaxRoughness,
+        maxRoadDistance = options.maxRoadDistance,
+    }
+end
 
 -- Loaded by TerrainData.lua, which is too large for the Lua language server to index
 local TerrainData = rawget(_G, "TerrainData")
@@ -140,7 +176,13 @@ function Terrain:calculateMaxSlope(center, sampleRadius)
         local samplePos = Spatial:pointAt(center, i * Measure.tau / SLOPE_SAMPLES, sampleRadius)
 
         local ok, sampleHeight = pcall(land.getHeight, samplePos)
-        if ok then
+        if not ok then
+            log.warning("terrain API failed", {
+                api = "land.getHeight",
+                pos = Logging.position(samplePos),
+                reason = tostring(sampleHeight),
+            })
+        else
             local heightDiff = math.abs(sampleHeight - centerHeight)
             local slope = math.deg(math.atan(heightDiff / sampleRadius))
             if slope > maxSlope then
@@ -158,6 +200,11 @@ end
 function Terrain:isValidSurfaceType(pos)
     local ok, surfaceType = pcall(land.getSurfaceType, { x = pos.x, y = pos.y })
     if not ok then
+        log.warning("terrain API failed", {
+            api = "land.getSurfaceType",
+            pos = Logging.position(pos),
+            reason = tostring(surfaceType),
+        })
         return false
     end
 
@@ -190,7 +237,13 @@ function Terrain:calculateTerrainRoughness(center, checkRadius)
                 y = center.y + dy * step,
             }
             local ok, h = pcall(land.getHeight, samplePos)
-            if ok then
+            if not ok then
+                log.warning("terrain API failed", {
+                    api = "land.getHeight",
+                    pos = Logging.position(samplePos),
+                    reason = tostring(h),
+                })
+            else
                 heights[#heights + 1] = h
                 sum = sum + h
             end
@@ -227,7 +280,8 @@ end
 ---@param center Vec2
 ---@param options? TerrainOptions
 ---@return boolean valid
----@return string? reason Why the position is invalid
+---@return string? reason Check that rejected the position: `landCover`, `surfaceType`, `slope`, `roughness`, `roadDistance`, or `scenery`
+---@return number? measured For `slope` (degrees), `roughness` (meters standard deviation), and `roadDistance` (meters), the value that failed the check
 function Terrain:isValidTerrainForUnits(center, options)
     options = options or {}
     local maxSlope = options.maxSlope or self.config.defaultMaxSlope
@@ -237,37 +291,33 @@ function Terrain:isValidTerrainForUnits(center, options)
 
     -- Check land cover first; it is a table lookup and rejects about half the map
     if self:isBlockedLandCover(center) then
-        return false, "forest or water"
+        return false, "landCover"
     end
 
-    -- Check surface type
     if not self:isValidSurfaceType(center) then
-        return false, "invalid surface type"
+        return false, "surfaceType"
     end
 
-    -- Check slope
     local slope = self:calculateMaxSlope(center)
     if slope > maxSlope then
-        return false, "slope too steep: " .. string.format("%.1f", slope) .. " degrees"
+        return false, "slope", slope
     end
 
-    -- Check roughness
     local roughness = self:calculateTerrainRoughness(center)
     if roughness > maxRoughness then
-        return false, "terrain too rough: " .. string.format("%.1f", roughness) .. "m variance"
+        return false, "roughness", roughness
     end
 
-    -- Check road proximity if required
     if maxRoadDistance then
         local roadDist = self:getDistanceToNearestRoad(center)
         if roadDist > maxRoadDistance then
-            return false, "too far from road: " .. string.format("%.0f", roadDist) .. "m"
+            return false, "roadDistance", roadDist
         end
     end
 
     -- Check buildings last; it searches the world
     if not ignoreScenery and self:hasSceneryNearby(center) then
-        return false, "buildings or other scenery nearby"
+        return false, "scenery"
     end
 
     return true, nil
@@ -344,7 +394,15 @@ end
 ---@return Vec2? roadPos nil if there is no road
 function Terrain:snapToRoad(pos)
     local ok, roadX, roadY = pcall(land.getClosestPointOnRoads, "roads", pos.x, pos.y)
-    if not ok or not roadX then
+    if not ok then
+        log.warning("terrain API failed", {
+            api = "land.getClosestPointOnRoads",
+            pos = Logging.position(pos),
+            reason = tostring(roadX),
+        })
+        return nil
+    end
+    if not roadX then
         return nil
     end
     return { x = roadX, y = roadY }
@@ -363,25 +421,35 @@ end
 function Terrain:findRoadLayout(center, radius, buildUnits, maxAttempts)
     maxAttempts = maxAttempts or self.config.maxSearchAttempts
     local options = { ignoreScenery = true }
+    local rejections = {}
 
     for attempt = 0, maxAttempts do
         local testPos = attempt == 0 and center or Spatial:randomPointInRadius(center, radius)
         local roadPos = self:snapToRoad(testPos)
-        if roadPos and self:isValidTerrainForUnits(roadPos, options) then
-            local units = buildUnits(roadPos)
-            if #units > 0 and self:areValidUnitPositions(units) then
-                return roadPos, units
+        local reason, measured
+        if roadPos then
+            local valid
+            valid, reason, measured = self:isValidTerrainForUnits(roadPos, options)
+            if valid then
+                local units = buildUnits(roadPos)
+                if #units > 0 and self:areValidUnitPositions(units) then
+                    return roadPos, units
+                end
+                reason = "unitPositions"
             end
+        else
+            reason = "noRoad"
         end
+        countRejection(rejections, reason, measured)
     end
 
-    log(
-        "WARNING: Could not find a valid road near ("
-        .. math.floor(center.x)
-        .. ", "
-        .. math.floor(center.y)
-        .. ") - skipping spawn"
-    )
+    log.debug("road search failed", {
+        center = Logging.position(center),
+        radius = math.floor(radius),
+        attempts = maxAttempts + 1,
+        limits = searchLimits(options),
+        rejections = rejections,
+    })
     return nil
 end
 
@@ -458,27 +526,31 @@ end
 ---@param radius number Meters
 ---@param options TerrainOptions
 ---@param maxAttempts integer
----@param accept fun(pos: Vec2): T? Returns a value to keep, or nil to reject the position
+---@param accept fun(pos: Vec2): T?, string? Returns a value to keep, or nil and the reason to reject the position
 ---@return Vec2? pos
 ---@return T? accepted
 local function searchPositions(center, radius, options, maxAttempts, accept)
+    local rejections = {}
     for attempt = 0, maxAttempts do
         local testPos = attempt == 0 and center or Spatial:randomPointInRadius(center, radius)
-        if Terrain:isValidTerrainForUnits(testPos, options) then
-            local accepted = accept(testPos)
+        local valid, reason, measured = Terrain:isValidTerrainForUnits(testPos, options)
+        if valid then
+            local accepted
+            accepted, reason = accept(testPos)
             if accepted then
                 return testPos, accepted
             end
         end
+        countRejection(rejections, reason, measured)
     end
 
-    log(
-        "WARNING: Could not find valid terrain near ("
-        .. math.floor(center.x)
-        .. ", "
-        .. math.floor(center.y)
-        .. ") - skipping spawn"
-    )
+    log.debug("terrain search failed", {
+        center = Logging.position(center),
+        radius = math.floor(radius),
+        attempts = maxAttempts + 1,
+        limits = searchLimits(options),
+        rejections = rejections,
+    })
     return nil
 end
 
@@ -529,10 +601,18 @@ function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempt
     if options.maxRoadDistance then
         local roadPos = self:snapToRoad(center)
         if not roadPos then
+            log.debug("road snap failed", { reason = "noRoad", center = Logging.position(center) })
             return nil
         end
-        local roadIsReachable = Spatial:getDistance2D(center, roadPos) <= self.config.maxRoadSnapDistance
+        local roadDistance = Spatial:getDistance2D(center, roadPos)
+        local roadIsReachable = roadDistance <= self.config.maxRoadSnapDistance
         if not roadIsReachable then
+            log.debug("road snap failed", {
+                reason = "roadTooFar",
+                center = Logging.position(center),
+                roadDistance = math.floor(roadDistance),
+                maxRoadSnapDistance = self.config.maxRoadSnapDistance,
+            })
             return nil
         end
         center = roadPos
@@ -541,25 +621,28 @@ function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempt
     return searchPositions(center, radius, options, maxAttempts or self.config.maxSearchAttempts, function(pos)
         local units = buildUnits(pos)
         if not self:areValidUnitPositions(units) then
-            return nil
+            return nil, "unitPositions"
         end
         if options.minRoadDistance and not self:areClearOfRoads(units, options.minRoadDistance) then
-            return nil
+            return nil, "unitsOnRoad"
         end
         if options.maxUnitSlope and not self:areOnFlatGround(units, options.maxUnitSlope) then
-            return nil
+            return nil, "unitSlope"
         end
         if options.landCoverClearance and not self:areClearOfLandCover(units, options.landCoverClearance) then
-            return nil
+            return nil, "unitLandCoverClearance"
         end
         return units
     end)
 end
 
 if TerrainData then
-    log("Land cover mask: " .. TerrainData.theatre .. ", " .. #TerrainData.rows .. " rows")
+    log.info("land cover loaded", {
+        theatre = TerrainData.theatre,
+        rows = #TerrainData.rows,
+    })
 else
-    log("WARNING: TerrainData not loaded, land cover checks disabled")
+    log.warning("land cover missing")
 end
 
-env.info("[Terrain] Loaded successfully")
+log.info("script loaded")
