@@ -1,0 +1,8 @@
+-- luacov settings for `make coverage-lua`, which runs from this directory.
+-- https://lunarmodules.github.io/luacov/doc/modules/luacov.defaults.html
+return {
+    statsfile = "../../coverage/lua-operation-infinity.stats.out",
+    reportfile = "../../coverage/lua-operation-infinity.report.out",
+    -- Mission scripts only, not the tests and mocks.
+    include = { "src/l10n/DEFAULT/[^/]+$" },
+}

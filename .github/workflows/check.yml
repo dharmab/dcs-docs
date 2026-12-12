@@ -35,8 +35,10 @@ jobs:
           tar -xzf /tmp/luals.tar.gz -C "$HOME/.local/luals"
           ln -s "$HOME/.local/luals/bin/lua-language-server" "$HOME/.local/bin/lua-language-server"
 
-      - name: Install Lua 5.1
-        run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Install Lua 5.1 and luacov
+        run: |
+          sudo apt-get update && sudo apt-get install -y lua5.1 liblua5.1-0-dev luarocks
+          sudo luarocks --lua-version 5.1 install luacov 0.16.0-1
 
       - run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -45,4 +47,20 @@ jobs:
           # Fail instead of re-resolving if a uv.lock is out of date
           UV_LOCKED: "1"
           # Run the Lua tests on stock Lua 5.1, which DCS uses, instead of LuaJIT
+          LUA: lua5.1
+
+      # Shows the reports on the run's summary page
+      # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary
+      - name: Report coverage
+        run: |
+          make coverage
+          {
+            echo "## Test Coverage"
+            for report in coverage/*.md; do
+              printf '\n### %s\n\n' "$(basename "$report" .md)"
+              cat "$report"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          UV_LOCKED: "1"
           LUA: lua5.1

@@ -50,3 +50,7 @@ dcs-lua-datamine/
 
 # Local scratch notes
 bug.md
+
+# Coverage reports (make coverage)
+coverage/
+.coverage

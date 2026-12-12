@@ -7,7 +7,13 @@ license = "MIT"
 dependencies = ["structlog>=26.1.0"]
 
 [dependency-groups]
-dev = ["mission-check", "pytest>=9.2.0", "ruff", "ty>=1.0.0"]
+dev = [
+  "mission-check",
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "ruff",
+  "ty>=1.0.0",
+]
 
 [tool.uv.sources]
 mission-check = { path = "../mission-check" }
@@ -22,6 +28,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["."]
 only-include = ["pack_mission.py"]
+
+[tool.coverage.run]
+source = ["pack_mission"]
 
 [tool.ruff]
 line-length = 88

@@ -121,9 +121,13 @@ Longitude and latitude are degree offsets from `ReferenceLongitude` and `Referen
 
 ## Development
 
+The tests query a synthetic recording, built in `tests/conftest.py`, whose spawns, shots, and removals have known answers.
+
 ```bash
-# Install the tool and the dev dependencies (ruff, ty)
+# Install the tool and the dev dependencies (pytest, ruff, ty)
 uv sync --group dev
+# Run the tests
+uv run pytest
 # Lint the code
 uv run ruff check .
 # Type check the code

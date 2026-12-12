@@ -7,7 +7,7 @@ license = "MIT"
 dependencies = ["humanize>=4.17.0", "structlog>=26.1.0"]
 
 [dependency-groups]
-dev = ["ruff", "ty>=1.0.0"]
+dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "ruff", "ty>=1.0.0"]
 
 [project.scripts]
 acmi-query = "acmi_query:main"
@@ -20,12 +20,20 @@ build-backend = "hatchling.build"
 packages = ["."]
 only-include = ["acmi_query.py"]
 
+[tool.coverage.run]
+source = ["acmi_query"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+# Commands leave their database open until the process exits, which is fine
+# for a CLI but warns when tests call main() repeatedly in one process.
+filterwarnings = ["ignore:unclosed database:ResourceWarning"]
 
 [tool.ty.environment]
 python-version = "3.14"
