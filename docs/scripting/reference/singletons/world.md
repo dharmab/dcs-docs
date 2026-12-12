@@ -1,6 +1,6 @@
 # world
 
-The world singleton contains functions that register event handlers and search for objects. See [Events](../events/events.md).
+The world singleton contains functions that register event handlers and search for objects. [Events](../events/events.md) describes the events that handlers receive.
 
 Functions that accept search volumes with coordinate parameters (such as `searchObjects` and `removeJunk`) may fail or return wrong results for coordinates outside the map. Wrap calls with computed positions in `pcall()`.
 

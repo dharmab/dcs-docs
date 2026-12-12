@@ -4,8 +4,7 @@ Generates a bidirectional lookup table mapping DCS weapon display names to CLSID
 
 ## Usage
 
-You must use [uv](https://docs.astral.sh/uv/) to run this script. Trying to run it
-with just `python generate_clsid_lookup.py` will not work.
+Run this tool with [`uv run`](../../README.md#running-the-tools), not `python`.
 
 ```bash
 # Regenerate docs/data/clsid-lookup.json from the latest datamine

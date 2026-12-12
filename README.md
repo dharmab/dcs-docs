@@ -26,7 +26,7 @@ A monorepo for building DCS World missions. It contains reference documentation,
 - [units/](docs/units/) - Aircraft, ground, sea, and weapon data
 - [recipes/](docs/recipes/) - Step-by-step guides for editing mission files directly: tankers, AWACS, SAM sites, player slots, and more
 - [factions/](docs/factions/) - Strangereal faction unit lists
-- [data/terrains/](docs/data/terrains/) - Terrain GIS data, documented in [tools/terrain-geodata](tools/terrain-geodata/README.md)
+- [data/terrains/](docs/data/terrains/) - Elevation, land cover, and map features for each terrain, documented in [tools/terrain-geodata](tools/terrain-geodata/README.md)
 - [wisdom.md](docs/wisdom.md) - Mission design tips and pitfalls
 
 New mission designers can start with the [Mission Editor Guide](docs/mission-editor.md), [Lua Basics](docs/scripting/lua-basics.md), and the [Simulator Scripting Engine](docs/scripting/simulator-scripting-engine.md) overview.
@@ -39,7 +39,13 @@ New mission designers can start with the [Mission Editor Guide](docs/mission-edi
 | [acmi-query](tools/acmi-query/)           | Index and query Tacview ACMI recordings                            |
 | [clsid-export](tools/clsid-export/)       | Generate the weapon CLSID lookup table from Quaggles' Lua datamine |
 | [livery-export](tools/livery-export/)     | Extract livery lists from a DCS install                            |
-| [terrain-geodata](tools/terrain-geodata/) | Export terrain data from a DCS install as GIS files                |
+| [terrain-geodata](tools/terrain-geodata/) | Export elevation, land cover, and map features from a DCS install  |
+
+### Running the Tools
+
+The tools are Python programs run with [uv](https://docs.astral.sh/uv/), a Python project manager. `uv run` installs each tool's dependencies before running it. If you run a tool with plain `python` instead, it will fail to start because its dependencies are missing.
+
+The uv documentation explains how to [install uv and run programs with it](https://docs.astral.sh/uv/getting-started/).
 
 Run a tool from its directory with `uv run`, for example:
 

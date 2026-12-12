@@ -2,11 +2,11 @@
 
 This recipe creates an artillery battery that fires continuously at a distant point on the ground. The muzzle flashes, smoke, and distant explosions are good scenery, and players can hunt the battery by its fire signature.
 
-> **Note:** All artillery units can run out of ammunition. Position ammunition carriers (M30 Cargo Carrier) within 100 meters of firing units to sustain prolonged bombardment. Without resupply, artillery units run out of ammunition and stop firing.
+> **Note:** Each artillery unit carries a limited number of rounds. When it has fired them all, it stops firing, even if the task's `expendQty` is higher. A vehicle with the `warehouse` attribute, such as the M30 Cargo Carrier or most [cargo trucks](../units/ground.md#ammunition-carriers), reloads nearby units.
 
 ## Overview
 
-An effective artillery spectacle requires:
+The battery requires:
 
 - **Artillery Group** - Self-propelled howitzers or multiple rocket launchers
 - **Ammunition Carriers** - Keep the guns supplied for continuous fire

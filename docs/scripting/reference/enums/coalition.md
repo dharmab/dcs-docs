@@ -1,6 +1,6 @@
 # Coalition Enums
 
-This document describes the coalition-related enumerations used in the DCS World Simulator Scripting Engine.
+The `coalition.side` enum contains the numeric IDs of the three coalitions. Functions such as [`coalition.getGroups`](../singletons/coalition.md#coalitiongetgroups) accept one of these IDs as their `coalitionID` argument.
 
 ## coalition.side
 

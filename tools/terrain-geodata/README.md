@@ -1,8 +1,8 @@
 # terrain-geodata
 
 Reads terrain data from a DCS World install and exports it to
-[`docs/data/terrains/<theatre>/`](../../docs/data/terrains/) as standard GIS
-files.
+[`docs/data/terrains/<theatre>/`](../../docs/data/terrains/) as standard
+geographic information system (GIS) files.
 
 Scripts and AI agents can use these files to find positions on a map without
 running DCS. For example, a mission generator can place a SAM site on a hill
@@ -12,8 +12,7 @@ files faster than it can inspect the map in the Mission Editor.
 
 ## Usage
 
-You must use [uv](https://docs.astral.sh/uv/) to run this tool. Trying to run it
-with just `python terrain_geodata/cli.py` will not work.
+Run this tool with [`uv run`](../../README.md#running-the-tools), not `python`.
 
 ```bash
 # List the terrains found in the DCS install

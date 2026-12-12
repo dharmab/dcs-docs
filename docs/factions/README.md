@@ -4,7 +4,7 @@ These faction files define unit lists for nations in the Strangereal setting fro
 
 ## Aircraft Origins
 
-In the Ace Combat universe, nations commonly operate aircraft from diverse origins. Fans theorize that arms manufacturers—particularly Belkan and ex-Belkan weapons companies—sold aircraft widely across Strangereal, resulting in mixed inventories that don't strictly follow real-world bloc alignments.
+In the Ace Combat universe, nations commonly operate aircraft from diverse origins. Fans theorize that Belkan and ex-Belkan arms manufacturers sold aircraft across Strangereal. As a result, one nation's air force can fly aircraft designed in several real-world countries.
 
 ## File Format
 
