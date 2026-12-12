@@ -7,7 +7,7 @@ license = "MIT"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=9.2.0", "ruff", "ty>=1.0.0"]
+dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "ruff", "ty>=1.0.0"]
 
 [project.scripts]
 lua-format = "lua_format:main"
@@ -19,6 +19,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["."]
 only-include = ["lua_format.py"]
+
+[tool.coverage.run]
+source = ["lua_format"]
 
 [tool.ruff]
 line-length = 88
