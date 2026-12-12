@@ -35,10 +35,8 @@ jobs:
           tar -xzf /tmp/luals.tar.gz -C "$HOME/.local/luals"
           ln -s "$HOME/.local/luals/bin/lua-language-server" "$HOME/.local/bin/lua-language-server"
 
-      - name: Install Lua 5.1 and luacov
-        run: |
-          sudo apt-get update && sudo apt-get install -y lua5.1 liblua5.1-0-dev luarocks
-          sudo luarocks --lua-version 5.1 install luacov 0.16.0-1
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
 
       - run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -55,7 +53,7 @@ jobs:
         run: |
           make coverage
           {
-            echo "## Test Coverage"
+            echo "## Python Test Coverage"
             for report in coverage/*.md; do
               printf '\n### %s\n\n' "$(basename "$report" .md)"
               cat "$report"
@@ -63,4 +61,3 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           UV_LOCKED: "1"
-          LUA: lua5.1

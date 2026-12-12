@@ -29,7 +29,7 @@ In camelCase and PascalCase names, keep a word in all caps if it is usually writ
 
 After editing files, run `make format` then `make check`. CI runs `make check`.
 
-`make coverage` runs the tests and writes coverage reports to `coverage/`. CI adds them to the run's summary page. The Lua report needs [luacov](https://lunarmodules.github.io/luacov/), installed through LuaRocks: `luarocks --lua-version 5.1 install luacov`.
+`make coverage` runs the Python tool tests and writes coverage reports to `coverage/`. CI adds them to the run's summary page.
 
 ## Tacview Recordings
 

@@ -10,7 +10,7 @@ export UV_PYTHON := 3.14
 
 .DEFAULT_GOAL := help
 
-.PHONY: help format check test coverage coverage-lua coverage-python format-bun check-format-bun format-lua check-format-lua lint-lua test-lua test-python format-python check-format-python lint-python typecheck-python check-missions pack-missions check-comms
+.PHONY: help format check test coverage format-bun check-format-bun format-lua check-format-lua lint-lua test-lua test-python format-python check-format-python lint-python typecheck-python check-missions pack-missions check-comms
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-22s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -51,30 +51,12 @@ test-lua: ## Run mission Lua tests
 test-python: ## Run Python tool tests
 	set -e; for dir in $(PY_TEST_TOOLS); do uv run --directory $$dir pytest -q; done
 
-coverage: coverage-lua coverage-python ## Run tests and write coverage reports to coverage/
-
-# Needs luacov for the Lua that LUA runs, installed through LuaRocks:
-# luarocks --lua-version 5.1 install luacov
-# Each mission's .luacov selects the files to report and writes the luacov
-# output to coverage/. The awk script converts luacov's summary to Markdown.
-coverage-lua: ## Run mission Lua tests and report coverage
-	mkdir -p coverage
-	set -e; for tests in $(LUA_TEST_DIRS); do \
-		mission=$$(basename $$(dirname $$tests)); \
-		rm -f coverage/lua-$$mission.*; \
-		(cd $$(dirname $$tests) && $(LUA) -lluacov tests/run.lua tests/*_test.lua && luacov); \
-		awk '/^Summary/ { summary = 1; next } \
-			summary && NF == 4 { \
-				sub(".*/", "", $$1); \
-				printf "| %s | %s | %s | %s |\n", $$1, $$2, $$3, $$4; \
-				if ($$1 == "File") print "| --- | --: | --: | --: |" \
-			}' coverage/lua-$$mission.report.out | tee coverage/lua-$$mission.md; \
-	done
-
-coverage-python: ## Run Python tool tests and report coverage
+# Python only. Lua coverage tools use a debug hook on every line, which made
+# the mission tests about 17 times slower.
+coverage: ## Run Python tool tests and write coverage reports to coverage/
 	mkdir -p coverage
 	set -e; for dir in $(PY_TEST_TOOLS); do \
-		uv run --directory $$dir pytest -q --cov --cov-report=term --cov-report=markdown:$(CURDIR)/coverage/python-$$(basename $$dir).md; \
+		uv run --directory $$dir pytest -q --cov --cov-report=term --cov-report=markdown:$(CURDIR)/coverage/$$(basename $$dir).md; \
 	done
 
 format-python: ## Format Python
