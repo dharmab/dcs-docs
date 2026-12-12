@@ -15,7 +15,7 @@
 
 -- Guard against multiple script loads
 if _G.BattlefieldGenerationLoaded then
-    env.info("[BattlefieldGeneration] Script already loaded, skipping")
+    Logging:create("BattlefieldGeneration").info("script already loaded")
     return
 end
 _G.BattlefieldGenerationLoaded = true
@@ -42,6 +42,40 @@ local EWR_MIN_DISTANCE_METERS = 10000
 local EWR_MAX_DISTANCE_METERS = 40000
 
 local log = Logging:create("BattlefieldGeneration")
+
+---Placement outcomes by target kind, then by outcome, for the summary at the
+---end of generation. Outcome is `placed` or the reason the target was skipped.
+---@type table<string, table<string, integer>>
+local placementCounts = {}
+
+---Count a placement outcome and log it at debug. Per-target lines are too
+---many for info; `BattlefieldGeneration:logPlacementSummary` logs the totals.
+---@param kind string Target kind, such as `frontlinePlatoon`
+---@param outcome string `placed`, or why the target was skipped, such as `noTerrain`
+---@param fields? LogFields
+local function recordPlacement(kind, outcome, fields)
+    local counts = placementCounts[kind] or {}
+    counts[outcome] = (counts[outcome] or 0) + 1
+    placementCounts[kind] = counts
+
+    local record = { kind = kind }
+    for key, value in pairs(fields or {}) do
+        record[key] = value
+    end
+    local placed = outcome == "placed"
+    if placed then
+        log.debug("target placed", record)
+    else
+        record.reason = outcome
+        log.debug("target skipped", record)
+    end
+end
+
+---Log the placement outcomes counted since the last summary, then reset them.
+function BattlefieldGeneration:logPlacementSummary()
+    log.info("placement summary", { placements = placementCounts })
+    placementCounts = {}
+end
 
 ---Build the definition of an Erusean ground group for `Virtualization`.
 ---@param name string
@@ -149,8 +183,11 @@ local function placeWithRetries(pickAnchor, place, isApproachRoute)
         return nil
     end
     if fallbackDistance < MIN_TARGET_SEPARATION_METERS then
-        local distanceText = math.floor(fallbackDistance) .. " m from the nearest target"
-        log("Crowded placement at " .. Spatial:formatPosition(fallbackPos) .. ": " .. distanceText)
+        log.info("crowded placement", {
+            position = Logging.position(fallbackPos),
+            nearestTargetDistance = math.floor(fallbackDistance),
+            minTargetSeparation = MIN_TARGET_SEPARATION_METERS,
+        })
     end
     local placed = OperationInfinity.state.battlefield.placedTargets
     placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y, isApproachRoute = isApproachRoute == true }
@@ -205,7 +242,7 @@ function BattlefieldGeneration:generateFrontlineBatched(onComplete)
     -- Check if this region has noFrontline constraint (e.g., Tbilisi deep strike)
     local constraints = OperationInfinity.state.battlefield.spawnConstraints
     if constraints and constraints.noFrontline then
-        log("Skipping frontline generation - noFrontline constraint active (deep strike zone)")
+        log.info("frontline skipped", { reason = "noFrontlineConstraint" })
     else
         -- Generate the coherent frontline (all platoons along a single line)
         self:generateFrontline()
@@ -312,8 +349,10 @@ function BattlefieldGeneration:generateFrontline()
     -- Determine number of platoons
     local numPlatoons = math.random(config.frontline.platoonCountMin, config.frontline.platoonCountMax)
 
-    log("Generating frontline with " .. numPlatoons .. " platoons")
-    log("Frontline center: " .. Spatial:formatPosition(frontlineCenter))
+    log.info("frontline generating", {
+        platoons = numPlatoons,
+        center = Logging.position(frontlineCenter),
+    })
 
     -- Roll every gap first so the line can be centered on frontlineCenter
     local offsets = { 0 }
@@ -349,9 +388,9 @@ function BattlefieldGeneration:generateFrontline()
                 y = validPos.y,
                 engageDir = engageDir,
             }
-            log("Platoon " .. i .. " at " .. Spatial:formatPosition(validPos))
+            recordPlacement("frontlinePosition", "placed", { index = i, position = Logging.position(validPos) })
         else
-            log("Skipping platoon " .. i .. " - no valid terrain at " .. Spatial:formatPosition(initialPos))
+            recordPlacement("frontlinePosition", "noTerrain", { index = i, position = Logging.position(initialPos) })
         end
     end
 
@@ -403,7 +442,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     -- Find valid terrain for Erusea platoon
     local eruseaValidPos = Terrain:findValidPosition(eruseaPos, PLATOON_SEARCH_RADIUS_METERS)
     if not eruseaValidPos then
-        log("Skipping Erusea platoon " .. index .. " - no valid terrain")
+        recordPlacement("frontlinePlatoon", "noTerrainForErusea", { index = index })
         return
     end
 
@@ -429,7 +468,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         return units
     end)
     if not isafValidPos or not isafUnits then
-        log("Skipping ISAF platoon " .. index .. " - no valid terrain")
+        recordPlacement("frontlinePlatoon", "noTerrainForISAF", { index = index })
         return
     end
 
@@ -480,12 +519,18 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             end
         )
 
+        local eruseaName = "Erusea-F" .. index .. "-" .. e
         if eruseaSpreadPos and eruseaUnits then
+            recordPlacement("eruseaPlatoon", "placed", {
+                name = eruseaName,
+                position = Logging.position(eruseaSpreadPos),
+                units = #eruseaUnits,
+            })
             -- Invisible so the ISAF platoon cannot target it: WEAPON_HOLD does
             -- not stop ground units from engaging targets while a FireAtPoint
             -- task runs. Players still see and attack it, and its air defense
             -- still engages aircraft.
-            local groupData = redGroundGroup("Erusea-F" .. index .. "-" .. e, eruseaSpreadPos, eruseaUnits)
+            local groupData = redGroundGroup(eruseaName, eruseaSpreadPos, eruseaUnits)
             eruseaGroups[#eruseaGroups + 1] = Virtualization:registerGroup(groupData, {
                 invisible = true,
                 fireAtPoint = {
@@ -496,7 +541,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
                 },
             })
         else
-            log("Skipping Erusea platoon " .. index .. "-" .. e .. " - no valid terrain")
+            recordPlacement("eruseaPlatoon", "noTerrain", { name = eruseaName })
         end
     end
 
@@ -512,7 +557,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             expendQty = FIRE_EXPENDITURE_QUANTITY,
         }
     else
-        log("ISAF platoon " .. index .. " has no Erusea platoons; it will not fire")
+        log.info("ISAF platoon holds fire", { index = index, reason = "noEruseaPlatoons" })
     end
 
     -- The Erusea platoons facing one ISAF platoon form one buildup on the
@@ -522,6 +567,11 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         concentrations[#concentrations + 1] = { groups = eruseaGroups }
     end
 
+    recordPlacement("frontlinePlatoon", "placed", {
+        index = index,
+        position = Logging.position(isafValidPos),
+        eruseaPlatoons = #eruseaGroups,
+    })
     local isafGroup = Virtualization:registerGroup({
         name = "ISAF-F" .. index,
         center = isafValidPos,
@@ -714,13 +764,16 @@ local function generateTargetSHORAD(targetName, center)
         if pos and units and not tooCloseToFront then
             local name = "SHORAD-" .. targetName
             local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
-            if vGroup then
-                log("Generated " .. name .. " with " .. #units .. " units")
-            end
+            local outcome = vGroup and "placed" or "overBudget"
+            recordPlacement("targetSHORAD", outcome, {
+                name = name,
+                position = Logging.position(pos),
+                units = #units,
+            })
             return
         end
     end
-    log("Skipping SHORAD-" .. targetName .. " - no valid terrain")
+    recordPlacement("targetSHORAD", "noTerrain", { name = "SHORAD-" .. targetName })
 end
 
 ---Generation step 2: behind-lines targets (convoys, artillery, patrols,
@@ -802,27 +855,19 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
         fuel = self.generateFuelStorage,
     }
 
-    local logMsg = "Generating "
-        .. (isDeepStrike and "deep strike" or "behind-lines")
-        .. " targets (batched): "
-        .. numConvoys
-        .. " convoys, "
-        .. numArtillery
-        .. " artillery, "
-        .. numPatrols
-        .. " patrols, "
-        .. numDepots
-        .. " depots, "
-        .. numEncampments
-        .. " encampments, "
-        .. numRepairPoints
-        .. " repair points"
-    if isDeepStrike then
-        logMsg = logMsg .. ", " .. numFuelTanks .. " fuel tanks"
-    end
-    log(logMsg)
+    log.info("behind-lines targets generating", {
+        deepStrike = isDeepStrike == true,
+        convoys = numConvoys,
+        artillery = numArtillery,
+        patrols = numPatrols,
+        depots = numDepots,
+        encampments = numEncampments,
+        repairPoints = numRepairPoints,
+        fuelTanks = numFuelTanks,
+    })
 
     BatchScheduler:processArray({
+        name = "behindLinesTargets",
         array = workItems,
         callback = function(item)
             local generate = generators[item.type]
@@ -836,7 +881,11 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
                 end
             end
             if item.required and not placed then
-                log("WARNING: Could not place required " .. item.type .. " after " .. tries .. " tries")
+                log.warning("required target not placed", {
+                    targetType = item.type,
+                    index = item.index,
+                    tries = tries,
+                })
             end
         end,
         onComplete = function()
@@ -851,12 +900,18 @@ function BattlefieldGeneration:generateConvoy(index)
     local pos, units = placeWithRetries(randomBehindLinesAnchor, function(anchor)
         return Terrain:findRoadLayout(anchor, CONVOY_ROAD_SEARCH_RADIUS_METERS, buildRoadConvoyUnits)
     end)
+    local name = "Convoy-" .. index
     if not pos or not units then
-        log("Skipping Convoy-" .. index .. " - no valid road")
+        recordPlacement("convoy", "noRoad", { name = name })
         return
     end
 
-    Virtualization:registerGroup(redGroundGroup("Convoy-" .. index, pos, units))
+    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
+    recordPlacement("convoy", vGroup and "placed" or "overBudget", {
+        name = name,
+        position = Logging.position(pos),
+        units = #units,
+    })
 end
 
 ---Place an artillery battery behind a frontline platoon, firing at it, or near
@@ -999,19 +1054,27 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         end
         return candidatePos, candidateUnits
     end)
+    local name = "Artillery-" .. index
     if not pos or not units then
-        log("Skipping Artillery-" .. index .. " (" .. battery.name .. ") - no valid flat terrain")
+        -- No flat, open position behind the front and in range of the target
+        recordPlacement("artillery", "noPosition", { name = name, battery = battery.name })
         return false
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup("Artillery-" .. index, pos, units), {
+    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units), {
         fireAtPoint = fireTarget,
         hint = "ARTILLERY",
     })
     if not vGroup then
+        recordPlacement("artillery", "overBudget", { name = name, battery = battery.name })
         return false
     end
-    log("Generated Artillery-" .. index .. " (" .. battery.name .. ")")
+    recordPlacement("artillery", "placed", {
+        name = name,
+        battery = battery.name,
+        position = Logging.position(pos),
+        units = #units,
+    })
     if hasSHORAD then
         generateTargetSHORAD("Artillery-" .. index, pos)
     end
@@ -1033,14 +1096,19 @@ function BattlefieldGeneration:generatePatrolGroup(index)
 
     local place = formationPlacer(template, formation, patrolHeading, PATROL_SEARCH_RADIUS_METERS, PATROL_SPACING_METERS)
     local pos, units = placeWithRetries(randomBehindLinesAnchor, place)
+    -- Use patrol type in group name for variety
+    local name = patrolType .. "-" .. index
     if not pos or not units then
-        log("Skipping Patrol-" .. index .. " - no valid terrain")
+        recordPlacement("patrol", "noTerrain", { name = name })
         return
     end
 
-    -- Use patrol type in group name for variety
-    Virtualization:registerGroup(redGroundGroup(patrolType .. "-" .. index, pos, units))
-    log("Generated " .. patrolType .. " at " .. Spatial:formatPosition(pos))
+    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
+    recordPlacement("patrol", vGroup and "placed" or "overBudget", {
+        name = name,
+        position = Logging.position(pos),
+        units = #units,
+    })
 end
 
 ---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
@@ -1133,7 +1201,11 @@ local function spawnCompoundStatics(compoundName, statics)
             dead = false,
         })
         if not ok or not result then
-            log("WARNING: Could not spawn " .. def.type .. " at " .. compoundName .. ": " .. tostring(result))
+            log.warning("static spawn failed", {
+                compound = compoundName,
+                staticType = def.type,
+                reason = ok and "addStaticObject returned nil" or tostring(result),
+            })
         end
     end
 end
@@ -1142,7 +1214,7 @@ end
 ---@class CompoundOptions
 ---@field template CompoundTemplate Such as `UnitTemplates.SupplyDepot`
 ---@field name string Group name
----@field label string Name in log lines
+---@field kind string Target kind in log lines, such as `supplyDepot`
 ---@field hint string F10 map hint label
 ---@field pickAnchor fun(): Vec2 Returns a random anchor point
 ---@field minBehindFrontline number Meters the compound stays behind the frontline, when there is one
@@ -1202,7 +1274,7 @@ local function generateCompound(options)
         return candidatePos, candidateLayout
     end)
     if not pos or not layout then
-        log("Skipping " .. options.name .. " - no valid terrain")
+        recordPlacement(options.kind, "noPosition", { name = options.name })
         return false
     end
 
@@ -1217,11 +1289,17 @@ local function generateCompound(options)
 
     local vGroup = Virtualization:registerGroup(redGroundGroup(options.name, pos, units), { hint = options.hint })
     if not vGroup then
+        recordPlacement(options.kind, "overBudget", { name = options.name })
         return false
     end
     spawnCompoundStatics(options.name, statics)
 
-    log("Generated " .. options.label .. " at " .. Spatial:formatPosition(pos) .. " with " .. #statics .. " statics")
+    recordPlacement(options.kind, "placed", {
+        name = options.name,
+        position = Logging.position(pos),
+        units = #units,
+        statics = #statics,
+    })
     if hasSHORAD then
         generateTargetSHORAD(options.name, pos)
     end
@@ -1251,7 +1329,7 @@ function BattlefieldGeneration:generateSupplyDepot(index)
     return generateCompound({
         template = UnitTemplates.SupplyDepot,
         name = "Depot-" .. index,
-        label = "supply depot",
+        kind = "supplyDepot",
         hint = "SUPPLY DEPOT",
         pickAnchor = randomCompoundAnchor,
         minBehindFrontline = OperationInfinity.config.behindLines.depotRearOffset[1],
@@ -1265,7 +1343,7 @@ function BattlefieldGeneration:generateEncampment(index)
     return generateCompound({
         template = UnitTemplates.Encampment,
         name = "Encampment-" .. index,
-        label = "encampment",
+        kind = "encampment",
         hint = "ENCAMPMENT",
         pickAnchor = randomCompoundAnchor,
         minBehindFrontline = OperationInfinity.config.behindLines.depotRearOffset[1],
@@ -1291,7 +1369,7 @@ function BattlefieldGeneration:generateRepairPoint(index)
     return generateCompound({
         template = UnitTemplates.RepairPoint,
         name = "RepairPoint-" .. index,
-        label = "repair point",
+        kind = "repairPoint",
         hint = "REPAIR POINT",
         pickAnchor = pickAnchor,
         minBehindFrontline = config.artilleryMinBehindFrontline,
@@ -1341,13 +1419,18 @@ function BattlefieldGeneration:generateFuelStorage(index)
         }
     )
     local pos, units = placeWithRetries(pickAnchor, place)
+    local name = "FuelStorage-" .. index
     if not pos or not units then
-        log("Skipping FuelStorage-" .. index .. " - no valid terrain")
+        recordPlacement("fuelStorage", "noTerrain", { name = name })
         return
     end
 
-    Virtualization:registerGroup(redGroundGroup("FuelStorage-" .. index, pos, units), { hint = "FUEL STORAGE" })
-    log("Generated fuel storage at " .. Spatial:formatPosition(pos))
+    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units), { hint = "FUEL STORAGE" })
+    recordPlacement("fuelStorage", vGroup and "placed" or "overBudget", {
+        name = name,
+        position = Logging.position(pos),
+        units = #units,
+    })
 end
 
 ---Get `config.approachRoute` with any keys from the region's
@@ -1470,14 +1553,14 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
     -- Only generate for deep strike (noFrontline) regions
     local constraints = state.battlefield.spawnConstraints
     if not constraints or not constraints.noFrontline then
-        log("Skipping approach route targets - not a deep strike zone")
+        log.info("approach route skipped", { reason = "notDeepStrike" })
         onComplete()
         return
     end
 
     local approachConfig = self:getApproachRouteConfig()
     if not approachConfig then
-        log("No approach route configuration found")
+        log.warning("approach route skipped", { reason = "noConfig" })
         onComplete()
         return
     end
@@ -1490,7 +1573,7 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
     -- Perpendicular direction for lateral offsets: right of the route as seen from Krymsk
     local perpDir = { x = -approachDir.y, y = approachDir.x }
 
-    log("Approach route: Krymsk to centroid, total distance " .. math.floor(totalDistance / Measure.kilometer) .. " km")
+    log.info("approach route planned", { totalDistance = math.floor(totalDistance) })
 
     -- Build work items for all waypoints and targets
     local workItems = {}
@@ -1502,13 +1585,11 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
 
         -- Skip if inside safe zone (belt-and-suspenders check)
         if waypointDistance < approachConfig.safeZoneRadius then
-            log(
-                "Skipping waypoint at fraction "
-                .. fraction
-                .. " - inside safe zone ("
-                .. math.floor(waypointDistance / Measure.kilometer)
-                .. " km)"
-            )
+            log.info("approach waypoint skipped", {
+                fraction = fraction,
+                waypointDistance = math.floor(waypointDistance),
+                safeZoneRadius = approachConfig.safeZoneRadius,
+            })
         else
             waypointIndex = waypointIndex + 1
             local waypointCenter = {
@@ -1516,15 +1597,12 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
                 y = homeAirbase.y + approachDir.y * waypointDistance,
             }
 
-            log(
-                "Waypoint "
-                .. waypointIndex
-                .. " at fraction "
-                .. fraction
-                .. " ("
-                .. math.floor(waypointDistance / Measure.kilometer)
-                .. " km from Krymsk)"
-            )
+            log.info("approach waypoint planned", {
+                waypointIndex = waypointIndex,
+                fraction = fraction,
+                waypointDistance = math.floor(waypointDistance),
+                center = Logging.position(waypointCenter),
+            })
 
             -- Roll every count for this waypoint, then add its work items
             local targetCounts = approachConfig.targetsPerWaypoint
@@ -1548,15 +1626,15 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
         end
     end
 
-    log("Generating " .. #workItems .. " approach route targets across " .. waypointIndex .. " waypoints")
+    log.info("approach route targets generating", { targets = #workItems, waypoints = waypointIndex })
 
     BatchScheduler:processArray({
+        name = "approachRouteTargets",
         array = workItems,
         callback = function(item)
             BattlefieldGeneration:generateApproachRouteTarget(item)
         end,
         onComplete = function()
-            log("Approach route targets generated")
             onComplete()
         end,
     })
@@ -1579,16 +1657,20 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     end
 
     local label, place = APPROACH_ROUTE_TARGETS_BY_TYPE[item.type].roll()
+    -- Group naming: AR = Approach Route
+    local groupName = "AR-W" .. item.waypointIndex .. "-" .. label .. "-" .. item.targetIndex
     local pos, units = placeWithRetries(pickAnchor, place, true)
     if not pos or not units then
-        log("Skipping approach route " .. label .. " - no valid terrain")
+        recordPlacement("approachRoute", "noTerrain", { name = groupName })
         return
     end
 
-    -- Group naming: AR = Approach Route
-    local groupName = "AR-W" .. item.waypointIndex .. "-" .. label .. "-" .. item.targetIndex
-    Virtualization:registerGroup(redGroundGroup(groupName, pos, units))
-    log("Generated approach route " .. label .. " at " .. Spatial:formatPosition(pos))
+    local vGroup = Virtualization:registerGroup(redGroundGroup(groupName, pos, units))
+    recordPlacement("approachRoute", vGroup and "placed" or "overBudget", {
+        name = groupName,
+        position = Logging.position(pos),
+        units = #units,
+    })
 end
 
 ---Find flat, dry ground for an air defense site minDist-maxDist from center
@@ -1649,7 +1731,7 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
         return
     end
 
-    log("Generating air defenses for difficulty: " .. state.difficulty .. " (batched)")
+    log.info("air defenses generating", { difficulty = state.difficulty })
 
     -- Roll site counts
     local counts = {}
@@ -1718,6 +1800,7 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
     end
 
     BatchScheduler:processArray({
+        name = "samSites",
         array = workItems,
         callback = function(item)
             local pos = BattlefieldGeneration:generateSAMSite(item.samType, item.template, item.index)
@@ -1759,6 +1842,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
         return self:buildSAMUnits(samType, template, candidate)
     end
 
+    local name = samType .. "-" .. index
     local pos, units = nil, nil
     if anchor then
         pos, units = findAirDefenseLayout(
@@ -1769,9 +1853,14 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
             buildUnits
         )
         if not pos then
-            log("WARNING: Could not find valid terrain for " .. samType .. " near its site - placing at random")
+            log.warning("point defense placed at random", {
+                name = name,
+                anchor = Logging.position(anchor),
+                reason = "noTerrainNearSite",
+            })
         end
     end
+    local isPointDefense = pos ~= nil
 
     if not pos then
         -- Pick a random target aerodrome and position SAM site near it
@@ -1787,17 +1876,23 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
     end
 
     if not pos or not units then
-        log("WARNING: Could not find valid terrain for " .. samType .. " near aerodrome - skipping")
+        recordPlacement("samSite", "noTerrain", { name = name, samType = samType })
         return nil
     end
 
     -- Register as permanent group (always spawned - SAM radars need to be active)
-    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(samType .. "-" .. index, pos, units))
+    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
 
     -- Register with IADS (ignores SHORAD and Easy types)
     IADS:registerSAMSite(pGroup, samType, pos)
 
-    log("Generated " .. samType .. " at " .. Spatial:formatPosition(pos) .. (anchor and " as point defense" or ""))
+    recordPlacement("samSite", "placed", {
+        name = name,
+        samType = samType,
+        position = Logging.position(pos),
+        units = #units,
+        pointDefense = isPointDefense,
+    })
 
     return pos
 end
@@ -1990,11 +2085,10 @@ local function findGuaranteedEWRLayout(aerodromes, template)
             local pos, units = findEWRLayout(aerodrome, template, maxSlope)
             if pos and units then
                 if maxSlope > EWR_MAX_SLOPE_DEGREES then
-                    log(
-                        "WARNING: No flat ground for the first EWR - placed it on a slope of up to "
-                        .. maxSlope
-                        .. " degrees"
-                    )
+                    log.warning("EWR slope relaxed", {
+                        maxSlope = maxSlope,
+                        recommendedMaxSlope = EWR_MAX_SLOPE_DEGREES,
+                    })
                 end
                 return pos, units
             end
@@ -2002,7 +2096,7 @@ local function findGuaranteedEWRLayout(aerodromes, template)
     end
 
     local pos = Spatial:randomPointInRing(aerodromes[firstIndex], EWR_MIN_DISTANCE_METERS, EWR_MAX_DISTANCE_METERS)
-    log("WARNING: No valid terrain for the first EWR - placing it without terrain checks")
+    log.warning("EWR placed without terrain checks", { position = Logging.position(pos) })
     return pos, buildEWRLayout(template, pos)
 end
 
@@ -2044,9 +2138,10 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
         ewrIndices[#ewrIndices + 1] = i
     end
 
-    log("Generating " .. count .. " EWRs (batched)")
+    log.info("EWRs generating", { ewrs = count })
 
     BatchScheduler:processArray({
+        name = "ewrs",
         array = ewrIndices,
         context = { template = ewrTemplate },
         callback = function(i, _, ctx)
@@ -2061,14 +2156,15 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
                 pos, units = findEWRLayout(aerodrome, ctx.template, EWR_MAX_SLOPE_DEGREES)
             end
 
+            local name = "EWR-" .. i
             if not pos or not units then
-                log("WARNING: Could not find valid terrain for EWR near aerodrome - skipping")
+                recordPlacement("ewr", "noTerrain", { name = name })
                 return
             end
 
-            local pGroup = Virtualization:registerPermanentGroup(redGroundGroup("EWR-" .. i, pos, units))
+            local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
             IADS:registerEWR(pGroup)
-            log("Generated EWR at " .. Spatial:formatPosition(pos))
+            recordPlacement("ewr", "placed", { name = name, position = Logging.position(pos) })
         end,
         onComplete = function()
             onComplete()
@@ -2084,15 +2180,16 @@ function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
     local shoradTemplate = UnitTemplates.AirbaseSHORAD[diff]
 
     if not shoradTemplate or #shoradTemplate == 0 then
-        log("No airbase SHORAD template for difficulty: " .. diff)
+        log.info("airbase SHORAD skipped", { difficulty = diff, reason = "noTemplate" })
         onComplete()
         return
     end
 
     local aerodromes = state.battlefield.targetAerodromes
-    log("Generating airbase SHORAD for " .. #aerodromes .. " aerodromes (batched)")
+    log.info("airbase SHORAD generating", { aerodromes = #aerodromes })
 
     BatchScheduler:processArray({
+        name = "airbaseSHORAD",
         array = aerodromes,
         context = { template = shoradTemplate },
         callback = function(aerodrome, _, ctx)
@@ -2137,18 +2234,23 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
         { maxSlope = AIRBASE_SHORAD_MAX_SLOPE_DEGREES }
     )
 
-    if not pos or not units then
-        log("WARNING: Could not find valid terrain for SHORAD near " .. aerodrome.name .. " - skipping")
-        return
-    end
-
     -- Create a unique name based on the aerodrome
     local safeName = string.gsub(aerodrome.name, "[^%w]", "")
     local groupName = "AirbaseSHORAD-" .. safeName
 
+    if not pos or not units then
+        recordPlacement("airbaseSHORAD", "noTerrain", { name = groupName, aerodrome = aerodrome.name })
+        return
+    end
+
     -- Register as permanent group (always spawned - needs to be active for airbase defense)
     Virtualization:registerPermanentGroup(redGroundGroup(groupName, pos, units))
-    log("Generated airbase SHORAD for " .. aerodrome.name .. " at " .. Spatial:formatPosition(pos))
+    recordPlacement("airbaseSHORAD", "placed", {
+        name = groupName,
+        aerodrome = aerodrome.name,
+        position = Logging.position(pos),
+        units = #units,
+    })
 end
 
 ---@param vGroup VirtualGroup An ISAF platoon with fireTargets
@@ -2174,7 +2276,7 @@ local function ceaseFireIfTargetsDestroyed(vGroup)
         return
     end
     vGroup.options.fireAtPoint = nil
-    log("Cease fire for " .. vGroup.name .. " - all its Erusea platoons are destroyed")
+    log.info("cease fire", { group = vGroup.name, reason = "fireTargetsDestroyed" })
     if vGroup.isSpawned then
         local group = Group.getByName(vGroup.spawnedGroupName)
         if group and group:isExist() then
@@ -2233,7 +2335,7 @@ function BattlefieldGeneration:updateFireTargets()
         end
     end
 
-    log("Updated fire targets for " .. updated .. " groups")
+    log.debug("fire targets updated", { groups = updated })
 end
 
-env.info("[BattlefieldGeneration] Loaded successfully")
+log.info("script loaded")

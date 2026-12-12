@@ -103,7 +103,7 @@ h.test("wind shift replans the into-wind leg", function()
 
     env.wind = windFrom(30, 10 * KNOTS)
     env.advance(CarrierOps.config.carrier.checkInterval)
-    h.ok(env.logContains("Wind changed, replanning"))
+    h.ok(env.logHasEvent("wind changed"))
     h.ok(angleBetween(CarrierOps.state.plannedWindFrom, math.rad(30)) < 0.001, "planned wind")
 end)
 
@@ -113,7 +113,7 @@ h.test("small wind shift keeps the current leg", function()
     env.advance(CarrierOps.config.carrier.checkInterval)
     env.wind = windFrom(5, 10 * KNOTS)
     env.advance(CarrierOps.config.carrier.checkInterval)
-    h.ok(not env.logContains("Wind changed, replanning"))
+    h.ok(not env.logHasEvent("wind changed"))
 end)
 
 h.test("escorts steer to their stations within their speed limits", function()
@@ -130,7 +130,7 @@ end)
 
 h.test("operating area is open water", function()
     local env = h.load()
-    h.ok(env.logContains("Operating area validated"))
+    h.ok(env.logHasEvent("operating area validated", '"dryPoints":0'))
 end)
 
 h.test("plane guard spawns with unlimited fuel and weapons hold", function()
@@ -165,7 +165,7 @@ h.test("recovery tanker anchors beside the into-wind leg, turning toward shore",
     moveCarrierTo(env, CarrierOps.state.legEnd)
     env.advance(CarrierOps.config.carrier.checkInterval)
     h.eq(CarrierOps.state.phase, "INTO_WIND")
-    h.ok(not env.logContains("Recovery tanker track is over land"), "track fell back to the carrier's leg")
+    h.ok(not env.logHasEvent("tanker track over land"), "track fell back to the carrier's leg")
 
     local cfg = CarrierOps.config.recoveryTanker
     local orbit = lastOrbit(env)

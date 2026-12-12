@@ -24,7 +24,7 @@
 
 -- Guard against multiple script loads
 if _G.AirInterceptLoaded then
-    env.info("[AirIntercept] Script already loaded, skipping")
+    Logging:create("AirIntercept").info("script already loaded")
     return
 end
 _G.AirInterceptLoaded = true
@@ -204,7 +204,7 @@ local function safeUnitName(unit)
         return unit:getName()
     end)
     if not ok then
-        log("Error getting unit name: " .. tostring(unitName))
+        log.warning("unit name unreadable", { reason = tostring(unitName) })
         return nil
     end
     return unitName
@@ -304,7 +304,7 @@ end
 function AirIntercept:resolveAirfield(name)
     local airbase = Airbase.getByName(name)
     if not airbase then
-        log("WARNING: airbase " .. name .. " not found, it will not launch interceptors")
+        log.warning("airfield not found", { airfield = name })
         return nil
     end
     local p = airbase:getPoint()
@@ -381,13 +381,15 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
 
     local fighterConfig = UnitTemplates.Fighters[self.state.difficulty]
     if not fighterConfig or not fighterConfig.types or #fighterConfig.types == 0 then
-        log("No fighter types available for difficulty: " .. tostring(self.state.difficulty))
+        log.warning("no fighter types", {
+            difficulty = tostring(self.state.difficulty),
+        })
         return nil
     end
 
     -- Validate target unit still exists (it may have been destroyed between spawn request and processing)
     if not targetUnit or not targetUnit:isExist() then
-        log(airfield.name .. ": Target unit no longer exists, aborting spawn")
+        log.info("intercept target gone", { airfield = airfield.name })
         return nil
     end
 
@@ -517,17 +519,24 @@ end
 function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     local afState = self.state.airfieldState[airfield.name]
     local currentTime = timer.getTime()
+    local airfieldLog = log.with({ airfield = airfield.name })
 
     -- Check cooldown
-    if currentTime - afState.lastSpawnTime < afState.nextCooldownDuration then
-        log(airfield.name .. " on cooldown")
+    local cooldownRemaining = afState.nextCooldownDuration - (currentTime - afState.lastSpawnTime)
+    if cooldownRemaining > 0 then
+        airfieldLog.info("launch blocked", {
+            reason = "airfieldCooldown",
+            cooldownRemaining = math.floor(cooldownRemaining),
+        })
         return nil
     end
 
     -- Several airfields can respond in one check; space out waves across all airfields too
     local lastGlobal = self.state.lastGlobalSpawnTime
     if lastGlobal and currentTime - lastGlobal < self.config.globalSpawnCooldown then
-        log(airfield.name .. ": global spawn cooldown active")
+        airfieldLog.info("launch blocked", {
+            reason = "globalCooldown",
+        })
         return nil
     end
 
@@ -535,11 +544,16 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     local maxAirborne = self:calculateDynamicMaxAirborne()
     local activeCount = self:activeInterceptorCount()
     if activeCount >= maxAirborne then
-        log("Max airborne reached: " .. activeCount .. "/" .. maxAirborne)
+        airfieldLog.info("launch blocked", {
+            reason = "maxAirborne",
+            activeInterceptors = activeCount,
+            maxAirborne = maxAirborne,
+        })
         return nil
     end
 
     -- Limit flight size to available slots
+    local requestedSize = flightSize
     flightSize = math.min(flightSize, maxAirborne - activeCount)
 
     -- Create group data
@@ -548,37 +562,40 @@ function AirIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
         return nil
     end
 
-    -- Spawn the group
-    local group = coalition.addGroup(country.id.CJTF_RED, Group.Category.AIRPLANE, groupData)
+    local groupLog = airfieldLog.with({ group = groupData.name })
+    groupLog.info("interceptors launching", {
+        aircraftType = groupData.units[1].type,
+        skill = groupData.units[1].skill,
+        requestedSize = requestedSize,
+        flightSize = flightSize,
+        activeInterceptors = activeCount,
+        maxAirborne = maxAirborne,
+    })
+    local ok, result = pcall(coalition.addGroup, country.id.CJTF_RED, Group.Category.AIRPLANE, groupData)
+    local group = ok and result or nil
 
-    if group then
-        afState.lastSpawnTime = currentTime
-        self.state.lastGlobalSpawnTime = currentTime
-        afState.nextCooldownDuration = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
-        afState.totalSpawned = afState.totalSpawned + 1
-        self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
-
-        log(
-            "Spawned "
-            .. flightSize
-            .. " interceptors from "
-            .. airfield.name
-            .. " ("
-            .. groupData.name
-            .. "), active interceptors: "
-            .. self:activeInterceptorCount()
-            .. ", next cooldown: "
-            .. afState.nextCooldownDuration
-            .. "s"
-        )
-
-        self:watchDeparture(groupData, airfield, currentTime)
-
-        return group
-    else
-        log("Failed to spawn interceptors from " .. airfield.name)
+    if not group then
+        groupLog.error("interceptor spawn failed", {
+            reason = ok and "addGroup returned nil" or tostring(result),
+        })
         return nil
     end
+
+    afState.lastSpawnTime = currentTime
+    self.state.lastGlobalSpawnTime = currentTime
+    afState.nextCooldownDuration = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
+    afState.totalSpawned = afState.totalSpawned + 1
+    self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
+
+    groupLog.info("interceptors spawned", {
+        flightSize = flightSize,
+        activeInterceptors = self:activeInterceptorCount(),
+        nextCooldown = afState.nextCooldownDuration,
+    })
+
+    self:watchDeparture(groupData, airfield, currentTime)
+
+    return group
 end
 
 AirIntercept.eventHandler = {}
@@ -645,7 +662,11 @@ function AirIntercept:markAirborne(departure, unitName, now)
         return
     end
     departure.units[unitName] = nil
-    log("Interceptor airborne: " .. unitName .. ", " .. math.floor(now - departure.spawnTime) .. "s after spawn")
+    log.info("interceptor airborne", {
+        unit = unitName,
+        airfield = departure.airfieldName,
+        secondsAfterSpawn = math.floor(now - departure.spawnTime),
+    })
     if departure.tookOff then
         return
     end
@@ -749,23 +770,21 @@ function AirIntercept:stallTimeout(watch)
     return self.config.departureParkingTimeout
 end
 
----Describe why a unit on the ground counts as stuck, for the log.
+---Name why a unit on the ground counts as stuck, for the log.
 ---@param pastDeadline boolean
 ---@param watch InterceptGroundWatch? The stuck unit; nil for a whole group
----@return string
+---@return string reason `departureDeadline`, `stalledAtParking`, `stalledTaxiing`, or `allUnitsStalled`
 function AirIntercept:stuckReason(pastDeadline, watch)
     if pastDeadline then
-        return "not airborne " .. self.config.departureDeadline .. "s after spawn"
+        return "departureDeadline"
     end
-    local moved = "did not move " .. self.config.departureProgressDistance .. "m in "
-    if watch then
-        return moved .. self:stallTimeout(watch) .. "s"
+    if not watch then
+        return "allUnitsStalled"
     end
-    return moved
-        .. self.config.departureStallTimeout
-        .. "s ("
-        .. self.config.departureParkingTimeout
-        .. "s at parking)"
+    if watch.leftParking then
+        return "stalledTaxiing"
+    end
+    return "stalledAtParking"
 end
 
 ---Remove a group none of whose units got airborne, and close its airfield.
@@ -776,16 +795,13 @@ function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
     self.state.departures[groupName] = nil
     local afState = self.state.airfieldState[departure.airfieldName]
     afState.closedUntil = timer.getTime() + self.config.airfieldClosedDuration
-    log(
-        departure.airfieldName
-        .. ": "
-        .. groupName
-        .. " "
-        .. self:stuckReason(pastDeadline)
-        .. " and never took off, airfield closed for "
-        .. self.config.airfieldClosedDuration
-        .. "s"
-    )
+    log.warning("interceptor group stuck", {
+        group = groupName,
+        airfield = departure.airfieldName,
+        reason = self:stuckReason(pastDeadline),
+        secondsAfterSpawn = math.floor(timer.getTime() - departure.spawnTime),
+        airfieldClosedDuration = self.config.airfieldClosedDuration,
+    })
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
     for i = 1, departure.flightSize do
@@ -805,7 +821,12 @@ end
 function AirIntercept:removeStuckUnit(departure, unitName, pastDeadline)
     local reason = self:stuckReason(pastDeadline, departure.units[unitName])
     departure.units[unitName] = nil
-    log(departure.airfieldName .. ": " .. unitName .. " " .. reason .. ", removed")
+    log.warning("interceptor unit stuck", {
+        unit = unitName,
+        airfield = departure.airfieldName,
+        reason = reason,
+        secondsAfterSpawn = math.floor(timer.getTime() - departure.spawnTime),
+    })
     -- Free the slot before removal; DCS may raise no event for a destroyed unit
     self:handleUnitDeath(unitName)
     local unit = Unit.getByName(unitName)
@@ -825,14 +846,14 @@ function AirIntercept:handleUnitLanded(unit)
         return
     end
 
-    log("Interceptor landed: " .. unitName)
+    log.info("interceptor landed", { unit = unitName })
     self:handleUnitDeath(unitName)
 
     timer.scheduleFunction(function()
         local landed = Unit.getByName(unitName)
         if landed and landed:isExist() then
             landed:destroy()
-            log("Removed landed interceptor: " .. unitName)
+            log.info("interceptor removed", { unit = unitName })
         end
     end, nil, timer.getTime() + LANDED_DESPAWN_DELAY_SECONDS)
 end
@@ -877,7 +898,10 @@ function AirIntercept:handleUnitKilled(unitName)
     end
 
     local delay = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
-    log("Interceptor destroyed: " .. unitName .. ", slot frees in " .. delay .. "s")
+    log.info("interceptor destroyed", {
+        unit = unitName,
+        slotFreesIn = delay,
+    })
     timer.scheduleFunction(function()
         self:releaseSlot(groupName, unitName)
     end, nil, timer.getTime() + delay)
@@ -893,11 +917,17 @@ function AirIntercept:releaseSlot(groupName, unitName)
         return
     end
     group.activeCount = group.activeCount - 1
-    log("Interceptor no longer active: " .. unitName .. ", active interceptors: " .. self:activeInterceptorCount())
+    log.info("interceptor slot released", {
+        unit = unitName,
+        group = groupName,
+        activeInterceptors = self:activeInterceptorCount(),
+    })
 
     if group.activeCount <= 0 then
         self.state.groups[groupName] = nil
-        log("Group " .. groupName .. " has no active units, removed from tracking")
+        log.info("interceptor group untracked", {
+            group = groupName,
+        })
     end
 end
 
@@ -951,7 +981,12 @@ function AirIntercept:checkAirfields()
         if intruders then
             local responseSize = self:calculateResponseSize(#intruders)
             local targetUnit = intruders[math.random(#intruders)].unit
-            log(airfield.name .. ": " .. #intruders .. " intruders detected, response size: " .. responseSize)
+            log.info("intruders detected", {
+                airfield = airfield.name,
+                intruders = #intruders,
+                responseSize = responseSize,
+                target = targetUnit:getName(),
+            })
             self:spawnInterceptors(airfield, responseSize, targetUnit)
         end
     end
@@ -981,16 +1016,12 @@ function AirIntercept:enable(difficulty, airfieldNames, zone)
         end
     end
     self.state.enabled = true
-    log(
-        "Enabled with difficulty: "
-        .. difficulty
-        .. ", launch airfields: "
-        .. table.concat(airfieldNames, ", ")
-        .. ", zone circles: "
-        .. #zone.circles
-        .. ", exclusions: "
-        .. #zone.exclusions
-    )
+    log.info("air intercept enabled", {
+        difficulty = difficulty,
+        launchAirfields = airfieldNames,
+        zoneCircles = #zone.circles,
+        zoneExclusions = #zone.exclusions,
+    })
 end
 
 ---Add the event handler and schedule the intruder check loop. Runs once.
@@ -999,11 +1030,9 @@ function AirIntercept:init()
     local FIRST_CHECK_DELAY_SECONDS = 10
 
     if self.state.initialized then
-        log("Already initialized!")
+        log.warning("already initialized")
         return
     end
-
-    log("Initializing Air Intercept System...")
 
     -- Register event handler
     world.addEventHandler(self.eventHandler)
@@ -1014,7 +1043,7 @@ function AirIntercept:init()
     end, nil, timer.getTime() + FIRST_CHECK_DELAY_SECONDS)
 
     self.state.initialized = true
-    log("Initialization complete")
+    log.info("initialized")
 end
 
 ---@return { enabled: boolean, difficulty: string?, activeInterceptors: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
@@ -1038,4 +1067,4 @@ function AirIntercept:getStats()
     return stats
 end
 
-env.info("[AirIntercept] Loaded successfully")
+log.info("script loaded")

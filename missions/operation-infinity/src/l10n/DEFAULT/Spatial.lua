@@ -7,7 +7,7 @@
 
 -- Guard against multiple script loads
 if _G.SpatialLoaded then
-    env.info("[Spatial] Script already loaded, skipping")
+    Logging:create("Spatial").info("script already loaded")
     return
 end
 _G.SpatialLoaded = true
@@ -145,4 +145,4 @@ function Spatial:randomPointInRadius(center, radius)
     return self:pointAt(center, angle, math.sqrt(math.random()) * radius)
 end
 
-env.info("[Spatial] Loaded successfully")
+Logging:create("Spatial").info("script loaded")

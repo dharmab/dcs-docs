@@ -78,7 +78,7 @@ h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", functi
 
     h.eq(isafGroup.options.fireAtPoint, nil, "fireAtPoint not cleared")
     h.eq(#controllerRecord.tasks, 0, "FireAtPoint task not reset")
-    h.ok(env.logContains("Cease fire for " .. isafGroup.name:gsub("%-", "%%-")), "cease fire not logged")
+    h.ok(env.logHasEvent("cease fire", '"group":"' .. isafGroup.name .. '"'), "cease fire not logged")
 end)
 
 local function markedConcentrations()

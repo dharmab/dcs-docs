@@ -83,7 +83,7 @@ h.test("EWR track inside cue range turns the site on", function()
     ctx.intruder(80 * KM) -- SA-10 cue range is 75% of 120 km
     ctx.env.advance(IADS.config.updateInterval)
     h.ok(ctx.emitting())
-    h.eq(ctx.samSite.lastCueSource, "EWR cue")
+    h.eq(ctx.samSite.lastCueSource, "ewrCue")
 end)
 
 h.test("EWR detection of a blue missile is not a cue", function()

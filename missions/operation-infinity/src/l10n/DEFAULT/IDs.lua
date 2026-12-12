@@ -5,7 +5,7 @@
 
 -- Guard against multiple script loads
 if _G.IDsLoaded then
-    env.info("[IDs] Script already loaded, skipping")
+    Logging:create("IDs").info("script already loaded")
     return
 end
 _G.IDsLoaded = true
@@ -29,4 +29,4 @@ function IDs:getNextUnitID()
     return self.state.unitCounter
 end
 
-env.info("[IDs] Loaded successfully")
+Logging:create("IDs").info("script loaded")

@@ -5,7 +5,7 @@
 
 -- Guard against multiple script loads
 if _G.TasksLoaded then
-    env.info("[Tasks] Script already loaded, skipping")
+    Logging:create("Tasks").info("script already loaded")
     return
 end
 _G.TasksLoaded = true
@@ -36,4 +36,4 @@ function Tasks:optionTask(number, name, value)
     return self:wrappedAction(number, { id = "Option", params = { name = name, value = value } })
 end
 
-env.info("[Tasks] Loaded successfully")
+Logging:create("Tasks").info("script loaded")

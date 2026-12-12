@@ -8,7 +8,7 @@
 
 -- Guard against multiple script loads
 if _G.BatchSchedulerLoaded then
-    env.info("[BatchScheduler] Script already loaded, skipping")
+    Logging:create("BatchScheduler").info("script already loaded")
     return
 end
 _G.BatchSchedulerLoaded = true
@@ -24,7 +24,7 @@ BatchScheduler.config = {
 local MS_PER_SECOND = 1000
 local NEXT_FRAME_MS = 1
 local NEXT_FRAME_SECONDS = NEXT_FRAME_MS / MS_PER_SECOND
-local logError = Logging:createError("BatchScheduler")
+local log = Logging:create("BatchScheduler")
 
 ---@param fn function
 local function scheduleNextFrame(fn)
@@ -36,14 +36,18 @@ end
 ---`params.callback` is called for each item. An error in the callback is
 ---logged and the remaining items are still processed. `params.onComplete` is
 ---called when all items are processed. `params.context` is passed to both.
----@param params { array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table }
+---`params.name` identifies the batch in log lines.
+---@param params { name: string, array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table }
 function BatchScheduler:processArray(params)
     local array = params.array
     local callback = params.callback
     local onComplete = params.onComplete
     local context = params.context or {}
+    local name = params.name
     local index = 1
     local total = #array
+    local failed = 0
+    local frames = 0
 
     if total == 0 then
         if onComplete then
@@ -59,11 +63,18 @@ function BatchScheduler:processArray(params)
         local startTime = timer.getTime() * MS_PER_SECOND
         local budgetMs = BatchScheduler.config.frameBudgetMs
         local itemsProcessed = 0
+        frames = frames + 1
 
         while index <= total do
             local ok, err = pcall(callback, array[index], index, context)
             if not ok then
-                logError("Error processing item " .. index .. " of " .. total .. ": " .. tostring(err))
+                failed = failed + 1
+                log.error("batch item failed", {
+                    batch = name,
+                    index = index,
+                    total = total,
+                    reason = tostring(err),
+                })
             end
             index = index + 1
             itemsProcessed = itemsProcessed + 1
@@ -78,6 +89,12 @@ function BatchScheduler:processArray(params)
         if index <= total then
             return timer.getTime() + NEXT_FRAME_SECONDS -- Next frame
         else
+            log.debug("batch completed", {
+                batch = name,
+                total = total,
+                failed = failed,
+                frames = frames,
+            })
             if onComplete then
                 onComplete(context)
             end
@@ -116,6 +133,11 @@ function BatchScheduler:runSequence(params)
 
         local step = steps[stepIndex]
         stepIndex = stepIndex + 1
+        log.debug("sequence step started", {
+            step = step.name,
+            index = stepIndex - 1,
+            total = #steps,
+        })
 
         local finished = false
         ---Passed to the step. Schedules the next step, or stops the sequence
@@ -127,10 +149,12 @@ function BatchScheduler:runSequence(params)
             end
             finished = true
             if err then
+                log.error("sequence step failed", {
+                    step = step.name,
+                    reason = tostring(err),
+                })
                 if onError then
                     onError(err, step.name, context)
-                else
-                    logError("Error in step " .. step.name .. ": " .. tostring(err))
                 end
                 return
             end
@@ -146,4 +170,4 @@ function BatchScheduler:runSequence(params)
     scheduleNextFrame(runNextStep)
 end
 
-env.info("[BatchScheduler] Loaded successfully")
+log.info("script loaded")
