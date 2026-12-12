@@ -16,8 +16,7 @@ When you run `acmi-query`, it deletes cache files last used more than 24 hours a
 
 For security, the tool strips terminal escape codes from names and messages, and rejects zipped recordings that decompress to more than 4 GiB.
 
-You must use [uv](https://docs.astral.sh/uv/) to run this tool, not
-`python acmi_query.py`.
+Run this tool with [`uv run`](../../README.md#running-the-tools), not `python`.
 
 ```bash
 # Show the mission, DCS version, duration, and object counts

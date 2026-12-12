@@ -5,8 +5,7 @@ aircraft, plus an index `README.md`, listing the available liveries.
 
 ## Usage
 
-You must use [uv](https://docs.astral.sh/uv/) to run this tool, not
-`python extract_liveries.py`.
+Run this tool with [`uv run`](../../README.md#running-the-tools), not `python`.
 
 ```bash
 # Find the DCS install automatically and write to docs/liveries

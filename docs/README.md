@@ -141,9 +141,9 @@ The [units/](units/) directory contains equipment and capability data.
 
 ## Terrain Reference
 
-| Document                                              | Description                                                                                    |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [terrain-geodata](../tools/terrain-geodata/README.md) | Projections, land cover and elevation rasters, and map features for every terrain as GIS files |
+| Document                                              | Description                                                                       |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [terrain-geodata](../tools/terrain-geodata/README.md) | Projections, land cover and elevation rasters, and map features for every terrain |
 
 ## Debugging
 

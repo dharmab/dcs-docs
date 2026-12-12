@@ -1,6 +1,6 @@
 # Coordinate Types
 
-This document describes the coordinate and position types used throughout the DCS World Simulator Scripting Engine.
+The Simulator Scripting Engine (SSE) passes positions as three table types. Vec2 is a point on the map surface, Vec3 is a point in 3D space, and Position3 is a Vec3 plus the object's orientation.
 
 ## Vec2
 

@@ -10,7 +10,7 @@ it.
 
 ## Usage
 
-You must use [uv](https://docs.astral.sh/uv/) to run this tool.
+Run this tool with [`uv run`](../../README.md#running-the-tools), not `python`.
 
 ```bash
 uv run pack-mission ../../missions/operation-infinity/src "Operation Infinity.miz"

@@ -2,11 +2,11 @@
 
 This recipe creates a front-line firefight between AI ground forces by editing the mission [Lua](https://www.lua.org/about.html) file. The groups fire at points near each other instead of at each other, so the fight lasts without destroying either side.
 
-> **Note:** All ground units can run out of ammunition. Position ammunition carriers (M30 Cargo Carrier) within 100 meters of any units you want to sustain prolonged fire. Without resupply, units run out and stop firing.
+> **Note:** Each ground unit carries a limited number of rounds. When it has fired them all, it stops firing, even if the task's `expendQty` is higher. A vehicle with the `warehouse` attribute, such as the M30 Cargo Carrier or most [cargo trucks](../units/ground.md#ammunition-carriers), reloads nearby units.
 
 ## Overview
 
-A dramatic firefight requires:
+The firefight requires:
 
 - **Multiple Firing Groups** - AI tasks are set at the group level, so use separate small groups for different FireAtPoint targets
 - **Ammunition Carriers** - Keep firing units supplied (include one per firing group)

@@ -1,6 +1,6 @@
 # coord
 
-The coord singleton contains functions that convert coordinates between the game's internal XYZ system, Latitude/Longitude, and MGRS.
+The coord singleton contains functions that convert coordinates between the game's internal XYZ system, latitude and longitude, and the Military Grid Reference System (MGRS).
 
 Coordinate conversion functions may fail or return undefined results for coordinates outside the map. Wrap calls with computed positions in `pcall()`.
 

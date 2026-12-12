@@ -11,8 +11,9 @@ listed in the
 
 ## Usage
 
-You must use [uv](https://docs.astral.sh/uv/) to run this tool, and
-`lua-language-server` must be on your `PATH`.
+Run this tool with [`uv run`](../../README.md#running-the-tools), not `python`.
+`lua-language-server` must be on your `PATH`. Otherwise, the tool cannot start
+the formatter.
 
 ```bash
 uv run lua-format --root ../.. ../../missions/operation-infinity/src/l10n/DEFAULT/*.lua

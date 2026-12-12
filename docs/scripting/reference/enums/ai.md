@@ -1,6 +1,6 @@
 # AI Enums
 
-This document describes the AI-related enumerations used in the DCS World Simulator Scripting Engine.
+This page lists the values used in AI skill settings, tasks, commands, and options.
 
 ## AI.Skill
 
@@ -18,6 +18,8 @@ AI.Skill = {
 ```
 
 ## Task Enums
+
+These enums set parameters of [AI tasks](../ai/tasks.md).
 
 ### AI.Task.OrbitPattern
 
@@ -104,7 +106,7 @@ AI.Task.WaypointType = {
 
 ## Beacon Types
 
-These constants are not defined in the mission scripting environment, so pass the numbers directly.
+Beacon types set the `type` field of the [`ActivateBeacon`](../ai/commands.md#activatebeacon) command. These constants are not defined in the mission scripting environment, so pass the numbers directly.
 
 ```lua
 BEACON_TYPE_NULL = 0
@@ -132,7 +134,7 @@ BEACON_TYPE_TACAN_RANGE = 262144
 
 ## Beacon Systems
 
-`SystemName` is not defined in the mission scripting environment, so pass the numbers directly.
+Beacon systems set the `system` field of the [`ActivateBeacon`](../ai/commands.md#activatebeacon) command. `SystemName` is not defined in the mission scripting environment, so pass the numbers directly.
 
 ```lua
 SystemName = {

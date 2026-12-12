@@ -2,7 +2,7 @@
 
 This recipe creates an Airborne Warning and Control System (AWACS) or Airborne Early Warning & Control (AEW&C) aircraft by editing the mission [Lua](https://www.lua.org/about.html) file. An AWACS provides radar coverage, broadcasts on datalink, and answers player radio requests for bogey dope and vectors.
 
-> **Note on In-Game AWACS Limitations:** The built-in DCS AWACS radio provides limited information, uses non-standard brevity, and lacks the situational awareness features that many players expect. For multiplayer servers, consider an external GCI/AWACS bot such as [SkyEye](https://github.com/dharmab/skyeye/) on a separate frequency. The in-game AWACS aircraft is still useful for **datalink (Link-16) contacts** via EPLRS.
+> **Note:** The built-in DCS AWACS accepts requests only from the radio menu, answers with voice samples clipped together, uses incorrect brevity, and supports few requests. For multiplayer servers, consider an external ground-controlled intercept (GCI) bot such as [SkyEye](https://github.com/dharmab/skyeye/) on a separate frequency. The in-game AWACS aircraft is still useful for **datalink (Link-16) contacts** via EPLRS.
 
 ## Overview
 
