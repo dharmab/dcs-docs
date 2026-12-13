@@ -1,8 +1,8 @@
 -- Unit names
 --
 -- Every group, vehicle, aircraft, and static object the mission spawns is
--- named the same way, so names in Tacview read alike. FRE-AD-SA11-2-LN-3 is
--- the third launcher of the second SA-11 site:
+-- named the same way. For example, FRE-AD-SA11-2-LN-3 is the third launcher
+-- of the second SA-11 site:
 --
 -- 1. Side: ISAF, or FRE for the Federal Republic of Erusea.
 -- 2. What spawned it: FL frontline, BL behind the lines, AR approach route,
@@ -53,7 +53,7 @@ local INTERCEPTOR_GROUP_TYPE = "Flight"
 local INTERCEPTOR_UNIT_TYPE = "Fighter"
 
 ---@param ... string|integer Name parts
----@return string name The parts joined by SEPARATOR
+---@return string name
 local function join(...)
     return table.concat({ ... }, SEPARATOR)
 end
@@ -99,8 +99,7 @@ function Names:interceptorUnit(groupName, number)
     return self:unit(groupName, INTERCEPTOR_UNIT_TYPE, number)
 end
 
----Get the interceptor flight of a unit. The pattern matches the exact group
----name, so units of flight 12 are not matched to flight 1.
+---Get the interceptor flight of a unit.
 ---@param unitName string
 ---@return string? groupName nil if the unit is not an interceptor
 function Names:interceptorGroupOf(unitName)

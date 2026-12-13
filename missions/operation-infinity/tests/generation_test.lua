@@ -194,8 +194,8 @@ local function checkTargetSHORAD(difficulty)
     for _, def in ipairs(UnitTemplates.SHORAD[difficulty]) do
         shoradTypes[def.type] = true
     end
-    -- Escorts are named by type, not by target, so each is checked against
-    -- the nearest target that can have one
+    -- Escort names do not say which target they guard, so check each escort
+    -- against the nearest target that can have one
     local targets = {}
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         local kind = vGroup.name:match("^FRE%-BL%-(%a+)%-%d+$")

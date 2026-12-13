@@ -922,10 +922,8 @@ function UnitTemplates:getSubstitute(unitType, chance)
     return unitType
 end
 
----Ground unit types by the short role tag in their unit names, so a recording
----shows what each unit does. SAM site radars are SR (search), TR (track), or
----STR (search and track), launchers LN, and command posts CP. Self-contained
----short-range SAM vehicles are SAM.
+---Ground unit types by the role tag in their unit names. SAM is a self-contained
+---short-range SAM vehicle; SR, TR, STR, LN, and CP are parts of a SAM site.
 ---@type table<string, string[]>
 UnitTemplates.TypesByRole = {
     Tank = { "T-72B", "T-80UD", "Leclerc", "Leopard-2", "Challenger2", "M-1 Abrams" },

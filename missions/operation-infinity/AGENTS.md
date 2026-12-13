@@ -33,9 +33,9 @@ log.info("group spawned", { group = vGroup.name, units = #units })
 
 ## Group and Unit Names
 
-Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Tests match names with literal patterns instead of calling `Names`, so they check the scheme itself.
+Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Tests match names with literal patterns, not by calling `Names`.
 
-Every unit and static is named `<side>-<system>-<group type>-<group number>-<unit type>-<unit number>`, such as `FRE-AD-SA11-2-LN-3`. Its group is named by the first four parts, such as `FRE-AD-SA11-2`. The same shape everywhere keeps Tacview labels easy to read.
+Every unit and static is named `<side>-<system>-<group type>-<group number>-<unit type>-<unit number>`, such as `FRE-AD-SA11-2-LN-3`. Its group is named by the first four parts, such as `FRE-AD-SA11-2`.
 
 - The side is `ISAF` or `FRE` (Federal Republic of Erusea).
 - The system is a two-letter code from `Names.System`, listed below.
@@ -53,9 +53,9 @@ Every unit and static is named `<side>-<system>-<group type>-<group number>-<uni
 
 Patrol types are the keys of `UnitTemplates.ScatteredPatrols`.
 
-Names do not record which target an escort guards or where a group sits on the front, so the generation logs do. Erusea frontline platoons log `frontlineIndex` and ISAF platoons `index`, behind-lines SHORAD escorts log their `target`, approach route targets log their `waypoint`, and airbase SHORAD logs its `aerodrome`. A group's name is the `name` field of its generation log lines and the `group` field of its `Virtualization` log lines.
+The generation logs record what names leave out. Erusea frontline platoons log `frontlineIndex` and ISAF platoons `index`, behind-lines SHORAD escorts log their `target`, approach route targets log their `waypoint`, and airbase SHORAD logs its `aerodrome`. A group's name is the `name` field of its generation log lines and the `group` field of its `Virtualization` log lines.
 
-A virtualized group keeps its names when it respawns, so a recording can show the same group spawning several times. Interceptor names are never reused. The carrier group, its escorts, and the support aircraft keep their Mission Editor names.
+A virtualized group keeps its names when it respawns. Interceptor names are never reused. The carrier group, its escorts, and the support aircraft keep their Mission Editor names.
 
 ## Tests
 
