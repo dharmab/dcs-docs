@@ -6,6 +6,13 @@
 --
 -- Destroyed units are not respawned. Damaged units respawn at full health.
 -- SAM sites, EWRs, and airbase SHORAD are permanent and are never despawned.
+--
+-- A spawned group keeps its registered name. Units are named
+-- "<group>-<role><N>", such as "IADS-SA11-2-LN3", where the role comes from
+-- `UnitTemplates.RoleTags` and N counts units of that role in the group.
+-- Registration assigns the names. A respawn reuses them: the despawn destroyed
+-- the old group, and stable names let a recording follow one group across
+-- spawns.
 
 -- Guard against multiple script loads
 if _G.VirtualizationLoaded then
@@ -22,6 +29,7 @@ Virtualization = {}
 ---@field heading? number Radians clockwise from north (default 0)
 ---@field skill? string Default "Average"
 ---@field health? number Fraction of life left, recorded at despawn; nil means full health
+---@field name? string DCS unit name, set at registration
 
 ---Group definition passed to `Virtualization:registerGroup` and
 ---`Virtualization:registerPermanentGroup`.
@@ -81,6 +89,9 @@ Virtualization.state = {
     ---Groups that are always spawned (EWRs, radars)
     ---@type VirtualGroup[]
     permanentGroups = {},
+    ---Units of virtual groups by unit name
+    ---@type table<string, { vGroup: VirtualGroup, vUnit: VirtualUnit }>
+    virtualUnitsByName = {},
 }
 
 local log = Logging:create("Virtualization")
@@ -94,11 +105,24 @@ function Virtualization:getRegisteredUnitCount()
     return count
 end
 
+---Name each unit "<group>-<role><N>", numbering units within each role.
+---@param groupName string
+---@param units VirtualUnit[]
+local function nameUnits(groupName, units)
+    local countsByTag = {}
+    for _, vUnit in ipairs(units) do
+        local tag = UnitTemplates:getRoleTag(vUnit.type)
+        countsByTag[tag] = (countsByTag[tag] or 0) + 1
+        vUnit.name = groupName .. "-" .. tag .. countsByTag[tag]
+    end
+end
+
 ---Build an unspawned red group from its definition and options.
 ---@param groupData VirtualGroupData
 ---@param options VirtualGroupOptions
 ---@return VirtualGroup
 local function newGroup(groupData, options)
+    nameUnits(groupData.name, groupData.units)
     return {
         name = groupData.name,
         category = groupData.category or Group.Category.GROUND,
@@ -145,6 +169,9 @@ function Virtualization:registerGroup(groupData, options)
     vGroup.hint = options.hint
 
     self.state.virtualGroups[#self.state.virtualGroups + 1] = vGroup
+    for _, vUnit in ipairs(vGroup.units) do
+        self.state.virtualUnitsByName[vUnit.name] = { vGroup = vGroup, vUnit = vUnit }
+    end
     log.debug("virtual group registered", {
         group = vGroup.name,
         units = #vGroup.units,
@@ -180,15 +207,14 @@ function Virtualization:buildGroupData(vGroup)
     local DEFAULT_FIRE_EXPEND_QUANTITY = 200
 
     local groupID = IDs:getNextGroupID()
-    local groupName = vGroup.name .. "-" .. groupID
     local units = {}
 
-    for i, vUnit in ipairs(vGroup.units) do
+    for _, vUnit in ipairs(vGroup.units) do
         if vUnit.health == nil or vUnit.health > 0 then
             local unitID = IDs:getNextUnitID()
             units[#units + 1] = {
                 unitId = unitID,
-                name = groupName .. "-Unit-" .. i,
+                name = vUnit.name,
                 type = vUnit.type,
                 skill = vUnit.skill or "Average",
                 x = vUnit.x,
@@ -240,7 +266,7 @@ function Virtualization:buildGroupData(vGroup)
 
     local groupData = {
         groupId = groupID,
-        name = groupName,
+        name = vGroup.name,
         task = "Ground Nothing",
         visible = false,
         hidden = false,
@@ -343,22 +369,17 @@ function Virtualization:despawnGroup(vGroup)
     if group and group:isExist() then
         local units = group:getUnits()
 
-        -- Build lookup from unit index suffix to live unit, since
-        -- getUnits() only returns surviving units (indices shift when
-        -- units are destroyed)
-        local liveUnitsByIndex = {}
+        -- Match live units by name, since getUnits() only returns surviving
+        -- units (indices shift when units are destroyed)
+        local liveUnitsByName = {}
         for _, liveUnit in ipairs(units) do
             if liveUnit and liveUnit:isExist() then
-                local unitName = liveUnit:getName()
-                local indexStr = string.match(unitName, "Unit%-(%d+)$")
-                if indexStr then
-                    liveUnitsByIndex[tonumber(indexStr)] = liveUnit
-                end
+                liveUnitsByName[liveUnit:getName()] = liveUnit
             end
         end
 
-        for i, vUnit in ipairs(vGroup.units) do
-            local liveUnit = liveUnitsByIndex[i]
+        for _, vUnit in ipairs(vGroup.units) do
+            local liveUnit = liveUnitsByName[vUnit.name]
             if liveUnit then
                 local life = liveUnit:getLife()
                 local life0 = liveUnit:getLife0()
@@ -579,31 +600,20 @@ function Virtualization:checkGroupDestroyed(vGroup)
 end
 
 ---Set a dead unit's health to 0 and check whether its group is destroyed.
----@param unitName string "<spawnedGroupName>-Unit-<index>"
+---@param unitName string Name assigned at registration
 function Virtualization:handleUnitDeath(unitName)
-    -- Parse unit names exactly; substring matching let "Unit-1" match
-    -- "Unit-10" through "Unit-19".
-    local groupName, indexStr = string.match(unitName, "^(.*)%-Unit%-(%d+)$")
-    if not groupName then
+    local entry = self.state.virtualUnitsByName[unitName]
+    if not entry or not entry.vGroup.isSpawned then
         return
     end
-    local index = tonumber(indexStr)
-
-    for _, vGroup in ipairs(self.state.virtualGroups) do
-        if vGroup.isSpawned and vGroup.spawnedGroupName == groupName then
-            local vUnit = vGroup.units[index]
-            if vUnit then
-                vUnit.health = 0
-                log.info("unit killed", {
-                    group = vGroup.name,
-                    unit = unitName,
-                    unitType = vUnit.type,
-                })
-                self:checkGroupDestroyed(vGroup)
-            end
-            return
-        end
-    end
+    local vGroup, vUnit = entry.vGroup, entry.vUnit
+    vUnit.health = 0
+    log.info("unit killed", {
+        group = vGroup.name,
+        unit = unitName,
+        unitType = vUnit.type,
+    })
+    self:checkGroupDestroyed(vGroup)
 end
 
 ---Add the event handler and schedule the update loop. Runs once.

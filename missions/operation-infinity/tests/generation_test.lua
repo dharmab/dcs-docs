@@ -48,6 +48,17 @@ local function checkUnitData(env)
     end
 end
 
+-- Every virtualized unit type has a role tag for its unit name
+local function checkRoleTags()
+    for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, vGroup in ipairs(groups) do
+            for _, vUnit in ipairs(vGroup.units) do
+                h.ok(UnitTemplates.RoleTags[vUnit.type] ~= nil, vUnit.type .. " has no role tag in " .. vGroup.name)
+            end
+        end
+    end
+end
+
 -- Every ground unit, not only its group's center, is on open ground
 local function checkGroundPlacement(env)
     for _, g in ipairs(env.spawnedGroups()) do
@@ -68,9 +79,9 @@ local function checkRequiredTargets(label)
     local cfg = (constraints and constraints.noFrontline) and config.deepStrike or config.behindLines
     local artillery, depots = 0, 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        if vGroup.name:find("^Artillery%-") then
+        if vGroup.name:find("^Rear%-Artillery%-%d+$") then
             artillery = artillery + 1
-        elseif vGroup.name:find("^Depot%-") then
+        elseif vGroup.name:find("^Rear%-Depot%-%d+$") then
             depots = depots + 1
         end
     end
@@ -82,7 +93,7 @@ end
 local function countEWRs()
     local ewrs = 0
     for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
-        if pGroup.name:find("^EWR%-") then
+        if pGroup.name:find("^IADS%-EWR%-") then
             ewrs = ewrs + 1
         end
     end
@@ -112,7 +123,7 @@ local function checkCompoundPlacement(env)
 
     local compoundStatics = 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local prefix = vGroup.name:match("^(%a+)%-%d+$")
+        local prefix = vGroup.name:match("^Rear%-(%a+)%-%d+$")
         local template = templatesByPrefix[prefix]
         if template then
             -- A compound with a SHORAD escort has one vehicle fewer
@@ -188,7 +199,7 @@ local function checkTargetSHORAD(difficulty)
         byName[vGroup.name] = vGroup
     end
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local targetName = vGroup.name:match("^SHORAD%-(%a+%-%d+)$")
+        local targetName = vGroup.name:match("^(Rear%-%a+%-%d+)%-SHORAD$")
         if targetName then
             local target = byName[targetName]
             h.ok(target ~= nil, vGroup.name .. " has no target " .. targetName)
@@ -210,7 +221,7 @@ end
 local function checkAirDefenseFacing()
     local home = OperationInfinity.state.homeAirbase
     for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
-        if not pGroup.name:find("^EWR%-") then
+        if not pGroup.name:find("^IADS%-EWR%-") then
             local dx = home.x - pGroup.center.x
             local dy = home.y - pGroup.center.y
             local dist = math.sqrt(dx * dx + dy * dy)
@@ -299,6 +310,7 @@ for _, combo in ipairs(combos) do
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
+                checkRoleTags()
                 spawnEverything(env)
                 for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
                     h.ok(vGroup.isSpawned, vGroup.name .. " did not spawn with a player overhead")

@@ -27,7 +27,7 @@ h.test("ISAF platoons are scenery and Erusea frontline groups cannot be targeted
     for _, seed in ipairs(SEEDS) do
         local env = h.load({ seed = seed })
         h.generate(env, "Normal", "180", "northeast")
-        local isaf = frontlineGroups("ISAF%-F")
+        local isaf = frontlineGroups("Front%-%d+%-Fire$")
         h.ok(#isaf > 0, "no ISAF platoons (seed " .. seed .. ")")
         for _, vGroup in ipairs(isaf) do
             h.ok(vGroup.options.invisible and vGroup.options.immortal, vGroup.name .. " is not immortal and invisible")
@@ -37,8 +37,8 @@ h.test("ISAF platoons are scenery and Erusea frontline groups cannot be targeted
                 vGroup.name .. " fires only when it has Erusea platoons"
             )
         end
-        local erusea = frontlineGroups("Erusea%-F")
-        for _, vGroup in ipairs(frontlineGroups("SHORAD%-F")) do
+        local erusea = frontlineGroups("Front%-%d+%-Platoon%-")
+        for _, vGroup in ipairs(frontlineGroups("Front%-%d+%-SHORAD$")) do
             erusea[#erusea + 1] = vGroup
         end
         h.ok(#erusea > 0, "no Erusea frontline groups (seed " .. seed .. ")")
@@ -53,7 +53,7 @@ h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", functi
     local env = h.load()
     h.generate(env, "Normal", "180", "northeast")
     local isafGroup
-    for _, vGroup in ipairs(frontlineGroups("ISAF%-F")) do
+    for _, vGroup in ipairs(frontlineGroups("Front%-%d+%-Fire$")) do
         local hasFireTargets = #vGroup.fireTargets > 0
         if hasFireTargets then
             isafGroup = vGroup
@@ -115,7 +115,8 @@ h.test("frontline buildups of Erusea platoons get circles that contain them", fu
             if dense then
                 expected = expected + 1
                 for _, vGroup in ipairs(concentration.groups) do
-                    h.ok(vGroup.name:find("^Erusea%-F") ~= nil, vGroup.name .. " is not a frontline platoon")
+                    local isPlatoon = vGroup.name:find("^Front%-%d+%-Platoon%-") ~= nil
+                    h.ok(isPlatoon, vGroup.name .. " is not a frontline platoon")
                     for _, u in ipairs(vGroup.units) do
                         local dx, dy = u.x - concentration.center.x, u.y - concentration.center.y
                         h.ok(
@@ -165,8 +166,8 @@ h.test("frontline platoons have an ammo truck near every unit", function()
         for _, seed in ipairs(SEEDS) do
             local env = h.load({ seed = seed })
             h.generate(env, "Normal", combo.playtime, combo.region)
-            local platoons = frontlineGroups("ISAF%-F")
-            for _, vGroup in ipairs(frontlineGroups("Erusea%-F")) do
+            local platoons = frontlineGroups("Front%-%d+%-Fire$")
+            for _, vGroup in ipairs(frontlineGroups("Front%-%d+%-Platoon%-")) do
                 platoons[#platoons + 1] = vGroup
             end
             for _, platoon in ipairs(platoons) do
@@ -199,9 +200,9 @@ h.test("compounds stay behind the frontline", function()
     local config = OperationInfinity.config.behindLines
     -- Minimum meters behind the front for each compound name prefix
     local minBehindByPrefix = {
-        ["Depot%-"] = config.depotRearOffset[1],
-        ["Encampment%-"] = config.depotRearOffset[1],
-        ["RepairPoint%-"] = config.artilleryMinBehindFrontline,
+        ["Rear%-Depot%-%d+$"] = config.depotRearOffset[1],
+        ["Rear%-Encampment%-%d+$"] = config.depotRearOffset[1],
+        ["Rear%-RepairPoint%-%d+$"] = config.artilleryMinBehindFrontline,
     }
     for _, combo in ipairs(h.regionPlaytimes()) do
         for _, seed in ipairs(SEEDS) do
@@ -210,7 +211,7 @@ h.test("compounds stay behind the frontline", function()
             local frontline = OperationInfinity.state.battlefield.frontline
             if #frontline.isafPositions > 0 then
                 local label = combo.region .. " seed " .. seed
-                h.ok(#frontlineGroups("Depot%-") > 0, "no depots in " .. label)
+                h.ok(#frontlineGroups("Rear%-Depot%-%d+$") > 0, "no depots in " .. label)
                 for prefix, minBehind in pairs(minBehindByPrefix) do
                     for _, compound in ipairs(frontlineGroups(prefix)) do
                         local behind = BattlefieldGeneration:distanceBehindFrontline(compound.center)

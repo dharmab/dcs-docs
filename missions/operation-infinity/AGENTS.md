@@ -31,6 +31,30 @@ log.info("group spawned", { group = vGroup.name, units = #units })
 - `log.with({ group = name })` returns a logger that adds the fields to every line, so one query on `group` returns that group's history.
 - Test log lines with `env.logHasEvent(event, text)` in `tests/dcs_mock.lua`, not with message text.
 
+## Group and Unit Names
+
+Generated group names start with the system that spawned them. Names leave out the coalition, because Tacview shows it as the object's color.
+
+Ground units are named `<group>-<role><N>`, such as `IADS-SA11-2-LN3` or `Front-3-Platoon-2-Tank1`. The role tag comes from `UnitTemplates.RoleTags`, and N counts units of that role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors and statics are named `<group>-<N>`.
+
+| Name                         | Spawned by                                                    |
+| ---------------------------- | ------------------------------------------------------------- |
+| `Front-<n>-Fire`             | ISAF platoon at frontline position n, scenery                 |
+| `Front-<n>-Platoon-<m>`      | Erusea platoons facing `Front-<n>-Fire`                       |
+| `Front-<n>-SHORAD`           | Invisible SHORAD behind frontline position n                  |
+| `Rear-<kind>-<n>`            | Behind-lines target                                           |
+| `Rear-<kind>-<n>-SHORAD`     | SHORAD escort of that target                                  |
+| `Rear-<kind>-<n>-Static-<N>` | Decoration statics of a depot, encampment, or repair point    |
+| `Route-W<w>-<kind>-<n>`      | Approach route target near waypoint w, in deep strike regions |
+| `IADS-<site type>-<n>`       | SAM site, such as `IADS-SA11-2`                               |
+| `IADS-EWR-<n>`               | EWR                                                           |
+| `Base-<airbase>-SHORAD`      | Airbase SHORAD                                                |
+| `Intercept-<n>`              | The nth interceptor flight from `AirIntercept`                |
+
+Behind-lines kinds are `Artillery`, `Convoy`, `Depot`, `Encampment`, `RepairPoint`, `FuelStorage`, and the patrol types in `UnitTemplates.ScatteredPatrols`. Approach route kinds are the patrol types, `Armor`, `Convoy`, and `Checkpoint`.
+
+A group's name is the `name` field of its generation log lines and the `group` field of its `Virtualization` log lines. A virtualized group keeps its names when it respawns, so a recording can show the same group spawning several times. Interceptor names are never reused. The carrier group, its escorts, and the support aircraft keep their Mission Editor names.
+
 ## Tests
 
 `tests/` runs the scripts offline under LuaJIT (Lua 5.1, like DCS): `make test`, or `luajit tests/run.lua tests/*_test.lua` from this directory. `env.advance(seconds)` runs scheduled functions. `generation_test.lua` runs seeds 1-3 for every region, playtime, and difficulty; set `GENERATION_SEEDS=N` to run seeds 1-N.

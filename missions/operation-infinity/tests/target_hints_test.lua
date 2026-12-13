@@ -60,7 +60,7 @@ h.test("only artillery, compounds, and fuel storage are hinted", function()
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         local expected = false
         for _, prefix in ipairs(hintedPrefixes) do
-            if vGroup.name:match("^" .. prefix .. "%-%d+$") then
+            if vGroup.name:match("^Rear%-" .. prefix .. "%-%d+$") then
                 expected = true
             end
         end
@@ -103,7 +103,7 @@ h.test("hint is removed when the group fails to spawn", function()
 
     local addGroup = coalition.addGroup
     coalition.addGroup = function(countryID, category, data)
-        if data.name:find(vGroup.name .. "-", 1, true) == 1 then
+        if data.name == vGroup.name then
             error("bad group data")
         end
         return addGroup(countryID, category, data)

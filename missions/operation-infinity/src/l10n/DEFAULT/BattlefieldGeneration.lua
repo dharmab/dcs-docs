@@ -519,7 +519,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             end
         )
 
-        local eruseaName = "Erusea-F" .. index .. "-" .. e
+        local eruseaName = "Front-" .. index .. "-Platoon-" .. e
         if eruseaSpreadPos and eruseaUnits then
             recordPlacement("eruseaPlatoon", "placed", {
                 name = eruseaName,
@@ -573,7 +573,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         eruseaPlatoons = #eruseaGroups,
     })
     local isafGroup = Virtualization:registerGroup({
-        name = "ISAF-F" .. index,
+        name = "Front-" .. index .. "-Fire",
         center = isafValidPos,
         units = isafUnits,
         countryID = country.id.CJTF_BLUE,
@@ -612,9 +612,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
     local positions = state.battlefield.frontline.isafPositions
 
     -- Place SHORAD near every 2nd or 3rd platoon position
-    local shoradIndex = 0
     for i = 1, #positions, 2 do
-        shoradIndex = shoradIndex + 1
         local pos = positions[i]
         local engageDir = pos.engageDir
 
@@ -637,7 +635,8 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         if validPos and units then
             -- Invisible so ISAF platoons in gun range cannot target it, like
             -- the Erusea platoons
-            Virtualization:registerGroup(redGroundGroup("SHORAD-F" .. shoradIndex, validPos, units), { invisible = true })
+            local name = "Front-" .. i .. "-SHORAD"
+            Virtualization:registerGroup(redGroundGroup(name, validPos, units), { invisible = true })
         end
     end
 end
@@ -730,7 +729,7 @@ local function rollTargetSHORAD()
     return template ~= nil and #template > 0 and math.random() < TARGET_SHORAD_CHANCE
 end
 
----Place and register a SHORAD escort named "SHORAD-<targetName>" within
+---Place and register a SHORAD escort named "<targetName>-SHORAD" within
 ---TARGET_SHORAD_DISTANCE_METERS of a target. Its vehicles are drawn at random
 ---from the difficulty's UnitTemplates.SHORAD types.
 ---@param targetName string
@@ -762,7 +761,7 @@ local function generateTargetSHORAD(targetName, center)
             and hasFrontline
             and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
         if pos and units and not tooCloseToFront then
-            local name = "SHORAD-" .. targetName
+            local name = targetName .. "-SHORAD"
             local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
             local outcome = vGroup and "placed" or "overBudget"
             recordPlacement("targetSHORAD", outcome, {
@@ -773,7 +772,7 @@ local function generateTargetSHORAD(targetName, center)
             return
         end
     end
-    recordPlacement("targetSHORAD", "noTerrain", { name = "SHORAD-" .. targetName })
+    recordPlacement("targetSHORAD", "noTerrain", { name = targetName .. "-SHORAD" })
 end
 
 ---Generation step 2: behind-lines targets (convoys, artillery, patrols,
@@ -900,7 +899,7 @@ function BattlefieldGeneration:generateConvoy(index)
     local pos, units = placeWithRetries(randomBehindLinesAnchor, function(anchor)
         return Terrain:findRoadLayout(anchor, CONVOY_ROAD_SEARCH_RADIUS_METERS, buildRoadConvoyUnits)
     end)
-    local name = "Convoy-" .. index
+    local name = "Rear-Convoy-" .. index
     if not pos or not units then
         recordPlacement("convoy", "noRoad", { name = name })
         return
@@ -1054,7 +1053,7 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         end
         return candidatePos, candidateUnits
     end)
-    local name = "Artillery-" .. index
+    local name = "Rear-Artillery-" .. index
     if not pos or not units then
         -- No flat, open position behind the front and in range of the target
         recordPlacement("artillery", "noPosition", { name = name, battery = battery.name })
@@ -1076,7 +1075,7 @@ function BattlefieldGeneration:generateArtilleryBattery(index)
         units = #units,
     })
     if hasSHORAD then
-        generateTargetSHORAD("Artillery-" .. index, pos)
+        generateTargetSHORAD(name, pos)
     end
     return true
 end
@@ -1097,7 +1096,7 @@ function BattlefieldGeneration:generatePatrolGroup(index)
     local place = formationPlacer(template, formation, patrolHeading, PATROL_SEARCH_RADIUS_METERS, PATROL_SPACING_METERS)
     local pos, units = placeWithRetries(randomBehindLinesAnchor, place)
     -- Use patrol type in group name for variety
-    local name = patrolType .. "-" .. index
+    local name = "Rear-" .. patrolType .. "-" .. index
     if not pos or not units then
         recordPlacement("patrol", "noTerrain", { name = name })
         return
@@ -1328,7 +1327,7 @@ end
 function BattlefieldGeneration:generateSupplyDepot(index)
     return generateCompound({
         template = UnitTemplates.SupplyDepot,
-        name = "Depot-" .. index,
+        name = "Rear-Depot-" .. index,
         kind = "supplyDepot",
         hint = "SUPPLY DEPOT",
         pickAnchor = randomCompoundAnchor,
@@ -1342,7 +1341,7 @@ end
 function BattlefieldGeneration:generateEncampment(index)
     return generateCompound({
         template = UnitTemplates.Encampment,
-        name = "Encampment-" .. index,
+        name = "Rear-Encampment-" .. index,
         kind = "encampment",
         hint = "ENCAMPMENT",
         pickAnchor = randomCompoundAnchor,
@@ -1368,7 +1367,7 @@ function BattlefieldGeneration:generateRepairPoint(index)
     end
     return generateCompound({
         template = UnitTemplates.RepairPoint,
-        name = "RepairPoint-" .. index,
+        name = "Rear-RepairPoint-" .. index,
         kind = "repairPoint",
         hint = "REPAIR POINT",
         pickAnchor = pickAnchor,
@@ -1419,7 +1418,7 @@ function BattlefieldGeneration:generateFuelStorage(index)
         }
     )
     local pos, units = placeWithRetries(pickAnchor, place)
-    local name = "FuelStorage-" .. index
+    local name = "Rear-FuelStorage-" .. index
     if not pos or not units then
         recordPlacement("fuelStorage", "noTerrain", { name = name })
         return
@@ -1657,8 +1656,8 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     end
 
     local label, place = APPROACH_ROUTE_TARGETS_BY_TYPE[item.type].roll()
-    -- Group naming: AR = Approach Route
-    local groupName = "AR-W" .. item.waypointIndex .. "-" .. label .. "-" .. item.targetIndex
+    -- "Route-W<waypoint>-<label>-<index>"
+    local groupName = "Route-W" .. item.waypointIndex .. "-" .. label .. "-" .. item.targetIndex
     local pos, units = placeWithRetries(pickAnchor, place, true)
     if not pos or not units then
         recordPlacement("approachRoute", "noTerrain", { name = groupName })
@@ -1842,7 +1841,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, index, anchor)
         return self:buildSAMUnits(samType, template, candidate)
     end
 
-    local name = samType .. "-" .. index
+    local name = "IADS-" .. samType .. "-" .. index
     local pos, units = nil, nil
     if anchor then
         pos, units = findAirDefenseLayout(
@@ -2156,7 +2155,7 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
                 pos, units = findEWRLayout(aerodrome, ctx.template, EWR_MAX_SLOPE_DEGREES)
             end
 
-            local name = "EWR-" .. i
+            local name = "IADS-EWR-" .. i
             if not pos or not units then
                 recordPlacement("ewr", "noTerrain", { name = name })
                 return
@@ -2236,7 +2235,7 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
 
     -- Create a unique name based on the aerodrome
     local safeName = string.gsub(aerodrome.name, "[^%w]", "")
-    local groupName = "AirbaseSHORAD-" .. safeName
+    local groupName = "Base-" .. safeName .. "-SHORAD"
 
     if not pos or not units then
         recordPlacement("airbaseSHORAD", "noTerrain", { name = groupName, aerodrome = aerodrome.name })
@@ -2302,7 +2301,7 @@ function BattlefieldGeneration:updateFireTargets()
         local groupName = vGroup.spawnedGroupName
         local isFiringGroup = vGroup.isSpawned and vGroup.options.fireAtPoint ~= nil
         if groupName and isFiringGroup then
-            local isFrontlineGroup = string.find(groupName, "ISAF%-F") or string.find(groupName, "Erusea%-F")
+            local isFrontlineGroup = string.find(groupName, "^Front%-")
             if isFrontlineGroup then
                 local group = Group.getByName(groupName)
                 if group and group:isExist() then

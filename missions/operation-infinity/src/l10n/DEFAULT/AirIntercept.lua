@@ -176,15 +176,17 @@ AirIntercept.state = {
     deadUnits = {},
     ---@type number?
     lastGlobalSpawnTime = nil,
+    ---Interceptor groups spawned so far; numbers the group names
+    groupCount = 0,
 }
 
 local log = Logging:create("AirIntercept")
 
-local INTERCEPTOR_PREFIX = "Erusea-Interceptor-"
--- Unit names are "<groupName>-<N>" and group names are INTERCEPTOR_PREFIX
--- followed by the group ID. The pattern matches the exact group name, so
--- "Erusea-Interceptor-1" does not match units of "Erusea-Interceptor-12".
-local INTERCEPTOR_UNIT_PATTERN = "^(Erusea%-Interceptor%-%d+)%-%d+$"
+local INTERCEPTOR_PREFIX = "Intercept-"
+-- Group names are INTERCEPTOR_PREFIX followed by the group's spawn number, and
+-- unit names are "<groupName>-<N>". Names are never reused, because removals
+-- are de-duplicated by unit name.
+local INTERCEPTOR_UNIT_PATTERN = "^(Intercept%-%d+)%-%d+$"
 
 ---@param unitName string
 ---@return string? groupName nil if the unit is not an interceptor
@@ -399,7 +401,8 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
     local groupID = IDs:getNextGroupID()
-    local groupName = INTERCEPTOR_PREFIX .. groupID
+    self.state.groupCount = self.state.groupCount + 1
+    local groupName = INTERCEPTOR_PREFIX .. self.state.groupCount
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
