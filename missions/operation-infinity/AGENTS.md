@@ -10,7 +10,7 @@ Style:
 
 - `array[#array + 1] = value`, not `table.insert()`
 - Name all magic numbers except -1, 0, and 1 as constants
-- Use `Logging`, `Measure`, `IDs`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
+- Use `Logging`, `Measure`, `IDs`, `Names`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
 - Store quantities in meters, m/s, and radians. Convert other units with the `Measure` fields (`20000 * Measure.foot`) and round for display with `Measure.toFeet` and the other `to` functions
 
 ## Logging
@@ -33,9 +33,9 @@ log.info("group spawned", { group = vGroup.name, units = #units })
 
 ## Group and Unit Names
 
-Generated group names start with the system that spawned them. Names leave out the coalition, because Tacview shows it as the object's color.
+Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Generated group names start with the system that spawned them. Names leave out the coalition, because Tacview shows it as the object's color. Tests match names with literal patterns instead of calling `Names`, so they check the scheme itself.
 
-Ground units are named `<group>-<role><N>`, such as `IADS-SA11-2-LN3` or `Front-3-Platoon-2-Tank1`. The role tag comes from `UnitTemplates.RoleTags`, and N counts units of that role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors and statics are named `<group>-<N>`.
+Ground units are named `<group>-<role><N>`, such as `IADS-SA11-2-LN3` or `Front-3-Platoon-2-Tank1`. The role tag comes from `UnitTemplates.TypesByRole`, and N counts units of that role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors and statics are named `<group>-<N>`.
 
 | Name                         | Spawned by                                                    |
 | ---------------------------- | ------------------------------------------------------------- |

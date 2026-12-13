@@ -113,7 +113,7 @@ local function nameUnits(groupName, units)
     for _, vUnit in ipairs(units) do
         local tag = UnitTemplates:getRoleTag(vUnit.type)
         countsByTag[tag] = (countsByTag[tag] or 0) + 1
-        vUnit.name = groupName .. "-" .. tag .. countsByTag[tag]
+        vUnit.name = Names:unit(groupName, countsByTag[tag], tag)
     end
 end
 

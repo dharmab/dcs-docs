@@ -922,98 +922,59 @@ function UnitTemplates:getSubstitute(unitType, chance)
     return unitType
 end
 
----Short role tag for each ground unit type, used in unit names so a
----recording shows what each unit does. SAM site radars are SR (search), TR
----(track), or STR (search and track), launchers LN, and command posts CP.
----Self-contained short-range SAM vehicles are SAM.
----@type table<string, string>
-UnitTemplates.RoleTags = {
-    -- Tanks
-    ["T-72B"] = "Tank",
-    ["T-80UD"] = "Tank",
-    ["Leclerc"] = "Tank",
-    ["Leopard-2"] = "Tank",
-    ["Challenger2"] = "Tank",
-    ["M-1 Abrams"] = "Tank",
-
-    -- Infantry fighting vehicles, APCs, scouts, and ATGM carriers
-    ["BMP-2"] = "IFV",
-    ["BMP-3"] = "IFV",
-    ["Marder"] = "IFV",
-    ["MCV-80"] = "IFV",
-    ["M-2 Bradley"] = "IFV",
-    ["BTR-80"] = "APC",
-    ["BRDM-2"] = "Scout",
-    ["Cobra"] = "Scout",
-    ["BRDM-2_malyutka"] = "ATGM",
-    ["VAB_Mephisto"] = "ATGM",
-
-    -- Infantry
-    ["Soldier AK"] = "Inf",
-    ["Infantry AK"] = "Inf",
-    ["SA-18 Igla manpad"] = "MANPADS",
-    ["Soldier stinger"] = "MANPADS",
-
-    -- Anti-aircraft guns and short-range SAMs
-    ["ZSU-23-4 Shilka"] = "AAA",
-    ["Gepard"] = "AAA",
-    ["Vulcan"] = "AAA",
-    ["Ural-375 ZU-23"] = "AAA",
-    ["ZU-23 Emplacement"] = "AAA",
-    ["ZU-23 Emplacement Closed"] = "AAA",
-    ["Strela-10M3"] = "SAM",
-    ["Strela-1 9P31"] = "SAM",
-    ["Osa 9A33 ln"] = "SAM",
-    ["Tor 9A331"] = "SAM",
-    ["2S6 Tunguska"] = "SAM",
-
-    -- SAM sites
-    ["p-19 s-125 sr"] = "SR",
-    ["snr s-125 tr"] = "TR",
-    ["5p73 s-125 ln"] = "LN",
-    ["SNR_75V"] = "TR",
-    ["S_75M_Volhov"] = "LN",
-    ["Kub 1S91 str"] = "STR",
-    ["Kub 2P25 ln"] = "LN",
-    ["SA-11 Buk SR 9S18M1"] = "SR",
-    ["SA-11 Buk CC 9S470M1"] = "CP",
-    ["SA-11 Buk LN 9A310M1"] = "LN",
-    ["S-300PS 64H6E sr"] = "SR",
-    ["S-300PS 40B6MD sr"] = "SR",
-    ["S-300PS 40B6M tr"] = "TR",
-    ["S-300PS 54K6 cp"] = "CP",
-    ["S-300PS 5P85C ln"] = "LN",
-    ["S-300PS 5P85D ln"] = "LN",
-    ["1L13 EWR"] = "EWR",
-    ["55G6 EWR"] = "EWR",
-
-    -- Artillery
-    ["SAU Akatsia"] = "Arty",
-    ["SAU Msta"] = "Arty",
-    ["SAU Gvozdika"] = "Arty",
-    ["Grad-URAL"] = "MLRS",
-    ["Uragan_BM-27"] = "MLRS",
-    ["Smerch_HE"] = "MLRS",
-
-    -- Trucks and light vehicles
-    ["Ural-375"] = "Truck",
-    ["Ural-4320T"] = "Truck",
-    ["GAZ-66"] = "Truck",
-    ["KAMAZ Truck"] = "Truck",
-    ["CHAP_M1083"] = "Truck",
-    ["ATZ-10"] = "Fuel",
-    ["Ural-375 PBU"] = "CP",
-    ["UAZ-469"] = "Car",
+---Ground unit types by the short role tag in their unit names, so a recording
+---shows what each unit does. SAM site radars are SR (search), TR (track), or
+---STR (search and track), launchers LN, and command posts CP. Self-contained
+---short-range SAM vehicles are SAM.
+---@type table<string, string[]>
+UnitTemplates.TypesByRole = {
+    Tank = { "T-72B", "T-80UD", "Leclerc", "Leopard-2", "Challenger2", "M-1 Abrams" },
+    IFV = { "BMP-2", "BMP-3", "Marder", "MCV-80", "M-2 Bradley" },
+    APC = { "BTR-80" },
+    Scout = { "BRDM-2", "Cobra" },
+    ATGM = { "BRDM-2_malyutka", "VAB_Mephisto" },
+    Inf = { "Soldier AK", "Infantry AK" },
+    MANPADS = { "SA-18 Igla manpad", "Soldier stinger" },
+    AAA = { "ZSU-23-4 Shilka", "Gepard", "Vulcan", "Ural-375 ZU-23", "ZU-23 Emplacement", "ZU-23 Emplacement Closed" },
+    SAM = { "Strela-10M3", "Strela-1 9P31", "Osa 9A33 ln", "Tor 9A331", "2S6 Tunguska" },
+    SR = { "p-19 s-125 sr", "SA-11 Buk SR 9S18M1", "S-300PS 64H6E sr", "S-300PS 40B6MD sr" },
+    TR = { "snr s-125 tr", "SNR_75V", "S-300PS 40B6M tr" },
+    STR = { "Kub 1S91 str" },
+    LN = {
+        "5p73 s-125 ln",
+        "S_75M_Volhov",
+        "Kub 2P25 ln",
+        "SA-11 Buk LN 9A310M1",
+        "S-300PS 5P85C ln",
+        "S-300PS 5P85D ln",
+    },
+    CP = { "SA-11 Buk CC 9S470M1", "S-300PS 54K6 cp", "Ural-375 PBU" },
+    EWR = { "1L13 EWR", "55G6 EWR" },
+    Arty = { "SAU Akatsia", "SAU Msta", "SAU Gvozdika" },
+    MLRS = { "Grad-URAL", "Uragan_BM-27", "Smerch_HE" },
+    Truck = { "Ural-375", "Ural-4320T", "GAZ-66", "KAMAZ Truck", "CHAP_M1083" },
+    Fuel = { "ATZ-10" },
+    Car = { "UAZ-469" },
 }
 
----Fallback tag for a type missing from `UnitTemplates.RoleTags`.
-UnitTemplates.DEFAULT_ROLE_TAG = "Unit"
+---Role tag by unit type, built from `UnitTemplates.TypesByRole`.
+---@type table<string, string>
+UnitTemplates.RoleTags = {}
+for tag, types in pairs(UnitTemplates.TypesByRole) do
+    for _, unitType in ipairs(types) do
+        assert(not UnitTemplates.RoleTags[unitType], unitType .. " has two role tags")
+        UnitTemplates.RoleTags[unitType] = tag
+    end
+end
+
+-- Fallback tag for a type missing from `UnitTemplates.RoleTags`
+local DEFAULT_ROLE_TAG = "Unit"
 
 ---Get the role tag of a ground unit type for its unit name.
 ---@param unitType string
----@return string tag `UnitTemplates.DEFAULT_ROLE_TAG` if the type has no tag
+---@return string tag DEFAULT_ROLE_TAG if the type has no tag
 function UnitTemplates:getRoleTag(unitType)
-    return self.RoleTags[unitType] or self.DEFAULT_ROLE_TAG
+    return self.RoleTags[unitType] or DEFAULT_ROLE_TAG
 end
 
 ---@param difficulty string
