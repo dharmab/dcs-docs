@@ -60,7 +60,7 @@ h.test("only artillery, compounds, and fuel storage are hinted", function()
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         local expected = false
         for _, prefix in ipairs(hintedPrefixes) do
-            if vGroup.name:match("^Rear%-" .. prefix .. "%-%d+$") then
+            if vGroup.name:match("^FRE%-Rear%-" .. prefix .. "%-%d+$") then
                 expected = true
             end
         end

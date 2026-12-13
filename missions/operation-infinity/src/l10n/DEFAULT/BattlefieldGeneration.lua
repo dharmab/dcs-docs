@@ -519,7 +519,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             end
         )
 
-        local eruseaName = Names:frontPlatoon(index, e)
+        local eruseaName = Names:frontFREArmor(index, e)
         if eruseaSpreadPos and eruseaUnits then
             recordPlacement("eruseaPlatoon", "placed", {
                 name = eruseaName,
@@ -573,7 +573,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         eruseaPlatoons = #eruseaGroups,
     })
     local isafGroup = Virtualization:registerGroup({
-        name = Names:frontFire(index),
+        name = Names:frontISAFArmor(index),
         center = isafValidPos,
         units = isafUnits,
         countryID = country.id.CJTF_BLUE,

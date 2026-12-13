@@ -79,9 +79,9 @@ local function checkRequiredTargets(label)
     local cfg = (constraints and constraints.noFrontline) and config.deepStrike or config.behindLines
     local artillery, depots = 0, 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        if vGroup.name:find("^Rear%-Artillery%-%d+$") then
+        if vGroup.name:find("^FRE%-Rear%-Artillery%-%d+$") then
             artillery = artillery + 1
-        elseif vGroup.name:find("^Rear%-Depot%-%d+$") then
+        elseif vGroup.name:find("^FRE%-Rear%-Depot%-%d+$") then
             depots = depots + 1
         end
     end
@@ -93,7 +93,7 @@ end
 local function countEWRs()
     local ewrs = 0
     for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
-        if pGroup.name:find("^IADS%-EWR%-") then
+        if pGroup.name:find("^FRE%-IADS%-EWR%-") then
             ewrs = ewrs + 1
         end
     end
@@ -123,7 +123,7 @@ local function checkCompoundPlacement(env)
 
     local compoundStatics = 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local prefix = vGroup.name:match("^Rear%-(%a+)%-%d+$")
+        local prefix = vGroup.name:match("^FRE%-Rear%-(%a+)%-%d+$")
         local template = templatesByPrefix[prefix]
         if template then
             -- A compound with a SHORAD escort has one vehicle fewer
@@ -199,7 +199,7 @@ local function checkTargetSHORAD(difficulty)
         byName[vGroup.name] = vGroup
     end
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local targetName = vGroup.name:match("^(Rear%-%a+%-%d+)%-SHORAD$")
+        local targetName = vGroup.name:match("^(FRE%-Rear%-%a+%-%d+)%-SHORAD$")
         if targetName then
             local target = byName[targetName]
             h.ok(target ~= nil, vGroup.name .. " has no target " .. targetName)
@@ -221,7 +221,7 @@ end
 local function checkAirDefenseFacing()
     local home = OperationInfinity.state.homeAirbase
     for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
-        if not pGroup.name:find("^IADS%-EWR%-") then
+        if not pGroup.name:find("^FRE%-IADS%-EWR%-") then
             local dx = home.x - pGroup.center.x
             local dy = home.y - pGroup.center.y
             local dist = math.sqrt(dx * dx + dy * dy)

@@ -8,7 +8,7 @@
 -- SAM sites, EWRs, and airbase SHORAD are permanent and are never despawned.
 --
 -- A spawned group keeps its registered name. Units are named
--- "<group>-<role><N>", such as "IADS-SA11-2-LN3", where the role comes from
+-- "<group>-<role><N>", such as "FRE-IADS-SA11-2-LN3", where the role comes from
 -- `UnitTemplates.RoleTags` and N counts units of that role in the group.
 -- Registration assigns the names. A respawn reuses them: the despawn destroyed
 -- the old group, and stable names let a recording follow one group across

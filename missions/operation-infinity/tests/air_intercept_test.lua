@@ -1,7 +1,7 @@
 -- Enemy fighter response to players entering airfield zones
 local h = require("harness")
 
-local INTERCEPTOR_PREFIX = "Intercept-"
+local INTERCEPTOR_PREFIX = "FRE-Intercept-"
 -- LANDED_DESPAWN_DELAY_SECONDS in AirIntercept.lua
 local LANDED_DESPAWN_DELAY_SECONDS = 60
 
@@ -370,11 +370,11 @@ end)
 h.test("loss in a group does not count against a group with a longer name", function()
     setup("Normal")
     local state = AirIntercept.state
-    state.groups["Intercept-1"] = { airfieldName = "Mozdok", activeCount = 1 }
-    state.groups["Intercept-12"] = { airfieldName = "Mozdok", activeCount = 2 }
-    AirIntercept:handleUnitDeath("Intercept-12-1")
-    h.eq(groupActiveCount("Intercept-1"), 1, "group 1")
-    h.eq(groupActiveCount("Intercept-12"), 1, "group 12")
+    state.groups["FRE-Intercept-1"] = { airfieldName = "Mozdok", activeCount = 1 }
+    state.groups["FRE-Intercept-12"] = { airfieldName = "Mozdok", activeCount = 2 }
+    AirIntercept:handleUnitDeath("FRE-Intercept-12-1")
+    h.eq(groupActiveCount("FRE-Intercept-1"), 1, "group 1")
+    h.eq(groupActiveCount("FRE-Intercept-12"), 1, "group 12")
     h.eq(AirIntercept:activeInterceptorCount(), 2)
 end)
 
