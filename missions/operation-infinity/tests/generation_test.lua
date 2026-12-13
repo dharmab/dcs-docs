@@ -79,9 +79,9 @@ local function checkRequiredTargets(label)
     local cfg = (constraints and constraints.noFrontline) and config.deepStrike or config.behindLines
     local artillery, depots = 0, 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        if vGroup.name:find("^FRE%-Rear%-Artillery%-%d+$") then
+        if vGroup.name:find("^FRE%-BL%-Artillery%-%d+$") then
             artillery = artillery + 1
-        elseif vGroup.name:find("^FRE%-Rear%-Depot%-%d+$") then
+        elseif vGroup.name:find("^FRE%-BL%-Depot%-%d+$") then
             depots = depots + 1
         end
     end
@@ -93,7 +93,7 @@ end
 local function countEWRs()
     local ewrs = 0
     for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
-        if pGroup.name:find("^FRE%-IADS%-EWR%-") then
+        if pGroup.name:find("^FRE%-AD%-EWR%-") then
             ewrs = ewrs + 1
         end
     end
@@ -123,7 +123,7 @@ local function checkCompoundPlacement(env)
 
     local compoundStatics = 0
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local prefix = vGroup.name:match("^FRE%-Rear%-(%a+)%-%d+$")
+        local prefix = vGroup.name:match("^FRE%-BL%-(%a+)%-%d+$")
         local template = templatesByPrefix[prefix]
         if template then
             -- A compound with a SHORAD escort has one vehicle fewer
@@ -194,24 +194,27 @@ local function checkTargetSHORAD(difficulty)
     for _, def in ipairs(UnitTemplates.SHORAD[difficulty]) do
         shoradTypes[def.type] = true
     end
-    local byName = {}
+    -- Escorts are named by type, not by target, so each is checked against
+    -- the nearest target that can have one
+    local targets = {}
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        byName[vGroup.name] = vGroup
+        local kind = vGroup.name:match("^FRE%-BL%-(%a+)%-%d+$")
+        if kind == "Artillery" or kind == "Depot" or kind == "Encampment" or kind == "RepairPoint" then
+            targets[#targets + 1] = vGroup
+        end
     end
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local targetName = vGroup.name:match("^(FRE%-Rear%-%a+%-%d+)%-SHORAD%-1$")
-        if targetName then
-            local target = byName[targetName]
-            h.ok(target ~= nil, vGroup.name .. " has no target " .. targetName)
+        if vGroup.name:find("^FRE%-BL%-SHORAD%-%d+$") then
             h.ok(#vGroup.units >= 1 and #vGroup.units <= 2, vGroup.name .. " has " .. #vGroup.units .. " units")
             for _, u in ipairs(vGroup.units) do
                 h.ok(shoradTypes[u.type], vGroup.name .. " has non-SHORAD type " .. u.type)
             end
-            if target then
-                local distance = Spatial:getDistance2D(vGroup.center, target.center)
-                local message = vGroup.name .. " is " .. math.floor(distance) .. " m from its target"
-                h.ok(distance <= MAX_TARGET_SHORAD_DISTANCE_METERS, message)
+            local nearest = math.huge
+            for _, target in ipairs(targets) do
+                nearest = math.min(nearest, Spatial:getDistance2D(vGroup.center, target.center))
             end
+            local message = vGroup.name .. " is " .. math.floor(nearest) .. " m from the nearest target"
+            h.ok(nearest <= MAX_TARGET_SHORAD_DISTANCE_METERS, message)
         end
     end
 end
@@ -221,7 +224,7 @@ end
 local function checkAirDefenseFacing()
     local home = OperationInfinity.state.homeAirbase
     for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
-        if not pGroup.name:find("^FRE%-IADS%-EWR%-") then
+        if not pGroup.name:find("^FRE%-AD%-EWR%-") then
             local dx = home.x - pGroup.center.x
             local dy = home.y - pGroup.center.y
             local dist = math.sqrt(dx * dx + dy * dy)

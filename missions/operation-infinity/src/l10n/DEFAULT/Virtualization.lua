@@ -8,7 +8,7 @@
 -- SAM sites, EWRs, and airbase SHORAD are permanent and are never despawned.
 --
 -- A spawned group keeps its registered name. Units are named
--- "<group>-<role><N>", such as "FRE-IADS-SA11-2-LN3", where the role comes from
+-- "<group>-<role>-<N>", such as "FRE-AD-SA11-2-LN-3", where the role comes from
 -- `UnitTemplates.RoleTags` and N counts units of that role in the group.
 -- Registration assigns the names. A respawn reuses them: the despawn destroyed
 -- the old group, and stable names let a recording follow one group across
@@ -105,7 +105,7 @@ function Virtualization:getRegisteredUnitCount()
     return count
 end
 
----Name each unit "<group>-<role><N>", numbering units within each role.
+---Name each unit "<group>-<role>-<N>", numbering units within each role.
 ---@param groupName string
 ---@param units VirtualUnit[]
 local function nameUnits(groupName, units)
@@ -113,7 +113,7 @@ local function nameUnits(groupName, units)
     for _, vUnit in ipairs(units) do
         local tag = UnitTemplates:getRoleTag(vUnit.type)
         countsByTag[tag] = (countsByTag[tag] or 0) + 1
-        vUnit.name = Names:unit(groupName, countsByTag[tag], tag)
+        vUnit.name = Names:unit(groupName, tag, countsByTag[tag])
     end
 end
 

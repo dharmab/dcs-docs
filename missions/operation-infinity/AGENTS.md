@@ -33,27 +33,29 @@ log.info("group spawned", { group = vGroup.name, units = #units })
 
 ## Group and Unit Names
 
-Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Generated group names start with the side, `ISAF` or `FRE` (Federal Republic of Erusea), then the system that spawned them, and end in a number, so every Tacview label reads the same way. A group with no siblings is number 1. Tests match names with literal patterns instead of calling `Names`, so they check the scheme itself.
+Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Tests match names with literal patterns instead of calling `Names`, so they check the scheme itself.
 
-Ground units are named `<group>-<role><N>`, such as `FRE-IADS-SA11-2-LN3` or `FRE-Front-3-Armor-2-Tank1`. The role tag comes from `UnitTemplates.TypesByRole`, and N counts units of that role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors and statics are named `<group>-<N>`.
+Every unit and static is named `<side>-<system>-<group type>-<group number>-<unit type>-<unit number>`, such as `FRE-AD-SA11-2-LN-3`. Its group is named by the first four parts, such as `FRE-AD-SA11-2`. The same shape everywhere keeps Tacview labels easy to read.
 
-| Name                             | Spawned by                                                    |
-| -------------------------------- | ------------------------------------------------------------- |
-| `ISAF-Front-<n>-Armor-1`         | ISAF armor platoon at frontline position n, scenery           |
-| `FRE-Front-<n>-Armor-<m>`        | Erusea armor platoons facing `ISAF-Front-<n>-Armor-1`         |
-| `FRE-Front-<n>-SHORAD-1`         | Invisible SHORAD behind frontline position n                  |
-| `FRE-Rear-<kind>-<n>`            | Behind-lines target                                           |
-| `FRE-Rear-<kind>-<n>-SHORAD-1`   | SHORAD escort of that target                                  |
-| `FRE-Rear-<kind>-<n>-Static-<N>` | Decoration statics of a depot, encampment, or repair point    |
-| `FRE-Route-W<w>-<kind>-<n>`      | Approach route target near waypoint w, in deep strike regions |
-| `FRE-IADS-<site type>-<n>`       | SAM site, such as `FRE-IADS-SA11-2`                           |
-| `FRE-IADS-EWR-<n>`               | EWR                                                           |
-| `FRE-Base-<airbase>-SHORAD-1`    | Airbase SHORAD                                                |
-| `FRE-Intercept-<n>`              | The nth interceptor flight from `AirIntercept`                |
+- The side is `ISAF` or `FRE` (Federal Republic of Erusea).
+- The system is a two-letter code from `Names.System`, listed below.
+- Group numbers count from 1 for each side, system, and group type, in spawn order. A group with no siblings is number 1.
+- The unit type is the role tag from `UnitTemplates.TypesByRole`, and unit numbers count from 1 for each role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors are `Fighter`, and compound decoration statics are `Static`.
 
-Behind-lines kinds are `Artillery`, `Convoy`, `Depot`, `Encampment`, `RepairPoint`, `FuelStorage`, and the patrol types in `UnitTemplates.ScatteredPatrols`. Approach route kinds are the patrol types, `Armor`, `Convoy`, and `Checkpoint`.
+| Code | System                                                                        | Group types                                                                                        |
+| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `FL` | Frontline: ISAF and Erusea armor platoons, and SHORAD behind the Erusea lines | `Armor`, `SHORAD`                                                                                  |
+| `BL` | Behind-lines targets and their SHORAD escorts                                 | `Artillery`, `Convoy`, `Depot`, `Encampment`, `RepairPoint`, `FuelStorage`, patrol types, `SHORAD` |
+| `AR` | Approach route targets, in deep strike regions                                | Patrol types, `Armor`, `Convoy`, `Checkpoint`                                                      |
+| `AD` | SAM sites and EWRs                                                            | `IADS.siteTypes` keys, such as `SA11`, and `EWR`                                                   |
+| `AB` | Airbase SHORAD                                                                | `SHORAD`                                                                                           |
+| `IN` | Interceptors from `AirIntercept`                                              | `Flight`                                                                                           |
 
-A group's name is the `name` field of its generation log lines and the `group` field of its `Virtualization` log lines. A virtualized group keeps its names when it respawns, so a recording can show the same group spawning several times. Interceptor names are never reused. The carrier group, its escorts, and the support aircraft keep their Mission Editor names.
+Patrol types are the keys of `UnitTemplates.ScatteredPatrols`.
+
+Names do not record which target an escort guards or where a group sits on the front, so the generation logs do. Erusea frontline platoons log `frontlineIndex` and ISAF platoons `index`, behind-lines SHORAD escorts log their `target`, approach route targets log their `waypoint`, and airbase SHORAD logs its `aerodrome`. A group's name is the `name` field of its generation log lines and the `group` field of its `Virtualization` log lines.
+
+A virtualized group keeps its names when it respawns, so a recording can show the same group spawning several times. Interceptor names are never reused. The carrier group, its escorts, and the support aircraft keep their Mission Editor names.
 
 ## Tests
 

@@ -1,9 +1,11 @@
 -- Group, unit, and static names
 --
 -- Every name the mission scripts give a spawned object is built here, so the
--- naming scheme lives in one place. Names are parts joined by "-". Group names
--- start with the side (ISAF or FRE) and then the system that spawned them, so
--- every label in Tacview reads the same way. AGENTS.md lists the names.
+-- naming scheme lives in one place. Every unit and static is named
+-- "<side>-<system>-<group type>-<group number>-<unit type>-<unit number>",
+-- such as "FRE-AD-SA11-2-LN-3", and its group's name is the first four parts.
+-- The same shape everywhere keeps Tacview labels easy to read. AGENTS.md lists
+-- the systems and group types.
 
 -- Guard against multiple script loads
 if _G.NamesLoaded then
@@ -22,17 +24,26 @@ Names.Side = {
     FRE = "FRE",
 }
 
+---Two-letter code of the system that spawned a group
+---@enum NameSystem
+Names.System = {
+    Frontline = "FL",
+    BehindLines = "BL",
+    ApproachRoute = "AR",
+    AirDefense = "AD",
+    AirbaseDefense = "AB",
+    Interceptors = "IN",
+}
+
+Names.state = {
+    ---Groups named so far by "<side>-<system>-<group type>"
+    ---@type table<string, integer>
+    groupCounts = {},
+}
+
 local SEPARATOR = "-"
-local FRE = Names.Side.FRE
-local FRONT = "Front"
-local REAR = "Rear"
-local ROUTE = "Route"
-local IADS_PREFIX = "IADS"
-local BASE = "Base"
-local INTERCEPT = "Intercept"
-local SHORAD = "SHORAD"
--- Every group name ends in a number; a group with no siblings is number 1
-local ONLY = 1
+local INTERCEPTOR_GROUP_TYPE = "Flight"
+local INTERCEPTOR_UNIT_TYPE = "Fighter"
 
 ---@param ... string|integer Name parts
 ---@return string name The parts joined by SEPARATOR
@@ -40,91 +51,55 @@ local function join(...)
     return table.concat({ ... }, SEPARATOR)
 end
 
+---Name the next group of a type. Numbers count from 1 for each side, system,
+---and group type, so a group with no siblings is number 1.
 ---@param side NameSide
----@param position integer Frontline position
----@param platoon integer 1 for the ISAF platoon; the Erusea platoons facing it count from 1
----@return string name Armor platoon at the frontline position
-function Names:frontArmor(side, position, platoon)
-    return join(side, FRONT, position, "Armor", platoon)
+---@param system NameSystem
+---@param groupType string What the group is, such as "Armor", "Convoy", or "SA11"
+---@return string name
+function Names:group(side, system, groupType)
+    local key = join(side, system, groupType)
+    local number = (self.state.groupCounts[key] or 0) + 1
+    self.state.groupCounts[key] = number
+    return join(key, number)
 end
 
----@param position integer Frontline position
----@return string name Invisible SHORAD behind the position
-function Names:frontSHORAD(position)
-    return join(FRE, FRONT, position, SHORAD, ONLY)
+---Name a unit or static of a group.
+---@param groupName string
+---@param unitType string Role tag from `UnitTemplates:getRoleTag`, or "Static"
+---@param number integer Counts from 1 for each unit type in the group
+---@return string name
+function Names:unit(groupName, unitType, number)
+    return join(groupName, unitType, number)
 end
 
 ---@param groupName string
----@return boolean isFrontline True for groups named by the frontline functions
+---@return boolean isFrontline True for groups named with `Names.System.Frontline`
 function Names:isFrontline(groupName)
     local sep = "%" .. SEPARATOR
-    return string.find(groupName, "^%u+" .. sep .. FRONT .. sep) ~= nil
+    return string.find(groupName, "^%u+" .. sep .. self.System.Frontline .. sep) ~= nil
 end
 
----@param kind string Target kind, such as "Artillery" or a patrol type
----@param index integer
----@return string name Behind-lines target
-function Names:rear(kind, index)
-    return join(FRE, REAR, kind, index)
-end
-
----@param waypoint integer Approach route waypoint
----@param kind string Target kind, such as "Convoy" or a patrol type
----@param index integer
----@return string name Approach route target near the waypoint
-function Names:route(waypoint, kind, index)
-    return join(FRE, ROUTE, "W" .. waypoint, kind, index)
-end
-
----@param siteType string `IADS.siteTypes` key, or "EWR"
----@param index integer
----@return string name SAM site or EWR
-function Names:iads(siteType, index)
-    return join(FRE, IADS_PREFIX, siteType, index)
-end
-
----@param airbaseName string DCS airbase name; characters other than letters and digits are dropped
----@return string name SHORAD group defending the airbase
-function Names:airbaseSHORAD(airbaseName)
-    local compact = string.gsub(airbaseName, "[^%w]", "")
-    return join(FRE, BASE, compact, SHORAD, ONLY)
-end
-
----@param targetName string Name of the group the SHORAD escorts
----@return string name SHORAD escort of the target
-function Names:escort(targetName)
-    return join(targetName, SHORAD, ONLY)
-end
-
----@param compoundName string
----@param index integer
----@return string name Decoration static of the compound
-function Names:static(compoundName, index)
-    return join(compoundName, "Static", index)
+---@return string name Next interceptor flight
+function Names:interceptorGroup()
+    return self:group(self.Side.FRE, self.System.Interceptors, INTERCEPTOR_GROUP_TYPE)
 end
 
 ---@param groupName string
----@param index integer Unit number, within its role when tag is given
----@param tag? string Role tag from `UnitTemplates:getRoleTag`
----@return string name Unit of the group
-function Names:unit(groupName, index, tag)
-    return join(groupName, (tag or "") .. index)
-end
-
----@param index integer Interceptor flights spawned so far, including this one
----@return string name Interceptor flight
-function Names:interceptor(index)
-    return join(FRE, INTERCEPT, index)
+---@param number integer Position in the flight
+---@return string name
+function Names:interceptorUnit(groupName, number)
+    return self:unit(groupName, INTERCEPTOR_UNIT_TYPE, number)
 end
 
 ---Get the interceptor flight of a unit. The pattern matches the exact group
----name, so units of "FRE-Intercept-12" are not matched to "FRE-Intercept-1".
+---name, so units of flight 12 are not matched to flight 1.
 ---@param unitName string
 ---@return string? groupName nil if the unit is not an interceptor
 function Names:interceptorGroupOf(unitName)
     local sep = "%" .. SEPARATOR
-    local pattern = "^(" .. FRE .. sep .. INTERCEPT .. sep .. "%d+)" .. sep .. "%d+$"
-    return string.match(unitName, pattern)
+    local groupPattern = table.concat({ self.Side.FRE, self.System.Interceptors, INTERCEPTOR_GROUP_TYPE, "%d+" }, sep)
+    return string.match(unitName, "^(" .. groupPattern .. ")" .. sep .. INTERCEPTOR_UNIT_TYPE .. sep .. "%d+$")
 end
 
 Logging:create("Names").info("script loaded")

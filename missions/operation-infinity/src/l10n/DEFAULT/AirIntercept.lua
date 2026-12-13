@@ -176,14 +176,12 @@ AirIntercept.state = {
     deadUnits = {},
     ---@type number?
     lastGlobalSpawnTime = nil,
-    ---Interceptor groups spawned so far; numbers the group names
-    groupCount = 0,
 }
 
 local log = Logging:create("AirIntercept")
 
--- Interceptor names come from `Names:interceptor` and `Names:unit`. They are
--- never reused, because removals are de-duplicated by unit name.
+-- Interceptor names come from `Names:interceptorGroup` and `Names:interceptorUnit`.
+-- They are never reused, because removals are de-duplicated by unit name.
 
 ---Get a unit's name. An event initiator can be an object that no longer
 ---exists, whose getName raises an error.
@@ -392,8 +390,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
     local groupID = IDs:getNextGroupID()
-    self.state.groupCount = self.state.groupCount + 1
-    local groupName = Names:interceptor(self.state.groupCount)
+    local groupName = Names:interceptorGroup()
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
@@ -413,7 +410,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
 
         local unit = {
             unitId = unitID,
-            name = Names:unit(groupName, i),
+            name = Names:interceptorUnit(groupName, i),
             type = aircraftType,
             skill = skill,
             x = spawn.x,
@@ -799,7 +796,7 @@ function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
     for i = 1, departure.flightSize do
-        self:handleUnitDeath(Names:unit(groupName, i))
+        self:handleUnitDeath(Names:interceptorUnit(groupName, i))
     end
     local group = Group.getByName(groupName)
     if group and group:isExist() then
