@@ -39,7 +39,7 @@ Every unit and static is named `<side>-<system>-<group type>-<group number>-<uni
 
 - The side is `ISAF` or `FRE` (Federal Republic of Erusea).
 - The system is a two-letter code from `Names.System`, listed below.
-- Group numbers count from 1 for each side, system, and group type, in spawn order. A group with no siblings is number 1.
+- Groups are numbered from 1 for each side, system, and group type, in spawn order.
 - The unit type is the role tag from `UnitTemplates.TypesByRole`, and unit numbers count from 1 for each role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors are `Fighter`, and compound decoration statics are `Static`.
 
 | Code | System                                                                        | Group types                                                                                        |

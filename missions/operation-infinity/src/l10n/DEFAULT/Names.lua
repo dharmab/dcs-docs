@@ -58,8 +58,8 @@ local function join(...)
     return table.concat({ ... }, SEPARATOR)
 end
 
----Name the next group of a type. Numbers count from 1 for each side, system,
----and group type, so a group with no siblings is number 1.
+---Name the next group of a type. Groups are numbered from 1 for each side,
+---system, and group type, in spawn order.
 ---@param side NameSide
 ---@param system NameSystem
 ---@param groupType string What the group is, such as "Armor", "Convoy", or "SA11"
