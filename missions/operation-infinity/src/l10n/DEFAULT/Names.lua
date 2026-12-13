@@ -1,11 +1,18 @@
--- Group, unit, and static names
+-- Unit names
 --
--- Every name the mission scripts give a spawned object is built here, so the
--- naming scheme lives in one place. Every unit and static is named
--- "<side>-<system>-<group type>-<group number>-<unit type>-<unit number>",
--- such as "FRE-AD-SA11-2-LN-3", and its group's name is the first four parts.
--- The same shape everywhere keeps Tacview labels easy to read. AGENTS.md lists
--- the systems and group types.
+-- Every group, vehicle, aircraft, and static object the mission spawns is
+-- named the same way, so names in Tacview read alike. FRE-AD-SA11-2-LN-3 is
+-- the third launcher of the second SA-11 site:
+--
+-- 1. Side: ISAF, or FRE for the Federal Republic of Erusea.
+-- 2. What spawned it: FL frontline, BL behind the lines, AR approach route,
+--    AD air defense, AB airbase defense, or IN interceptors.
+-- 3. Group type and number: SA11-2.
+-- 4. Unit type and number: LN-3. SAM sites have search radars (SR), track
+--    radars (TR), combined search and track radars (STR), launchers (LN), and
+--    command posts (CP).
+--
+-- The group's name is the first three parts, FRE-AD-SA11-2.
 
 -- Guard against multiple script loads
 if _G.NamesLoaded then

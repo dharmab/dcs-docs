@@ -43,9 +43,6 @@ local EWR_MAX_DISTANCE_METERS = 40000
 
 local log = Logging:create("BattlefieldGeneration")
 
-local FRE = Names.Side.FRE
-local System = Names.System
-
 ---Placement outcomes by target kind, then by outcome, for the summary at the
 ---end of generation. Outcome is `placed` or the reason the target was skipped.
 ---@type table<string, table<string, integer>>
@@ -522,7 +519,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             end
         )
 
-        local eruseaName = Names:group(FRE, System.Frontline, "Armor")
+        local eruseaName = Names:group(Names.Side.FRE, Names.System.Frontline, "Armor")
         if eruseaSpreadPos and eruseaUnits then
             recordPlacement("eruseaPlatoon", "placed", {
                 name = eruseaName,
@@ -571,7 +568,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         concentrations[#concentrations + 1] = { groups = eruseaGroups }
     end
 
-    local isafName = Names:group(Names.Side.ISAF, System.Frontline, "Armor")
+    local isafName = Names:group(Names.Side.ISAF, Names.System.Frontline, "Armor")
     recordPlacement("frontlinePlatoon", "placed", {
         name = isafName,
         index = index,
@@ -641,7 +638,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
         if validPos and units then
             -- Invisible so ISAF platoons in gun range cannot target it, like
             -- the Erusea platoons
-            local name = Names:group(FRE, System.Frontline, "SHORAD")
+            local name = Names:group(Names.Side.FRE, Names.System.Frontline, "SHORAD")
             Virtualization:registerGroup(redGroundGroup(name, validPos, units), { invisible = true })
         end
     end
@@ -767,7 +764,7 @@ local function generateTargetSHORAD(targetName, center)
             and hasFrontline
             and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
         if pos and units and not tooCloseToFront then
-            local name = Names:group(FRE, System.BehindLines, "SHORAD")
+            local name = Names:group(Names.Side.FRE, Names.System.BehindLines, "SHORAD")
             local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
             local outcome = vGroup and "placed" or "overBudget"
             recordPlacement("targetSHORAD", outcome, {
@@ -905,7 +902,7 @@ function BattlefieldGeneration:generateConvoy()
     local pos, units = placeWithRetries(randomBehindLinesAnchor, function(anchor)
         return Terrain:findRoadLayout(anchor, CONVOY_ROAD_SEARCH_RADIUS_METERS, buildRoadConvoyUnits)
     end)
-    local name = Names:group(FRE, System.BehindLines, "Convoy")
+    local name = Names:group(Names.Side.FRE, Names.System.BehindLines, "Convoy")
     if not pos or not units then
         recordPlacement("convoy", "noRoad", { name = name })
         return
@@ -1058,7 +1055,7 @@ function BattlefieldGeneration:generateArtilleryBattery()
         end
         return candidatePos, candidateUnits
     end)
-    local name = Names:group(FRE, System.BehindLines, "Artillery")
+    local name = Names:group(Names.Side.FRE, Names.System.BehindLines, "Artillery")
     if not pos or not units then
         -- No flat, open position behind the front and in range of the target
         recordPlacement("artillery", "noPosition", { name = name, battery = battery.name })
@@ -1100,7 +1097,7 @@ function BattlefieldGeneration:generatePatrolGroup()
     local place = formationPlacer(template, formation, patrolHeading, PATROL_SEARCH_RADIUS_METERS, PATROL_SPACING_METERS)
     local pos, units = placeWithRetries(randomBehindLinesAnchor, place)
     -- Use patrol type in group name for variety
-    local name = Names:group(FRE, System.BehindLines, patrolType)
+    local name = Names:group(Names.Side.FRE, Names.System.BehindLines, patrolType)
     if not pos or not units then
         recordPlacement("patrol", "noTerrain", { name = name })
         return
@@ -1330,7 +1327,7 @@ end
 function BattlefieldGeneration:generateSupplyDepot()
     return generateCompound({
         template = UnitTemplates.SupplyDepot,
-        name = Names:group(FRE, System.BehindLines, "Depot"),
+        name = Names:group(Names.Side.FRE, Names.System.BehindLines, "Depot"),
         kind = "supplyDepot",
         hint = "SUPPLY DEPOT",
         pickAnchor = randomCompoundAnchor,
@@ -1343,7 +1340,7 @@ end
 function BattlefieldGeneration:generateEncampment()
     return generateCompound({
         template = UnitTemplates.Encampment,
-        name = Names:group(FRE, System.BehindLines, "Encampment"),
+        name = Names:group(Names.Side.FRE, Names.System.BehindLines, "Encampment"),
         kind = "encampment",
         hint = "ENCAMPMENT",
         pickAnchor = randomCompoundAnchor,
@@ -1368,7 +1365,7 @@ function BattlefieldGeneration:generateRepairPoint()
     end
     return generateCompound({
         template = UnitTemplates.RepairPoint,
-        name = Names:group(FRE, System.BehindLines, "RepairPoint"),
+        name = Names:group(Names.Side.FRE, Names.System.BehindLines, "RepairPoint"),
         kind = "repairPoint",
         hint = "REPAIR POINT",
         pickAnchor = pickAnchor,
@@ -1418,7 +1415,7 @@ function BattlefieldGeneration:generateFuelStorage()
         }
     )
     local pos, units = placeWithRetries(pickAnchor, place)
-    local name = Names:group(FRE, System.BehindLines, "FuelStorage")
+    local name = Names:group(Names.Side.FRE, Names.System.BehindLines, "FuelStorage")
     if not pos or not units then
         recordPlacement("fuelStorage", "noTerrain", { name = name })
         return
@@ -1656,7 +1653,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     end
 
     local label, place = APPROACH_ROUTE_TARGETS_BY_TYPE[item.type].roll()
-    local groupName = Names:group(FRE, System.ApproachRoute, label)
+    local groupName = Names:group(Names.Side.FRE, Names.System.ApproachRoute, label)
     local pos, units = placeWithRetries(pickAnchor, place, true)
     if not pos or not units then
         recordPlacement("approachRoute", "noTerrain", { name = groupName, waypoint = item.waypointIndex })
@@ -1840,7 +1837,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
         return self:buildSAMUnits(samType, template, candidate)
     end
 
-    local name = Names:group(FRE, System.AirDefense, samType)
+    local name = Names:group(Names.Side.FRE, Names.System.AirDefense, samType)
     local pos, units = nil, nil
     if anchor then
         pos, units = findAirDefenseLayout(
@@ -2154,7 +2151,7 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
                 pos, units = findEWRLayout(aerodrome, ctx.template, EWR_MAX_SLOPE_DEGREES)
             end
 
-            local name = Names:group(FRE, System.AirDefense, "EWR")
+            local name = Names:group(Names.Side.FRE, Names.System.AirDefense, "EWR")
             if not pos or not units then
                 recordPlacement("ewr", "noTerrain", { name = name })
                 return
@@ -2232,7 +2229,7 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
         { maxSlope = AIRBASE_SHORAD_MAX_SLOPE_DEGREES }
     )
 
-    local groupName = Names:group(FRE, System.AirbaseDefense, "SHORAD")
+    local groupName = Names:group(Names.Side.FRE, Names.System.AirbaseDefense, "SHORAD")
 
     if not pos or not units then
         recordPlacement("airbaseSHORAD", "noTerrain", { name = groupName, aerodrome = aerodrome.name })
