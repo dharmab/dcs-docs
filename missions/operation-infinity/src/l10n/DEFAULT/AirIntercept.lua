@@ -180,9 +180,6 @@ AirIntercept.state = {
 
 local log = Logging:create("AirIntercept")
 
--- Interceptor names come from `Names:interceptorGroup` and `Names:interceptorUnit`.
--- They are never reused, because removals are de-duplicated by unit name.
-
 ---Get a unit's name. An event initiator can be an object that no longer
 ---exists, whose getName raises an error.
 ---@param unit Unit?
