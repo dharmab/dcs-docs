@@ -199,7 +199,7 @@ local function checkTargetSHORAD(difficulty)
         byName[vGroup.name] = vGroup
     end
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
-        local targetName = vGroup.name:match("^(FRE%-Rear%-%a+%-%d+)%-SHORAD$")
+        local targetName = vGroup.name:match("^(FRE%-Rear%-%a+%-%d+)%-SHORAD%-1$")
         if targetName then
             local target = byName[targetName]
             h.ok(target ~= nil, vGroup.name .. " has no target " .. targetName)

@@ -27,7 +27,7 @@ h.test("ISAF platoons are scenery and Erusea frontline groups cannot be targeted
     for _, seed in ipairs(SEEDS) do
         local env = h.load({ seed = seed })
         h.generate(env, "Normal", "180", "northeast")
-        local isaf = frontlineGroups("ISAF%-Front%-%d+%-Armor$")
+        local isaf = frontlineGroups("ISAF%-Front%-%d+%-Armor%-1$")
         h.ok(#isaf > 0, "no ISAF platoons (seed " .. seed .. ")")
         for _, vGroup in ipairs(isaf) do
             h.ok(vGroup.options.invisible and vGroup.options.immortal, vGroup.name .. " is not immortal and invisible")
@@ -38,7 +38,7 @@ h.test("ISAF platoons are scenery and Erusea frontline groups cannot be targeted
             )
         end
         local erusea = frontlineGroups("FRE%-Front%-%d+%-Armor%-%d+$")
-        for _, vGroup in ipairs(frontlineGroups("FRE%-Front%-%d+%-SHORAD$")) do
+        for _, vGroup in ipairs(frontlineGroups("FRE%-Front%-%d+%-SHORAD%-1$")) do
             erusea[#erusea + 1] = vGroup
         end
         h.ok(#erusea > 0, "no Erusea frontline groups (seed " .. seed .. ")")
@@ -53,7 +53,7 @@ h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", functi
     local env = h.load()
     h.generate(env, "Normal", "180", "northeast")
     local isafGroup
-    for _, vGroup in ipairs(frontlineGroups("ISAF%-Front%-%d+%-Armor$")) do
+    for _, vGroup in ipairs(frontlineGroups("ISAF%-Front%-%d+%-Armor%-1$")) do
         local hasFireTargets = #vGroup.fireTargets > 0
         if hasFireTargets then
             isafGroup = vGroup
@@ -166,7 +166,7 @@ h.test("frontline platoons have an ammo truck near every unit", function()
         for _, seed in ipairs(SEEDS) do
             local env = h.load({ seed = seed })
             h.generate(env, "Normal", combo.playtime, combo.region)
-            local platoons = frontlineGroups("ISAF%-Front%-%d+%-Armor$")
+            local platoons = frontlineGroups("ISAF%-Front%-%d+%-Armor%-1$")
             for _, vGroup in ipairs(frontlineGroups("FRE%-Front%-%d+%-Armor%-%d+$")) do
                 platoons[#platoons + 1] = vGroup
             end

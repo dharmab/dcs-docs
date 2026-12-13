@@ -33,22 +33,22 @@ log.info("group spawned", { group = vGroup.name, units = #units })
 
 ## Group and Unit Names
 
-Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Generated group names start with the side, `ISAF` or `FRE` (Federal Republic of Erusea), then the system that spawned them, so every Tacview label reads the same way. Tests match names with literal patterns instead of calling `Names`, so they check the scheme itself.
+Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Generated group names start with the side, `ISAF` or `FRE` (Federal Republic of Erusea), then the system that spawned them, and end in a number, so every Tacview label reads the same way. A group with no siblings is number 1. Tests match names with literal patterns instead of calling `Names`, so they check the scheme itself.
 
 Ground units are named `<group>-<role><N>`, such as `FRE-IADS-SA11-2-LN3` or `FRE-Front-3-Armor-2-Tank1`. The role tag comes from `UnitTemplates.TypesByRole`, and N counts units of that role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors and statics are named `<group>-<N>`.
 
 | Name                             | Spawned by                                                    |
 | -------------------------------- | ------------------------------------------------------------- |
-| `ISAF-Front-<n>-Armor`           | ISAF armor platoon at frontline position n, scenery           |
-| `FRE-Front-<n>-Armor-<m>`        | Erusea armor platoons facing `ISAF-Front-<n>-Armor`           |
-| `FRE-Front-<n>-SHORAD`           | Invisible SHORAD behind frontline position n                  |
+| `ISAF-Front-<n>-Armor-1`         | ISAF armor platoon at frontline position n, scenery           |
+| `FRE-Front-<n>-Armor-<m>`        | Erusea armor platoons facing `ISAF-Front-<n>-Armor-1`         |
+| `FRE-Front-<n>-SHORAD-1`         | Invisible SHORAD behind frontline position n                  |
 | `FRE-Rear-<kind>-<n>`            | Behind-lines target                                           |
-| `FRE-Rear-<kind>-<n>-SHORAD`     | SHORAD escort of that target                                  |
+| `FRE-Rear-<kind>-<n>-SHORAD-1`   | SHORAD escort of that target                                  |
 | `FRE-Rear-<kind>-<n>-Static-<N>` | Decoration statics of a depot, encampment, or repair point    |
 | `FRE-Route-W<w>-<kind>-<n>`      | Approach route target near waypoint w, in deep strike regions |
 | `FRE-IADS-<site type>-<n>`       | SAM site, such as `FRE-IADS-SA11-2`                           |
 | `FRE-IADS-EWR-<n>`               | EWR                                                           |
-| `FRE-Base-<airbase>-SHORAD`      | Airbase SHORAD                                                |
+| `FRE-Base-<airbase>-SHORAD-1`    | Airbase SHORAD                                                |
 | `FRE-Intercept-<n>`              | The nth interceptor flight from `AirIntercept`                |
 
 Behind-lines kinds are `Artillery`, `Convoy`, `Depot`, `Encampment`, `RepairPoint`, `FuelStorage`, and the patrol types in `UnitTemplates.ScatteredPatrols`. Approach route kinds are the patrol types, `Armor`, `Convoy`, and `Checkpoint`.

@@ -15,10 +15,15 @@ _G.NamesLoaded = true
 ---Builds the names of spawned groups, units, and statics.
 Names = {}
 
+---Side prefixes: ISAF (blue) and the Federal Republic of Erusea (red)
+---@enum NameSide
+Names.Side = {
+    ISAF = "ISAF",
+    FRE = "FRE",
+}
+
 local SEPARATOR = "-"
--- Side prefixes: ISAF (blue) and the Federal Republic of Erusea (red)
-local ISAF = "ISAF"
-local FRE = "FRE"
+local FRE = Names.Side.FRE
 local FRONT = "Front"
 local REAR = "Rear"
 local ROUTE = "Route"
@@ -26,6 +31,8 @@ local IADS_PREFIX = "IADS"
 local BASE = "Base"
 local INTERCEPT = "Intercept"
 local SHORAD = "SHORAD"
+-- Every group name ends in a number; a group with no siblings is number 1
+local ONLY = 1
 
 ---@param ... string|integer Name parts
 ---@return string name The parts joined by SEPARATOR
@@ -33,23 +40,18 @@ local function join(...)
     return table.concat({ ... }, SEPARATOR)
 end
 
+---@param side NameSide
 ---@param position integer Frontline position
----@return string name ISAF armor platoon at the position
-function Names:frontISAFArmor(position)
-    return join(ISAF, FRONT, position, "Armor")
-end
-
----@param position integer Frontline position
----@param platoon integer Platoon number among those facing the position
----@return string name Erusea armor platoon facing the ISAF platoon at the position
-function Names:frontFREArmor(position, platoon)
-    return join(FRE, FRONT, position, "Armor", platoon)
+---@param platoon integer 1 for the ISAF platoon; the Erusea platoons facing it count from 1
+---@return string name Armor platoon at the frontline position
+function Names:frontArmor(side, position, platoon)
+    return join(side, FRONT, position, "Armor", platoon)
 end
 
 ---@param position integer Frontline position
 ---@return string name Invisible SHORAD behind the position
 function Names:frontSHORAD(position)
-    return join(FRE, FRONT, position, SHORAD)
+    return join(FRE, FRONT, position, SHORAD, ONLY)
 end
 
 ---@param groupName string
@@ -85,13 +87,13 @@ end
 ---@return string name SHORAD group defending the airbase
 function Names:airbaseSHORAD(airbaseName)
     local compact = string.gsub(airbaseName, "[^%w]", "")
-    return join(FRE, BASE, compact, SHORAD)
+    return join(FRE, BASE, compact, SHORAD, ONLY)
 end
 
 ---@param targetName string Name of the group the SHORAD escorts
 ---@return string name SHORAD escort of the target
 function Names:escort(targetName)
-    return join(targetName, SHORAD)
+    return join(targetName, SHORAD, ONLY)
 end
 
 ---@param compoundName string
