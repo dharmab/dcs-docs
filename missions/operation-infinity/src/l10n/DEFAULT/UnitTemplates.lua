@@ -178,14 +178,19 @@ UnitTemplates.AirbaseSHORAD = {
     },
 }
 
----Fighter types, skills, and payloads by difficulty.
+---Fighter types, skills, and payloads by difficulty. Frontline fighters
+---launch from the airfield nearest the intruders. Long-range interceptors
+---launch from airfields behind it (see AirIntercept). A type can be in both
+---lists.
 UnitTemplates.Fighters = {
     VeryEasy = {
-        types = {},
+        frontlineTypes = {},
+        longRangeTypes = {},
         maxAirborne = 0,
     },
     Easy = {
-        types = { "MiG-21Bis", "F-5E", "F-5E-3" },
+        frontlineTypes = { "MiG-21Bis", "F-5E", "F-5E-3" },
+        longRangeTypes = { "MiG-21Bis", "MiG-25PD", "Tornado IDS" },
         skills = { "Average", "Good", "High" },
         maxAirborne = 2,
         payloads = {
@@ -199,6 +204,30 @@ UnitTemplates.Fighters = {
                 fuel = 2280,
                 flare = 0,
                 chaff = 0,
+                gun = 100,
+            },
+            ["MiG-25PD"] = {
+                pylons = {
+                    [1] = { CLSID = "{APU-60-1_R_60M}" },
+                    [2] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
+                    [3] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
+                    [4] = { CLSID = "{APU-60-1_R_60M}" },
+                },
+                fuel = 15245,
+                flare = 0,
+                chaff = 0,
+                gun = 0,
+            },
+            ["Tornado IDS"] = {
+                pylons = {
+                    [2] = { CLSID = "{EF124821-F9BB-4314-A153-E0E2FE1162C4}" },
+                    [3] = { CLSID = "{AIM-9P5}" },
+                    [10] = { CLSID = "{AIM-9P5}" },
+                    [11] = { CLSID = "{EF124821-F9BB-4314-A153-E0E2FE1162C4}" },
+                },
+                fuel = 4663,
+                flare = 45,
+                chaff = 90,
                 gun = 100,
             },
             ["F-5E"] = {
@@ -226,7 +255,8 @@ UnitTemplates.Fighters = {
         },
     },
     Normal = {
-        types = { "MiG-29A", "MiG-29S", "M-2000C", "F-16A" },
+        frontlineTypes = { "MiG-29A", "MiG-29S", "F-16A" },
+        longRangeTypes = { "MiG-29S", "M-2000C", "MiG-25PD" },
         skills = { "Good", "High", "Excellent" },
         maxAirborne = 4,
         payloads = {
@@ -258,6 +288,18 @@ UnitTemplates.Fighters = {
                 chaff = 30,
                 gun = 100,
             },
+            ["MiG-25PD"] = {
+                pylons = {
+                    [1] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
+                    [2] = { CLSID = "{4EDBA993-2E34-444C-95FB-549300BF7CAF}" },
+                    [3] = { CLSID = "{4EDBA993-2E34-444C-95FB-549300BF7CAF}" },
+                    [4] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
+                },
+                fuel = 15245,
+                flare = 0,
+                chaff = 0,
+                gun = 0,
+            },
             ["M-2000C"] = {
                 pylons = {
                     [1] = { CLSID = "{MMagicII}" },
@@ -288,7 +330,8 @@ UnitTemplates.Fighters = {
         },
     },
     Hard = {
-        types = { "F-15C", "Su-27", "F-16C_50", "FA-18C_hornet", "J-11A" },
+        frontlineTypes = { "F-16C_50", "FA-18C_hornet" },
+        longRangeTypes = { "F-15C", "Su-27", "J-11A" },
         skills = { "High", "Excellent" },
         maxAirborne = 6,
         payloads = {
@@ -973,6 +1016,35 @@ local DEFAULT_ROLE_TAG = "Unit"
 ---@return string tag DEFAULT_ROLE_TAG if the type has no tag
 function UnitTemplates:getRoleTag(unitType)
     return self.RoleTags[unitType] or DEFAULT_ROLE_TAG
+end
+
+---@alias FighterRole "frontline"|"longRange"|"all"
+
+---Get the fighter types of a role. "all" is both lists without duplicates.
+---@param difficulty string
+---@param role FighterRole
+---@return string[] types Empty if the difficulty has no fighters
+function UnitTemplates:getFighterTypes(difficulty, role)
+    local config = self.Fighters[difficulty]
+    if not config then
+        return {}
+    end
+    if role == "frontline" then
+        return config.frontlineTypes
+    end
+    if role == "longRange" then
+        return config.longRangeTypes
+    end
+    local types, seen = {}, {}
+    for _, list in ipairs({ config.frontlineTypes, config.longRangeTypes }) do
+        for _, fighterType in ipairs(list) do
+            if not seen[fighterType] then
+                seen[fighterType] = true
+                types[#types + 1] = fighterType
+            end
+        end
+    end
+    return types
 end
 
 ---@param difficulty string

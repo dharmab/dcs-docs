@@ -111,7 +111,7 @@ After changing a card, run `uv run python render_kneeboard.py` to re-render the 
 
 ## Gotchas
 
-- The intercept zone is built after generation (`OperationInfinity:buildInterceptZone`). Launch airfields are chosen by `getInterceptAirfields`.
+- The intercept zone is built after generation (`OperationInfinity:buildInterceptZone`). Launch airfields are chosen by `getInterceptAirfields`, ordered front to rear by distance from Krymsk. `AirIntercept:planLaunch` reads that order to find rear airfields.
 - Interceptors start hot at parking (`TakeOffParkingHot`), because in multiplayer DCS turns every AI runway start into a hot parking start. DCS picks the spot and the flight can taxi for minutes (server test, 2026-12-10). AI stops on a damaged runway or a blocked taxiway, so `checkDeparture` in `AirIntercept.lua` removes stuck interceptors and closes their airfield. `S_EVENT_TAKEOFF` fires several seconds after liftoff, so it also checks `inAir()`.
 - Interceptors read their spawn point from the airbase at runtime. A route point off the airdrome makes DCS air-start the group.
 - Interceptor removal can fire DEAD, CRASH, UNIT_LOST, and LAND for one aircraft; removals are de-duplicated by unit name.
