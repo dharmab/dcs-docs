@@ -4,9 +4,10 @@
 | -------- | ----------- |
 | 255.1 AM | STRIKE      |
 | 255.3 AM | MAGIC       |
-| 254.1 AM | KRYMSK TWR  |
-| 254.3 AM | KRYMSK GND  |
-| 254.5 AM | KRYMSK RDR  |
+| 255.7 AM | C2          |
+| 254.1 AM | TOWER       |
+| 254.3 AM | GROUND      |
+| 254.5 AM | CENTER      |
 | 254.7 AM | STENNIS     |
 | 270.5 AM | TEXACO 1-1  |
 | 270.7 AM | SHELL 1-1   |
@@ -21,7 +22,6 @@
 | 261.3 AM | BLUE 2      |
 | 261.5 AM | BLUE 3      |
 | 261.7 AM | BLUE 4      |
-| 261.9 AM | BLUE 5      |
 | 262.1 AM | GREEN 1     |
 | 262.3 AM | GREEN 2     |
 | 262.5 AM | GREEN 3     |
