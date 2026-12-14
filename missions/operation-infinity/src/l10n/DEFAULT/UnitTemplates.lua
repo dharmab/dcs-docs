@@ -922,6 +922,59 @@ function UnitTemplates:getSubstitute(unitType, chance)
     return unitType
 end
 
+---Ground unit types by the role tag in their unit names. SAM is a self-contained
+---short-range SAM vehicle; SR, TR, STR, LN, and CP are parts of a SAM site.
+---@type table<string, string[]>
+UnitTemplates.TypesByRole = {
+    Tank = { "T-72B", "T-80UD", "Leclerc", "Leopard-2", "Challenger2", "M-1 Abrams" },
+    IFV = { "BMP-2", "BMP-3", "Marder", "MCV-80", "M-2 Bradley" },
+    APC = { "BTR-80" },
+    Scout = { "BRDM-2", "Cobra" },
+    ATGM = { "BRDM-2_malyutka", "VAB_Mephisto" },
+    Inf = { "Soldier AK", "Infantry AK" },
+    MANPADS = { "SA-18 Igla manpad", "Soldier stinger" },
+    AAA = { "ZSU-23-4 Shilka", "Gepard", "Vulcan", "Ural-375 ZU-23", "ZU-23 Emplacement", "ZU-23 Emplacement Closed" },
+    SAM = { "Strela-10M3", "Strela-1 9P31", "Osa 9A33 ln", "Tor 9A331", "2S6 Tunguska" },
+    SR = { "p-19 s-125 sr", "SA-11 Buk SR 9S18M1", "S-300PS 64H6E sr", "S-300PS 40B6MD sr" },
+    TR = { "snr s-125 tr", "SNR_75V", "S-300PS 40B6M tr" },
+    STR = { "Kub 1S91 str" },
+    LN = {
+        "5p73 s-125 ln",
+        "S_75M_Volhov",
+        "Kub 2P25 ln",
+        "SA-11 Buk LN 9A310M1",
+        "S-300PS 5P85C ln",
+        "S-300PS 5P85D ln",
+    },
+    CP = { "SA-11 Buk CC 9S470M1", "S-300PS 54K6 cp", "Ural-375 PBU" },
+    EWR = { "1L13 EWR", "55G6 EWR" },
+    Arty = { "SAU Akatsia", "SAU Msta", "SAU Gvozdika" },
+    MLRS = { "Grad-URAL", "Uragan_BM-27", "Smerch_HE" },
+    Truck = { "Ural-375", "Ural-4320T", "GAZ-66", "KAMAZ Truck", "CHAP_M1083" },
+    Fuel = { "ATZ-10" },
+    Car = { "UAZ-469" },
+}
+
+---Role tag by unit type, built from `UnitTemplates.TypesByRole`.
+---@type table<string, string>
+UnitTemplates.RoleTags = {}
+for tag, types in pairs(UnitTemplates.TypesByRole) do
+    for _, unitType in ipairs(types) do
+        assert(not UnitTemplates.RoleTags[unitType], unitType .. " has two role tags")
+        UnitTemplates.RoleTags[unitType] = tag
+    end
+end
+
+-- Fallback tag for a type missing from `UnitTemplates.RoleTags`
+local DEFAULT_ROLE_TAG = "Unit"
+
+---Get the role tag of a ground unit type for its unit name.
+---@param unitType string
+---@return string tag DEFAULT_ROLE_TAG if the type has no tag
+function UnitTemplates:getRoleTag(unitType)
+    return self.RoleTags[unitType] or DEFAULT_ROLE_TAG
+end
+
 ---@param difficulty string
 ---@return string skill "Average" if the difficulty has no fighter skills
 function UnitTemplates:getRandomSkill(difficulty)

@@ -14,6 +14,7 @@ Harness.scripts = {
     "Logging",
     "Measure",
     "IDs",
+    "Names",
     "MissionFile",
     "Tasks",
     "Spatial",

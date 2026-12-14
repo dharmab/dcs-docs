@@ -10,7 +10,7 @@ Style:
 
 - `array[#array + 1] = value`, not `table.insert()`
 - Name all magic numbers except -1, 0, and 1 as constants
-- Use `Logging`, `Measure`, `IDs`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
+- Use `Logging`, `Measure`, `IDs`, `Names`, `MissionFile`, `Tasks`, and `Spatial` for shared functionality
 - Store quantities in meters, m/s, and radians. Convert other units with the `Measure` fields (`20000 * Measure.foot`) and round for display with `Measure.toFeet` and the other `to` functions
 
 ## Logging
@@ -30,6 +30,32 @@ log.info("group spawned", { group = vGroup.name, units = #units })
 - The event is a short plain phrase, such as `"target skipped"`; there is no separate message. Put values in fields, not in the event. Field keys are camelCase. Name fields in display units with the unit, such as `courseDegrees`. Write positions with `Logging.position`.
 - `log.with({ group = name })` returns a logger that adds the fields to every line, so one query on `group` returns that group's history.
 - Test log lines with `env.logHasEvent(event, text)` in `tests/dcs_mock.lua`, not with message text.
+
+## Group and Unit Names
+
+Build every group, unit, and static name with `Names` (`src/l10n/DEFAULT/Names.lua`), not with string concatenation. Tests match names with literal patterns, not by calling `Names`.
+
+Every unit and static is named `<side>-<system>-<group type>-<group number>-<unit type>-<unit number>`, such as `FRE-AD-SA11-2-LN-3`. Its group is named by the first four parts, such as `FRE-AD-SA11-2`.
+
+- The side is `ISAF` or `FRE` (Federal Republic of Erusea).
+- The system is a two-letter code from `Names.System`, listed below.
+- Groups are numbered from 1 for each side, system, and group type, in spawn order.
+- The unit type is the role tag from `UnitTemplates.TypesByRole`, and unit numbers count from 1 for each role in the group. SAM site parts are `SR` (search radar), `TR` (track radar), `STR` (search and track radar), `LN` (launcher), and `CP` (command post). A new ground unit type needs a tag; `generation_test.lua` fails without one. Interceptors are `Fighter`, and compound decoration statics are `Static`.
+
+| Code | System                                                                        | Group types                                                                                        |
+| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `FL` | Frontline: ISAF and Erusea armor platoons, and SHORAD behind the Erusea lines | `Armor`, `SHORAD`                                                                                  |
+| `BL` | Behind-lines targets and their SHORAD escorts                                 | `Artillery`, `Convoy`, `Depot`, `Encampment`, `RepairPoint`, `FuelStorage`, patrol types, `SHORAD` |
+| `AR` | Approach route targets, in deep strike regions                                | Patrol types, `Armor`, `Convoy`, `Checkpoint`                                                      |
+| `AD` | SAM sites and EWRs                                                            | `IADS.siteTypes` keys, such as `SA11`, and `EWR`                                                   |
+| `AB` | Airbase SHORAD                                                                | `SHORAD`                                                                                           |
+| `IN` | Interceptors from `AirIntercept`                                              | `Flight`                                                                                           |
+
+Patrol types are the keys of `UnitTemplates.ScatteredPatrols`.
+
+The generation logs record what names leave out. Erusea frontline platoons log `frontlineIndex` and ISAF platoons `index`, behind-lines SHORAD escorts log their `target`, approach route targets log their `waypoint`, and airbase SHORAD logs its `aerodrome`. A group's name is the `name` field of its generation log lines and the `group` field of its `Virtualization` log lines.
+
+A virtualized group keeps its names when it respawns. Interceptor names are never reused. The carrier group, its escorts, and the support aircraft keep their Mission Editor names.
 
 ## Tests
 

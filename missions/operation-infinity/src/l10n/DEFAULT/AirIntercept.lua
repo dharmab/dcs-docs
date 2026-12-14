@@ -180,18 +180,6 @@ AirIntercept.state = {
 
 local log = Logging:create("AirIntercept")
 
-local INTERCEPTOR_PREFIX = "Erusea-Interceptor-"
--- Unit names are "<groupName>-<N>" and group names are INTERCEPTOR_PREFIX
--- followed by the group ID. The pattern matches the exact group name, so
--- "Erusea-Interceptor-1" does not match units of "Erusea-Interceptor-12".
-local INTERCEPTOR_UNIT_PATTERN = "^(Erusea%-Interceptor%-%d+)%-%d+$"
-
----@param unitName string
----@return string? groupName nil if the unit is not an interceptor
-local function interceptorGroupName(unitName)
-    return string.match(unitName, INTERCEPTOR_UNIT_PATTERN)
-end
-
 ---Get a unit's name. An event initiator can be an object that no longer
 ---exists, whose getName raises an error.
 ---@param unit Unit?
@@ -399,7 +387,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
     local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
 
     local groupID = IDs:getNextGroupID()
-    local groupName = INTERCEPTOR_PREFIX .. groupID
+    local groupName = Names:interceptorGroup()
 
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
 
@@ -419,7 +407,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
 
         local unit = {
             unitId = unitID,
-            name = groupName .. "-" .. i,
+            name = Names:interceptorUnit(groupName, i),
             type = aircraftType,
             skill = skill,
             x = spawn.x,
@@ -684,7 +672,7 @@ function AirIntercept:handleUnitTakeoff(unit)
     if not unitName then
         return
     end
-    local groupName = interceptorGroupName(unitName)
+    local groupName = Names:interceptorGroupOf(unitName)
     local departure = groupName and self.state.departures[groupName]
     if departure then
         self:markAirborne(departure, unitName, timer.getTime())
@@ -805,7 +793,7 @@ function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
     for i = 1, departure.flightSize do
-        self:handleUnitDeath(groupName .. "-" .. i)
+        self:handleUnitDeath(Names:interceptorUnit(groupName, i))
     end
     local group = Group.getByName(groupName)
     if group and group:isExist() then
@@ -842,7 +830,7 @@ function AirIntercept:handleUnitLanded(unit)
     local LANDED_DESPAWN_DELAY_SECONDS = 60
 
     local unitName = safeUnitName(unit)
-    if not unitName or not interceptorGroupName(unitName) then
+    if not unitName or not Names:interceptorGroupOf(unitName) then
         return
     end
 
@@ -862,7 +850,7 @@ end
 ---@param unitName string "<groupName>-<N>"
 ---@return string? groupName nil if the unit is not an interceptor or is already gone
 function AirIntercept:markUnitGone(unitName)
-    local groupName = interceptorGroupName(unitName)
+    local groupName = Names:interceptorGroupOf(unitName)
     if not groupName then
         return nil
     end
