@@ -226,7 +226,7 @@ UnitTemplates.Fighters = {
         },
     },
     Normal = {
-        types = { "MiG-29A", "MiG-29S", "Mirage 2000-5", "F-16A" },
+        types = { "MiG-29A", "MiG-29S", "M-2000C", "F-16A" },
         skills = { "Good", "High", "Excellent" },
         maxAirborne = 4,
         payloads = {
@@ -258,16 +258,16 @@ UnitTemplates.Fighters = {
                 chaff = 30,
                 gun = 100,
             },
-            ["Mirage 2000-5"] = {
+            ["M-2000C"] = {
                 pylons = {
-                    [1] = { CLSID = "{Matra_Magic_II}" },
-                    [2] = { CLSID = "{Matra_Super_530D}" },
-                    [5] = { CLSID = "{M2000_RPL_522}" },
-                    [8] = { CLSID = "{Matra_Super_530D}" },
-                    [9] = { CLSID = "{Matra_Magic_II}" },
+                    [1] = { CLSID = "{MMagicII}" },
+                    [2] = { CLSID = "{Matra_S530D}" },
+                    [5] = { CLSID = "{M2KC_RPL_522}" },
+                    [8] = { CLSID = "{Matra_S530D}" },
+                    [9] = { CLSID = "{MMagicII}" },
                 },
                 fuel = 3165,
-                flare = 112,
+                flare = 16,
                 chaff = 112,
                 gun = 100,
             },
