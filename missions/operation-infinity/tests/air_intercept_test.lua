@@ -897,7 +897,8 @@ h.test("no aircraft launch when both parts of a split wave are cooling down", fu
     env.advance(AirIntercept.config.checkInterval)
     h.eq(#interceptorGroups(env), 0, "interceptor groups")
     h.eq(AirIntercept.state.lastGlobalSpawnTime, nil, "global cooldown started")
-    h.eq(#env.logEvents("launch blocked", "airfieldCooldown"), 2, "blocked parts logged")
+    h.eq(#env.logEvents("launch blocked", "airfieldCooldown"), 1, "blocked front part logged")
+    h.eq(#env.logEvents("launch blocked", "rearAirfieldsCoolingDown"), 1, "blocked rear part logged")
 end)
 
 h.test("a split part that fails to spawn does not stop the other part", function()
@@ -955,7 +956,53 @@ h.test("a rear launch uses the nearest rear airfield when every rear airfield is
     local launch = onlyPart(AirIntercept:planLaunch(airfield("Kobuleti"), intruders, 1))
     h.eq(launch.airfield.name, "Kutaisi")
     h.eq(launch.role, "longRange")
-    h.ok(env.logHasEvent("rear airfield fallback", "allRearAirfieldsThreatened"), "fallback not logged")
+    h.ok(env.logHasEvent("rear airfield fallback", "allReadyRearAirfieldsThreatened"), "fallback not logged")
+end)
+
+h.test("a rear launch skips rear airfields that are cooling down", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    AirIntercept.config.waveSplitChance = 0
+    startCooldown("Tbilisi-Lochini")
+    local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intrudersOver(env, "Kutaisi"), 2))
+    h.eq(launch.airfield.name, "Mozdok", "Tbilisi is the nearest rear airfield but is cooling down")
+    h.eq(launch.role, "longRange")
+    h.ok(env.logHasEvent("rear airfield skipped", "airfieldCooldown"), "skip not logged")
+end)
+
+h.test("a wave that does not split does not launch while its airfield is cooling down", function()
+    local env = setup("Hard")
+    AirIntercept.config.waveSplitChance = 0
+    local intruders = intrudersOver(env, "Kutaisi")
+
+    AirIntercept.config.rearLaunchChance = 1
+    startCooldown("Mozdok")
+    startCooldown("Tbilisi-Lochini")
+    h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2), 0, "rear cooling: wave parts")
+    h.ok(env.logHasEvent("launch blocked", "rearAirfieldsCoolingDown"), "rear cooling: block not logged")
+
+    env = setup("Hard")
+    AirIntercept.config.waveSplitChance = 0
+    intruders = intrudersOver(env, "Kutaisi")
+    startCooldown("Kutaisi")
+    h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2), 0, "front cooling: wave parts")
+    h.ok(env.logHasEvent("launch blocked", "airfieldCooldown"), "front cooling: block not logged")
+    h.ok(not env.logHasEvent("launch planned"), "blocked wave logged as planned")
+end)
+
+h.test("a rear launch skips rear airfields near intruders assigned to other airfields", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    AirIntercept.config.waveSplitChance = 0
+    local kutaisi = airfield("Kutaisi")
+    local tbilisi = airfield("Tbilisi-Lochini")
+    env.addPlayer("Viper1", kutaisi.position.x, kutaisi.position.y)
+    env.addPlayer("Viper2", tbilisi.position.x, tbilisi.position.y)
+    env.advance(AirIntercept.config.checkInterval)
+
+    local groups = interceptorGroups(env)
+    h.eq(#groups, 1, "interceptor groups")
+    h.eq(launchAirfield(groups[1].name), "Mozdok", "Tbilisi is the nearest rear airfield but Viper2 is over it")
 end)
 
 h.test("the rearmost open airfield makes a last stand with both roles", function()
