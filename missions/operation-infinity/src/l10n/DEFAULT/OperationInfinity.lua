@@ -709,7 +709,7 @@ end
 ---aerodromes and every region aerodrome at least as far from the home
 ---airbase. Aerodromes closer to the home airbase than the target area do not
 ---launch.
----@return string[] names Sorted by name
+---@return string[] names Nearest the home airbase first, which is the front to rear order AirIntercept:enable takes
 function OperationInfinity:getInterceptAirfields()
     local home = self.state.homeAirbase
     if not home then
@@ -721,14 +721,21 @@ function OperationInfinity:getInterceptAirfields()
         nearestTargetDistance = math.min(nearestTargetDistance, Spatial:getDistance2D(home, aerodrome))
     end
 
-    local names = {}
+    local names, distances = {}, {}
     for name, aerodrome in pairs(self.state.aerodromes) do
-        local isAtOrBeyondTargetArea = Spatial:getDistance2D(home, aerodrome) >= nearestTargetDistance
-        if isAtOrBeyondTargetArea then
+        local distance = Spatial:getDistance2D(home, aerodrome)
+        if distance >= nearestTargetDistance then
             names[#names + 1] = name
+            distances[name] = distance
         end
     end
-    table.sort(names)
+    -- Ties by name, so the order does not depend on pairs()
+    table.sort(names, function(a, b)
+        if distances[a] ~= distances[b] then
+            return distances[a] < distances[b]
+        end
+        return a < b
+    end)
     return names
 end
 

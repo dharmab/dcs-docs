@@ -5,8 +5,9 @@ local INTERCEPTOR_PREFIX = "FRE-IN-Flight-"
 -- LANDED_DESPAWN_DELAY_SECONDS in AirIntercept.lua
 local LANDED_DESPAWN_DELAY_SECONDS = 60
 
--- Airbases that launch in tests, each with a zone circle around it
-local TEST_AIRFIELDS = { "Kobuleti", "Kutaisi", "Mozdok", "Sukhumi-Babushara", "Tbilisi-Lochini" }
+-- Airbases that launch in tests, each with a zone circle around it, from the
+-- front to the rear by distance from Krymsk
+local TEST_AIRFIELDS = { "Sukhumi-Babushara", "Kobuleti", "Kutaisi", "Mozdok", "Tbilisi-Lochini" }
 local TEST_ZONE_RADIUS_METERS = 50000
 
 local function setup(difficulty, exclusions)
@@ -18,6 +19,9 @@ local function setup(difficulty, exclusions)
         circles[#circles + 1] = { center = { x = p.x, y = p.z }, radius = TEST_ZONE_RADIUS_METERS }
     end
     AirIntercept:enable(difficulty or "Normal", TEST_AIRFIELDS, { circles = circles, exclusions = exclusions or {} })
+    -- Players in most tests are over an airfield, which would make some waves
+    -- launch from the rear at random. Tests of rear launches set this.
+    AirIntercept.config.rearLaunchChance = 0
     return env
 end
 
@@ -127,7 +131,7 @@ end)
 h.test("every enemy fighter type has a payload", function()
     h.load()
     for difficulty, config in pairs(UnitTemplates.Fighters) do
-        for _, fighterType in ipairs(config.types) do
+        for _, fighterType in ipairs(UnitTemplates:getFighterTypes(difficulty, "all")) do
             h.ok(
                 UnitTemplates:getPayload(difficulty, fighterType),
                 difficulty .. " " .. fighterType .. " has no payload"
@@ -147,7 +151,8 @@ h.test("airborne player in a zone draws interceptors", function()
     local g = groups[1]
     h.eq(g.side, coalition.side.RED)
     h.eq(#g.units, 1, "one intruder draws one fighter")
-    h.ok(contains(UnitTemplates.Fighters.Normal.types, g.units[1].type), "unexpected type " .. g.units[1].type)
+    local frontlineTypes = UnitTemplates:getFighterTypes("Normal", "frontline")
+    h.ok(contains(frontlineTypes, g.units[1].type), "unexpected type " .. g.units[1].type)
     h.eq(AirIntercept:activeInterceptorCount(), 1)
 end)
 
@@ -305,7 +310,7 @@ h.test("no spawn when the target is gone", function()
     local mozdok = airfield("Mozdok")
     local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.killUnit(player.name)
-    h.eq(AirIntercept:createInterceptorGroup(mozdok, 1, player.object), nil)
+    h.eq(AirIntercept:createInterceptorGroup(mozdok, 1, player.object, "frontline"), nil)
 end)
 
 h.test("two airfields launch one wave per global cooldown", function()
@@ -420,6 +425,24 @@ local CLOSER_AIRBASES = {
     northwest = {},
     southwest_coast = { "Maykop-Khanskaya", "Gudauta", "Sukhumi-Babushara" },
 }
+
+h.test("launch airfields are ordered from the front to the rear", function()
+    h.load()
+    local home = assert(OperationInfinity.state.homeAirbase)
+    local targetAerodromes = {}
+    for _, name in ipairs(OperationInfinity.config.aerodromeRegions.southwest_coast.aerodromes) do
+        targetAerodromes[#targetAerodromes + 1] = OperationInfinity.state.aerodromes[name]
+    end
+    OperationInfinity.state.battlefield.targetAerodromes = targetAerodromes
+
+    local names = OperationInfinity:getInterceptAirfields()
+    h.ok(#names > 1, "test needs more than one launch airfield")
+    for i = 2, #names do
+        local previous = Spatial:getDistance2D(home, assert(OperationInfinity.state.aerodromes[names[i - 1]]))
+        local current = Spatial:getDistance2D(home, assert(OperationInfinity.state.aerodromes[names[i]]))
+        h.ok(previous <= current, names[i - 1] .. " is farther from Krymsk than " .. names[i])
+    end
+end)
 
 h.test("only airbases at least as far from Krymsk as the target area launch", function()
     for regionKey, closer in pairs(CLOSER_AIRBASES) do
@@ -709,4 +732,257 @@ h.test("a closed airfield reopens after the closed duration", function()
     h.ok(AirIntercept:nearestAirfield(mozdok.position).name ~= "Mozdok", "closed airfield chosen")
     env.advance(AirIntercept.config.airfieldClosedDuration)
     h.eq(AirIntercept:nearestAirfield(mozdok.position).name, "Mozdok", "after the closed duration")
+end)
+
+---@param name string
+---@return InterceptIntruder[]
+local function intrudersOver(env, name)
+    local a = airfield(name)
+    local player = env.addPlayer("Viper", a.position.x, a.position.y)
+    return { { unit = player.object, x = a.position.x, y = a.position.y } }
+end
+
+---@param parts InterceptLaunch[]
+---@return InterceptLaunch
+local function onlyPart(parts)
+    h.eq(#parts, 1, "wave parts")
+    return parts[1]
+end
+
+h.test("intruders far from the front airfield draw frontline fighters from it", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    AirIntercept.config.waveSplitChance = 1
+    local kutaisi = airfield("Kutaisi")
+    local farAway = kutaisi.position.x + AirIntercept.config.rearLaunchRange + 1
+    local intruders = { { x = farAway, y = kutaisi.position.y } }
+    local launch = onlyPart(AirIntercept:planLaunch(kutaisi, intruders, 2))
+    h.eq(launch.airfield.name, "Kutaisi")
+    h.eq(launch.role, "frontline")
+    h.eq(launch.flightSize, 2)
+    h.ok(env.logHasEvent("launch planned", "intrudersOutsideRearLaunchRange"), "decision not logged")
+end)
+
+h.test("unsplit waves near the front airfield launch whole from the front or the rear", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 0.5
+    AirIntercept.config.waveSplitChance = 0
+    local intruders = intrudersOver(env, "Kutaisi")
+    local kutaisi = airfield("Kutaisi")
+    local launches = {}
+    for _ = 1, 20 do
+        local launch = onlyPart(AirIntercept:planLaunch(kutaisi, intruders, 4))
+        h.eq(launch.flightSize, 4, "whole wave")
+        launches[launch.airfield.name .. " " .. launch.role] = true
+    end
+    h.ok(launches["Kutaisi frontline"], "no frontline wave from Kutaisi")
+    h.ok(launches["Tbilisi-Lochini longRange"], "no long-range wave from Tbilisi")
+    h.eq(launches["Kutaisi longRange"], nil, "long-range wave from the front airfield")
+end)
+
+h.test("a split wave launches from the front and the rear", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 0.5
+    AirIntercept.config.waveSplitChance = 1
+    local parts = AirIntercept:planLaunch(airfield("Kutaisi"), intrudersOver(env, "Kutaisi"), 2)
+    h.eq(#parts, 2, "wave parts")
+    h.eq(parts[1].airfield.name, "Kutaisi")
+    h.eq(parts[1].role, "frontline")
+    h.eq(parts[1].flightSize, 1)
+    h.eq(parts[2].airfield.name, "Tbilisi-Lochini")
+    h.eq(parts[2].role, "longRange")
+    h.eq(parts[2].flightSize, 1)
+end)
+
+h.test("one-aircraft waves are not split and launch from the front or the rear", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 0.5
+    AirIntercept.config.waveSplitChance = 1
+    local intruders = intrudersOver(env, "Kutaisi")
+    local launches = {}
+    for _ = 1, 20 do
+        local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1))
+        h.eq(launch.flightSize, 1)
+        launches[launch.airfield.name] = true
+    end
+    h.ok(launches.Kutaisi, "no wave from the front")
+    h.ok(launches["Tbilisi-Lochini"], "no wave from the rear")
+end)
+
+h.test("a split wave of three sends one or two aircraft to the rear", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 0.5
+    AirIntercept.config.waveSplitChance = 1
+    local intruders = intrudersOver(env, "Kutaisi")
+    local rearCounts = {}
+    for _ = 1, 20 do
+        local parts = AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 3)
+        h.eq(#parts, 2, "wave parts")
+        h.eq(parts[1].flightSize + parts[2].flightSize, 3, "wave size")
+        rearCounts[parts[2].flightSize] = true
+    end
+    h.ok(rearCounts[1], "never one aircraft to the rear")
+    h.ok(rearCounts[2], "never two aircraft to the rear")
+    h.ok(env.logHasEvent("launch planned", '"splitWave":true'), "split not logged")
+end)
+
+h.test("a split wave with a rear share of 0 or 1 has one part", function()
+    local env = setup("Hard")
+    AirIntercept.config.waveSplitChance = 1
+    local intruders = intrudersOver(env, "Kutaisi")
+    AirIntercept.config.rearLaunchChance = 0
+    local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2))
+    h.eq(launch.airfield.name, "Kutaisi")
+    h.eq(launch.role, "frontline")
+    AirIntercept.config.rearLaunchChance = 1
+    launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2))
+    h.eq(launch.airfield.name, "Tbilisi-Lochini")
+    h.eq(launch.role, "longRange")
+end)
+
+-- Three intruders draw a response of two, split one and one
+local function splitWaveAtMozdok(env)
+    AirIntercept.config.rearLaunchChance = 0.5
+    AirIntercept.config.waveSplitChance = 1
+    local mozdok = airfield("Mozdok")
+    for i = 1, 3 do
+        env.addPlayer("Viper" .. i, mozdok.position.x, mozdok.position.y)
+    end
+end
+
+h.test("both parts of a split wave spawn in one check", function()
+    local env = setup("Hard")
+    splitWaveAtMozdok(env)
+    env.advance(AirIntercept.config.checkInterval)
+
+    local groups = interceptorGroups(env)
+    h.eq(#groups, 2, "interceptor groups")
+    h.eq(launchAirfield(groups[1].name), "Mozdok")
+    h.eq(launchAirfield(groups[2].name), "Tbilisi-Lochini")
+    h.ok(contains(UnitTemplates:getFighterTypes("Hard", "frontline"), groups[1].units[1].type), "front type")
+    h.ok(contains(UnitTemplates:getFighterTypes("Hard", "longRange"), groups[2].units[1].type), "rear type")
+    h.ok(env.logHasEvent("interceptors launching", "rearLaunchChosen"), "no rear launch logged")
+end)
+
+---@param name string
+local function startCooldown(name)
+    local afState = AirIntercept.state.airfieldState[name]
+    afState.lastSpawnTime = timer.getTime()
+    afState.nextCooldownDuration = AirIntercept.config.spawnCooldownMax
+end
+
+h.test("a split part whose airfield is cooling down launches from the other airfield", function()
+    for cooling, launching in pairs({ Mozdok = "Tbilisi-Lochini", ["Tbilisi-Lochini"] = "Mozdok" }) do
+        local env = setup("Hard")
+        splitWaveAtMozdok(env)
+        startCooldown(cooling)
+        env.advance(AirIntercept.config.checkInterval)
+
+        local groups = interceptorGroups(env)
+        h.eq(#groups, 1, cooling .. " cooling: interceptor groups")
+        h.eq(launchAirfield(groups[1].name), launching, cooling .. " cooling: launch airfield")
+        h.eq(#groups[1].units, 2, cooling .. " cooling: flight size")
+        local role = launching == "Mozdok" and "frontline" or "longRange"
+        local types = UnitTemplates:getFighterTypes("Hard", role)
+        h.ok(contains(types, groups[1].units[1].type), cooling .. " cooling: type " .. groups[1].units[1].type)
+        h.ok(env.logHasEvent("blocked aircraft reassigned"), cooling .. " cooling: reassignment not logged")
+    end
+end)
+
+h.test("no aircraft launch when both parts of a split wave are cooling down", function()
+    local env = setup("Hard")
+    splitWaveAtMozdok(env)
+    startCooldown("Mozdok")
+    startCooldown("Tbilisi-Lochini")
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "interceptor groups")
+    h.eq(AirIntercept.state.lastGlobalSpawnTime, nil, "global cooldown started")
+    h.eq(#env.logEvents("launch blocked", "airfieldCooldown"), 2, "blocked parts logged")
+end)
+
+h.test("a split part that fails to spawn does not stop the other part", function()
+    local env = setup("Hard")
+    splitWaveAtMozdok(env)
+    local tbilisiID = airfield("Tbilisi-Lochini").airdromeID
+    local addGroup = coalition.addGroup
+    coalition.addGroup = function(countryID, category, data)
+        if data.route.points[1].airdromeId == tbilisiID then
+            return nil
+        end
+        return addGroup(countryID, category, data)
+    end
+    env.advance(AirIntercept.config.checkInterval)
+    coalition.addGroup = addGroup
+
+    local groups = interceptorGroups(env)
+    h.eq(#groups, 1, "interceptor groups")
+    h.eq(launchAirfield(groups[1].name), "Mozdok")
+    h.ok(AirIntercept.state.lastGlobalSpawnTime, "global cooldown not started")
+    h.ok(env.logHasEvent("interceptor spawn failed"), "failure not logged")
+    h.ok(env.logHasEvent("wave launched", '"aircraft":1'), "outcome not logged")
+end)
+
+h.test("a wave at the airborne cap does not launch", function()
+    local env = setup("Normal")
+    local mozdok = airfield("Mozdok")
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    local cap = AirIntercept:calculateDynamicMaxAirborne()
+    AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = cap }
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "interceptor groups")
+    h.ok(env.logHasEvent("launch blocked", "maxAirborne"), "cap block not logged")
+end)
+
+h.test("a rear launch skips rear airfields near the intruders", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    local intruders = intrudersOver(env, "Kobuleti")
+    local kutaisiThreatened = AirIntercept:isThreatened(airfield("Kutaisi"), intruders)
+    h.ok(kutaisiThreatened, "test needs Kutaisi within rearLaunchRange of Kobuleti")
+    local launch = onlyPart(AirIntercept:planLaunch(airfield("Kobuleti"), intruders, 1))
+    h.eq(launch.airfield.name, "Tbilisi-Lochini", "Kutaisi is the nearest rear airfield but is threatened")
+    h.eq(launch.role, "longRange")
+    h.ok(env.logHasEvent("rear airfield skipped", "Kutaisi"), "skip not logged")
+end)
+
+h.test("a rear launch uses the nearest rear airfield when every rear airfield is threatened", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    local intruders = {}
+    for _, name in ipairs({ "Kobuleti", "Kutaisi", "Mozdok", "Tbilisi-Lochini" }) do
+        intruders[#intruders + 1] = intrudersOver(env, name)[1]
+    end
+    local launch = onlyPart(AirIntercept:planLaunch(airfield("Kobuleti"), intruders, 1))
+    h.eq(launch.airfield.name, "Kutaisi")
+    h.eq(launch.role, "longRange")
+    h.ok(env.logHasEvent("rear airfield fallback", "allRearAirfieldsThreatened"), "fallback not logged")
+end)
+
+h.test("the rearmost open airfield makes a last stand with both roles", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    AirIntercept.config.waveSplitChance = 1
+    local tbilisi = airfield("Tbilisi-Lochini")
+    local launch = onlyPart(AirIntercept:planLaunch(tbilisi, intrudersOver(env, "Tbilisi-Lochini"), 2))
+    h.eq(launch.airfield.name, "Tbilisi-Lochini")
+    h.eq(launch.role, "all")
+
+    -- Closed rear airfields cannot launch, so Kutaisi is the last open one
+    local now = timer.getTime()
+    AirIntercept.state.airfieldState.Mozdok.closedUntil = now + AirIntercept.config.airfieldClosedDuration
+    AirIntercept.state.airfieldState["Tbilisi-Lochini"].closedUntil = now + AirIntercept.config.airfieldClosedDuration
+    launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intrudersOver(env, "Kutaisi"), 2))
+    h.eq(launch.airfield.name, "Kutaisi")
+    h.eq(launch.role, "all")
+    h.ok(env.logHasEvent("launch planned", "lastStand"), "last stand not logged")
+end)
+
+h.test("every difficulty with fighters has both roles", function()
+    h.load()
+    for difficulty, config in pairs(UnitTemplates.Fighters) do
+        if config.maxAirborne > 0 then
+            h.ok(#config.frontlineTypes > 0, difficulty .. " has no frontline fighters")
+            h.ok(#config.longRangeTypes > 0, difficulty .. " has no long-range interceptors")
+        end
+    end
 end)
