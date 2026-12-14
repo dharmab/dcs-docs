@@ -2,7 +2,7 @@
 
 `dcs.lua` contains [lua-language-server](https://luals.github.io/) type stubs for the DCS Simulator Scripting Engine (SSE) API. The stubs declare the SSE singletons, classes, and enums, such as `trigger`, `Unit`, and `AI`, with their function signatures and field types.
 
-Without the stubs, lua-language-server reports every SSE global as undefined. With the stubs, lua-language-server offers completion and hover documentation in any editor that uses it, and `lua-language-server --check` reports misspelled functions and wrong argument types in mission scripts. DCS reports these errors only when it executes the faulty line, which can be partway through a mission. The error can crash the mission, including a multiplayer server.
+Without the stubs, lua-language-server reports every SSE global as undefined. With the stubs, lua-language-server provides completion and hover documentation in any editor that uses it, and `lua-language-server --check` reports misspelled functions and wrong argument types in mission scripts. DCS reports these errors only when it executes the faulty line, which can be partway through a mission. The error can crash the mission, including a multiplayer server.
 
 ## Usage
 

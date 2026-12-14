@@ -2,7 +2,7 @@
 
 A monorepo for building DCS World missions. It contains reference documentation, Python tools, and mission sources. The documentation is written for both AI agents and human mission designers.
 
-> **Note:** This repository is over 99% generated with [Claude Code](https://claude.ai/claude-code), using sources including:
+> ℹ️ This repository is over 99% generated with [Claude Code](https://claude.ai/claude-code), using sources including:
 >
 > - Official DCS World simulator manuals and documentation
 > - The [Hoggit Wiki](https://wiki.hoggitworld.com/)

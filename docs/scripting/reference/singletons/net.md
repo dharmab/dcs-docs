@@ -311,7 +311,7 @@ local data = net.json2lua(json)
 string net.dostring_in(string state, string luaCode)
 ```
 
-> **Warning:** This function is obsolete and unsafe. Return values from `a_do_script()` in mission scripting instead.
+> ⚠️ This function is obsolete and unsafe. Return values from `a_do_script()` in mission scripting instead.
 
 Executes Lua code in a specified internal Lua state.
 

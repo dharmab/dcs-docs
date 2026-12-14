@@ -6,14 +6,16 @@ For dynamic spawning of interceptors in response to player actions, see the [Dyn
 
 ## Overview
 
-Air-to-air AI configuration requires:
+An air-to-air AI group needs:
 
-- **Aircraft Group** - A fighter-capable aircraft with appropriate loadout
-- **Route** - Waypoints defining the patrol area or attack vector
-- **En-route Tasks** - Engagement behavior (what targets to attack)
-- **AI Options** - Rules of engagement, radar usage, and combat behavior
+| Component      | Purpose                                               |
+| -------------- | ----------------------------------------------------- |
+| Aircraft Group | A fighter-capable aircraft with appropriate loadout   |
+| Route          | Waypoints defining the patrol area or attack vector   |
+| En-route Tasks | Engagement behavior (what targets to attack)          |
+| AI Options     | Rules of engagement, radar usage, and combat behavior |
 
-The four operational scenarios covered are:
+This recipe covers four scenarios:
 
 | Scenario          | Purpose                            | Primary Task                 | Key Characteristic                       |
 | ----------------- | ---------------------------------- | ---------------------------- | ---------------------------------------- |
@@ -101,10 +103,12 @@ CAP aircraft orbit a zone and engage hostile aircraft that enter detection range
 
 ### Key Components
 
-- **Orbit task** - Defines the patrol pattern (use Race-Track for consistent coverage)
-- **EngageTargets en-route task** - Specifies what targets to attack
-- **Aggressive ROE** - WEAPON_FREE allows engaging any detected hostile
-- **Continuous radar** - Maximizes detection range
+| Component                   | Purpose                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| Orbit task                  | Defines the patrol pattern (use Race-Track for consistent coverage) |
+| EngageTargets en-route task | Specifies what targets to attack                                    |
+| Aggressive ROE              | WEAPON_FREE lets the flight engage any detected hostile             |
+| Continuous radar            | Gives the longest detection range                                   |
 
 ### Complete CAP Example
 
@@ -128,7 +132,7 @@ This example creates a 2-ship F-15C CAP flight orbiting at 25,000 feet.
             ["unitId"] = 300,
             ["name"] = "Viper-1",
             ["type"] = "F-15C",
-            ["skill"] = "High",
+            ["skill"] = "Excellent",
             ["x"] = -100000,
             ["y"] = 500000,
             ["alt"] = 7620,           -- 25,000 feet
@@ -157,7 +161,7 @@ This example creates a 2-ship F-15C CAP flight orbiting at 25,000 feet.
             ["unitId"] = 301,
             ["name"] = "Viper-2",
             ["type"] = "F-15C",
-            ["skill"] = "Good",
+            ["skill"] = "High",
             ["x"] = -100050,
             ["y"] = 499950,
             ["alt"] = 7620,
@@ -326,14 +330,16 @@ To restrict engagement to a specific area, use `EngageTargetsInZone` instead of 
 
 ## Fighter Sweep
 
-Fighter sweep aircraft fly a route through enemy territory and engage any hostile aircraft they encounter. Unlike CAP, sweep flights do not loiter in one area; they continue along their route.
+Fighter sweep aircraft fly a route through enemy territory and engage any hostile aircraft they encounter. Unlike CAP, sweep flights do not loiter in one area. They continue along their route.
 
 ### Key Components
 
-- **Linear multi-waypoint route** - Progresses through hostile airspace
-- **EngageTargets en-route task** - Active throughout the route
-- **Aggressive settings** - WEAPON_FREE ROE, RTB disabled
-- **EVADE_FIRE reaction** - Continue mission despite threats
+| Component                   | Purpose                                              |
+| --------------------------- | ---------------------------------------------------- |
+| Linear multi-waypoint route | Leads the flight through hostile airspace            |
+| EngageTargets en-route task | Stays active for the whole route                     |
+| Aggressive settings         | WEAPON_FREE ROE, RTB disabled                        |
+| EVADE_FIRE reaction         | The flight evades missiles, then continues its route |
 
 ### Fighter Sweep Example
 
@@ -357,7 +363,7 @@ This example creates a 4-ship sweep pushing 150 km into enemy territory.
             ["unitId"] = 400,
             ["name"] = "Sweep-1",
             ["type"] = "F-16C_50",
-            ["skill"] = "High",
+            ["skill"] = "Excellent",
             ["x"] = -50000,
             ["y"] = 400000,
             ["alt"] = 7620,
@@ -666,7 +672,7 @@ Escort fighters protect a strike package from enemy aircraft. They maintain form
             ["unitId"] = 350,
             ["name"] = "Escort-1",
             ["type"] = "F-15C",
-            ["skill"] = "High",
+            ["skill"] = "Excellent",
             ["x"] = -80000,
             ["y"] = 480000,
             ["alt"] = 7620,
@@ -692,7 +698,7 @@ Escort fighters protect a strike package from enemy aircraft. They maintain form
             ["unitId"] = 351,
             ["name"] = "Escort-2",
             ["type"] = "F-15C",
-            ["skill"] = "Good",
+            ["skill"] = "High",
             ["x"] = -80050,
             ["y"] = 479950,
             ["alt"] = 7620,
@@ -796,14 +802,11 @@ Most players find air-to-air combat difficult. Two to four enemy fighters are a 
 
 ### Skill Levels
 
-| Skill     | AI Behavior                   | Recommended Use       |
-| --------- | ----------------------------- | --------------------- |
-| Average   | Slow reactions, poor accuracy | Training scenarios    |
-| Good      | Competent but beatable        | Standard encounters   |
-| High      | Aggressive, accurate          | Challenging opponents |
-| Excellent | Expert-level performance      | Elite enemy aces      |
+The Mission Editor has four AI skill levels: Average, Good, High, and Excellent. Higher levels fly more aggressively and accurately, but even Excellent AI flies only about as well as a moderately skilled human player.
 
-Avoid the "Random" skill level; it can produce erratic behavior. Mix skill levels within a flight (for example, lead at High, wingmen at Good) for variety.
+Use High and Excellent for enemy fighters. Below High, AI sometimes stops maneuvering or makes suicidal decisions mid-fight, which breaks immersion instead of making the fight easier. Excellent AI is highly consistent and becomes predictable after a few engagements, so mix High and Excellent within a flight (for example, lead at Excellent, wingmen at High). See [Mission Design Wisdom](../wisdom.md#ai-behavior).
+
+Avoid the "Random" skill level. It can produce erratic behavior.
 
 ### Flight Size Guidelines
 
@@ -816,15 +819,15 @@ Avoid the "Random" skill level; it can produce erratic behavior. Mix skill level
 
 ## Recommended Configurations
 
-Quick reference for AI options by scenario:
+This table lists the AI options for each scenario:
 
-| Scenario       | ROE                       | Threat Reaction     | Radar           | Missile Attack        | RTB Bingo | RTB Ammo |
-| -------------- | ------------------------- | ------------------- | --------------- | --------------------- | --------- | -------- |
-| Defensive CAP  | OPEN_FIRE (2)             | EVADE_FIRE (2)      | CONTINUOUS (3)  | HALF_WAY (2)          | true      | true     |
-| Aggressive CAP | WEAPON_FREE (0)           | EVADE_FIRE (2)      | CONTINUOUS (3)  | MAX_RANGE (0)         | false     | false    |
-| Fighter Sweep  | WEAPON_FREE (0)           | EVADE_FIRE (2)      | CONTINUOUS (3)  | NEZ_RANGE (1)         | false     | false    |
-| Intercept      | WEAPON_FREE (0)           | PASSIVE_DEFENCE (1) | ATTACK_ONLY (1) | MAX_RANGE (0)         | false     | false    |
-| Strike Escort  | OPEN_FIRE_WEAPON_FREE (1) | EVADE_FIRE (2)      | CONTINUOUS (3)  | TARGET_THREAT_EST (3) | true      | true     |
+| Scenario       | ROE                       | Threat Reaction     | Radar           | Missile Attack        | RTB Bingo | RTB Ammo    |
+| -------------- | ------------------------- | ------------------- | --------------- | --------------------- | --------- | ----------- |
+| Defensive CAP  | OPEN_FIRE (2)             | EVADE_FIRE (2)      | CONTINUOUS (3)  | HALF_WAY (2)          | true      | `264241152` |
+| Aggressive CAP | WEAPON_FREE (0)           | EVADE_FIRE (2)      | CONTINUOUS (3)  | MAX_RANGE (0)         | false     | `0`         |
+| Fighter Sweep  | WEAPON_FREE (0)           | EVADE_FIRE (2)      | CONTINUOUS (3)  | NEZ_RANGE (1)         | false     | `0`         |
+| Intercept      | WEAPON_FREE (0)           | PASSIVE_DEFENCE (1) | ATTACK_ONLY (1) | MAX_RANGE (0)         | false     | `0`         |
+| Strike Escort  | OPEN_FIRE_WEAPON_FREE (1) | EVADE_FIRE (2)      | CONTINUOUS (3)  | TARGET_THREAT_EST (3) | true      | `264241152` |
 
 ## Obtaining Weapon CLSIDs
 
@@ -837,21 +840,19 @@ To get weapon CLSIDs for the `pylons` table:
 5. Extract and open the `mission` file
 6. Find the aircraft group and copy the `pylons` table with CLSIDs
 
-Alternatively, examine loadout `.lua` files in:
-`Saved Games\DCS\MissionEditor\UnitPayloads\`
-
+Alternatively, read the default loadout `.lua` files in the DCS installation directory. They are in `MissionEditor\data\scripts\UnitPayloads\` and, for some modules, in `Mods\aircraft\<module>\UnitPayloads\`.
 The [Dynamic Air Intercept Script](air-intercept-script.md) recipe contains example CLSID configurations for MiG-29A and Su-27 loadouts.
 
 ## Checklist
 
 Before finalizing air-to-air configuration, verify:
 
-- [ ] Aircraft type is fighter-capable (check available tasks in planes.md)
+- [ ] Aircraft type is fighter-capable (check its tasks in the [Aircraft Reference](../units/planes.md))
 - [ ] ROE is appropriate for mission type (not WEAPON_HOLD)
 - [ ] EngageTargets includes `"Air"` in targetTypes
 - [ ] PROHIBIT_AA option is not set to true
 - [ ] Radar usage is configured (CONTINUOUS_SEARCH for patrol)
-- [ ] Skill level provides desired challenge (2-4 fighters at Good/High)
+- [ ] Skill level provides desired challenge (2-4 fighters at High/Excellent)
 - [ ] Orbit pattern uses Race-Track for CAP (not Circle)
 - [ ] Altitude appropriate for engagement (20,000-30,000 ft typical)
 - [ ] Flight size is manageable (2-4 aircraft recommended)
@@ -863,7 +864,7 @@ Before finalizing air-to-air configuration, verify:
 
 - Verify ROE is WEAPON_FREE or OPEN_FIRE_WEAPON_FREE
 - Check that `targetTypes` includes `"Air"`
-- Ensure PROHIBIT_AA option is not set
+- Check that PROHIBIT_AA option is not set
 - Confirm targets are within radar range
 
 ### Fighters Breaking Off Too Easily
@@ -876,24 +877,24 @@ Before finalizing air-to-air configuration, verify:
 
 - Verify radar usage is FOR_CONTINUOUS_SEARCH
 - Check EngageTargets task is enabled
-- Ensure priority is 0 (highest)
+- Check that priority is 0 (highest)
 
 ### Fighters Wasting Missiles at Long Range
 
 - Set MISSILE_ATTACK to NEZ_RANGE or HALF_WAY_RMAX_NEZ
-- Consider TARGET_THREAT_EST for smarter engagement
+- Or set MISSILE_ATTACK to TARGET_THREAT_EST, which picks the launch range from a threat assessment
 
 ### CAP Leaving Station
 
 - Verify Orbit task altitude matches waypoint altitude
 - Check that Orbit speed matches waypoint speed
-- Ensure orbit point coordinates are within the waypoint route
+- Check that orbit point coordinates are within the waypoint route
 
 ### Escort Not Protecting Strike Package
 
 - Verify groupId references the correct strike group
 - Check engagementDistMax is large enough (40-60 km)
-- Ensure targetTypes includes the expected threat types
+- Check that targetTypes includes the expected threat types
 
 ## See Also
 

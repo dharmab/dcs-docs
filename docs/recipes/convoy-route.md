@@ -2,16 +2,18 @@
 
 This recipe creates ground convoys that drive on roads by editing the mission [Lua](https://www.lua.org/about.html) file. Use convoys for supply lines, troop movements, or interdiction targets.
 
-> **Note:** DCS ground AI pathfinding has known quirks. Vehicles sometimes leave roads, especially at complex intersections or when resuming from a hold command. The techniques in this guide reduce these problems but cannot eliminate them.
+> ⚠️ DCS ground AI pathfinding has known quirks. Vehicles sometimes leave roads, especially at complex intersections or when resuming from a hold command. The techniques in this guide reduce these problems but cannot eliminate them.
 
 ## Overview
 
-A functional convoy requires:
+A convoy needs:
 
-- **Single Group** - All convoy vehicles in one group for proper spacing and speed synchronization
-- **Road Waypoints** - Waypoints with `action = "On Road"` to follow the road network
-- **Consistent Speed** - The group moves at the slowest vehicle's maximum speed
-- **Optional Loop** - `GoToWaypoint` task for continuous patrol routes
+| Component        | Purpose                                                                       |
+| ---------------- | ----------------------------------------------------------------------------- |
+| Single Group     | All convoy vehicles in one group for proper spacing and speed synchronization |
+| Road Waypoints   | Waypoints with `action = "On Road"` to follow the road network                |
+| Consistent Speed | The group moves at the slowest vehicle's maximum speed                        |
+| Optional Loop    | `GoToWaypoint` task for continuous patrol routes                              |
 
 ## Unit Type Strings
 
@@ -77,8 +79,8 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. All vehi
     ["red"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 0,  -- Russia
-                ["name"] = "Russia",
+                ["id"] = 81,  -- CJTF Red
+                ["name"] = "CJTF Red",
                 ["vehicle"] = {
                     ["group"] = {
                         [1] = {
@@ -141,7 +143,7 @@ Each waypoint uses `action = "On Road"` to follow the road network. The AI pathf
 },
 ```
 
-**Key Parameters:**
+Key parameters:
 
 | Parameter            | Type    | Description                                                      |
 | -------------------- | ------- | ---------------------------------------------------------------- |
@@ -162,7 +164,7 @@ Ground unit speed affects how reliably the AI pathfinds. Higher speeds can cause
 | 5-8         | 18-29        | Slow, cautious movement through contested areas |
 | 20+         | 72+          | Not recommended; causes pathfinding issues      |
 
-> **Tip:** Use 8-10 m/s for more reliable pathfinding. At higher speeds, the lead vehicle can make erratic turns at intersections.
+> ⚠️ Keep convoy speed at 8-10 m/s. At higher speeds, the lead vehicle can make erratic turns at intersections.
 
 ## Complete Example: Supply Convoy
 
@@ -329,7 +331,7 @@ For a convoy that patrols a route in a loop, add a `GoToWaypoint` task on the fi
 },
 ```
 
-**Complete looping example:**
+Complete looping example:
 
 ```lua
 [1] = {
@@ -479,47 +481,43 @@ Then activate the group using a trigger action or SSE script with `Group.getByNa
 
 On some maps (notably Caucasus), ground units with both waypoints set to "On Road" may skip waypoint 1 and proceed directly to waypoint 2.
 
-**Workaround:** Place the first waypoint at the exact spawn location, or add a short "Off Road" segment at the start before transitioning to road movement.
+To work around this, place the first waypoint at the exact spawn location, or add a short "Off Road" segment at the start before transitioning to road movement.
 
 ### Erratic Lead Vehicle Behavior
 
 The lead vehicle may make unexpected turns at intersections, especially at higher speeds.
 
-**Workaround:** Reduce convoy speed to 8-10 m/s. Adding a waypoint at a lower speed (5 m/s) before a complex intersection can help stabilize pathfinding.
+To work around this, reduce convoy speed to 8-10 m/s. Adding a waypoint at a lower speed (5 m/s) before a complex intersection can help stabilize pathfinding.
 
 ### Vehicles Stacking After Hold Command
 
 When a convoy is stopped with a Hold command and then resumed, vehicles may attempt to close formation by cutting across terrain.
 
-**Workaround:** Avoid Hold/Resume commands on convoys. Design routes that don't require stopping, or use triggers to spawn new convoy groups at different times.
+To work around this, avoid Hold/Resume commands on convoys. Design routes that don't require stopping, or use triggers to spawn new convoy groups at different times.
 
 ### Off-Road Deviation
 
 Vehicles may leave the road at certain intersections or when pathfinding fails.
 
-**Workaround:** Place waypoints directly on road intersections rather than on straight road segments. Test routes in-game before finalizing the mission.
+To work around this, place waypoints directly on road intersections rather than on straight road segments. Test routes in-game before finalizing the mission.
 
 ### Speed Reduction After Resume
 
 Convoys that are stopped and resumed may move at reduced speed.
 
-**Workaround:** Avoid stopping convoys mid-route. If you need timed arrivals, use `start_time` or late activation instead.
+To work around this, avoid stopping convoys mid-route. If you need timed arrivals, use `start_time` or late activation instead.
 
 ### Vehicle Ignores Waypoint With Matching Heading
 
 A vehicle may not move if its target waypoint heading exactly matches its current heading.
 
-**Workaround:** Offset the waypoint heading slightly, typically by -1 degree.
+To work around this, offset the waypoint heading slightly, typically by -1 degree.
 
 ## Placement Tips
 
 ### Vehicle Spacing
 
-When placing vehicles in the Mission Editor or Lua file, use consistent spacing in the direction of travel:
-
-- **30-50 meters** for standard road convoys
-- **50-100 meters** for tactical spacing in combat zones
-- **15-30 meters** for dense traffic scenarios
+When placing vehicles in the Mission Editor or Lua file, use consistent spacing in the direction of travel.
 
 ### Initial Heading
 
@@ -531,10 +529,10 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 
 ### Waypoint Placement
 
-- Place waypoints **on or very near roads** for reliable pathfinding
-- At intersections, place waypoints **at the center** of the intersection
-- Avoid placing waypoints on bridges or tunnels where pathfinding is unreliable
-- For long routes, add intermediate waypoints every 5-10 km to stabilize the path
+- Place waypoints on roads. Pathfinding is less reliable away from roads.
+- At intersections, place waypoints at the center of the intersection.
+- Do not place waypoints on bridges or in tunnels, where pathfinding is unreliable.
+- On long routes, add intermediate waypoints every 5-10 km to keep the convoy on its path.
 
 ## Convoy Composition Guidelines
 
@@ -544,10 +542,12 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 [Lead Scout] → [Cargo Trucks x4-6] → [Fuel Truck] → [Tail Guard]
 ```
 
-- Lead: BTR-80 or BRDM-2
-- Middle: Mix of Ural-375, KAMAZ
-- Fuel: ATZ-10 for flammable target
-- Tail: ZSU-23-4 for air defense
+| Position | Vehicles                                                        |
+| -------- | --------------------------------------------------------------- |
+| Lead     | BTR-80 or BRDM-2                                                |
+| Middle   | A mix of Ural-375 and KAMAZ trucks                              |
+| Fuel     | ATZ-10. A fuel truck burns when hit, which makes a good target. |
+| Tail     | ZSU-23-4 for air defense                                        |
 
 ### Armored Column (4-8 vehicles)
 
@@ -555,10 +555,12 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 [Recon] → [IFVs x2-4] → [Command] → [Air Defense]
 ```
 
-- Lead: BRDM-2
-- Middle: BMP-2 or BTR-82A
-- Command: Tigr or BTR-80
-- Tail: SA-9 or SA-13
+| Position | Vehicles         |
+| -------- | ---------------- |
+| Lead     | BRDM-2           |
+| Middle   | BMP-2 or BTR-82A |
+| Command  | Tigr or BTR-80   |
+| Tail     | SA-9 or SA-13    |
 
 ### Logistics Convoy (8-12 vehicles)
 
@@ -566,7 +568,7 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 [Escort] → [Cargo x4] → [Escort] → [Fuel x2] → [Cargo x4] → [Escort]
 ```
 
-Intersperse escorts throughout long convoys for protection.
+In a long convoy, place escorts at intervals along the column.
 
 ## Checklist
 
@@ -588,14 +590,14 @@ Before finalizing your convoy setup:
 
 - Verify the group is not set to late activation without a trigger
 - Check that `start_time` has passed
-- Ensure waypoint 1 speed is greater than 0
+- Check that waypoint 1 speed is greater than 0
 - Confirm waypoint coordinates are valid (on the map)
 
 ### Vehicles Colliding
 
 - Increase initial spacing between vehicles
 - Reduce convoy speed
-- Ensure all vehicles are in the same group (separate groups may have different speeds)
+- Check that all vehicles are in the same group (separate groups may have different speeds)
 
 ### Convoy Goes Off-Road
 
@@ -608,13 +610,13 @@ Before finalizing your convoy setup:
 
 - Check for obstacles or destroyed vehicles blocking the road
 - Verify waypoints don't cross impassable terrain
-- Ensure the route doesn't pass through restricted zones
+- Check that the route doesn't pass through restricted zones
 
 ### Loop Not Working
 
 - Verify `GoToWaypoint` task is on the correct waypoint
 - Check that `fromWaypointIndex` matches the current waypoint number
-- Ensure `goToWaypointIndex` points to a valid waypoint (1-indexed)
+- Check that `goToWaypointIndex` points to a valid waypoint (1-indexed)
 
 ## See Also
 
@@ -627,7 +629,7 @@ Before finalizing your convoy setup:
 
 ## Sources
 
-This recipe incorporates information from DCS community discussions:
+This recipe uses information from these DCS forum threads:
 
 - [How to loop waypoints for AI ships/land](https://forum.dcs.world/topic/222534-how-to-loop-the-waypoints-of-ai-ships-land/)
 - [Combined Arms - WW2 Assets Truck Convoy](https://forum.dcs.world/topic/326033-combined-arms-ww2-assets-truck-convoy-how/)

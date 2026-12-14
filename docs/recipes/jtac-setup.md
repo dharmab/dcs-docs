@@ -2,23 +2,25 @@
 
 This recipe configures AI Joint Terminal Attack Controllers (JTACs) and Forward Air Controllers (FACs) by editing the mission [Lua](https://www.lua.org/about.html) file. A JTAC provides target coordinates, laser designation, and smoke marks for Close Air Support (CAS).
 
-> **Note:** Line of sight, range, and unit type affect whether a JTAC designates its target. Ground units need a clear line of sight to the target. UAVs designate more reliably because they see the target from altitude.
+> ℹ️ Line of sight, range, and unit type affect whether a JTAC designates its target. Ground units need a clear line of sight to the target. UAVs designate more reliably because they see the target from altitude.
 
 ## Overview
 
-A JTAC requires:
+A JTAC needs:
 
-- **JTAC Unit** - A ground vehicle or aircraft capable of target designation
-- **FAC Task** - Either FAC-Assign Group or FAC-Engage Group
-- **Callsign and Frequency** - Radio settings for player communication
-- **Target Group** - Enemy units for the JTAC to designate
-- **EPLRS** (optional) - Datalink for target coordinates
+| Component              | Purpose                                                    |
+| ---------------------- | ---------------------------------------------------------- |
+| JTAC Unit              | A ground vehicle or aircraft capable of target designation |
+| FAC Task               | Either FAC-Assign Group or FAC-Engage Group                |
+| Callsign and Frequency | Radio settings for player communication                    |
+| Target Group           | Enemy units for the JTAC to designate                      |
+| EPLRS (optional)       | Datalink for target coordinates                            |
 
 ## JTAC-Capable Units
 
 ### Ground Units
 
-Ground JTACs must be armed vehicles with optical targeting systems. Unarmed vehicles and infantry (during night) cannot reliably designate targets.
+Ground JTACs must be armed vehicles with optical targeting systems. Unarmed vehicles cannot reliably designate targets, and neither can infantry at night.
 
 | Unit               | Type ID                | Notes                                      |
 | ------------------ | ---------------------- | ------------------------------------------ |
@@ -26,11 +28,11 @@ Ground JTACs must be armed vehicles with optical targeting systems. Unarmed vehi
 | M1134 Stryker ATGM | `M1134 Stryker ATGM`   | Superior optics, recommended for night ops |
 | M1043 HMMWV        | `M1043 HMMWV Armament` | Armed Humvee, shorter range                |
 
-> **Night Operations:** For night missions requiring IR pointer designation, use the M1134 Stryker ATGM. Other ground units are unreliable at night.
+> ⚠️ For night missions requiring IR pointer designation, use the M1134 Stryker ATGM. Other ground units are unreliable at night.
 
 ### UAV Units
 
-UAVs are the most reliable JTACs because their altitude keeps targets in line of sight. Set the aircraft task to **AFAC** (Armed Forward Air Controller).
+UAVs are the most reliable JTACs because their altitude keeps targets in line of sight. Set the aircraft task to AFAC (Armed Forward Air Controller).
 
 | Unit           | Type ID          | Notes                                  |
 | -------------- | ---------------- | -------------------------------------- |
@@ -46,8 +48,8 @@ Ground JTACs are placed in `coalition.[side].country[n].vehicle.group`. UAV JTAC
     ["blue"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 2,  -- USA
-                ["name"] = "USA",
+                ["id"] = 80,  -- CJTF Blue
+                ["name"] = "CJTF Blue",
                 ["vehicle"] = {
                     ["group"] = {
                         [1] = {
@@ -127,12 +129,14 @@ The following example creates a ground JTAC using an M1045 HMMWV TOW.
 
 The first waypoint must include:
 
-1. **SetCallsign** - JTAC callsign for radio menu
-2. **SetFrequency** - Radio frequency for communication
-3. **FAC-Engage Group** or **FAC-Assign Group** - Target designation task
-4. **SetInvisible** (optional) - Prevent JTAC from being killed
-5. **SetImmortal** (optional) - Additional protection
-6. **Option: Weapons Hold** (optional) - Prevent JTAC from engaging targets directly
+| #   | Task                              | Purpose                                       |
+| --- | --------------------------------- | --------------------------------------------- |
+| 1   | `SetCallsign`                     | JTAC callsign for radio menu                  |
+| 2   | `SetFrequency`                    | Radio frequency for communication             |
+| 3   | `FAC-Engage Group`                | Or FAC-Assign Group - Target designation task |
+| 4   | `SetInvisible (optional)`         | Prevent JTAC from being killed                |
+| 5   | `SetImmortal (optional)`          | Additional protection                         |
+| 6   | `Option: Weapons Hold (optional)` | Prevent JTAC from engaging targets directly   |
 
 ```lua
 ["task"] = {
@@ -235,7 +239,7 @@ The first waypoint must include:
 
 ## UAV JTAC Setup
 
-UAVs are more reliable JTACs because of their altitude. Unlike ground JTACs, you must set the aircraft task to **AFAC** and configure an orbit.
+UAVs are more reliable JTACs because of their altitude. Unlike ground JTACs, you must set the aircraft task to AFAC and configure an orbit.
 
 ### Group Definition
 
@@ -402,7 +406,7 @@ To have a UAV transit to the target area before activating as a JTAC:
 
 ## FAC Task Types
 
-DCS provides two FAC task types with different behaviors:
+DCS has two FAC task types:
 
 ### FAC-Engage Group
 
@@ -421,7 +425,7 @@ DCS provides two FAC task types with different behaviors:
 },
 ```
 
-**When to use:** Single-player missions, training scenarios, or when specific target priority is needed.
+Use FAC-Engage Group in single-player missions, training scenarios, or when targets must be attacked in a specific order.
 
 ### FAC-Assign Group
 
@@ -439,9 +443,9 @@ DCS provides two FAC task types with different behaviors:
 },
 ```
 
-**When to use:** Multiplayer missions where target sequencing needs flexibility.
+Use FAC-Assign Group in multiplayer missions where the order of targets can vary.
 
-**Known Issue:** FAC-Assign Group may not work reliably in multiplayer when units are activated via triggers. Use FAC-Engage Group with the "Visual" checkbox enabled for better multiplayer reliability.
+> ⚠️ In multiplayer, FAC-Assign Group may not work reliably when its units are activated by a trigger. For those units, use FAC-Engage Group with the "Visual" checkbox enabled.
 
 ---
 
@@ -460,16 +464,18 @@ The `designation` parameter controls how the JTAC marks targets:
 
 ### Laser Codes
 
-DCS JTACs use a fixed laser code of **1688**. This cannot be changed through the mission editor.
+DCS JTACs use a fixed laser code of 1688. The Mission Editor has no setting for the JTAC laser code.
 
-> **Workaround:** For multiple JTACs with different laser codes, use a third-party script with configurable codes, such as JTAC Autolase or Ciribob's CTLD.
+> ℹ️ For multiple JTACs with different laser codes, use a third-party script with configurable codes, such as JTAC Autolase or Ciribob's CTLD.
 
 Configure your aircraft's laser-guided weapons to code 1688:
 
-- **A-10C:** Set LSS code to 1688
-- **F-16C:** Set TGP laser code to 1688
-- **F/A-18C:** Set ATFLIR LST code to 1688
-- **AH-64D:** Set laser code to 1688 in LRFD settings
+| Aircraft | Setting                                 |
+| -------- | --------------------------------------- |
+| A-10C    | Set LSS code to 1688                    |
+| F-16C    | Set TGP laser code to 1688              |
+| F/A-18C  | Set ATFLIR LST code to 1688             |
+| AH-64D   | Set laser code to 1688 in LRFD settings |
 
 ---
 
@@ -514,28 +520,28 @@ Ground units support both FM (30-88 MHz) and AM (110-150 MHz). For aircraft with
 
 ### Ground JTACs
 
-Ground JTACs require **line of sight** to targets for laser and IR designation. Poor positioning is the most common cause of JTAC failure.
+Ground JTACs require line of sight to targets for laser and IR designation. Poor positioning is the most common cause of JTAC failure.
 
-**Placement Guidelines:**
+To place a ground JTAC:
 
-- Position JTAC at **equal or higher elevation** than targets
-- Maintain **2 km or less** distance to targets for reliable designation
-- Avoid placing JTACs behind hills, buildings, or in depressions
-- The engagement circle around the JTAC in the Mission Editor shows designation range
+- Put the JTAC at the same elevation as the targets or higher.
+- Keep the JTAC within 2 km of the targets. Designation is unreliable at longer range.
+- Do not place the JTAC behind hills or buildings, or in a depression.
+- The engagement circle around the JTAC in the Mission Editor shows its designation range.
 
-**Survivability:**
+To keep a ground JTAC alive:
 
-- Set `["visible"] = false` to hide the JTAC marker on the F10 map
-- Use `SetInvisible` and `SetImmortal` actions to prevent the JTAC from being killed
-- Use `Option: Weapons Hold` to prevent the JTAC from shooting at targets and revealing position
+- Set `["visible"] = false` to hide the JTAC marker on the F10 map.
+- Use the `SetInvisible` and `SetImmortal` actions, so enemy units do not kill the JTAC.
+- Use `Option: Weapons Hold`, so the JTAC does not shoot at targets and reveal its position.
 
 ### UAV JTACs
 
-UAVs are more forgiving with positioning but still have constraints:
+UAV placement is more forgiving, but it has limits:
 
-- Maintain orbit within **5 km horizontal distance** of targets
-- Fly at **2-3 km altitude** (6,500-10,000 ft) for optimal sensor performance
-- Keep the Reaper at moderate speed (~120 knots) for stable designation
+- Orbit within 5 km horizontal distance of the targets.
+- Fly at 2-3 km altitude (6,500-10,000 ft), where the sensors work best.
+- Fly the Reaper at about 120 knots. Designation is less stable at higher speed.
 
 ---
 
@@ -682,18 +688,20 @@ Once the JTAC is configured, players use the radio to receive target information
 
 ### Radio Menu Flow
 
-1. **Contact JTAC** - Select the JTAC from the radio menu
-2. **Check In** - Establish communication and declare playtime (15, 30, 60 minutes)
-3. **Request Tasking** - JTAC provides nine-line briefing with target info
-4. **Call "At IP"** - Report when reaching the Initial Point
-5. **Request "Laser On"** - Ask JTAC to begin lasing
-6. **Call "Spot"** - Confirm laser acquisition on TGP/TPOD
-7. **Call "In from [direction]"** - Announce attack heading
-8. **Receive "Cleared Hot"** - Authorization to release weapons
-9. **Call "Rifle/Pickle"** - Report weapon release
-10. **Call "Off [direction]"** - Report egress
+| #   | Step                       | What the Player Does                                          |
+| --- | -------------------------- | ------------------------------------------------------------- |
+| 1   | Contact JTAC               | Selects the JTAC in the radio menu                            |
+| 2   | Check In                   | Checks in and declares playtime (15, 30, or 60 minutes)       |
+| 3   | Request Tasking            | Requests tasking. The JTAC answers with a nine-line briefing. |
+| 4   | Call "At IP"               | Reports reaching the Initial Point (IP)                       |
+| 5   | Request "Laser On"         | Asks the JTAC to start lasing                                 |
+| 6   | Call "Spot"                | Confirms that the targeting pod sees the laser spot           |
+| 7   | Call "In from [direction]" | Announces the attack heading                                  |
+| 8   | Receive "Cleared Hot"      | Receives clearance to release weapons                         |
+| 9   | Report Weapon Release      | Reports the release, such as "Rifle" for a missile launch     |
+| 10  | Call "Off [direction]"     | Reports egress                                                |
 
-> **Note:** You must make the "Laser On" and "Spot" calls for the JTAC to lase the target. Without these calls, the nine-line may report "No Mark" even if laser designation is configured.
+> ⚠️ You must make the "Laser On" and "Spot" calls for the JTAC to lase the target. Without these calls, the nine-line may report "No Mark" even if laser designation is configured.
 
 ---
 
@@ -750,22 +758,22 @@ Before finalizing JTAC setup:
 
 - Verify SetCallsign and SetFrequency actions are on the first waypoint
 - Check that you are tuned to the correct frequency
-- Ensure the JTAC unit is alive and active
+- Check that the JTAC unit is alive and active
 - For trigger-activated JTACs, the tasks may need to be re-applied after activation
 
 ### Nine-Line Reports "No Mark"
 
-- JTAC lacks line of sight to target - reposition to higher ground
-- Target is too far from JTAC - reduce distance to under 2 km
-- You haven't made the required radio calls ("At IP", "Laser On", "Spot")
-- IR Pointer selected but operating during day (IR requires night + NVG)
+- The JTAC has no line of sight to the target. Move it to higher ground.
+- The target is too far from the JTAC. Move the JTAC within 2 km.
+- The player has not made the required radio calls ("At IP", "Laser On", "Spot").
+- The designation is IR Pointer, but the mission is in daylight. The IR pointer is visible only at night with night vision goggles (NVG).
 
 ### Laser Not Acquired on TGP
 
 - Confirm laser code is set to 1688 in your aircraft
 - Verify you've called "Laser On" via radio menu
 - Check that the JTAC has line of sight
-- Point your TGP at the target location from the nine-line
+- Point your targeting pod (TGP) at the target location from the nine-line
 
 ### JTAC Engaging Targets Directly
 
@@ -782,7 +790,7 @@ Before finalizing JTAC setup:
 
 - Verify aircraft task is set to "AFAC", not "Reconnaissance"
 - Check that the FAC task is on the correct waypoint
-- Ensure the orbit places the UAV within sensor range of targets
+- Check that the orbit places the UAV within sensor range of targets
 
 ---
 

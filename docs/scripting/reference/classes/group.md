@@ -209,7 +209,7 @@ The `group:enableEmission` method enables or disables radar and radio emissions 
 local groupData = {
     -- group definition
 }
-coalition.addGroup(country.id.USA, Group.Category.AIRPLANE, groupData)
+coalition.addGroup(country.id.CJTF_BLUE, Group.Category.AIRPLANE, groupData)
 
 -- WRONG: Group may not exist yet
 local group = Group.getByName(groupData.name)

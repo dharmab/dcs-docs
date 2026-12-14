@@ -1,8 +1,8 @@
 # Allied Forces (1995)
 
-Allied Forces coalition during the Belkan War.
+This page lists the units of the Allied Forces coalition during the Belkan War.
 
-A multinational coalition inspired by NATO, primarily using American equipment.
+The Allied Forces are a multinational coalition inspired by NATO. Their unit list is mostly American designs.
 
 ## Aircraft
 

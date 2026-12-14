@@ -1,6 +1,6 @@
 # pack-mission
 
-Packs an extracted mission directory into a `.miz` file. Every file in the
+`pack-mission` packs an extracted mission directory into a `.miz` file. Every file in the
 directory is added at its relative path. Hidden files such as `.DS_Store` are
 skipped.
 

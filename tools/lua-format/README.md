@@ -1,6 +1,6 @@
 # lua-format
 
-Formats Lua files with the formatter built into
+`lua-format` formats Lua files with the formatter built into
 [lua-language-server](https://luals.github.io/wiki/formatter/) (LuaLS). LuaLS
 has no command-line format option, so this tool starts it as a language server
 and sends a formatting request for each file.

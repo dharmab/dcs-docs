@@ -6,10 +6,12 @@ This recipe creates a U.S. Navy Carrier Strike Group (CSG) by editing the missio
 
 A typical CSG consists of:
 
-- **1 Aircraft Carrier** - CVN-74 John C. Stennis (`Stennis`)
-- **1-2 Ticonderoga-class Cruisers** - CG Ticonderoga (`TICONDEROG`)
-- **2-3 Arleigh Burke-class Destroyers** - DDG Arleigh Burke IIa (`USS_Arleigh_Burke_IIa`)
-- **1 Rescue Helicopter** - UH-60A Black Hawk (`UH-60A`) with "Golden Angels" livery
+| Role                          | Quantity | Unit                                          | Type String             |
+| ----------------------------- | -------- | --------------------------------------------- | ----------------------- |
+| Aircraft Carrier              | 1        | CVN-74 John C. Stennis                        | `Stennis`               |
+| Ticonderoga-class Cruiser     | 1-2      | CG Ticonderoga                                | `TICONDEROG`            |
+| Arleigh Burke-class Destroyer | 2-3      | DDG Arleigh Burke IIa                         | `USS_Arleigh_Burke_IIa` |
+| Rescue Helicopter             | 1        | UH-60A Black Hawk with "Golden Angels" livery | `UH-60A`                |
 
 The carrier should be at the center of the formation, with escorts positioned 5-12 nautical miles (9-22 km) around it.
 
@@ -22,11 +24,11 @@ The carrier should be at the center of the formation, with escorts positioned 5-
 | DDG Arleigh Burke IIa  | `USS_Arleigh_Burke_IIa` | -               |
 | UH-60A Black Hawk      | `UH-60A`                | `Golden Angels` |
 
-> **Note:** The Stennis is recommended because it is free to all DCS users and does not require the Supercarrier DLC.
+> ℹ️ The Stennis is recommended because it is free to all DCS users and does not require the Supercarrier DLC.
 
 ## Wind and Course Calculation
 
-Carriers steam into the wind during flight operations to maximize wind over deck (WOD) for safe launch and recovery. The WOD should be about **30 knots (15.4 m/s)**.
+Carriers steam into the wind during flight operations to maximize wind over deck (WOD) for safe launch and recovery. The WOD should be about 30 knots (15.4 m/s).
 
 ### Formula
 
@@ -34,7 +36,7 @@ Carriers steam into the wind during flight operations to maximize wind over deck
 WOD = Ship Speed + (Wind Speed × cos(Wind Direction - Ship Heading))
 ```
 
-For optimal operations, the carrier should sail **directly into the wind**, meaning:
+For optimal operations, the carrier should sail directly into the wind, meaning:
 
 ```
 Ship Heading = Wind Direction (where wind comes FROM)
@@ -57,7 +59,7 @@ Required ship speed:
 
 ### Weather Configuration
 
-Set a nonzero wind at ground level. The `dir` field indicates the direction wind is coming **from** in degrees.
+Set a nonzero wind at ground level. The `dir` field indicates the direction wind is coming from in degrees.
 
 ```lua
 ["weather"] = {
@@ -89,8 +91,8 @@ Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group co
     ["blue"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 2,  -- USA
-                ["name"] = "USA",
+                ["id"] = 80,  -- CJTF Blue
+                ["name"] = "CJTF Blue",
                 ["ship"] = {
                     ["group"] = {
                         [1] = {
@@ -298,11 +300,11 @@ Configure TACAN, ICLS, and radio frequency as waypoint tasks on the first waypoi
 
 ### TACAN Configuration
 
-Aircraft use the carrier's TACAN beacon to find the ship. TACAN shows the bearing and distance to the carrier. Use channel **71X**, following the CVN-71 convention.
+Aircraft use the carrier's TACAN beacon to find the ship. TACAN shows the bearing and distance to the carrier. Use channel 71X, following the CVN-71 convention.
 
 TACAN frequency calculation for channel 71X:
 
-- X-mode channels 64-126: frequency = 1151 + channel - 64 = 1151 + 71 - 64 = **1158 MHz** = **1158000000 Hz**
+- X-mode channels 64-126: frequency = 1151 + channel - 64 = 1151 + 71 - 64 = 1158 MHz = 1158000000 Hz
 
 ```lua
 {
@@ -331,7 +333,7 @@ TACAN frequency calculation for channel 71X:
 
 ### ICLS Configuration
 
-The Instrument Carrier Landing System (ICLS) provides glideslope and localizer guidance. ICLS channels range from 1 to 20; this recipe uses channel **11**.
+The Instrument Carrier Landing System (ICLS) provides glideslope and localizer guidance. ICLS channels range from 1 to 20. This recipe uses channel 11.
 
 ```lua
 {
@@ -353,7 +355,7 @@ The Instrument Carrier Landing System (ICLS) provides glideslope and localizer g
 
 ### Radio Frequency Configuration
 
-Set an easily tuned AM frequency for ATC. **127.5 MHz** is common and easy to remember.
+Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to remember.
 
 ```lua
 {
@@ -496,9 +498,11 @@ During flight operations, a rescue helicopter holds station on the carrier's por
 
 The rescue helicopter should maintain:
 
-- **Altitude:** 70 meters (230 feet)
-- **Offset X:** 200 meters ahead of the carrier (in direction of travel)
-- **Offset Z:** -200 meters (port side, negative value)
+| Parameter | Value                                                    |
+| --------- | -------------------------------------------------------- |
+| Altitude  | 70 meters (230 feet)                                     |
+| Offset X  | 200 meters ahead of the carrier (in direction of travel) |
+| Offset Z  | -200 meters (port side, negative value)                  |
 
 ### Following the Carrier
 
@@ -563,8 +567,6 @@ Place the helicopter group in `coalition.[side].country[n].helicopter.group`:
 ### Helicopter Route Waypoints
 
 Each helicopter waypoint is the matching carrier waypoint plus a port-side offset. The offset depends on the carrier's heading at that waypoint.
-
-**Offset Formula:**
 
 `x` is north and `y` is east. For a carrier waypoint at (x, y) with heading θ (radians, clockwise from north), an offset of `ahead` meters forward and `port` meters to port is:
 
@@ -645,16 +647,6 @@ helo_y = carrier_y + 200×0.707 - 200×0.707 = carrier_y
 },
 ```
 
-### Alternative: MOOSE Framework
-
-For a rescue helicopter that follows the carrier wherever it goes, consider the MOOSE framework's `RESCUEHELO` class, loaded by a mission trigger. It provides:
-
-- Automatic station-keeping relative to the carrier
-- Configurable altitude and offset
-- Automatic return to station after displacement
-
-See: [MOOSE RESCUEHELO Documentation](https://flightcontrol-master.github.io/MOOSE_DOCS/Documentation/Ops.RescueHelo.html)
-
 ## Checklist
 
 Before finalizing the CSG setup, verify:
@@ -681,4 +673,3 @@ Before finalizing the CSG setup, verify:
 - [Helicopters](../units/helicopters.md) - Helicopter unit type strings
 - [AI Commands](../scripting/reference/ai/commands.md) - ActivateBeacon, ActivateICLS reference
 - [AI Enums](../scripting/reference/enums/ai.md) - Beacon type and system constants
-- [MOOSE RESCUEHELO](https://flightcontrol-master.github.io/MOOSE_DOCS/Documentation/Ops.RescueHelo.html) - Dynamic rescue helicopter scripting

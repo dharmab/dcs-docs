@@ -98,7 +98,7 @@ local groupData = {
     },
 }
 
-local newGroup = coalition.addGroup(country.id.USA, Group.Category.GROUND, groupData)
+local newGroup = coalition.addGroup(country.id.CJTF_BLUE, Group.Category.GROUND, groupData)
 
 timer.scheduleFunction(function()
     local controller = newGroup:getController()
@@ -129,7 +129,7 @@ local staticData = {
     heading = 0,
 }
 
-coalition.addStaticObject(country.id.USA, staticData)
+coalition.addStaticObject(country.id.CJTF_BLUE, staticData)
 ```
 
 ## coalition.getGroups

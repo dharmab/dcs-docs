@@ -172,6 +172,11 @@ def test_color_filter_ignores_case(query):
     assert {r["unit"] for r in rows} == {"Viper 1-1", "Hum [31mvee 1-1"}
 
 
+def test_coalition_filter_ignores_case(query):
+    rows = query("objects", "--coalition", "allies")
+    assert {r["unit"] for r in rows} == {"SA-11 Site 1-1", "AAA 1-1"}
+
+
 def test_groups(query):
     rows = {r["group"]: r for r in query("groups")}
     convoy = rows["Convoy"]
@@ -247,10 +252,10 @@ def test_near_weapons(query):
     assert [(r["id"], r["closest_nm"]) for r in rows] == [("201", 0.0)]
 
 
-def test_shots_infers_same_color_launcher(query):
+def test_shots_infers_same_coalition_launcher(query):
     (shot,) = query("shots")
     assert shot["weapon"] == "9M38"
-    # The Blue Humvee is nearer the launch point, but the missile is Red.
+    # The Humvee is nearer the launch point, but it is on the other side.
     assert shot["launcher"] == "SA-11 Site 1-1 (SA-11) [101]"
     assert shot["launch_dist_m"] == pytest.approx(255, abs=10)
     assert shot["flight_s"] == 29.0

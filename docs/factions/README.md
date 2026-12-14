@@ -1,16 +1,16 @@
 # Strangereal Factions
 
-These faction files define unit lists for nations in the Strangereal setting from the Ace Combat series.
+Each faction file lists the DCS units for a nation in Strangereal, the fictional world in which most Ace Combat games are set.
+
+The faction lists are starting points for a mission's order of battle. A mission can add units that a faction's list leaves out, or leave out units that the list includes, when the mission's design calls for it.
 
 ## Aircraft Origins
 
-In the Ace Combat universe, nations commonly operate aircraft from diverse origins. Fans theorize that Belkan and ex-Belkan arms manufacturers sold aircraft across Strangereal. As a result, one nation's air force can fly aircraft designed in several real-world countries.
+In the Ace Combat games set in Strangereal, a nation's air force often flies aircraft that were designed in several different real-world countries. Fans theorize that Belkan and ex-Belkan arms manufacturers sold aircraft across Strangereal, which would explain the mix. The faction files follow the games and mix aircraft designs in the same way.
 
 ## File Format
 
-Each faction file includes:
+Each faction file contains:
 
-- A brief description of the faction and its real-world inspiration
-- Aircraft list using DCS internal names
-- Helicopter list using DCS internal names
-- Ground unit list using DCS internal names
+- A short description of the faction and its real-world inspiration
+- Lists of the faction's aircraft, helicopters, ground units, and naval units, by DCS internal name

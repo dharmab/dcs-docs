@@ -33,8 +33,10 @@ Text on a 1024 px page is drawn at about half its size in the default 2D window 
 
 DCS loads `.png`, `.jpg`, `.bmp`, `.tga`, and `.dds` pages.
 
-- **Text, tables, diagrams:** 24-bit RGB PNG. JPEG blurs text edges and is not smaller for text pages. Compress with [oxipng](https://github.com/oxipng/oxipng) with color type and bit depth reductions turned off, so it does not write a palette PNG. Level 6 is about 25% smaller than Pillow's `optimize=True`.
-- **Photos and scanned charts:** JPEG at quality 80.
+| Content                   | Format                                                                                                                                                                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text, tables, diagrams    | 24-bit RGB PNG. JPEG blurs text edges and is not smaller for text pages. Compress with [oxipng](https://github.com/oxipng/oxipng) with color type and bit depth reductions turned off, so it does not write a palette PNG. Level 6 is about 25% smaller than Pillow's `optimize=True`. |
+| Photos and scanned charts | JPEG at quality 80.                                                                                                                                                                                                                                                                    |
 
 Do not save indexed (palette) or 1-bit PNGs. Pilots report the white background of such pages drawn red in DCS.
 

@@ -6,13 +6,15 @@ For static pre-placed AI fighters configured in the mission file (CAP, Fighter S
 
 ## Overview
 
-The air intercept system provides:
+The script has these features:
 
-- **Zone-based detection** - Monitor circular defense zones around red airfields
-- **Scaled response** - Spawn interceptors in proportion to the number of intruders, erring toward fewer
-- **Customizable interceptors** - Configure aircraft type, loadout, and skill level per airfield
-- **Spawn control** - Support for infinite respawns with airborne limits or finite interceptor pools
-- **Cooldown system** - Prevent spam-spawning with configurable delays
+| Feature                   | Behavior                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Zone-based detection      | The script watches a circular defense zone around each red airfield                   |
+| Scaled response           | The number of interceptors grows with the number of intruders, rounded toward fewer   |
+| Customizable interceptors | Each airfield sets its aircraft type, loadout, and skill level                        |
+| Spawn control             | Each airfield allows unlimited respawns with an airborne limit, or a finite pool      |
+| Cooldown                  | A configurable delay between spawns keeps an airfield from spawning a wave every scan |
 
 ## Design Philosophy
 
@@ -23,17 +25,19 @@ Most DCS players are not experts at air combat. Even skilled pilots can be overw
 - 4 intruders spawn 3 interceptors
 - 5+ intruders spawn 4 interceptors (maximum per wave)
 
-This keeps engagements manageable while still providing a credible air threat.
+Players face a real air threat without being outnumbered.
 
 ## Script Components
 
-The complete script consists of:
+The script has five parts:
 
-1. **Configuration table** - Define airfields, zones, interceptor types, and limits
-2. **State tracking** - Track spawned groups, airborne counts, and total spawns
-3. **Detection loop** - Periodically scan for blue aircraft in defense zones
-4. **Spawn function** - Create interceptor groups with proper tasking
-5. **Event handlers** - Track interceptor deaths to update airborne counts
+| Part                | Purpose                                                       |
+| ------------------- | ------------------------------------------------------------- |
+| Configuration table | Defines airfields, zones, interceptor types, and limits       |
+| State tracking      | Records spawned groups, airborne counts, and total spawns     |
+| Detection loop      | Scans the defense zones for blue aircraft at a fixed interval |
+| Spawn function      | Creates interceptor groups and assigns their tasks            |
+| Event handlers      | Count interceptor losses so the airborne count stays correct  |
 
 ## Complete Script
 
@@ -80,7 +84,7 @@ AirfieldIntercept.config = {
             -- Spawn point for interceptors (should be near runway)
             spawnPoint = {x = -220500, y = 563000},
             -- Country ID for spawned aircraft
-            countryID = country.id.RUSSIA,
+            countryID = country.id.CJTF_RED,
             -- Interceptor configuration
             interceptor = {
                 type = "MiG-29A",
@@ -119,7 +123,7 @@ AirfieldIntercept.config = {
             zoneCenter = {x = -285000, y = 683000},
             zoneRadius = 45000,
             spawnPoint = {x = -284600, y = 685000},
-            countryID = country.id.RUSSIA,
+            countryID = country.id.CJTF_RED,
             interceptor = {
                 type = "Su-27",
                 skill = "Average",
@@ -597,16 +601,16 @@ AirfieldIntercept:init()
 
 ### Airfield Configuration
 
-| Field         | Type          | Description                                                 |
-| ------------- | ------------- | ----------------------------------------------------------- |
-| `name`        | string        | Airfield identifier (used for logging and API calls)        |
-| `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                    |
-| `zoneRadius`  | number        | Defense zone radius in meters                               |
-| `spawnPoint`  | Vec2          | Aircraft spawn location near runway                         |
-| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.RUSSIA`) |
-| `interceptor` | table         | Aircraft configuration (see below)                          |
-| `maxAirborne` | number        | Maximum interceptors in the air simultaneously              |
-| `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                  |
+| Field         | Type          | Description                                                   |
+| ------------- | ------------- | ------------------------------------------------------------- |
+| `name`        | string        | Airfield identifier (used for logging and API calls)          |
+| `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                      |
+| `zoneRadius`  | number        | Defense zone radius in meters                                 |
+| `spawnPoint`  | Vec2          | Aircraft spawn location near runway                           |
+| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.CJTF_RED`) |
+| `interceptor` | table         | Aircraft configuration (see below)                            |
+| `maxAirborne` | number        | Maximum interceptors in the air simultaneously                |
+| `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                    |
 
 ### Interceptor Configuration
 
@@ -698,7 +702,7 @@ AirfieldIntercept.config.airfields = {
         zoneCenter = {x = -83000, y = 835000},
         zoneRadius = 50000,
         spawnPoint = {x = -83500, y = 834000},
-        countryID = country.id.RUSSIA,
+        countryID = country.id.CJTF_RED,
         interceptor = {
             type = "MiG-29A",
             skill = "Good",
@@ -716,7 +720,7 @@ AirfieldIntercept.config.airfields = {
         zoneCenter = {x = -125000, y = 759000},
         zoneRadius = 40000,
         spawnPoint = {x = -125500, y = 760000},
-        countryID = country.id.RUSSIA,
+        countryID = country.id.CJTF_RED,
         interceptor = {
             type = "Su-27",
             skill = "Average",
@@ -823,7 +827,7 @@ end
 
 - Verify coordinates are correct for your map
 - Check that `countryID` is valid and belongs to RED coalition
-- Ensure `maxAirborne` and `maxTotal` allow spawning
+- Check that `maxAirborne` and `maxTotal` allow spawning
 - Verify `spawnCooldown` has elapsed since last spawn
 - Check `dcs.log` for error messages
 
@@ -831,7 +835,7 @@ end
 
 - Verify EngageTargets task includes `"Air"` in targetTypes
 - Check that AI options are set (ROE = WEAPON_FREE)
-- Ensure interceptors spawn with weapons (check payload)
+- Check that interceptors spawn with weapons (check payload)
 - The 2-second delay before setting AI options is required
 
 ### Interceptors Start at Parking Instead of the Runway
@@ -842,11 +846,11 @@ In multiplayer, DCS turns every AI runway start at an airfield into a hot parkin
 
 - Verify event handler is registered with `world.addEventHandler`
 - Check that group names match the pattern used in spawning
-- Dead/crash events may not fire for all destruction types
+- Dead and crash events may not fire for every way an aircraft is destroyed
 
 ## See Also
 
-- [AI Air-to-Air Fighter Configuration](air-to-air-setup.md) - Static mission file configuration for CAP, Sweep, Escort
+- [AI Air-to-Air Fighter Configuration](air-to-air-setup.md) - CAP, sweep, and escort fighters placed in the mission file
 - [coalition](../scripting/reference/singletons/coalition.md) - Dynamic group spawning
 - [timer](../scripting/reference/singletons/timer.md) - Scheduled function execution
 - [events](../scripting/reference/events/events.md) - Event handling for death tracking

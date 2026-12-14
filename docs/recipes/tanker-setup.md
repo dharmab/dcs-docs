@@ -6,12 +6,14 @@ This recipe creates tankers by editing the mission [Lua](https://www.lua.org/abo
 
 A tanker aircraft requires:
 
-- **Aircraft Group** - A tanker-capable aircraft (KC-135, KC-135MPRS, KC-130, S-3B Tanker, or IL-78M)
-- **Tanker Task** - Activates aerial refueling capability
-- **TACAN Beacon** - Allows aircraft without radar to navigate to the tanker
-- **Orbit Task** - Defines the refueling track
-- **Unlimited Fuel** - Ensures the tanker doesn't run out of fuel during extended operations
-- **Radio Frequency** - Sets the communication frequency for tanker requests
+| Component       | Purpose                                                                        |
+| --------------- | ------------------------------------------------------------------------------ |
+| Aircraft Group  | A tanker-capable aircraft (KC-135, KC-135MPRS, KC-130, S-3B Tanker, or IL-78M) |
+| Tanker Task     | Activates aerial refueling capability                                          |
+| TACAN Beacon    | Allows aircraft without radar to navigate to the tanker                        |
+| Orbit Task      | Defines the refueling track                                                    |
+| Unlimited Fuel  | Keeps the tanker from running out of fuel during long missions                 |
+| Radio Frequency | Sets the communication frequency for tanker requests                           |
 
 ## Refueling System Compatibility
 
@@ -22,7 +24,7 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 | Probe-and-Drogue (Basket) | KC-130, KC-135MPRS, S-3B Tanker, IL-78M | F/A-18, AV-8B, A-6, Mirage, Rafale, Su-27/33, MiG-29, Tornado, all helicopters |
 | Flying Boom               | KC-135                                  | F-15, F-16, A-10, F-4, B-52                                                    |
 
-> **Note:** The KC-135MPRS (Multi-Point Refueling System) is a KC-135 variant with wing-mounted drogue pods. The real aircraft also has a functioning boom, but in DCS the KC-135MPRS refuels only probe-equipped aircraft. Use a standard KC-135 for boom receivers.
+> ⚠️ The KC-135MPRS (Multi-Point Refueling System) is a KC-135 variant with wing-mounted drogue pods. The real aircraft also has a functioning boom, but in DCS the KC-135MPRS refuels only probe-equipped aircraft. Use a standard KC-135 for boom receivers.
 
 ## Unit Type Strings
 
@@ -34,17 +36,19 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 | S-3B Viking Tanker  | `S-3B Tanker` | Blue (NATO)  | Probe-and-Drogue | 15,000-20,000 ft (4,572-6,096 m) |
 | Il-78M Midas        | `IL-78M`      | Red (Russia) | Probe-and-Drogue | 20,000-25,000 ft (6,096-7,620 m) |
 
-> **Note:** The S-3B Tanker is typically used for carrier operations, giving the carrier air wing its own tanker.
+> ℹ️ The S-3B Tanker is typically used for carrier operations, giving the carrier air wing its own tanker.
 
-> **Slow Receiver Aircraft:** When supporting slow aircraft such as the A-10, configure the tanker to fly much slower, between 180 and 250 knots indicated airspeed. An A-10 with a combat load may not be able to catch or stay in formation with a tanker flying at typical jet speeds (350-400 knots).
+> ⚠️ When supporting slow aircraft such as the A-10, configure the tanker to fly much slower, between 180 and 250 knots indicated airspeed. An A-10 with a combat load may not be able to catch or stay in formation with a tanker flying at typical jet speeds (350-400 knots).
 
 ## Orbit Pattern Selection
 
 **Use the Anchored pattern for tanker tracks.** It flies two straight legs joined by turns, and you set the hot leg heading, leg length, width, and turn direction, so the whole track is known in advance. The straight legs make it easier for receivers to join and hold formation during fuel transfer.
 
-- **Anchored** (recommended) - One point, the ARCP, at the end of the hot leg, plus the hot leg heading, leg length, width, and turn direction. See [Orbit Task (Anchored)](#orbit-task-anchored).
-- **Race-Track** - Also flies straight legs between two points, but the AI picks the turn direction and how wide the turns are, so a turn can swing over land, into other traffic, or toward a carrier. See [Orbit Task (Race-Track)](#orbit-task-race-track).
-- **Circle** - Do not use for tankers. Receivers have to refuel in a constant turn.
+| Pattern                | Use                                                                                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anchored (recommended) | One point, the ARCP, at the end of the hot leg, plus the hot leg heading, leg length, width, and turn direction. See [Orbit Task (Anchored)](#orbit-task-anchored).                                                                         |
+| Race-Track             | Also flies straight legs between two points, but the AI picks the turn direction and how wide the turns are, so a turn can swing over land, into other traffic, or toward a carrier. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
+| Circle                 | Do not use for tankers. Receivers have to refuel in a constant turn.                                                                                                                                                                        |
 
 ### Track Orientation
 
@@ -62,8 +66,8 @@ Tanker aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
     ["blue"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 2,  -- USA
-                ["name"] = "USA",
+                ["id"] = 80,  -- CJTF Blue
+                ["name"] = "CJTF Blue",
                 ["plane"] = {
                     ["group"] = {
                         [1] = {
@@ -166,11 +170,13 @@ Start the route at the start of the hot leg, with all tasks on the first waypoin
 
 All tasks are assigned on the first waypoint using a `ComboTask` container. The order should be:
 
-1. **Tanker** - Activates tanker functionality
-2. **ActivateBeacon** - Enables TACAN beacon
-3. **SetFrequency** - Sets radio frequency
-4. **Orbit** - Defines the patrol pattern
-5. **SetUnlimitedFuel** - Prevents fuel depletion
+| #   | Task               | Purpose                        |
+| --- | ------------------ | ------------------------------ |
+| 1   | `Tanker`           | Activates tanker functionality |
+| 2   | `ActivateBeacon`   | Enables TACAN beacon           |
+| 3   | `SetFrequency`     | Sets radio frequency           |
+| 4   | `Orbit`            | Defines the patrol pattern     |
+| 5   | `SetUnlimitedFuel` | Prevents fuel depletion        |
 
 ### Tanker Task
 
@@ -203,7 +209,7 @@ The TACAN beacon lets receiving aircraft find the tanker with their TACAN. It is
 
 TACAN has two modes, X and Y, each with channels 1 to 126, for 252 channels in total. Channels with the same number in different modes use different frequencies, so 33X and 33Y do not conflict.
 
-**Frequency for X-mode channels:**
+The frequency of an X-mode channel is:
 
 - Channels 1-63: 962 + channel - 1 MHz
 - Channels 64-126: 1151 + channel - 64 MHz
@@ -237,7 +243,7 @@ For example, channel 100X is 1151 + 100 - 64 = 1187 MHz, so `frequency = 1187000
 
 ### Set Frequency Task
 
-Sets the radio frequency players use to communicate with the tanker for join-up requests.
+The `SetFrequency` command sets the radio frequency that players use to request a join-up with the tanker.
 
 ```lua
 {
@@ -260,7 +266,7 @@ Sets the radio frequency players use to communicate with the tanker for join-up 
 
 ### Orbit Task (Anchored)
 
-The orbit task defines the tanker's track. The Anchored pattern builds the track from one point. The track has two straight legs: the **hot leg**, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the **return leg** (the cold leg), flown the opposite way back to the start of the hot leg. `point` is the ARCP (Air Refueling Control Point), at the **end** of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored pattern geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
+The orbit task defines the tanker's track. The Anchored pattern builds the track from one point. The track has two straight legs: the hot leg, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the return leg (the cold leg), flown the opposite way back to the start of the hot leg. `point` is the ARCP (Air Refueling Control Point), at the end of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored pattern geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
 
 In the mission editor these are the Hot Leg Brg, Leg length, Width, and Clockwise fields of the Orbit task with the Anchored pattern.
 
@@ -288,7 +294,7 @@ This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown n
 },
 ```
 
-Set `point` to the ARCP, at the end of the hot leg. Putting the ARCP at the start of the intended hot leg is a common mistake: the whole track then sits one leg length too far upstream.
+Set `point` to the ARCP, at the end of the hot leg. Putting the ARCP at the start of the intended hot leg is a common mistake: the whole track is then one leg length too far upstream.
 
 #### Track Width
 
@@ -319,7 +325,7 @@ local legLength = math.sqrt((B.x - A.x) ^ 2 + (B.y - A.y) ^ 2)
 
 ### Orbit Task (Race-Track)
 
-`Race-Track` flies back and forth between `point` and `point2`. It takes no width or turn direction, so the AI picks both. Prefer Anchored for tankers; use Race-Track only if Anchored misbehaves.
+`Race-Track` flies back and forth between `point` and `point2`. It takes no width or turn direction, so the AI picks both. Prefer Anchored for tankers. Use Race-Track only if Anchored misbehaves.
 
 ```lua
 {
@@ -345,7 +351,7 @@ local legLength = math.sqrt((B.x - A.x) ^ 2 + (B.y - A.y) ^ 2)
 
 ### Unlimited Fuel Task
 
-Enable unlimited fuel to ensure the tanker can operate for the duration of the mission without running dry.
+Enable unlimited fuel so the tanker does not run out of fuel before the mission ends.
 
 ```lua
 {
@@ -971,20 +977,20 @@ Before finalizing the tanker setup, verify:
 
 - Verify the Tanker task is enabled (`["enabled"] = true`)
 - Check that the aircraft has reached its patrol altitude
-- Ensure you are on the correct radio frequency (AM band)
+- Check that you are on the correct radio frequency (AM band)
 - Verify the receiver aircraft is compatible with the tanker's refueling system
 
 ### TACAN Not Appearing
 
 - Verify `["system"] = 4` (`TACAN_TANKER_MODE_X`) or `5` (Y mode) is set, not `3` (`TACAN`)
 - Check that `["frequency"]` matches the channel, mode, and `AA` flag (see [ActivateBeacon](../scripting/reference/ai/commands.md#activatebeacon))
-- Ensure the TACAN channel doesn't conflict with other beacons
+- Check that the TACAN channel doesn't conflict with other beacons
 - Verify the `ActivateBeacon` task is on the first waypoint
 
 ### Tanker Running Out of Fuel
 
 - Add `SetUnlimitedFuel` command with `["value"] = true`
-- Ensure the task is on the first waypoint
+- Check that the task is on the first waypoint
 
 ### Receiver Cannot Connect
 
@@ -997,7 +1003,7 @@ Before finalizing the tanker setup, verify:
 
 - Check that the orbit altitude in the task matches waypoint altitudes
 - Verify speed settings are consistent between waypoints and orbit task
-- Ensure `SetUnlimitedFuel` is enabled
+- Check that `SetUnlimitedFuel` is enabled
 
 ## See Also
 

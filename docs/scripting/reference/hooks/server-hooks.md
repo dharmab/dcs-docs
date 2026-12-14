@@ -60,7 +60,7 @@ Throughout this documentation, `$WRITE_DIR` refers to the DCS "Saved Games" fold
 | Standalone       | `%userprofile%\Saved Games\DCS`          |
 | Legacy Open Beta | `%userprofile%\Saved Games\DCS.Openbeta` |
 
-> **Note:** If you upgraded from an Open Beta version prior to patch 2.9.3.51704, your saved games folder may still be `DCS.Openbeta` even after the Open Beta and Stable versions were unified.
+> ℹ️ If you upgraded from an Open Beta version prior to patch 2.9.3.51704, your saved games folder may still be `DCS.Openbeta` even after the Open Beta and Stable versions were unified.
 
 The `%userprofile%` variable typically expands to `C:\Users\YourUsername`.
 
@@ -432,7 +432,7 @@ Returns the full mission table for the currently loaded mission.
 
 **Returns:** The mission table.
 
-> **Note:** To get valid mission options, use `Sim.getMissionOptions()` instead.
+> ℹ️ To get valid mission options, use `Sim.getMissionOptions()` instead.
 
 #### Sim.getMissionName
 
@@ -678,7 +678,7 @@ To close a log file:
 log.set_output('lua-net', '', 0, 0)
 ```
 
-> **Note:** The `log.*` API is also available from `$WRITE_DIR/Config/autoexec.cfg` for controlling log output on your local machine.
+> ℹ️ The `log.*` API is also available from `$WRITE_DIR/Config/autoexec.cfg` for controlling log output on your local machine.
 
 ### Network API (net.*)
 

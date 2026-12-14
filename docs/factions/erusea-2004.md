@@ -1,8 +1,8 @@
 # Erusea (2004)
 
-Federal Republic of Erusea during the early part of the Continental War.
+This page lists the units of the Federal Republic of Erusea during the early part of the Continental War.
 
-Inspired by Western European nations, particularly France, Germany, and Italy, with a mix of European and Soviet equipment.
+Erusea is inspired by Western European nations, particularly France, Germany, and Italy. Its unit list mixes European and Soviet designs.
 
 ## Aircraft
 

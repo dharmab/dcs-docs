@@ -1,6 +1,6 @@
 # Operation Infinity
 
-A dynamic mission generator for DCS World supporting 1-12 players.
+Operation Infinity is a DCS World mission for 1-12 players that generates a new battlefield each session.
 
 ## Overview
 
@@ -58,7 +58,7 @@ The warehouse is configured for unlimited weapons.
 
 ## Communications Plan
 
-Each aircraft's preset card is a page on its kneeboard. Per-aircraft preset cards:
+Each aircraft has a radio preset card on its kneeboard:
 
 - [F-4E Phantom II](comms/f-4e.md)
 - [F-16C Viper](comms/f-16c.md)
@@ -89,23 +89,24 @@ Each aircraft's preset card is a page on its kneeboard. Per-aircraft preset card
 - [L-39C Albatros](comms/l-39c.md)
 - [L-39ZA Albatros](comms/l-39za.md)
 
-Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), pushed by the SRS server or installed by each player.
+Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), which the SRS server pushes to players who opt in.
 
 Controllers in SRS External AWACS Mode (EAM) get radios set to the C2, ATC, Strike, and tactical frequencies, with the comm plan as named channels. See [srs-presets](srs-presets/README.md).
 
 ## Difficulty Levels
 
-**Very Easy (Training):** Ground targets only. Nothing shoots back. Good for learning aircraft systems.
+| Difficulty           | Enemy Equipment     | Air Defenses                                                   | Enemy Fighter Missiles |
+| -------------------- | ------------------- | -------------------------------------------------------------- | ---------------------- |
+| Very Easy (Training) | Ground targets only | None                                                           | None                   |
+| Easy                 | Erusea 2004         | AAA, MANPADS, and a few standalone SAMs                        | IR                     |
+| Normal               | Erusea 2004/2005    | EWRs, SA-2, SA-3, SA-6, and SHORAD in a network                | Semi-active radar      |
+| Hard                 | Erusea 2005         | Layered IADS with SA-10, SA-11, and coordinated radar coverage | Active radar           |
 
-**Easy:** Erusea 2004 equipment. Light defenses including AAA, MANPADS, and a few standalone SAMs. Enemy fighters carry IR missiles only.
-
-**Normal:** Erusea 2004/2005 mix. Proper air defense network with EWRs, SA-2, SA-3, SA-6, and SHORAD systems. Enemy fighters carry semi-active radar missiles.
-
-**Hard:** Erusea 2005 equipment. Layered IADS with SA-10, SA-11, and coordinated radar coverage. Enemy fighters carry active radar missiles.
+Nothing shoots back on Very Easy, so it is good for learning aircraft systems.
 
 ## Target Selection
 
-Choose the target area in one of two ways. **Select Target by Duration** picks a random area for the chosen playtime. **Select Target Aerodrome** picks the area directly.
+Choose the target area in one of two ways. Select Target by Duration picks a random area for the chosen playtime. Select Target Aerodrome picks the area directly.
 
 | Area                         | Playtime         |
 | ---------------------------- | ---------------- |
@@ -115,42 +116,34 @@ Choose the target area in one of two ways. **Select Target by Duration** picks a
 | Mozdok Area                  | 180 minutes      |
 | Tbilisi/Vaziani Area         | 180 minutes      |
 
-**45 Minutes (Western Caucasus):** Short transit, quick action.
-
-**90 Minutes (Central Caucasus):** Medium transit time.
-
-**180 Minutes (Eastern Caucasus):** Long transit, tanker support recommended.
+Use tanker support for the 180-minute areas.
 
 ## Map Hints
 
-The F10 map marks each target aerodrome, the FEBA, and red circles around artillery batteries, supply depots, encampments, repair points, and fuel storage. Each circle has its target somewhere inside it, but not at the center, and is removed once the target is destroyed. Orange circles labelled ARMOR show the general area where Erusean platoons are massed on the front; each holds the whole buildup, not centered on it, and is removed once every platoon in it is destroyed. Patrols, convoys, and air defenses are not marked.
+The F10 map marks each target aerodrome and the forward edge of the battle area (FEBA). Red circles mark artillery batteries, supply depots, encampments, repair points, and fuel storage. Orange circles labelled ARMOR mark where Erusean platoons are massed on the front. Each target is somewhere inside its circle, but not at the center. A circle is removed once its targets are destroyed. Patrols, convoys, and air defenses are not marked.
 
-Every target area has at least three artillery batteries and one supply depot. Batteries are Soviet self-propelled guns 3-8 nm (5-15 km) behind the frontline, or rocket launchers (Grad, Uragan, Smerch) up to 16 nm (30 km) back. A supply depot is a compound near a road: four to eight parked trucks with tents, a fuel dump, ammo stores, and sometimes a watch tower. The trucks are the target; the rest is scenery.
-
-Each target area also has one or two encampments and one or two repair points, placed near a road like depots. An encampment is a headquarters: a command post truck and staff car beside an office container, a row of tents, and three to six trucks and light vehicles. A repair point is 2-4 nm (4-7 km) behind the frontline: tanks lined up for repair with their crews, trucks, and stacks of spare parts and ammunition. The vehicles and soldiers are the target.
-
-On Easy and above, about half the batteries, depots, encampments, and repair points have one or two SHORAD vehicles (AAA or short-range SAMs) within about 1 nm (2 km).
+At a supply depot, the trucks are the target, and the rest of the compound is scenery. At encampments and repair points, the vehicles and soldiers are the target. On Easy and above, some targets have short-range air defenses nearby.
 
 ## Support Assets
 
 Three tankers fly anchored tracks between Krymsk and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns left onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from Krymsk and the hot leg heading:
 
-- **KC-135 "Texaco"** (boom) at 20,000 ft, 270.5 MHz, TACAN 100X
-- **KC-135MPRS "Arco"** (basket) at 18,000 ft, 270.1 MHz, TACAN 101X
-- **KC-135 "Shell"** (slow boom for A-10s) at 15,000 ft, 270.7 MHz, TACAN 102X
+- KC-135 "Texaco" (boom) at 20,000 ft, 270.5 MHz, TACAN 100X
+- KC-135MPRS "Arco" (basket) at 18,000 ft, 270.1 MHz, TACAN 101X
+- KC-135 "Shell" (slow boom for A-10s) at 15,000 ft, 270.7 MHz, TACAN 102X
 
 A carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk: CVN-74 John C. Stennis with a Ticonderoga-class cruiser, two Arleigh Burke-class destroyers, and an Oliver Hazard Perry-class frigate. The carrier steams into the wind for about 25 knots over the deck, turning back downwind when it reaches the edge of its operating area. An SH-60B plane guard helicopter flies off the carrier's starboard side.
 
-- **Carrier:** 254.7 MHz AM, TACAN 74X (STN), ICLS 4, Link 4 336.0 MHz, ACLS
-- **S-3B "Arco 2-1"** (basket recovery tanker): flies an anchored track beside the carrier's into-wind leg on the shore side, with the hot leg running with the carrier and the turns away from it, at 8,000 ft, 270.3 MHz, TACAN 103X
+- The carrier uses 254.7 MHz AM, TACAN 74X (STN), ICLS 4, and Link 4 336.0 MHz, and has ACLS.
+- The S-3B "Arco 2-1" (basket recovery tanker) flies an anchored track beside the carrier's into-wind leg on the shore side, with the hot leg running with the carrier and the turns away from it, at 8,000 ft, on 270.3 MHz and TACAN 103X.
 
-Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Krymsk Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Krymsk aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 hold the tankers your aircraft can refuel from.
+Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Krymsk Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Krymsk aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 are the tankers your aircraft can refuel from.
 
 An E-3A AWACS "Magic" orbits northwest of Krymsk at 30,000 ft with EPLRS datalink enabled. It is datalink only, with no voice. SkyEye GCI also uses the callsign Magic and has voice on 255.3 MHz, 124.1 VHF, and 32.1 FM.
 
 ## Multiplayer Notes
 
-- First player to select settings locks them for everyone
-- Unlimited respawns
-- Late joiners receive target coordinates automatically
-- No AI wingmen (ground forces only)
+- The first player to select settings locks them for everyone.
+- Players can respawn without limit.
+- Players who join late receive the target coordinates automatically.
+- There are no AI wingmen. Friendly AI is ground forces only.

@@ -2,7 +2,7 @@
 
 Tacview records DCS sessions as ACMI files. An ACMI file shows what AI units and spawn scripts actually did: when groups spawned and despawned, where aircraft flew, who fired what, and what died. `acmi-query` indexes and queries these recordings. This page also covers the quirks of DCS recordings and the file format.
 
-Upstream spec: [ACMI flight recordings 2.2](https://raia-software-inc.gitbook.io/tacview/technical-documentation/acmi-telemetry-file-format).
+The upstream specification is [ACMI flight recordings 2.2](https://raia-software-inc.gitbook.io/tacview/technical-documentation/acmi-telemetry-file-format).
 
 ## Usage
 
@@ -43,19 +43,20 @@ uv run acmi-query index Tacview-example.zip.acmi --force
 | `removals`            | Why did each unit disappear? Lists the nearest weapon that ended within `--radius` meters and `--window` seconds.                                                     |
 | `guns`                | Which units fired guns, cannons, or AAA, how many recorded rounds, and when.                                                                                          |
 
-`OBJ` is a hex object ID, a unit name, or a group name. Unit names repeat when a script respawns a group; the tool lists the matches with spawn times, and `--from`/`--to` picks the right one.
+`OBJ` is a hex object ID, a unit name, or a group name. Unit names repeat when a script respawns a group. The tool lists the matches with spawn times, and `--from`/`--to` picks the right one.
 
 Common filters:
 
 - `--type Air+FixedWing` matches whole tags, all of which must be present. `--type Air` matches aircraft but not `AntiAircraft`.
 - `--name SA-11` is a substring of the model name, `--group` a substring of the group name, and `--unit` a substring of the unit name.
-- `--color Red|Blue|Grey|Violet`.
+- `--coalition` takes `Allies` for DCS red or `Enemies` for DCS blue.
+- `--color` takes `Red`, `Blue`, `Grey`, or `Violet`. Users can change coalition colors, so use `--coalition` to select a side.
 - `--from`/`--to` accept seconds from recording start or mission clock `HH:MM[:SS]`, the clock Tacview displays.
-- `--json` for machine-readable output, `--limit N` for row count (default 500).
+- `--json` prints machine-readable output, and `--limit N` sets the row count (default 500).
 
 ### Debugging Recipes
 
-**Spawn script did not spawn, or spawned too much.** Run `groups --group <prefix>` to see spawn times and counts per group. Run `timeline --group <prefix> --no-weapons` for the per-unit order. Groups that spawn and vanish within seconds show up as short `life_s` in `objects`.
+**Spawn script did not spawn, or spawned too much.** Run `groups --group <prefix>` to see spawn times and counts per group. Run `timeline --group <prefix> --no-weapons` for the per-unit order. Groups that spawn and vanish within seconds appear as short `life_s` in `objects`.
 
 **AI did not engage.** Run `near <target> --range 20 --type Air` to confirm the AI was in range. Then run `shots --launcher <ai group>` to see whether it fired. Use `track` to see whether it turned toward the target.
 
@@ -65,17 +66,17 @@ Common filters:
 
 ## DCS Recording Quirks
 
-These come from a DCS 2.9 recording made with DCS2ACMI 1.8.7.
+These quirks were observed in a DCS 2.9 recording made with DCS2ACMI 1.8.7.
 
-- **Red is `Allies`.** DCS red units have `Color=Red` with `Coalition=Allies`, and blue units have `Color=Blue` with `Coalition=Enemies`. This dates back to DCS's origin in the 1990s Su-27 Flanker games, where Russia (red) was the player's side. Filter on Color to avoid confusion.
-- **No events, launchers, or locks.** The recording has no `Event=` lines, no `Parent`, and no speed properties. DCS never exports `LockedTarget`; other sims do. `acmi-query` infers launchers by finding the nearest unit within 900 m when a weapon spawns, preferring the same color. It infers hits from proximity when a weapon is removed. Treat both as strong guesses. Nearby units of the same color, such as a SAM battery, can make the launcher wrong within a group.
-- **Unit names match the mission.** `Pilot` is the DCS unit name and `Group` is the group name, for ground units as well as aircraft. They match `Unit.getName()` and `Group.getName()` in scripts and the names in the mission file. Player aircraft show `<unit name> | <player name>`.
-- **Flight data in singleplayer only.** Singleplayer recordings may include per-frame properties such as `IAS`, `Mach`, `AOA`, `Throttle`, `LandingGear`, and `FuelWeight`. Server-side multiplayer recordings omit them. When present, `track` adds `f_` columns (speeds in knots, fuel in kg, others as recorded).
-- **AGL.** Newer Tacview builds export `AGL` (meters above ground). When present, `track` and `removals` show `agl_ft`, which separates landings and ground despawns from in-flight removals. Older recordings leave it blank.
-- **Dead units freeze before removal.** A destroyed unit stops moving several frames before it is removed. `removals` skips the frozen samples when it computes speed.
-- **Not every round is recorded.** Only some gun rounds (mostly tracers) appear as `Projectile+Shell`, so `guns` round counts are low. Use them to tell whether a unit fired and when, not how much.
-- **Mission coordinates.** DCS recordings fill `u` with mission `y` (east) and `v` with mission `x` (north), in meters. These match `Unit.getPoint()` (`x` and `z`) and the `x`/`y` fields in the mission file, so spawn positions can be compared directly with trigger zones and scripted spawn points. `acmi-query` shows them as `x` and `y`.
-- **Time.** `ReferenceTime` is the mission date and start time. `RecordingTime` is the real-world UTC start, which helps match a recording to `dcs.log`.
+- Red is `Allies`. DCS red units have `Color=Red` with `Coalition=Allies`, and blue units have `Color=Blue` with `Coalition=Enemies`. This dates back to DCS's origin in the 1990s Su-27 Flanker games, where Russia (red) was the player's side. Filter on `Coalition`, not `Color`, because users can change coalition colors.
+- The recording has no `Event=` lines, no `Parent`, and no speed properties. DCS never exports `LockedTarget`, although other sims do. `acmi-query` infers launchers by finding the nearest unit within 900 m when a weapon spawns, preferring a unit on the same side. It infers hits from proximity when a weapon is removed. Treat both as strong guesses. Nearby units on the same side, such as a SAM battery, can make the launcher wrong within a group.
+- Unit names match the mission. `Pilot` is the DCS unit name and `Group` is the group name, for ground units as well as aircraft. They match `Unit.getName()` and `Group.getName()` in scripts and the names in the mission file. Player aircraft show `<unit name> | <player name>`.
+- Singleplayer recordings may include per-frame properties such as `IAS`, `Mach`, `AOA`, `Throttle`, `LandingGear`, and `FuelWeight`. Server-side multiplayer recordings omit them. When present, `track` adds `f_` columns (speeds in knots, fuel in kg, others as recorded).
+- Newer Tacview builds export `AGL` (meters above ground). When present, `track` and `removals` show `agl_ft`, which separates landings and ground despawns from in-flight removals. Older recordings leave it blank.
+- Dead units freeze before removal. A destroyed unit stops moving several frames before it is removed. `removals` skips the frozen samples when it computes speed.
+- Not every round is recorded. Only some gun rounds (mostly tracers) appear as `Projectile+Shell`, so `guns` round counts are low. Use them to tell whether a unit fired and when, not how much.
+- DCS recordings fill `u` with mission `y` (east) and `v` with mission `x` (north), in meters. These match `Unit.getPoint()` (`x` and `z`) and the `x`/`y` fields in the mission file, so spawn positions can be compared directly with trigger zones and scripted spawn points. `acmi-query` shows them as `x` and `y`.
+- `ReferenceTime` is the mission date and start time. `RecordingTime` is the real-world UTC start, which helps match a recording to `dcs.log`.
 
 ## File Format
 

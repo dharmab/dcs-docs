@@ -2,17 +2,19 @@
 
 This recipe creates an artillery battery that fires continuously at a distant point on the ground. The muzzle flashes, smoke, and distant explosions are good scenery, and players can hunt the battery by its fire signature.
 
-> **Note:** Each artillery unit carries a limited number of rounds. When it has fired them all, it stops firing, even if the task's `expendQty` is higher. A vehicle with the `warehouse` attribute, such as the M30 Cargo Carrier or most [cargo trucks](../units/ground.md#ammunition-carriers), reloads nearby units.
+> ⚠️ Each artillery unit carries a limited number of rounds. When it has fired them all, it stops firing, even if the task's `expendQty` is higher. A vehicle with the `warehouse` attribute, such as the M30 Cargo Carrier or most [cargo trucks](../units/ground.md#ammunition-carriers), reloads nearby units.
 
 ## Overview
 
 The battery requires:
 
-- **Artillery Group** - Self-propelled howitzers or multiple rocket launchers
-- **Ammunition Carriers** - Keep the guns supplied for continuous fire
-- **FireAtPoint Task** - Direct fire at a distant, harmless location
-- **Distant Target Point** - Far from any friendly forces to avoid fratricide
-- **Multiple Groups (Optional)** - Stagger fire timing for varied visual effect
+| Component                  | Purpose                                               |
+| -------------------------- | ----------------------------------------------------- |
+| Artillery Group            | Self-propelled howitzers or multiple rocket launchers |
+| Ammunition Carriers        | Keep the guns supplied for continuous fire            |
+| FireAtPoint Task           | Direct fire at a distant, harmless location           |
+| Distant Target Point       | Far from any friendly forces to avoid fratricide      |
+| Multiple groups (optional) | Stagger fire timing for varied visual effect          |
 
 ## Unit Type Strings
 
@@ -67,8 +69,8 @@ Artillery units are placed in `coalition.[side].country[n].vehicle.group`. For v
     ["red"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 0,  -- Russia
-                ["name"] = "Russia",
+                ["id"] = 81,  -- CJTF Red
+                ["name"] = "CJTF Red",
                 ["vehicle"] = {
                     ["group"] = {
                         [1] = { --[[ Artillery Battery 1 ]] },
@@ -110,7 +112,7 @@ The `FireAtPoint` task orders ground units to fire at a specific map location. W
 },
 ```
 
-**Key Parameters:**
+Key parameters:
 
 | Parameter          | Type    | Description                                                           |
 | ------------------ | ------- | --------------------------------------------------------------------- |
@@ -120,16 +122,18 @@ The `FireAtPoint` task orders ground units to fire at a specific map location. W
 | `expendQty`        | number  | Number of rounds to fire; set very high (500-9999) for sustained fire |
 | `expendQtyEnabled` | boolean | Whether to limit ammunition expenditure                               |
 
-> **Tip:** For sustained bombardment, set `expendQty` to a very high number (1000+) and include ammunition carriers. The carriers resupply the guns.
+> 💡 For sustained bombardment, set `expendQty` to a very high number (1000+) and include ammunition carriers. The carriers resupply the guns.
 
 ## Target Point Selection
 
 Choose a target point that is:
 
-1. **Distant from the battery** - 5-20 km for realistic artillery ranges
-2. **Visible to players** - Open terrain where explosions can be seen
-3. **Away from friendly units** - Prevent accidental fratricide
-4. **Dramatically placed** - Near a landmark, road junction, or objective area
+| Criterion                | Reason                                            |
+| ------------------------ | ------------------------------------------------- |
+| Distant from the battery | 5-20 km for realistic artillery ranges            |
+| Visible to players       | Open terrain where explosions can be seen         |
+| Away from friendly units | Prevent accidental fratricide                     |
+| Dramatically placed      | Near a landmark, road junction, or objective area |
 
 ### Example Target Scenarios
 
@@ -385,14 +389,14 @@ Multiple batteries can fire at different points within the same general area:
 
 To create a "find and destroy the artillery" mission:
 
-1. **Position the battery** in a concealed location (tree line, reverse slope, urban area)
-2. **Give players observation clues** - Muzzle flashes visible from the air, especially at night
-3. **Add light air defense** - Protect the battery with SHORAD (separate group!)
-4. **Set high expendQty** - Ensure sustained fire so players have time to locate the source
+1. Position the battery in a concealed location, such as a tree line, reverse slope, or urban area.
+2. Give players observation clues. Muzzle flashes are visible from the air, especially at night.
+3. Protect the battery with SHORAD in a separate group. A SHORAD unit in the firing group gets the FireAtPoint task and does not engage aircraft.
+4. Set a high `expendQty` so the battery keeps firing long enough for players to find it.
 
 ### Adding SHORAD Protection
 
-Place SHORAD in a **separate group** without FireAtPoint task so they engage aircraft normally:
+Place SHORAD in a separate group without a FireAtPoint task, so it engages aircraft:
 
 ```lua
 [2] = {
@@ -478,14 +482,14 @@ Place SHORAD in a **separate group** without FireAtPoint task so they engage air
 
 ## Night Operations
 
-Artillery is particularly dramatic at night:
+Artillery is most visible at night:
 
-- **Muzzle flashes** illuminate the battery position
-- **Tracer rounds** from AAA create light trails
-- **Distant explosions** produce orange glows on the horizon
-- **Players can locate batteries** by observing fire signatures
+- Muzzle flashes illuminate the battery position
+- Tracer rounds from AAA create light trails
+- Distant explosions produce orange glows on the horizon
+- Players can locate batteries by observing fire signatures
 
-For night missions, consider adding illumination via:
+For night missions, consider adding light from:
 
 - Flares from aircraft
 - Searchlight units near the battery
@@ -502,7 +506,7 @@ Before finalizing your artillery battery:
 - [ ] Target point is in an empty area (no friendly units!)
 - [ ] `expendQty` set very high (1000+) for sustained fire
 - [ ] `speed` set to 0 to prevent movement
-- [ ] SHORAD protection in **separate group** with no FireAtPoint task
+- [ ] SHORAD protection in separate group with no FireAtPoint task
 - [ ] Artillery facing toward target (heading in radians)
 
 ## Troubleshooting
@@ -513,7 +517,7 @@ Before finalizing your artillery battery:
   - Howitzers: 15-30 km typical
   - MLRS: 20-70+ km depending on system
 - Check that the FireAtPoint task is on waypoint 1
-- Ensure units have ammunition (check ammo carrier proximity)
+- Check that units have ammunition (check ammo carrier proximity)
 - Confirm the task is `enabled = true`
 
 ### Fire Stops After Initial Salvo
@@ -521,7 +525,7 @@ Before finalizing your artillery battery:
 - Increase `expendQty` value (try 9999)
 - Add more ammunition carriers
 - Position ammo carriers closer to artillery (within 100m)
-- For MLRS, a long pause after the first salvo is normal: the launcher is reloading and will fire again when it finishes
+- For MLRS, a long pause after the first salvo is normal: the launcher is reloading and fires again when it finishes
 
 ### Rounds Landing in Wrong Location
 
@@ -531,7 +535,7 @@ Before finalizing your artillery battery:
 
 ### SHORAD Not Engaging Aircraft
 
-- Ensure SHORAD is in a **separate group**
+- Check that SHORAD is in a separate group
 - Verify SHORAD group has no FireAtPoint task
 - Check SHORAD has appropriate skill level
 
@@ -539,7 +543,7 @@ Before finalizing your artillery battery:
 
 - Set `speed` to 0 in the waypoint
 - Set `speed_locked` to true
-- Ensure waypoint `type` is "Turning Point" with `action` "Off Road"
+- Check that waypoint `type` is "Turning Point" with `action` "Off Road"
 
 ## See Also
 

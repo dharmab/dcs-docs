@@ -1,6 +1,6 @@
 # terrain-geodata
 
-Reads terrain data from a DCS World install and exports it to
+`terrain-geodata` reads terrain data from a DCS World install and exports it to
 [`docs/data/terrains/<theatre>/`](../../docs/data/terrains/) as standard
 geographic information system (GIS) files.
 
@@ -54,7 +54,7 @@ Each terrain's files are in
 
 All geometry is in the terrain's own transverse Mercator projection. Each
 position in the files is an easting and northing in metres, and these equal DCS
-coordinates: **easting is DCS `z` and northing is DCS `x`**. A point at
+coordinates: easting is DCS `z` and northing is DCS `x`. A point at
 `(E, N)` in a file is DCS `x = N`, `z = E` (Vec2 `{x = N, y = E}`).
 These files can be read in tools like QGIS, GDAL, `rasterio` and `pyogrio`.
 
@@ -116,7 +116,7 @@ class with the higher value is used (a river through a forest is `river`).
 | 8     | `sea`    | Dark blue   | Sea                                                             |
 | 9     | `runway` | Dark grey   | Runway and airfield paving                                      |
 
-Things to keep in mind:
+Limitations of the land cover raster:
 
 - `town` is derived from the ground texture under buildings, so it
   overestimates built-up area: in densely settled regions it covers whole
@@ -169,7 +169,7 @@ uv run terrain-geodata export --out /tmp/terrains --terrain Caucasus --elevation
 The limit is 50 m because the mesh vertices are about 50 m apart in detailed
 areas.
 
-Things to keep in mind:
+Limitations of the elevation raster:
 
 - Sea and lakes are nodata to keep the files small. The mesh height there is
   the sea or lake bed, which is up to thousands of metres below sea level and

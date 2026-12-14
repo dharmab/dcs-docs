@@ -1,8 +1,8 @@
 # Mission File Schema
 
-The `mission` file is a [Lua](https://www.lua.org/about.html) table containing the complete mission definition. This page documents every top-level key and its nested structures.
+The `mission` file is a [Lua](https://www.lua.org/about.html) table that contains the complete mission definition. This page documents every top-level key and its nested structures.
 
-> **Important:** DCS fails to load a mission that omits a required key. Use `{}` for an unused required table, such as `goals` in a mission without scoring.
+> ⚠️ DCS fails to load a mission that omits a required key. Use `{}` for an unused required table, such as `goals` in a mission without scoring.
 
 ## Top-Level Keys
 
@@ -42,7 +42,7 @@ The `mission` file is a [Lua](https://www.lua.org/about.html) table containing t
 
 ## coalition
 
-Contains the unit placements, organized by coalition. Each coalition has a bullseye, navigation points, and countries containing groups.
+`coalition` contains the unit placements, organized by coalition. Each coalition has a bullseye, navigation points, and countries that contain groups.
 
 ```lua
 coalition = {
@@ -58,7 +58,7 @@ coalition = {
 
 ### coalition.[side].bullseye
 
-The bullseye reference point for the coalition, used for BRAA (Bearing, Range, Altitude, Aspect) calls.
+`bullseye` is the coalition's bullseye reference point. Players, AI, and aircraft avionics give positions as a bearing and range from it.
 
 | Field | Type   | Description                            |
 | ----- | ------ | -------------------------------------- |
@@ -67,7 +67,7 @@ The bullseye reference point for the coalition, used for BRAA (Bearing, Range, A
 
 ### coalition.[side].nav_points
 
-Named navigation waypoints available to units in this coalition.
+`nav_points` contains named navigation waypoints that the coalition's units can use.
 
 | Field         | Type   | Description                                                       |
 | ------------- | ------ | ----------------------------------------------------------------- |
@@ -82,7 +82,7 @@ Named navigation waypoints available to units in this coalition.
 
 ### coalition.[side].country
 
-Array of countries within the coalition. Each country contains groups organized by unit category.
+`country` is an array of the countries in the coalition. Each country contains groups, organized by unit category.
 
 | Field        | Type   | Description                                                                    |
 | ------------ | ------ | ------------------------------------------------------------------------------ |
@@ -99,8 +99,8 @@ Each category table has a single key, `group`, whose value is the array of group
 ```lua
 country = {
     [1] = {
-        id = 2,
-        name = "USA",
+        id = 80,
+        name = "CJTF Blue",
         plane = {
             group = {
                 [1] = { groupId = 1, name = "Viper-1", units = { ... }, route = { ... }, ... },
@@ -114,7 +114,7 @@ country = {
 
 ## coalitions
 
-Maps country IDs to coalition sides. Each coalition is an array of numeric country IDs.
+`coalitions` maps country IDs to coalition sides. Each coalition is an array of numeric country IDs.
 
 ```lua
 coalitions = {
@@ -130,7 +130,7 @@ coalitions = {
 
 ## date
 
-Mission date configuration.
+`date` sets the mission date.
 
 | Field   | Type   | Description         |
 | ------- | ------ | ------------------- |
@@ -142,7 +142,7 @@ Mission date configuration.
 
 ## drawings
 
-F10 map drawing layers and visibility settings.
+`drawings` contains the F10 map drawing layers and their visibility settings.
 
 ```lua
 drawings = {
@@ -155,7 +155,7 @@ drawings = {
 
 ### drawings.options.hiddenOnF10Map
 
-Controls drawing visibility for different player roles.
+`hiddenOnF10Map` sets which player roles see the drawings.
 
 | Field                | Type  | Description                                                |
 | -------------------- | ----- | ---------------------------------------------------------- |
@@ -170,7 +170,7 @@ Each role has sub-fields: `Neutral`, `Blue`, `Red` (boolean).
 
 ### drawings.layers
 
-Array of drawing layers with visibility and objects. Required when `drawings.options` is present, and ignored otherwise. Contains exactly the `Red`, `Blue`, `Neutral`, `Common`, and `Author` layers, in any order. The array index sets the layer order in the Mission Editor.
+`layers` is an array of drawing layers, each with its visibility and objects. It is required when `drawings.options` is present, and ignored otherwise. It contains exactly the `Red`, `Blue`, `Neutral`, `Common`, and `Author` layers, in any order. The array index sets the layer order in the Mission Editor.
 
 | Field     | Type    | Description                                                 |
 | --------- | ------- | ----------------------------------------------------------- |
@@ -241,7 +241,7 @@ The remaining fields depend on `primitiveType` and `polygonMode`:
 
 ## failures
 
-Failure settings for the player aircraft, keyed by failure ID. Each entry repeats its key in `id`.
+`failures` contains the failure settings for the player aircraft, keyed by failure ID. Each entry repeats its key in `id`.
 
 Each aircraft type defines its own failure IDs, in the `Failures` list of its unit definition in the DCS install. For example, `CoreMods/aircraft/A-10/A-10C.lua` defines `asc`, `autopilot`, `hydro`, `l_engine`, and `r_engine`.
 
@@ -265,7 +265,7 @@ failures = {
 
 ## forcedOptions
 
-Mission-enforced difficulty settings that override player preferences.
+`forcedOptions` contains difficulty settings that the mission enforces over the player's own settings.
 
 | Field                 | Type    | Description                         |
 | --------------------- | ------- | ----------------------------------- |
@@ -295,13 +295,13 @@ Mission-enforced difficulty settings that override player preferences.
 | `optview_onlyallies` | Allies Only | Friendly units only                                         |
 | `optview_all`        | All         | Every unit                                                  |
 
-The value names are misleading: `optview_allies` is Fog of War, not Allies Only. Under Fog of War, enemy radars that are always on, such as EWRs and SAM search radars, show up as soon as a friendly sensor detects them. To hide all enemy units, use `optview_onlyallies`.
+The value names are misleading: `optview_allies` is Fog of War, not Allies Only. Under Fog of War, enemy radars that are always on, such as EWRs and SAM search radars, appear as soon as a friendly sensor detects them. To hide all enemy units, use `optview_onlyallies`.
 
 ---
 
 ## goals
 
-Array of mission scoring goals. [`result`](#result) contains the same goals compiled to Lua.
+`goals` is an array of mission scoring goals. [`result`](#result) contains the same goals compiled to Lua.
 
 | Field       | Type   | Description                                                                                                 |
 | ----------- | ------ | ----------------------------------------------------------------------------------------------------------- |
@@ -327,7 +327,7 @@ A goal rule is a [trigger condition](#trigger-condition): a `predicate` plus tha
 
 ## groundControl
 
-Combined Arms role configuration.
+`groundControl` configures the Combined Arms roles.
 
 | Field                    | Type    | Description                                                      |
 | ------------------------ | ------- | ---------------------------------------------------------------- |
@@ -366,7 +366,7 @@ groundControl = {
 
 ## map
 
-Mission Editor viewport settings. Not used at runtime.
+`map` contains the Mission Editor viewport settings. DCS does not use them at runtime.
 
 | Field     | Type   | Description             |
 | --------- | ------ | ----------------------- |
@@ -378,7 +378,7 @@ Mission Editor viewport settings. Not used at runtime.
 
 ## pictureFileNameB, pictureFileNameN, pictureFileNameR, pictureFileNameServer
 
-Arrays of `mapResource` keys for the briefing images shown to blue, neutral, red, and server (multiplayer) players. Each key names an image file through [`l10n/DEFAULT/mapResource`](miz-file-format.md#l10ndefaultmapresource).
+These keys are arrays of `mapResource` keys for the briefing images shown to blue, neutral, red, and server (multiplayer) players. Each key names an image file through [`l10n/DEFAULT/mapResource`](miz-file-format.md#l10ndefaultmapresource).
 
 ```lua
 pictureFileNameB = {
@@ -405,7 +405,7 @@ requiredModules = {
 
 ## result
 
-Mission result conditions for scoring.
+`result` contains the compiled scoring conditions.
 
 ```lua
 result = {
@@ -430,7 +430,7 @@ A mission edited by hand must update `result` along with `goals`.
 
 ## triggers
 
-Trigger zones used for spatial conditions. The zones are in an array under `zones`:
+`triggers` contains the trigger zones that spatial conditions use. The zones are in an array under `zones`:
 
 ```lua
 triggers = {
@@ -467,7 +467,7 @@ properties = {
 
 ## trigrules
 
-Trigger rules system with conditions and actions.
+`trigrules` contains the triggers, each with its conditions and actions.
 
 ### Trigger Rule
 
@@ -517,14 +517,14 @@ actions = {
 
 ### Common Predicates
 
-**Trigger Types:**
+The trigger types are:
 
 - `triggerStart` - Runs once at mission start
 - `triggerOnce` - Runs once when conditions are met
 - `triggerContinious` - Runs every check while conditions are met (the spelling is DCS's)
 - `triggerFront` - Runs each time the conditions change from false to true
 
-**Action Predicates:**
+Common action predicates:
 
 - `a_set_flag` - Set a flag value
 - `a_do_script` - Execute inline Lua script
@@ -542,7 +542,7 @@ actions = {
 
 ## trig
 
-Legacy/compiled trigger system. Contains the same information as `trigrules`, with pre-compiled action strings.
+`trig` is the compiled form of the triggers. It contains the same information as `trigrules`, as precompiled Lua strings.
 
 Every table is indexed by trigger position in `trigrules`: entry `i` belongs to `trigrules[i]`. All values are Lua source strings, except in `flag`.
 
@@ -565,7 +565,7 @@ The compiled strings refer to each other by trigger index, such as `mission.trig
 
 ## weather
 
-Weather configuration for the mission.
+`weather` contains the mission's weather settings.
 
 | Field             | Type    | Description                  |
 | ----------------- | ------- | ---------------------------- |
@@ -576,7 +576,7 @@ Weather configuration for the mission.
 
 ### weather.wind
 
-Wind configuration at different altitudes.
+`wind` sets the wind at three altitudes.
 
 | Field      | Type  | Description                    |
 | ---------- | ----- | ------------------------------ |
@@ -617,7 +617,7 @@ Speed is in m/s, direction is in degrees (where wind is coming FROM).
 
 ### weather.groundTurbulence
 
-Number representing ground turbulence intensity (meters/second).
+`groundTurbulence` is the ground turbulence intensity in meters per second.
 
 ### weather.halo
 
@@ -635,7 +635,7 @@ Number representing ground turbulence intensity (meters/second).
 | `qnh`          | number  | QNH pressure (mmHg)                                                               |
 | `cyclones`     | table   | Cyclone/storm definitions (legacy); should be an empty table `{}` in new missions |
 
-**Note:** `cyclones` is part of the legacy weather system. New missions use weather presets and leave `cyclones` empty.
+> ℹ️ `cyclones` is part of the legacy weather system. New missions use weather presets and leave `cyclones` empty.
 
 In older missions, `cyclones` is an array of pressure systems:
 
@@ -790,7 +790,7 @@ route = {
 
 ### payload.pylons
 
-Keyed by station number. Each entry names the store on that station by `CLSID`. An empty station has no entry, so the keys can skip.
+`pylons` is keyed by station number. Each entry names the store on that station by `CLSID`. An empty station has no entry, so the keys can skip.
 
 | Field      | Type   | Description                                                                                                                                                                    |
 | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -807,7 +807,7 @@ pylons = {
 
 ### AddPropAircraft
 
-Aircraft-specific settings, keyed by property ID, such as `{ HelmetMountedDevice = 1, VoiceCallsignLabel = "EN", STN_L16 = "00201" }`. Each aircraft type defines its own property IDs, value ranges, and defaults in the `AddPropAircraft` list of its unit definition (for example `CoreMods/aircraft/A-10/A-10C_2.lua` in the DCS install). A missing property takes its default.
+`AddPropAircraft` contains aircraft-specific settings, keyed by property ID, such as `{ HelmetMountedDevice = 1, VoiceCallsignLabel = "EN", STN_L16 = "00201" }`. Each aircraft type defines its own property IDs, value ranges, and defaults in the `AddPropAircraft` list of its unit definition (for example `CoreMods/aircraft/A-10/A-10C_2.lua` in the DCS install). A missing property takes its default.
 
 ### callsign
 
@@ -879,7 +879,7 @@ Routes define the path and actions for a group.
 
 ### route.spans
 
-The drawn path of a ground group's route, one entry per leg. `spans[i]` is the array of `{ x, y }` points from waypoint `i` to waypoint `i + 1`. A leg has just its two end points unless both waypoints are on road, in which case it follows the road or railroad path. The last entry repeats the final waypoint twice. Some older missions use `{ lat, long }` points instead.
+`spans` is the drawn path of a ground group's route, with one entry per leg. `spans[i]` is the array of `{ x, y }` points from waypoint `i` to waypoint `i + 1`. A leg has just its two end points unless both waypoints are on road, in which case it follows the road or railroad path. The last entry repeats the final waypoint twice. Some older missions use `{ lat, long }` points instead.
 
 ```lua
 spans = {
@@ -943,7 +943,7 @@ Tasks define AI behaviors at waypoints.
 
 ### ComboTask
 
-Container for multiple tasks.
+A `ComboTask` contains several tasks.
 
 ```lua
 task = {
@@ -965,7 +965,7 @@ Each element of `params.tasks` (and of a group's `tasks`) wraps one task or acti
 | `params`  | table   | Parameters for that task ID; see [AI Tasks](../scripting/reference/ai/tasks.md) and [AI Commands](../scripting/reference/ai/commands.md) |
 | `enabled` | boolean | `false` skips the task                                                                                                                   |
 | `auto`    | boolean | `true` for a task generated from the group's main `task`                                                                                 |
-| `key`     | string  | Optional. For a generated enroute task, the group task it comes from, such as `"CAP"`                                                    |
+| `key`     | string  | Optional. For a generated enroute task, the group task that generated it, such as `"CAP"`                                                |
 | `name`    | string  | Optional label                                                                                                                           |
 
 ```lua
@@ -998,7 +998,7 @@ tasks = {
 
 ### WrappedAction
 
-Wraps a single action command.
+A `WrappedAction` wraps one action command.
 
 ```lua
 {
@@ -1012,7 +1012,7 @@ Wraps a single action command.
 }
 ```
 
-`action.params` depends on the action ID; [AI Commands](../scripting/reference/ai/commands.md) and [AI Options](../scripting/reference/ai/options.md) document each one.
+`action.params` depends on the action ID. [AI Commands](../scripting/reference/ai/commands.md) and [AI Options](../scripting/reference/ai/options.md) document each one.
 
 ### Common Actions
 

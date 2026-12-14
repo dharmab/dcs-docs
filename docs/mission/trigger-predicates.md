@@ -19,8 +19,8 @@ In the `mission` file, each trigger is an entry in [`trigrules`](mission-file-sc
 
 Conditions and actions are both predicates. A predicate is a table that names a game function in its `predicate` field and gives the function's arguments as its other fields.
 
-- **Conditions** name functions that return true or false. Their names start with `c_`.
-- **Actions** name functions that change the mission, such as setting a flag or showing a message. Their names start with `a_`.
+- Conditions name functions that return true or false. Their names start with `c_`.
+- Actions name functions that change the mission, such as setting a flag or showing a message. Their names start with `a_`.
 
 ```lua
 -- Condition: true when unit 12 is inside zone 3
@@ -134,7 +134,7 @@ An entry has every field listed for its predicate. Entries often also have field
 | `c_group_member_fuel_less`            | `group`, `fuel_percent`, `members_number`                    |
 | `c_group_member_fuel_higher`          | `group`, `fuel_percent`, `members_number`                    |
 
-`or` is not a condition. A `{ predicate = "or" }` entry in `rules` splits the conditions into `or` groups; see [Trigger Condition](mission-file-schema.md#trigger-condition).
+`or` is not a condition. A `{ predicate = "or" }` entry in `rules` splits the conditions into `or` groups. See [Trigger Condition](mission-file-schema.md#trigger-condition).
 
 ## Actions
 
