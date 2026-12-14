@@ -91,7 +91,7 @@ Each aircraft's preset card is a page on its kneeboard. Per-aircraft preset card
 
 Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), pushed by the SRS server or installed by each player.
 
-Controllers in SRS External AWACS Mode (EAM) get radios set to the ATC, Strike, and tactical frequencies, with the comm plan as named channels. See [srs-presets](srs-presets/README.md).
+Controllers in SRS External AWACS Mode (EAM) get radios set to the C2, ATC, Strike, and tactical frequencies, with the comm plan as named channels. See [srs-presets](srs-presets/README.md).
 
 ## Difficulty Levels
 
@@ -144,7 +144,7 @@ A carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk
 - **Carrier:** 254.7 MHz AM, TACAN 74X (STN), ICLS 4, Link 4 336.0 MHz, ACLS
 - **S-3B "Arco 2-1"** (basket recovery tanker): flies an anchored track beside the carrier's into-wind leg on the shore side, with the hot leg running with the carrier and the turns away from it, at 8,000 ft, 270.3 MHz, TACAN 103X
 
-Aircraft that spawn on the Stennis have the carrier on preset 3 and Krymsk on presets 4-6. Krymsk aircraft have Krymsk on 3-5 and the carrier on 6. Presets 7-8 hold the tankers your aircraft can refuel from.
+Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Krymsk Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Krymsk aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 hold the tankers your aircraft can refuel from.
 
 An E-3A AWACS "Magic" orbits northwest of Krymsk at 30,000 ft with EPLRS datalink enabled. It is datalink only, with no voice. SkyEye GCI also uses the callsign Magic and has voice on 255.3 MHz, 124.1 VHF, and 32.1 FM.
 

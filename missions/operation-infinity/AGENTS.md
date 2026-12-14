@@ -87,12 +87,13 @@ Not yet checked in a server test: `C-130J-30`, `C-101EB`, `C-101CC`, `MB-339A`, 
 
 Follow `docs/recipes/comm-plan.md`. Mission-specific rules:
 
-- Primary radio: every channel means the same thing in every aircraft except ch3-6 (home block, by spawn base) and ch7-8 (tankers, by boom or probe). 18 channels so the F-4E fits.
+- Primary radio: every channel means the same thing in every aircraft except ch4-7 (home block, by spawn base) and ch8-9 (tankers, by boom or probe). 18 channels so the F-4E fits.
+- C2 is ch3 on the primary and aux radios, so it does not move between aircraft.
 - V/UHF aux radios: ch1 Magic, ch2 Strike, ch3-20 = primary ch3-20. Radios start on ch1, so radio 1 starts on Strike and radio 2 on GCI with no input from the pilot.
 - One Magic preset per radio: UHF on any radio that tunes UHF. VHF (F-16 COMM2) or FM (A-10C ARC-186) only on radios that cannot.
 - A-10 ARC-210 preset names go in `channelsNames` beside `channels`; it is the only radio with editable names.
 - Flaming Cliffs aircraft get no mission presets. Their SRS radios get channel preset files in `srs-presets/`.
-- SRS External AWACS Mode (EAM) radios are the `eam` section. SRS needs exactly 10 plus the intercom. Each name must start with the name of its `srsRadio`, and with no other, so SRS loads that radio's preset file. Radios and channel lists are ordered ATC, Strike, then tactical.
+- SRS External AWACS Mode (EAM) radios are the `eam` section. SRS needs exactly 10 plus the intercom. Each name must start with the name of its `srsRadio`, and with no other, so SRS loads that radio's preset file. Radios and channel lists are ordered C2, ATC, Strike, then tactical.
 - The in-game AWACS has `communication = false` (datalink only). Voice GCI is SkyEye.
 
 `comms.json` is the source of the comm plan. Change comms data there, not in the Mission Editor or the generated files. A new aircraft type needs an entry in its `aircraft`.

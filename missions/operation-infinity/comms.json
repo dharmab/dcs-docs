@@ -2,6 +2,7 @@
   "frequencies": [
     { "name": "Strike", "mhz": 255.1, "modulation": "AM" },
     { "name": "Magic", "mhz": 255.3, "modulation": "AM" },
+    { "name": "C2", "mhz": 255.7, "modulation": "AM" },
     {
       "name": "Magic VHF",
       "mhz": 124.1,
@@ -14,9 +15,9 @@
       "modulation": "FM",
       "copyOf": "Magic"
     },
-    { "name": "Krymsk TWR", "mhz": 254.1, "modulation": "AM" },
-    { "name": "Krymsk GND", "mhz": 254.3, "modulation": "AM" },
-    { "name": "Krymsk RDR", "mhz": 254.5, "modulation": "AM" },
+    { "name": "Tower", "mhz": 254.1, "modulation": "AM" },
+    { "name": "Ground", "mhz": 254.3, "modulation": "AM" },
+    { "name": "Center", "mhz": 254.5, "modulation": "AM" },
     {
       "name": "Stennis",
       "mhz": 254.7,
@@ -46,7 +47,6 @@
     { "name": "Blue 2", "mhz": 261.3, "modulation": "AM" },
     { "name": "Blue 3", "mhz": 261.5, "modulation": "AM" },
     { "name": "Blue 4", "mhz": 261.7, "modulation": "AM" },
-    { "name": "Blue 5", "mhz": 261.9, "modulation": "AM" },
     { "name": "Green 1", "mhz": 262.1, "modulation": "AM" },
     { "name": "Green 2", "mhz": 262.3, "modulation": "AM" },
     { "name": "Green 3", "mhz": 262.5, "modulation": "AM" },
@@ -66,11 +66,11 @@
     { "name": "Civil Guard", "mhz": 121.5, "modulation": "AM" }
   ],
   "home": {
-    "shore": ["Krymsk TWR", "Krymsk GND", "Krymsk RDR", "Stennis"],
-    "carrier": ["Stennis", "Krymsk TWR", "Krymsk RDR", "Krymsk GND"]
+    "shore": ["Ground", "Tower", "Center", "Stennis"],
+    "carrier": ["Stennis", "Center", "Tower", "Ground"]
   },
   "channelLists": {
-    "atc": ["Krymsk GND", "Krymsk TWR", "Krymsk RDR", "Stennis"],
+    "atc": ["Ground", "Tower", "Center", "Stennis"],
     "boom": ["Texaco 1-1", "Shell 1-1"],
     "probe": ["Arco 1-1", "Arco 2-1"],
     "interflight": [
@@ -82,12 +82,12 @@
       "Blue 1",
       "Blue 2",
       "Blue 3",
-      "Blue 4",
-      "Blue 5"
+      "Blue 4"
     ],
     "primary-boom": [
       "Strike",
       "Magic",
+      "C2",
       "@home",
       "@boom",
       "@interflight",
@@ -97,6 +97,7 @@
     "primary-probe": [
       "Strike",
       "Magic",
+      "C2",
       "@home",
       "@probe",
       "@interflight",
@@ -106,6 +107,7 @@
     "aux-boom": [
       "Magic",
       "Strike",
+      "C2",
       "@home",
       "@boom",
       "@interflight",
@@ -115,6 +117,7 @@
     "aux-probe": [
       "Magic",
       "Strike",
+      "C2",
       "@home",
       "@probe",
       "@interflight",
@@ -132,7 +135,14 @@
       "radios": [
         {
           "label": "ARC-164 UHF",
-          "channels": ["Strike", "Magic", "@home", "@boom", "@interflight"]
+          "channels": [
+            "Strike",
+            "Magic",
+            "C2",
+            "@home",
+            "@boom",
+            "@interflight"
+          ]
         },
         { "label": "Aux receiver" }
       ]
@@ -425,6 +435,7 @@
       "maxMhz": 399.975,
       "modulation": "AM",
       "channels": [
+        "C2",
         "@atc",
         "Strike",
         "@interflight",
@@ -448,14 +459,14 @@
   "eam": {
     "guard": "Guard",
     "radios": [
-      { "name": "EAM UHF 1", "srsRadio": "EAM UHF", "frequency": "Krymsk GND" },
-      { "name": "EAM UHF 2", "srsRadio": "EAM UHF", "frequency": "Krymsk TWR" },
-      { "name": "EAM UHF 3", "srsRadio": "EAM UHF", "frequency": "Krymsk RDR" },
-      { "name": "EAM UHF 4", "srsRadio": "EAM UHF", "frequency": "Stennis" },
-      { "name": "EAM UHF 5", "srsRadio": "EAM UHF", "frequency": "Strike" },
-      { "name": "EAM UHF 6", "srsRadio": "EAM UHF", "frequency": "Red 1" },
-      { "name": "EAM UHF 7", "srsRadio": "EAM UHF", "frequency": "Blue 1" },
-      { "name": "EAM UHF 8", "srsRadio": "EAM UHF", "frequency": "Green 1" },
+      { "name": "EAM UHF 1", "srsRadio": "EAM UHF", "frequency": "C2" },
+      { "name": "EAM UHF 2", "srsRadio": "EAM UHF", "frequency": "Ground" },
+      { "name": "EAM UHF 3", "srsRadio": "EAM UHF", "frequency": "Tower" },
+      { "name": "EAM UHF 4", "srsRadio": "EAM UHF", "frequency": "Center" },
+      { "name": "EAM UHF 5", "srsRadio": "EAM UHF", "frequency": "Stennis" },
+      { "name": "EAM UHF 6", "srsRadio": "EAM UHF", "frequency": "Strike" },
+      { "name": "EAM UHF 7", "srsRadio": "EAM UHF", "frequency": "Red 1" },
+      { "name": "EAM UHF 8", "srsRadio": "EAM UHF", "frequency": "Blue 1" },
       { "name": "EAM FM 1", "srsRadio": "EAM FM", "frequency": "Yellow 1" },
       { "name": "EAM FM 2", "srsRadio": "EAM FM", "frequency": "Orange 1" }
     ]
