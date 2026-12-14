@@ -1452,7 +1452,7 @@ function OperationInfinity:activateSupportAircraft(regionKey)
 
         local orbitAltitude, orbitSpeed = supportOrbitAltitudeAndSpeed(aircraft)
 
-        -- Schedule orbit task to be pushed once aircraft is airborne
+        -- Schedule the orbit to be set once the aircraft is airborne
         local orbitTask = {
             id = "Orbit",
             params = {
@@ -1467,11 +1467,15 @@ function OperationInfinity:activateSupportAircraft(regionKey)
             },
         }
         local groupName = aircraft.name
+        -- The role's en-route task goes in the same ComboTask as the Orbit.
+        -- With a bare Orbit pushed over the mission file route, a tanker did
+        -- not answer "Intent to refuel" (server test, 2026-12-12).
+        local roleTaskID = aircraft.tankerType and "Tanker" or "AWACS"
 
-        ---Push the orbit task once the aircraft is airborne. Called by
-        ---timer.scheduleFunction.
-        ---@return number? nextTime Time of the next check, or nil once the task is pushed
-        local function checkAndPushOrbit()
+        ---Replace the route with one that orbits, once the aircraft is
+        ---airborne. Called by timer.scheduleFunction.
+        ---@return number? nextTime Time of the next check, or nil once the orbit is set
+        local function checkAndSetOrbit()
             local grp = Group.getByName(groupName)
             if not grp or not grp:isExist() then
                 return timer.getTime() + ORBIT_CHECK_INTERVAL -- Group not ready yet, retry
@@ -1486,8 +1490,38 @@ function OperationInfinity:activateSupportAircraft(regionKey)
             if unit:inAir() then
                 local ctrl = grp:getController()
                 if ctrl then
-                    ctrl:pushTask(orbitTask)
-                    aircraftLog.info("orbit task pushed")
+                    local pos = unit:getPoint()
+                    ctrl:setTask({
+                        id = "Mission",
+                        params = {
+                            route = {
+                                points = {
+                                    {
+                                        x = pos.x,
+                                        y = pos.z,
+                                        alt = orbitAltitude,
+                                        alt_type = "BARO",
+                                        type = "Turning Point",
+                                        action = "Turning Point",
+                                        speed = orbitSpeed,
+                                        speed_locked = true,
+                                        task = {
+                                            id = "ComboTask",
+                                            params = { tasks = { { id = roleTaskID, params = {} }, orbitTask } },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    })
+                    -- A new route can drop the beacon, so re-issue the one on
+                    -- the first waypoint in the mission file
+                    local groupData = MissionFile:getGroup(groupName)
+                    local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
+                    if beacon then
+                        ctrl:setCommand({ id = "ActivateBeacon", params = beacon })
+                    end
+                    aircraftLog.info("orbit set", { roleTask = roleTaskID, beacon = beacon ~= nil })
                 end
                 return nil -- Done, stop polling
             else
@@ -1496,7 +1530,7 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         end
 
         -- Start polling after an initial delay; the groups air-start over Krymsk
-        timer.scheduleFunction(checkAndPushOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
+        timer.scheduleFunction(checkAndSetOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
 
         aircraftLog.info("orbit planned", {
             altitudeFeet = aircraft.altitudeFt,

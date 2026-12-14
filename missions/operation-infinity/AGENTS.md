@@ -91,6 +91,7 @@ After changing a card, run `uv run python render_kneeboard.py` to re-render the 
 - The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`; `CarrierOps` re-tasks it beside each into-wind leg.
 - The `supportAircraft` groups air-start over Krymsk when activated. From parking stands 01-04 they never spawned (server test, 2026-11-22).
 - `supportAircraft` stores altitude in feet and IAS in knots; Orbit TAS is computed at runtime.
+- Support aircraft get a new one-waypoint route with their `Tanker` or `AWACS` task and the Orbit in one ComboTask, then their TACAN is re-issued. With a bare Orbit pushed over the mission file route, Arco did not answer "Intent to refuel" though its TACAN worked (server test, 2026-12-12).
 - Support and recovery tankers fly `Anchored` orbits, where `point` is the ARCP at the end of the hot leg, not the start (see `docs/scripting/reference/ai/tasks.md#anchored-pattern-geometry`). Anchored has not been checked in a server test yet.
 - `CarrierOps.lua` starts at mission load, independent of F10 settings. Carrier radio/TACAN/ICLS/Link 4 are set on waypoint 1 and must be re-applied after every route change.
 - The per-group F10 item (Mission Info) is added by the late-joiner loop and replies only to that group. Settings items are coalition-wide.

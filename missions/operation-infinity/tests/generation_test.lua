@@ -446,7 +446,16 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
     env.advance(60)
     for _, aircraft in ipairs(OperationInfinity.config.supportAircraft) do
         local g = env.groupsByName[aircraft.name]
-        local task = g.tasks[#g.tasks]
+        local mission = g.tasks[#g.tasks]
+        h.eq(mission and mission.id, "Mission", aircraft.name .. " route")
+        local tasks = mission.params.route.points[1].task.params.tasks
+        -- The role task rides with the Orbit; a bare pushed Orbit left the
+        -- tanker silent to "Intent to refuel"
+        h.eq(tasks[1].id, aircraft.tankerType and "Tanker" or "AWACS", aircraft.name .. " role task")
+        if aircraft.tankerType then
+            h.eq(g.commands[#g.commands].id, "ActivateBeacon", aircraft.name .. " TACAN re-issued")
+        end
+        local task = tasks[2]
         h.ok(task and task.id == "Orbit", aircraft.name .. " has no orbit task")
         h.near(task.params.altitude, aircraft.altitudeFt * 0.3048, 1, aircraft.name .. " orbit altitude")
         h.ok(task.params.speed > aircraft.iasKnots * 0.514444, aircraft.name .. " TAS should exceed IAS at altitude")
