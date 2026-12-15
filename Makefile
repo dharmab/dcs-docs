@@ -37,9 +37,11 @@ check-format-lua: ## Check Lua formatting
 # Checks DCS API calls against the stubs in lua-types/, and naming style
 # against nameStyle.config in each .luarc.json
 # Each mission is its own workspace (missions/*/.luarc.json), since missions
-# copy shared scripts that would collide as globals
+# copy shared scripts that would collide as globals. lua-types/ is checked with
+# the root .luarc.json, which editors use when they open the repo root.
 lint-lua: ## Lint Lua
 	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Hint; done
+	lua-language-server --check lua-types --configpath=$(CURDIR)/.luarc.json --checklevel=Hint
 
 # DCS uses Lua 5.1. Newer lua releases break 5.1 code, so the tests run on
 # luajit by default, which implements 5.1 and is in Homebrew. luajit also

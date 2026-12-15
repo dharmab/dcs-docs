@@ -3,6 +3,7 @@
   "runtime.version": "Lua 5.1",
   "workspace.library": ["../../lua-types"],
   "diagnostics.disable": ["need-check-nil"],
+  "workspace.preloadFileSize": 3000,
   "diagnostics.neededFileStatus": {
     "codestyle-check": "Any",
     "name-style-check": "Any"
