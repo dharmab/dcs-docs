@@ -6,17 +6,19 @@ This recipe creates player aircraft slots at an airfield by editing the mission 
 
 DCS World supports three types of player slots:
 
-| Slot Type                   | `skill` Value                          | Use Case                                                           |
-| --------------------------- | -------------------------------------- | ------------------------------------------------------------------ |
-| **Singleplayer**            | `"Player"`                             | Single slot for solo missions                                      |
-| **Traditional Multiplayer** | `"Client"`                             | Individual slots for each player aircraft                          |
-| **Dynamic Spawn Template**  | `"Client"` + `dynSpawnTemplate = true` | Template-based spawning from warehouse (preferred for multiplayer) |
+| Slot Type               | `skill` Value                          | Use Case                                                           |
+| ----------------------- | -------------------------------------- | ------------------------------------------------------------------ |
+| Singleplayer            | `"Player"`                             | Single slot for solo missions                                      |
+| Traditional Multiplayer | `"Client"`                             | Individual slots for each player aircraft                          |
+| Dynamic Spawn Template  | `"Client"` + `dynSpawnTemplate = true` | Template-based spawning from warehouse (preferred for multiplayer) |
 
 A mission typically uses one approach:
 
-- **Singleplayer missions**: One unit with `skill = "Player"`
-- **Traditional multiplayer**: Multiple units with `skill = "Client"` for each available slot
-- **Dynamic spawn (recommended for multiplayer)**: One template per aircraft type with `dynSpawnTemplate = true`, players spawn from warehouse inventory
+| Mission Type                                | Slots                                                                                                 |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Singleplayer missions                       | One unit with `skill = "Player"`                                                                      |
+| Traditional Multiplayer                     | Multiple units with `skill = "Client"` for each available slot                                        |
+| Dynamic spawn (recommended for multiplayer) | One template per aircraft type with `dynSpawnTemplate = true`, players spawn from warehouse inventory |
 
 ## Dynamic Spawn System (Recommended for Multiplayer)
 
@@ -24,10 +26,10 @@ The dynamic spawn system, added in DCS 2.9, lets players spawn any aircraft in t
 
 ### How Dynamic Spawn Works
 
-1. Enable dynamic spawn on the airfield via warehouse settings
-2. Create template aircraft groups with `dynSpawnTemplate = true`
-3. Players select aircraft type, loadout, and spawn location in-game
-4. Aircraft spawn from warehouse inventory (can be unlimited or restricted)
+1. The mission enables dynamic spawn in the airfield's warehouse settings.
+2. The mission contains template aircraft groups with `dynSpawnTemplate = true`.
+3. In the game, a player selects an aircraft type, loadout, and spawn location.
+4. The aircraft spawns from the warehouse inventory, which can be unlimited or restricted.
 
 ### Enabling Dynamic Spawn on an Airfield
 
@@ -133,7 +135,7 @@ A ship template's first waypoint links to the ship with `linkUnit` and `helipadI
 },
 ```
 
-The Stennis definition has `numParking = 4`, so only a handful of aircraft can sit on deck at once.
+The Stennis definition has `numParking = 4`, so only a handful of aircraft can be parked on deck at once.
 
 ### Dynamic Spawn Template Group
 
@@ -215,18 +217,20 @@ A template group has `dynSpawnTemplate = true` at the group level. `lateActivati
 
 ### Dynamic Spawn Advantages
 
-- **Reduced mission complexity**: One template per aircraft type instead of dozens of individual slots
-- **Flexible player count**: Unlimited players can spawn (within warehouse limits)
-- **In-game loadout selection**: Players choose weapons, fuel, and livery when spawning
-- **Waypoint sharing**: All spawned aircraft of a type inherit the template's waypoints
+| Advantage                   | Detail                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| Reduced mission complexity  | One template per aircraft type instead of dozens of individual slots              |
+| Flexible player count       | Unlimited players can spawn (within warehouse limits)                             |
+| In-game loadout selection   | Players choose weapons, fuel, and livery when spawning                            |
+| Waypoint and preset sharing | All spawned aircraft of a type inherit the template's waypoints and radio presets |
 
 ### Dynamic Spawn Limitations
 
-- Multiplayer only (not available in singleplayer)
-- Supercarrier module behavior is unverified (older notes claim dynamic spawn does not work on it). Carriers in general are supported; see "Enabling Dynamic Spawn on a Ship"
-- Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. This is the intended result, because it encourages players to use dynamic slots
-- Each aircraft type needs its own template if you want custom waypoints
-- Hot start requires `allowHotStart = true` in the warehouse configuration; without it, only cold start is available
+- Dynamic spawn works only in multiplayer.
+- Supercarrier module behavior is unverified (older notes claim dynamic spawn does not work on it). Carriers in general are supported. See [Enabling Dynamic Spawn on a Ship](#enabling-dynamic-spawn-on-a-ship).
+- Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. This is the intended result, because it encourages players to use dynamic slots.
+- To give an aircraft type custom waypoints or radio presets, give it its own template. A forum thread reports that dynamic spawn can replace the template's radio presets with the aircraft's default frequencies.[^dynspawn-radio]
+- Hot start requires `allowHotStart = true` in the warehouse configuration. Without it, only cold start is available.
 
 ---
 
@@ -239,8 +243,8 @@ Player aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
     ["blue"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 2,  -- USA
-                ["name"] = "USA",
+                ["id"] = 80,  -- CJTF Blue
+                ["name"] = "CJTF Blue",
                 ["plane"] = {
                     ["group"] = {
                         [1] = {
@@ -306,10 +310,10 @@ When starting from an airfield parking area, you must specify both `parking` and
 - `parking` - The parking spot number, as a string or an integer (e.g., "23" or 23)
 - `parking_id` - The parking spot identifier (as a string, e.g., "17")
 
-These values are airfield-specific and can be found by:
+Each airfield has its own values. To find them, use either method:
 
-1. Placing a unit in the Mission Editor and examining the generated mission file
-2. Using the SSE `airbase:getParking()` method to query available spots
+1. Place a unit in the Mission Editor, save the mission, and read the `mission` file.
+2. Call [`airbase:getParking()`](../scripting/reference/classes/airbase.md#airbasegetparking) from a script to list the available spots.
 
 ## Start Types
 
@@ -331,12 +335,14 @@ The waypoint `type` and `action` fields determine how the aircraft spawns:
 
 **Large aircraft need large parking slots.** Aircraft with wingspans over about 40 m (such as the C-130) may fail to spawn in standard slots. When assigning parking programmatically, try large spots first, then fall back to standard ramp slots.
 
-**Some parking slots are broken:**
+Some parking slots are broken:
 
-- **Nevatim (Sinai):** Only slots 55-66 work reliably.[^nevatim-bugs]
-- **Ramon (Sinai):** Slots 1-6, 13-18, and 61 are broken.[^ramon-bugs]
+| Airfield        | Parking Slots                                     |
+| --------------- | ------------------------------------------------- |
+| Nevatim (Sinai) | Only slots 55-66 work reliably.[^nevatim-bugs]    |
+| Ramon (Sinai)   | Slots 1-6, 13-18, and 61 are broken.[^ramon-bugs] |
 
-**In-flight spawn altitude is MSL.** Account for terrain elevation. Kerman (Persian Gulf) sits at about 5,700 ft MSL, so an aircraft spawned at 2,000 m there is underground.
+**In-flight spawn altitude is MSL.** Account for terrain elevation. Kerman (Persian Gulf) is at about 5,700 ft MSL, so an aircraft spawned at 2,000 m there is underground.
 
 ---
 
@@ -557,7 +563,7 @@ Many aircraft have additional configuration in the `AddPropAircraft` table:
 },
 ```
 
-These properties vary by aircraft type. Reference the Mission Editor output for specific aircraft.
+Each aircraft type has its own properties. To find them, read a mission file that the Mission Editor saved with that aircraft.
 
 ## Datalink Configuration
 
@@ -669,7 +675,7 @@ When adding player slots, verify:
 - [Mission File Schema](../mission/mission-file-schema.md) - Complete schema reference
 - [Mission Editor Guide](../mission-editor.md) - GUI-based mission creation
 - [Aircraft Reference](../units/planes.md) - Aircraft type strings and loadouts
-- [DCS Forum: Dynamic Spawn Guide](https://forum.dcs.world/topic/352814-dynamic-spawn-guide/) - Official ED guide
+- [Dynamic Spawn Guide](https://forum.dcs.world/topic/352814-dynamic-spawn-guide/) - ED's guide on the DCS forum
 
 ## References
 
@@ -678,3 +684,5 @@ When adding player slots, verify:
 [^nevatim-bugs]: [2.9 Nevatim ramp starts still bugged](https://forum.dcs.world/topic/335545-29-nevatim-ramp-starts-still-bugged), [Nevatim Parking spots 8-22 cannot accommodate large aircraft](https://forum.dcs.world/topic/356219-nevatim-parking-spots-8-22-cannot-accommodate-large-aircraft/), and [NEVATIM TAXI ROUTES](https://forum.dcs.world/topic/379511-nevatim-taxi-routes/).
 
 [^ramon-bugs]: [Ramon Airbase taxiways and parking spots](https://forum.dcs.world/topic/343531-ramon-airbase-taxiways-and-parking-spots/) and [Sticky Tarmac at Ramon Airbase](https://forum.dcs.world/topic/364031-sticky-tarmac-at-ramon-airbase/).
+
+[^dynspawn-radio]: [Radio freqs not retained in dynamic spawn template](https://forum.dcs.world/topic/380148-radio-freqs-not-retained-in-dynamic-spawn-template).

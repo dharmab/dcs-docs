@@ -1,8 +1,8 @@
 # Belka (1995)
 
-Belkan Federation, during the Belkan War.
+This page lists the units of the Belkan Federation during the Belkan War.
 
-Inspired by Germany, with advanced military technology and a mix of Western and Eastern equipment.
+Belka is inspired by Germany. It has advanced military technology, and its unit list mixes Western and Eastern designs.
 
 ## Aircraft
 

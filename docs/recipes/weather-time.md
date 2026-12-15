@@ -53,13 +53,13 @@ The `date` table sets the mission calendar date. This affects:
 
 The `start_time` field specifies the mission start time in seconds since midnight (00:00:00).
 
-**Formula:** `start_time = (hours * 3600) + (minutes * 60) + seconds`
+The formula is `start_time = (hours * 3600) + (minutes * 60) + seconds`.
 
 ```lua
 ["start_time"] = 28800,  -- 08:00:00
 ```
 
-**Note on sunrise and sunset:** Sunrise and sunset depend on the date and the map's latitude and longitude. Northern maps such as Caucasus have shorter winter days and longer summer days than southern maps such as Persian Gulf. Use real sunrise/sunset tables for the map's location and date to pick start times for dawn, dusk, or night.
+Sunrise and sunset depend on the date and the map's latitude and longitude. Northern maps such as Caucasus have shorter winter days and longer summer days than southern maps such as Persian Gulf. Use real sunrise/sunset tables for the map's location and date to pick start times for dawn, dusk, or night.
 
 ---
 
@@ -121,7 +121,7 @@ The `qnh` field sets the sea-level pressure in millimeters of mercury (mmHg). St
 ["qnh"] = 760,  -- Standard pressure
 ```
 
-Lower pressure indicates stormy conditions; higher pressure indicates fair weather.
+Lower pressure indicates stormy conditions. Higher pressure indicates fair weather.
 
 ---
 
@@ -152,7 +152,7 @@ Wind is configured in three altitude bands. Each band has a speed in meters per 
 | `at2000`      | 2000 meters (~6,600 ft)              |
 | `at8000`      | 8000 meters (~26,000 ft)             |
 
-**Wind Speed Reference:**
+Wind speed reference:
 
 | Condition    | Speed (m/s) | Speed (knots) |
 | ------------ | ----------- | ------------- |
@@ -165,13 +165,15 @@ Wind is configured in three altitude bands. Each band has a speed in meters per 
 
 ### Wind Direction Considerations
 
-Wind direction is an important mission design decision that affects multiple gameplay systems:
+Wind direction affects these parts of a mission:
 
-- **AI runway selection:** AI aircraft take off and land into the wind, so wind direction sets the active runways.
-- **Carrier operations:** Carriers turn into the wind for launch and recovery, so wind direction sets the carrier's heading during flight operations.
-- **Aerial refueling:** Tanker patterns may need adjustment based on wind to maintain stable refueling tracks.
-- **Helicopter operations:** Strong crosswinds affect helicopter hover and landing capabilities.
-- **Weapons delivery:** Wind affects unguided bomb and rocket accuracy.
+| Operation             | Effect of Wind                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| AI runway selection   | AI aircraft take off and land into the wind, so wind direction sets the active runways.                                     |
+| Carrier operations    | Carriers turn into the wind for launch and recovery, so wind direction sets the carrier's heading during flight operations. |
+| Aerial refueling      | Tanker patterns may need adjustment based on wind to maintain stable refueling tracks.                                      |
+| Helicopter operations | Strong crosswinds affect helicopter hover and landing capabilities.                                                         |
+| Weapons delivery      | Wind affects unguided bomb and rocket accuracy.                                                                             |
 
 When generating missions, confirm the wind direction with the mission designer so runways and carrier operations work as intended.
 
@@ -230,7 +232,7 @@ Cloud presets define multi-layer volumetric cloud configurations. Missions must 
 },
 ```
 
-**Available Presets:**
+Available presets:
 
 | Preset                        | Coverage   | Description                               |
 | ----------------------------- | ---------- | ----------------------------------------- |
@@ -243,7 +245,7 @@ Cloud presets define multi-layer volumetric cloud configurations. Missions must 
 | `RainyPreset1`                | OVC+RA     | Overcast with rain                        |
 | `RainyPreset3`-`RainyPreset5` | Various+RA | Various coverage with rain                |
 
-**Recommended Presets by Mission Type:**
+Recommended presets by mission type:
 
 | Mission Type          | Suggested Presets                  |
 | --------------------- | ---------------------------------- |
@@ -308,7 +310,7 @@ Volumetric fog affects AI detection and adds visual atmosphere, especially at da
 | `visibility` | 100-100000 m | Horizontal visibility at sea level          |
 | `thickness`  | 100-5000 m   | Fog extends from sea level to this altitude |
 
-**Fog Thickness Limits:**
+Fog thickness limits:
 
 - Minimum: 100 meters
 - Maximum: 5000 meters

@@ -1,8 +1,8 @@
 # Yuktobania (2010)
 
-Union of Yuktobanian Republics during the Circum-Pacific War.
+This page lists the units of the Union of Yuktobanian Republics during the Circum-Pacific War.
 
-Inspired by the Soviet Union and Russia, with Soviet/Russian military equipment.
+Yuktobania is inspired by the Soviet Union and Russia. Its unit list is Soviet and Russian designs.
 
 ## Aircraft
 

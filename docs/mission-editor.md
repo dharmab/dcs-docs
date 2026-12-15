@@ -23,35 +23,40 @@ The Mission Editor (ME) is the DCS World GUI for building standalone, campaign, 
 
 The Mission Editor contains these main components:
 
-- **Map** - Shows the terrain, units, routes, and other mission elements.
-- **Unit placement tools** - Place aircraft, helicopters, ground vehicles, ships, and static objects.
-- **Weather editor** - Configures static and dynamic weather.
-- **File management** - Saves, loads, and exports missions.
-- **Goals** - Define victory and failure conditions.
-- **Trigger system** - Runs actions when conditions are true.
-- **Briefing panel** - Sets the mission title, situation text, coalition tasks, and briefing images.
-- **Mission options** - Enforces realism and assistance settings on players.
-- **Resource Manager** - Sets aircraft, fuel, and equipment stocks in warehouses.
+| Component            | What It Does                                                                 |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Map                  | Shows the terrain, units, routes, and other mission elements                 |
+| Unit placement tools | Place aircraft, helicopters, ground vehicles, ships, and static objects      |
+| Weather editor       | Configures static and dynamic weather                                        |
+| File management      | Saves, loads, and exports missions                                           |
+| Goals                | Define victory and failure conditions                                        |
+| Trigger system       | Runs actions when conditions are true                                        |
+| Briefing panel       | Sets the mission title, situation text, coalition tasks, and briefing images |
+| Mission options      | Enforces realism and assistance settings on players                          |
+| Resource Manager     | Sets aircraft, fuel, and equipment stocks in warehouses                      |
 
 ## Interface Layout
 
 The Mission Editor screen has four areas:
 
-**World Map**: The central area shows the topographic map with units, routes, and mission elements. Drag with the right mouse button to pan, and scroll to zoom.
+| Area                | Position | Contents                                                                   |
+| ------------------- | -------- | -------------------------------------------------------------------------- |
+| World Map           | Center   | Topographic map with units, routes, and mission elements                   |
+| Tool Bar            | Left     | Buttons for unit placement, triggers, zones, goals, and file management    |
+| System Bar          | Top      | File, Edit, Flight, Campaign, Customize, Mission Generator, and Misc menus |
+| Mission and Map Bar | Bottom   | Mission name, cursor coordinates and altitude, map mode, and current time  |
 
-**Tool Bar**: The tool bar along the left side contains buttons for unit placement, triggers, zones, goals, and file management.
-
-**System Bar**: The system bar along the top contains menus for File, Edit, Flight, Campaign, Customize, Mission Generator, and Misc.
-
-**Mission and Map Bar**: The bar along the bottom shows the mission name, cursor coordinates and altitude, map mode, and current time.
+To pan the World Map, drag with the right mouse button. To zoom, scroll.
 
 ## Creating a New Mission
 
 A new mission starts with choosing the theater (map) and assigning countries to coalitions. There are three coalition presets:
 
-- **Custom**: Manually assign countries to coalitions
-- **Modern**: Based on contemporary geopolitical alliances
-- **WWII**: Based on World War II historical alliances
+| Preset | Assignment                                       |
+| ------ | ------------------------------------------------ |
+| Custom | The designer assigns each country to a coalition |
+| Modern | Countries are assigned by contemporary alliances |
+| WWII   | Countries are assigned by World War II alliances |
 
 Countries can be assigned to RED or BLUE coalitions, or left unassigned (neutral).
 
@@ -67,13 +72,19 @@ GPS has two restrictions. First, GPS only works in missions dated after March 28
 
 Aircraft groups consist of one to four units. Group properties include:
 
-- **Name**: Unique identifier for trigger references
-- **Country**: Owning country within the coalition (use CJTF countries for unrestricted aircraft access) <!-- TODO: QA - Verify that CJTF countries have unrestricted access to all liveries and weapons in current DCS version -->
-- **Task**: Primary mission type affecting AI behavior and available actions
-- **Skill**: AI skill (Average, Good, High, Excellent, Random) or player slot (Client or Player). Player makes the aircraft the default slot in a singleplayer mission. A mission can have only one Player aircraft. Client makes the aircraft a selectable player slot in singleplayer and multiplayer. To let the player choose between several aircraft in a singleplayer mission, use Client slots.
-- **Callsign**: Radio identification
-- **Hidden on Map/Planner**: Visibility on F10 map and mission planner
-- **Late Activation**: Group spawns only when triggered
+| Property              | Meaning                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| Name                  | Unique identifier that triggers and scripts use to refer to the group                     |
+| Country               | Owning country within the coalition. Use CJTF countries for unrestricted aircraft access. |
+| Task                  | Primary mission type. It affects AI behavior and the available actions.                   |
+| Skill                 | AI skill (Average, Good, High, Excellent, Random) or player slot (Client or Player)       |
+| Callsign              | Radio callsign                                                                            |
+| Hidden on Map/Planner | Hides the group on the F10 map and in the mission planner                                 |
+| Late Activation       | The group spawns only when a trigger or script activates it                               |
+
+<!-- TODO: QA - Verify that CJTF countries have unrestricted access to all liveries and weapons in current DCS version -->
+
+Player makes the aircraft the default slot in a singleplayer mission. A mission can have only one Player aircraft. Client makes the aircraft a selectable player slot in singleplayer and multiplayer. To let the player choose between several aircraft in a singleplayer mission, use Client slots.
 
 Available aircraft tasks include:
 
@@ -95,9 +106,11 @@ A route is a list of waypoints. Each waypoint is a map position with properties 
 
 The waypoint panel contains three mode buttons:
 
-- **ADD**: Left-clicking on the map adds a new waypoint to the route (default mode when opening group properties)
-- **EDIT**: Select existing waypoints on the map to modify their properties
-- **DEL**: Delete the selected waypoint from the route
+| Button | What It Does                                                                                         |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| ADD    | Left-clicking on the map adds a waypoint to the route. This is the default mode in group properties. |
+| EDIT   | Clicking a waypoint on the map selects it for editing                                                |
+| DEL    | Deletes the selected waypoint from the route                                                         |
 
 A waypoint can have a name, shown next to its marker on the map. Select waypoints with the arrow buttons or by clicking on the map.
 
@@ -143,11 +156,11 @@ Every route needs at least one waypoint with a locked ETA as a time reference. T
 
 Choose locks based on what the waypoint requires:
 
-- **Lock the speed** when the group must fly a leg at a specific speed. The AI holds that speed, and the editor calculates when the group arrives.
-- **Lock the ETA** when the group must arrive at a specific time, such as a time on target or a rendezvous with a tanker or escort. The AI adjusts its speed to arrive on time, and the editor calculates the required speed.
-- **Leave both unlocked** on intermediate waypoints with no speed or timing requirement. The editor calculates both from the surrounding locked waypoints.
+- Lock the speed when the group must fly a leg at a specific speed. The AI flies that speed, and the editor calculates when the group arrives.
+- Lock the ETA when the group must arrive at a specific time, such as a time on target or a rendezvous with a tanker or escort. The AI adjusts its speed to arrive on time, and the editor calculates the required speed.
+- Leave both unlocked on intermediate waypoints with no speed or timing requirement. The editor calculates both from the surrounding locked waypoints.
 
-If the editor cannot find speeds and ETAs that satisfy every lock, the route is invalid. The editor shows this error by framing the speed and ETA checkboxes in red. Common causes of this error are conflicting locks (speed locked on every waypoint plus ETA locked at start and end) and ETAs that need speeds outside the aircraft's envelope.
+If no combination of speeds and ETAs satisfies every lock, the route is invalid. The editor shows this error by framing the speed and ETA checkboxes in red. Common causes of this error are conflicting locks (speed locked on every waypoint plus ETA locked at start and end) and ETAs that need speeds outside the aircraft's envelope.
 
 ### Altitude Settings
 
@@ -169,10 +182,12 @@ For programmatic access to trigger functionality, see the [trigger singleton](sc
 
 ### Trigger Types
 
-- **ONCE**: Executes once when conditions become true, then removed from memory
-- **REPETITIVE ACTION**: Checks conditions every second; actions execute each second conditions are true
-- **SWITCHED CONDITION**: Executes when conditions switch from false to true (edge-triggered)
-- **MISSION START**: Evaluates only at mission start
+| Type               | When the Actions Run                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| ONCE               | Once, when the conditions first become true. The game then removes the trigger.            |
+| REPETITIVE ACTION  | Every second in which the conditions are true. The game checks the conditions each second. |
+| SWITCHED CONDITION | Each time the conditions change from false to true                                         |
+| MISSION START      | Once at mission start, if the conditions are true                                          |
 
 ### Trigger Events
 
@@ -189,7 +204,7 @@ Triggers can be limited to evaluate only on specific events:
 
 Common conditions include:
 
-**Zone-based conditions**:
+Zone-based conditions:
 
 - ALL/PART OF COALITION IN/OUT OF ZONE
 - ALL/PART OF GROUP IN/OUT OF ZONE
@@ -197,24 +212,24 @@ Common conditions include:
 - UNIT INSIDE/OUTSIDE MOVING ZONE
 - BOMB/MISSILE IN ZONE
 
-**Unit state conditions**:
+Unit state conditions:
 
 - GROUP/UNIT ALIVE, DEAD, DAMAGED
 - GROUP ALIVE LESS THAN (percentage)
 - UNIT'S LIFE LESS THAN (percentage)
 
-**Flag conditions**:
+Flag conditions:
 
 - FLAG IS TRUE/FALSE
 - FLAG EQUALS, FLAG IS LESS/MORE
 - FLAG EQUALS FLAG, FLAG IS LESS/MORE THAN FLAG
 
-**Time conditions**:
+Time conditions:
 
 - TIME LESS/MORE (seconds from mission start)
 - TIME SINCE FLAG
 
-**Other conditions**:
+Other conditions:
 
 - RANDOM (percentage probability)
 - COALITION HAS AIRDROME/HELIPAD
@@ -229,7 +244,7 @@ Multiple conditions operate with AND logic by default. Use the OR button to sepa
 
 Common actions include:
 
-**Group/Unit control**:
+Group/Unit control:
 
 - GROUP ACTIVATE/DEACTIVATE
 - GROUP AI ON/OFF
@@ -238,25 +253,25 @@ Common actions include:
 - UNIT EMISSION ON/OFF
 - EXPLODE UNIT
 
-**Messaging**:
+Messaging:
 
 - MESSAGE TO ALL/COALITION/COUNTRY/GROUP
 - SOUND TO ALL/COALITION/COUNTRY/GROUP
 - RADIO TRANSMISSION
 
-**Flag manipulation**:
+Flag manipulation:
 
 - FLAG ON/OFF
 - FLAG INCREASE/DECREASE
 - SET FLAG VALUE
 - FLAG SET RANDOM VALUE
 
-**AI tasking**:
+AI tasking:
 
 - AI TASK PUSH
 - AI TASK SET
 
-**Effects**:
+Effects:
 
 - EXPLOSION, ILLUMINATING BOMB
 - SMOKE MARKER (on zone or unit)
@@ -266,12 +281,12 @@ Common actions include:
 
 SCENERY REMOVE OBJECTS ZONE is unreliable in multiplayer: removed objects may stay visible or collidable for some clients.[^scenery-removal] Clear areas with FARPs instead, or avoid runtime scenery removal.
 
-**Map markers**:
+Map markers:
 
 - MARK TO ALL/COALITION/GROUP
 - REMOVE MARK
 
-**Mission control**:
+Mission control:
 
 - END MISSION
 - LOAD MISSION (multiplayer campaigns)
@@ -283,24 +298,28 @@ The weather editor provides two modes:
 
 ### Static Weather
 
-Fixed weather conditions throughout the mission:
+Static weather stays fixed for the whole mission. It has these settings:
 
-- **Season**: Summer, Winter, Spring, Fall (affects terrain appearance and vehicle camouflage)
-- **Temperature**: Sea level air temperature in Celsius
-- **Clouds**: Base altitude, thickness, density (0-10 scale), precipitation type
-- **QNH**: Barometric pressure in mmHg
-- **Wind**: Direction and speed at four altitude bands (10m, 500m, 2000m, 8000m)
-- **Turbulence**: Ground-level turbulence in m/s
-- **Fog**: Enable/disable, visibility, thickness
-- **Dust/Smoke**: Enable/disable, visibility
+| Setting     | Values                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Season      | Summer, Winter, Spring, Fall. The season sets terrain appearance and vehicle camouflage. |
+| Temperature | Sea level air temperature in Celsius                                                     |
+| Clouds      | Base altitude, thickness, density (0-10 scale), precipitation type                       |
+| QNH         | Barometric pressure in mmHg                                                              |
+| Wind        | Direction and speed at four altitude bands (10m, 500m, 2000m, 8000m)                     |
+| Turbulence  | Ground-level turbulence in m/s                                                           |
+| Fog         | Enable/disable, visibility, thickness                                                    |
+| Dust/Smoke  | Enable/disable, visibility                                                               |
 
 ### Dynamic Weather
 
 Dynamic weather is the legacy weather system. It generates weather from cyclones and anticyclones (baric systems) placed on the map:
 
-- **Baric System**: Cyclone (low pressure), Anticyclone (high pressure), or None
-- **Systems Quantity**: Number of pressure systems on the map
-- **Pressure Deviation**: Pressure difference from ISA in Pascals
+| Setting            | Values                                                       |
+| ------------------ | ------------------------------------------------------------ |
+| Baric System       | Cyclone (low pressure), Anticyclone (high pressure), or None |
+| Systems Quantity   | Number of pressure systems on the map                        |
+| Pressure Deviation | Pressure difference from ISA in Pascals                      |
 
 Do not use dynamic weather in new missions. Use static weather with cloud presets instead, as described in [Weather and Time Configuration](recipes/weather-time.md).
 
@@ -316,11 +335,7 @@ Each goal has a name, point score, and assignment (Offline/Player, RED, or BLUE)
 
 ## Resource Manager
 
-The Resource Manager sets the aircraft, fuel, and equipment stocks in warehouses. Each airbase has its own warehouse, and a mission can also contain independent warehouses that do not belong to an airbase. Each warehouse contains:
-
-- **Aircraft inventory**: Available aircraft types and quantities
-- **Fuel**: Available fuel in tons
-- **Equipment**: Weapons, pods, fuel tanks
+The Resource Manager sets the aircraft, fuel, and equipment stocks in warehouses. Each airbase has its own warehouse, and a mission can also contain independent warehouses that do not belong to an airbase. Each warehouse contains a stock of aircraft by type, fuel in tons, and equipment such as weapons, pods, and fuel tanks.
 
 Warehouses can be linked in supply chains with a supply speed, period, and delivery size. When stock falls to the operating level percentage, the warehouse requests resupply from linked suppliers.
 
@@ -328,9 +343,9 @@ Warehouses can be linked in supply chains with a supply speed, period, and deliv
 
 There are three ways to control AI:
 
-- **Default behavior**: Place units and routes, and the AI uses its default behavior for its unit type and nearby enemies.
-- **Advanced Actions Panel**: Configure tasks, enroute tasks, commands, and options for each group in the Mission Editor.
-- **Lua scripting**: A script assigns tasks, commands, and options through a group's [controller](scripting/reference/classes/controller.md) while the mission runs. See [Further Reference](#further-reference).
+- Place units and routes without actions. The AI uses its default behavior for its unit type and nearby enemies.
+- Configure tasks, enroute tasks, commands, and options for each group in the Mission Editor's Advanced Actions Panel.
+- Assign tasks, commands, and options from a Lua script through a group's [controller](scripting/reference/classes/controller.md) while the mission runs. See [Further Reference](#further-reference).
 
 The rest of this section covers the Advanced Actions Panel.
 
@@ -340,7 +355,7 @@ Actions apply to whole groups, not units. They activate when the group leader re
 
 **Perform Task** actions handle combat, targeting, and maneuvering, such as orbiting, attacking a target, or acting as a FAC. Tasks have the highest priority and usually set the group's main action at each waypoint. The AI runs multiple tasks in order or by priority. A task ends on its own (for example, when all targets are destroyed) or at a stop condition.
 
-**Start Enroute Task** actions also target or engage, but stay active for the rest of the route instead of running once at a waypoint. They handle targets of opportunity detected along the route. Perform Tasks have known targets; Enroute Tasks have targets of unknown type or location. Several Enroute Tasks can be active, but only the highest-priority eligible one runs. Perform Tasks take priority over Enroute Tasks unless overridden.
+**Start Enroute Task** actions also target or engage, but stay active for the rest of the route instead of running once at a waypoint. They handle targets of opportunity detected along the route. Perform Tasks have known targets. Enroute Tasks have targets of unknown type or location. Several Enroute Tasks can be active, but only the highest-priority eligible one runs. Perform Tasks take priority over Enroute Tasks unless overridden.
 
 **Perform Command** actions are instantaneous, such as changing the group's radio frequency or switching navigation lights.
 
@@ -384,13 +399,13 @@ Lua scripts can assign the same tasks, commands, and options. See [Tasks](script
 
 ## Briefing Creation
 
-The briefing panel includes:
-
-- **Sortie**: Mission title
-- **Coalition lists**: Automatically populated from assigned countries
-- **Briefing images**: Custom images for RED and BLUE sides (recommended 1024x1024 pixels, JPG/PNG format)
-- **Situation text**: General mission briefing
-- **RED/BLUE Task text**: Coalition-specific objective descriptions
+| Field              | Contents                                                                          |
+| ------------------ | --------------------------------------------------------------------------------- |
+| Sortie             | Mission title                                                                     |
+| Coalition lists    | Countries in each coalition. The editor fills these from the country assignments. |
+| Briefing images    | Images for the RED and BLUE sides. 1024x1024 pixels JPG or PNG is recommended.    |
+| Situation text     | The briefing that both sides see                                                  |
+| RED/BLUE Task text | Each coalition's objectives                                                       |
 
 A mission can add kneeboard pages in a `KNEEBOARD` folder inside the `.miz`. See [recipes/kneeboard.md](recipes/kneeboard.md).
 
@@ -404,7 +419,7 @@ Always disable Easy Communication. It tunes frequencies automatically and skips 
 
 ### Civilian Traffic
 
-This setting turns civilian road traffic on or off. Civilian traffic has no awareness of military vehicles or combat. Civilian cars do not stop for or steer around military vehicles, and they clip through them: a car can drive through the middle of a tank column, passing through the tank models. They also show up on thermal imaging next to military targets. Disable it except in peacetime missions or missions without ground combat.
+This setting turns civilian road traffic on or off. Civilian traffic has no awareness of military vehicles or combat. Civilian cars do not stop for or steer around military vehicles, and they clip through them: a car can drive through the middle of a tank column, passing through the tank models. They also appear on thermal imaging next to military targets. Disable it except in peacetime missions or missions without ground combat.
 
 ### Bird Strikes
 
@@ -414,18 +429,20 @@ Disable bird strikes. Despite the name, DCS does not render birds that pilots co
 
 Other mission options include:
 
-- **Permit Crash Recovery**: In singleplayer, lets the player continue the mission after a crash. Without it, a crash ends the mission and opens the debriefing screen.
-- **External Views**: Enable third-person camera views
-- **F10 View Options**: Control what appears on the map view
-- **Labels**: Show floating name labels above units
-- **Immortal**: Units cannot be destroyed
-- **Unlimited Fuel/Weapons**: Disable resource consumption
-- **Radio Assists**: Provide radio frequency hints
-- **Padlock**: Camera tracking of enemy aircraft
-- **Tool Tips**: Show help text on cockpit controls
-- **Wake Turbulence**: Simulate turbulence behind aircraft
-- **G-Effect level**: Intensity of pilot blackout/redout effects
-- **Random System Failures**: Enable random equipment malfunctions
+| Option                 | Effect                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Permit Crash Recovery  | In singleplayer, lets the player continue the mission after a crash. Otherwise, a crash ends the mission and opens the debriefing screen. |
+| External Views         | Enables third-person camera views                                                                                                         |
+| F10 View Options       | Controls what appears on the F10 map                                                                                                      |
+| Labels                 | Shows floating name labels above units                                                                                                    |
+| Immortal               | Units cannot be destroyed                                                                                                                 |
+| Unlimited Fuel/Weapons | Disables fuel and weapon consumption                                                                                                      |
+| Radio Assists          | Shows radio frequency hints                                                                                                               |
+| Padlock                | Lets the camera track enemy aircraft                                                                                                      |
+| Tool Tips              | Shows help text on cockpit controls                                                                                                       |
+| Wake Turbulence        | Simulates turbulence behind aircraft                                                                                                      |
+| G-Effect level         | Sets the intensity of pilot blackout and redout effects                                                                                   |
+| Random System Failures | Enables random equipment failures                                                                                                         |
 
 ## File Formats
 
@@ -441,7 +458,7 @@ A .trk file contains a copy of its MIZ file, so the Mission Editor can open it t
 
 Track files store player and AI inputs, not events, and replay the mission from the start with those inputs. The simulation is non-deterministic (random numbers, floating-point timing, AI decisions), so playback can diverge from the original session. For example, a missile that hit its target in the original session might miss during playback, or an AI aircraft might make different tactical decisions.
 
-Divergence grows over time. Tracks are usually accurate for the first few minutes; by the end of an hour-long mission they likely differ significantly.
+Divergence grows over time. Tracks are usually accurate for the first few minutes. By the end of an hour-long mission, they likely differ significantly.
 
 Multiplayer track files generated by dedicated servers tend to be more reliable than those recorded in singleplayer.
 

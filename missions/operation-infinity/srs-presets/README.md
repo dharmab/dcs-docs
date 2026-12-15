@@ -1,6 +1,6 @@
 # SRS Channel Presets
 
-Channel lists for the SRS radios in Flaming Cliffs aircraft, which have no in-game presets, and the radios for SRS External AWACS Mode (EAM). Generated from the frequencies and SRS radios in `../comms.json` by `../generate_comms.py`.
+This directory contains channel lists for the SRS radios in Flaming Cliffs aircraft, which have no in-game presets, and for the radios in SRS External AWACS Mode (EAM). `../generate_comms.py` generates the files from the frequencies and SRS radios in `../comms.json`.
 
 | File              | Radio                         | Aircraft                                 |
 | ----------------- | ----------------------------- | ---------------------------------------- |
@@ -22,16 +22,14 @@ The EAM channel lists are in the same order: C2, ATC, Strike, tactical, then Sky
 
 ## Server
 
-Needs SRS 2.2.0.4 or later for channel presets. `scripts/deploy_operation_infinity.py` does these steps, using the running SRS server's config, `--srs-config`, or `Server\server.cfg` in the SRS install folder. To do it by hand:
+Channel presets need SRS 2.2.0.4 or later. `scripts/deploy_operation_infinity.py` does these steps, using the running SRS server's config, `--srs-config`, or `Server\server.cfg` in the SRS install folder. To do it by hand:
 
 1. Copy the `.txt` files and `awacs-radios-custom.json` into a `Presets` folder next to `server.cfg`.
 2. Set `SERVER_PRESETS_ENABLED=true` and `SERVER_EAM_RADIO_PRESET_ENABLED=true` under `[General Settings]` in `server.cfg`.
 3. Restart the server.
 
-Players must opt in to server channel presets in their SRS client. Server EAM radios are on by default in the client.
-
 ## Client
 
-To use the files without server presets, copy the `.txt` files into the SRS client's presets folder (set in the client settings; defaults to the client's install folder). For the EAM radios, copy `awacs-radios-custom.json` into the client's install folder.
+Players must opt in to server channel presets in their SRS client settings. Server EAM radios are on by default in the client.
 
 See the [SRS wiki](https://github.com/ciribob/DCS-SimpleRadioStandalone/wiki/Presets) for details.

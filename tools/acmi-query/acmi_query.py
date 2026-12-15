@@ -437,7 +437,7 @@ class Indexer:
     def find_launcher(self, obj: Obj) -> None:
         assert obj.first_pos is not None
         lat, lon, alt = obj.first_pos
-        color = obj.props.get("Color")
+        coalition = obj.props.get("Coalition")
         ci, cj = int(lat // GRID_DEG), int(lon // GRID_DEG)
         best: tuple[int, float, Obj] | None = None
         for di in (-1, 0, 1):
@@ -449,8 +449,9 @@ class Indexer:
                     d = local_dist(lat, lon, alt, *pos)
                     if d > LAUNCHER_RADIUS_M:
                         continue
-                    # Prefer same color, then nearest.
-                    rank = 0 if cand.props.get("Color") == color else 1
+                    # Prefer a unit on the weapon's side, then the nearest.
+                    # Coalition identifies the side. Users can change Color.
+                    rank = 0 if cand.props.get("Coalition") == coalition else 1
                     if best is None or (rank, d) < (best[0], best[1]):
                         best = (rank, d, cand)
         if best is not None:
@@ -773,6 +774,9 @@ def object_filters(
     if getattr(args, "color", None):
         clauses.append(f"{prefix}color = ? COLLATE NOCASE")
         params.append(args.color)
+    if getattr(args, "coalition", None):
+        clauses.append(f"{prefix}coalition = ? COLLATE NOCASE")
+        params.append(args.coalition)
     t0 = rec.parse_time(getattr(args, "start", None))
     t1 = rec.parse_time(getattr(args, "end", None))
     if t0 is not None:
@@ -1057,7 +1061,12 @@ def cmd_near(args: argparse.Namespace) -> None:
     kinds = ("unit", "weapon") if args.kind == "all" else (args.kind,)
     where, params = object_filters(
         argparse.Namespace(
-            type=args.type, color=args.color, group=None, name=None, unit=None
+            type=args.type,
+            color=args.color,
+            coalition=args.coalition,
+            group=None,
+            name=None,
+            unit=None,
         ),
         rec,
     )
@@ -1362,6 +1371,9 @@ def main() -> None:
             p.add_argument("--unit", help="Substring of unit name (Pilot)")
             p.add_argument("--color", help="Red, Blue, Grey, ...")
             p.add_argument(
+                "--coalition", help="Allies (DCS red), Enemies (DCS blue), ..."
+            )
+            p.add_argument(
                 "--from", dest="start", help="Seconds or HH:MM[:SS] mission clock"
             )
             p.add_argument("--to", dest="end", help="Seconds or HH:MM[:SS]")
@@ -1393,6 +1405,7 @@ def main() -> None:
     p.add_argument("--kind", default="unit", choices=["unit", "weapon", "all"])
     p.add_argument("--type")
     p.add_argument("--color")
+    p.add_argument("--coalition")
     p.add_argument("--from", dest="start")
     p.add_argument("--to", dest="end")
     p = add("shots", cmd_shots, "Missile/bomb launches with launcher and outcome")

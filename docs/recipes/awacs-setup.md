@@ -2,17 +2,19 @@
 
 This recipe creates an Airborne Warning and Control System (AWACS) or Airborne Early Warning & Control (AEW&C) aircraft by editing the mission [Lua](https://www.lua.org/about.html) file. An AWACS provides radar coverage, broadcasts on datalink, and answers player radio requests for bogey dope and vectors.
 
-> **Note:** The built-in DCS AWACS accepts requests only from the radio menu, answers with voice samples clipped together, uses incorrect brevity, and supports few requests. For multiplayer servers, consider an external ground-controlled intercept (GCI) bot such as [SkyEye](https://github.com/dharmab/skyeye/) on a separate frequency. The in-game AWACS aircraft is still useful for **datalink (Link-16) contacts** via EPLRS.
+> ℹ️ The built-in DCS AWACS accepts requests only from the radio menu, answers with voice samples clipped together, uses incorrect brevity, and supports few request types. For multiplayer servers, consider an external ground-controlled intercept (GCI) bot such as [SkyEye](https://github.com/dharmab/skyeye/) on a separate frequency. The in-game AWACS aircraft is still useful for datalink (Link-16) contacts via EPLRS.
 
 ## Overview
 
 An AWACS aircraft requires:
 
-- **Aircraft Group** - An AWACS-capable aircraft (E-3A, E-2D, A-50, or KJ-2000)
-- **AWACS Task** - Activates early warning radar broadcast
-- **EPLRS Command** - Enables Link-16 datalink sharing
-- **Orbit Task** - Defines the patrol pattern
-- **Radio Frequency** - Sets the communication frequency for player requests
+| Component       | Purpose                                                  |
+| --------------- | -------------------------------------------------------- |
+| Aircraft Group  | An AWACS-capable aircraft (E-3A, E-2D, A-50, or KJ-2000) |
+| AWACS Task      | Activates early warning radar broadcast                  |
+| EPLRS Command   | Enables Link-16 datalink sharing                         |
+| Orbit Task      | Defines the patrol pattern                               |
+| Radio Frequency | Sets the communication frequency for player requests     |
 
 ## Unit Type Strings
 
@@ -23,7 +25,7 @@ An AWACS aircraft requires:
 | A-50 Mainstay         | `A-50`      | Red (Russia) | 30,000 ft (9,144 m)  |
 | KJ-2000               | `KJ-2000`   | Red (China)  | 30,000 ft (9,144 m)  |
 
-> **Note:** The E-2D (Advanced Hawkeye) uses type ID `E-2C` in the mission file.
+> ℹ️ The E-2D (Advanced Hawkeye) uses type ID `E-2C` in the mission file.
 
 ## Orbit Pattern Selection
 
@@ -33,7 +35,7 @@ A long-legged racetrack minimizes time spent at perpendicular aspects and keeps 
 
 ### Racetrack Orientation
 
-Orient the racetrack legs **perpendicular to the threat axis** so the radar faces the threat for most of the orbit. For example, if threats come from the north, orient the racetrack east-west.
+Orient the racetrack legs perpendicular to the threat axis so the radar faces the threat for most of the orbit. For example, if threats come from the north, orient the racetrack east-west.
 
 ## Mission File Structure
 
@@ -44,8 +46,8 @@ AWACS aircraft are placed in `coalition.[side].country[n].plane.group`. Each gro
     ["blue"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 2,  -- USA
-                ["name"] = "USA",
+                ["id"] = 80,  -- CJTF Blue
+                ["name"] = "CJTF Blue",
                 ["plane"] = {
                     ["group"] = {
                         [1] = {
@@ -166,10 +168,12 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
 
 All tasks are assigned on the first waypoint using a `ComboTask` container. The order should be:
 
-1. **AWACS** - Activates AWACS functionality
-2. **EPLRS** - Enables datalink broadcast
-3. **SetFrequency** - Sets radio frequency
-4. **Orbit** - Defines the patrol pattern
+| #   | Task           | Purpose                       |
+| --- | -------------- | ----------------------------- |
+| 1   | `AWACS`        | Activates AWACS functionality |
+| 2   | `EPLRS`        | Enables datalink broadcast    |
+| 3   | `SetFrequency` | Sets radio frequency          |
+| 4   | `Orbit`        | Defines the patrol pattern    |
 
 ### AWACS Task
 
@@ -209,7 +213,7 @@ The EPLRS (Enhanced Position Location Reporting System) task turns on Link-16, w
 
 ### Set Frequency Task
 
-Sets the radio frequency players use to communicate with AWACS for bogey dope and vectors.
+The `SetFrequency` command sets the radio frequency that players use to request bogey dope and vectors from the AWACS.
 
 ```lua
 {
@@ -472,15 +476,15 @@ The E-2D flies lower because of its smaller airframe. Use 20,000 feet (6,096 m) 
 
 ## A-50 Mainstay Example (REDFOR)
 
-For Red coalition AWACS, use the A-50 Mainstay. Place in a Russian country entry.
+For Red coalition AWACS, use the A-50 Mainstay.
 
 ```lua
 ["coalition"] = {
     ["red"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 0,  -- Russia
-                ["name"] = "Russia",
+                ["id"] = 81,  -- CJTF Red
+                ["name"] = "CJTF Red",
                 ["plane"] = {
                     ["group"] = {
                         [1] = {
@@ -603,19 +607,19 @@ Before finalizing the AWACS setup, verify:
 
 - Verify the AWACS task is enabled (`["enabled"] = true`)
 - Check that the aircraft has reached its patrol altitude
-- Ensure contacts are within radar range (approximately 200+ nm for E-3A)
+- Check that contacts are within radar range (approximately 200+ nm for E-3A)
 
 ### No AWACS Option in Comms Menu
 
 - Verify you are tuned to the correct radio frequency (AM band)
 - Check that `SetFrequency` action is on the first waypoint
-- Ensure your aircraft radio is set to the matching frequency
+- Check that your aircraft radio is set to the matching frequency
 
 ### AWACS Returning to Base
 
 - Check that the orbit altitude in the task matches waypoint altitudes
 - Verify speed settings are consistent between waypoints and orbit task
-- Ensure fuel is sufficient (AWACS aircraft consume significant fuel)
+- Check that fuel is sufficient (AWACS aircraft consume significant fuel)
 
 ### Intermittent Contact Tracking
 

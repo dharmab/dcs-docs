@@ -1,6 +1,6 @@
 # CLSID Export Tool
 
-Generates a bidirectional lookup table mapping DCS weapon display names to CLSIDs (Class IDs) used in mission files.
+`clsid-export` generates a lookup table between DCS weapon display names and the CLSIDs (class IDs) that mission files use. The table can be searched in either direction.
 
 ## Usage
 

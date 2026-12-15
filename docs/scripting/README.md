@@ -6,17 +6,17 @@ This directory documents the DCS World Simulator Scripting Engine (SSE).
 
 If you're new to DCS scripting, read these in order:
 
-1. **[lua-basics.md](lua-basics.md)** - [Lua](https://www.lua.org/about.html) fundamentals
-2. **[simulator-scripting-engine.md](simulator-scripting-engine.md)** - How scripts interact with the simulation
-3. **API Reference** - Look up specific functions as needed
+1. [lua-basics.md](lua-basics.md): [Lua](https://www.lua.org/about.html) fundamentals
+2. [simulator-scripting-engine.md](simulator-scripting-engine.md): how scripts interact with the simulation
+3. The [API reference](#api-reference): look up specific functions as needed
 
 ## API Reference
 
-[reference/](reference/) documents every API element:
+[reference/](reference/) documents every API element.
 
 ### Singletons
 
-Global objects with game functions:
+Singletons are global objects whose functions act on the game:
 
 | Singleton                                                   | Purpose                              |
 | ----------------------------------------------------------- | ------------------------------------ |
@@ -32,7 +32,7 @@ Global objects with game functions:
 
 ### Classes
 
-Object types:
+Classes are the types of game objects:
 
 | Class                                                    | Description                                   |
 | -------------------------------------------------------- | --------------------------------------------- |
@@ -48,7 +48,7 @@ Object types:
 
 ### AI System
 
-AI control:
+These pages document AI control:
 
 | Document                                | Content                                              |
 | --------------------------------------- | ---------------------------------------------------- |
@@ -70,8 +70,8 @@ AI control:
 
 DCS has two scripting environments:
 
-**Mission Scripts** run inside the simulation sandbox with restricted filesystem access. Most of this documentation covers mission scripting.
+**Mission scripts** run inside the simulation sandbox with restricted filesystem access. Most of this documentation covers mission scripting.
 
-**Server Hooks** run outside the sandbox with full system access. See [server-hooks.md](reference/hooks/server-hooks.md) for that API.
+**Server hooks** run outside the sandbox with full system access. See [server-hooks.md](reference/hooks/server-hooks.md) for that API.
 
 These environments cannot share state directly.

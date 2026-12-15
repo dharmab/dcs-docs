@@ -1,6 +1,6 @@
 # mission-check
 
-Validates a DCS MIZ file or unpacked MIZ directory. Validation includes:
+`mission-check` validates a DCS MIZ file or unpacked MIZ directory. It checks that:
 
 - The `mission`, `warehouses`, `dictionary`, and `mapResource` files exist and
   parse as [Lua](https://www.lua.org/about.html), and `options` parses when present

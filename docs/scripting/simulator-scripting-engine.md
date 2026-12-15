@@ -78,8 +78,8 @@ Vec2 and Vec3 share the `x` axis (north-south, positive north) but use different
 
 DCS scripts work with two kinds of time. Both are in seconds, as floating-point numbers with millisecond precision.
 
-- **Mission time** is the number of seconds since the mission started. It stops while the game is paused. The [`timer.getTime()`](reference/singletons/timer.md#timergettime) function returns mission time.
-- **Absolute time** is the time of day in the mission, as the number of seconds since midnight on the mission date. The [`timer.getAbsTime()`](reference/singletons/timer.md#timergetabstime) function returns absolute time, and the [`timer.getTime0()`](reference/singletons/timer.md#timergettime0) function returns the absolute time when the mission started.
+- Mission time is the number of seconds since the mission started. It stops while the game is paused. The [`timer.getTime()`](reference/singletons/timer.md#timergettime) function returns mission time.
+- Absolute time is the time of day in the mission, as the number of seconds since midnight on the mission date. The [`timer.getAbsTime()`](reference/singletons/timer.md#timergetabstime) function returns absolute time, and the [`timer.getTime0()`](reference/singletons/timer.md#timergettime0) function returns the absolute time when the mission started.
 
 Use mission time to measure durations, such as how long ago an event happened. Use absolute time when the time of day matters. All three functions are in the [timer](reference/singletons/timer.md) singleton.
 
@@ -148,9 +148,7 @@ end
 
 Object methods use a colon (`:`): [`eagle:getFuel()`](reference/classes/unit.md#unitgetfuel). Singleton functions use a dot (`.`): [`timer.getTime()`](reference/singletons/timer.md#timergettime).
 
-Common object types and some of their functions:
-
-**Unit** (aircraft, vehicles, ships)
+Unit objects (aircraft, vehicles, ships) have these functions:
 
 - [`getName()`](reference/classes/object.md#objectgetname) - Get the unit's name
 - [`getPosition()`](reference/classes/object.md#objectgetposition) - Get location and orientation
@@ -160,14 +158,14 @@ Common object types and some of their functions:
 - [`getVelocity()`](reference/classes/object.md#objectgetvelocity) - Get speed and direction of movement
 - [`inAir()`](reference/classes/object.md#objectinair) - Check if an aircraft is flying
 
-**Group** (collection of units)
+Group objects (collections of units) have these functions:
 
 - [`getName()`](reference/classes/group.md#groupgetname) - Get the group's name
 - [`getUnits()`](reference/classes/group.md#groupgetunits) - Get a list of all units in the group
 - [`getSize()`](reference/classes/group.md#groupgetsize) - Get how many units are in the group
 - [`activate()`](reference/classes/group.md#groupactivate) - Activate a late-activation group
 
-**Airbase** (airports, FARPs, carriers)
+Airbase objects (airports, FARPs, carriers) have these functions:
 
 - [`getName()`](reference/classes/object.md#objectgetname) - Get the airbase name
 - [`getCallsign()`](reference/classes/airbase.md#airbasegetcallsign) - Get the radio callsign
@@ -242,14 +240,14 @@ The scheduled function can return a number to reschedule itself at that mission 
 
 The scripting engine is unreliable right after mission start while assets are still loading. Delay mission scripts by at least 5 seconds after start, longer for players on slow machines.
 
-Scripts run on the simulation thread, so long blocking calls freeze or stutter the game. Freezes usually show up in `dcs.log` as this pair of lines:
+Scripts run on the simulation thread, so long blocking calls freeze or stutter the game. Freezes usually appear in `dcs.log` as this pair of lines:
 
 ```
 ModelTimeQuantizer: ANTIFREEZE ENABLED
 ModelTimeQuantizer: SAME MODEL TIME
 ```
 
-ED hasn't documented these messages. They appear during freezes from many causes, including mods, `Export.lua` hooks, and heavy mission scripts. If they show up while your script is running, the script is probably blocking too long.
+ED hasn't documented these messages. They appear during freezes from many causes, including mods, `Export.lua` hooks, and heavy mission scripts. If they appear while your script is running, the script is probably blocking too long.
 
 Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation with two functions:
 
@@ -265,7 +263,7 @@ BatchScheduler:processArray({
     onComplete = function(context)
         env.info("Spawned " .. #groupsToSpawn .. " groups")
     end,
-    context = { country = country.id.RUSSIA },
+    context = { country = country.id.CJTF_RED },
 })
 ```
 
@@ -338,13 +336,15 @@ Execution order matters when scripts depend on each other. If script B uses a fu
 
 The execution order is:
 
-1. **Initialization Script** - Runs first as the mission loads
-2. **Group Spawn Conditions** - Evaluate during mission loading
-3. **MISSION START Triggers** - Execute at mission start
-4. **Waypoint 1 Scripts** - Execute as groups spawn at their first waypoints
-5. **Triggers true at mission start** - Triggers whose conditions are true at time 0, such as `TIME LESS 1`
-6. **Triggers true later** - Triggers whose conditions first become true after time 0, such as `TIME MORE 0`
-7. **Waypoint 2+ Scripts** - Execute as groups reach subsequent waypoints
+| #   | Script                           | When It Runs                                                                    |
+| --- | -------------------------------- | ------------------------------------------------------------------------------- |
+| 1   | `Initialization Script`          | Runs first as the mission loads                                                 |
+| 2   | `Group Spawn Conditions`         | Evaluate during mission loading                                                 |
+| 3   | `MISSION START Triggers`         | Execute at mission start                                                        |
+| 4   | `Waypoint 1 Scripts`             | Execute as groups spawn at their first waypoints                                |
+| 5   | `Triggers true at mission start` | Triggers whose conditions are true at time 0, such as `TIME LESS 1`             |
+| 6   | `Triggers true later`            | Triggers whose conditions first become true after time 0, such as `TIME MORE 0` |
+| 7   | `Waypoint 2+ Scripts`            | Execute as groups reach subsequent waypoints                                    |
 
 Within a single trigger, conditions and actions evaluate top to bottom in the order they appear in the editor. If trigger A is above trigger B in the trigger list and both execute at the same time, trigger A runs first.
 
@@ -360,9 +360,9 @@ If script C depends on B and B depends on A, this trigger loads them in order, b
 
 Knowing how scripts are stored lets you update them without the Mission Editor.
 
-MIZ files are ZIP archives. **Do Script** code is stored as text in the trigger data in the `mission` file.
+MIZ files are ZIP archives. Do Script code is stored as text in the trigger data in the `mission` file.
 
-When you use **Do Script File**, the Lua file is:
+When you use Do Script File, the Lua file is:
 
 1. Copied into the `l10n/DEFAULT` directory inside the archive
 2. Registered in the `l10n/DEFAULT/mapResource` file

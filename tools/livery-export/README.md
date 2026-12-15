@@ -1,6 +1,6 @@
 # livery-export
 
-Scans a DCS World install for aircraft liveries and writes one Markdown file per
+`livery-export` scans a DCS World install for aircraft liveries and writes one Markdown file per
 aircraft, plus an index `README.md`, listing the available liveries.
 
 ## Usage

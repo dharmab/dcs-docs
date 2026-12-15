@@ -2,16 +2,18 @@
 
 This recipe places Surface-to-Air Missile (SAM) sites by editing the mission [Lua](https://www.lua.org/about.html) file. It covers how each system is composed, which radars it depends on, and where to place it.
 
-> **Note:** Most SAM systems need several vehicles. A launcher usually needs a tracking radar, and the radar may need a search radar or command post. A launcher alone does not work.
+> ⚠️ Most SAM systems need several vehicles. A launcher usually needs a tracking radar, and the radar may need a search radar or command post. A launcher alone does not work.
 
 ## Overview
 
 A complete SAM site requires:
 
-- **Launchers** - Fire the missiles at targets
-- **Tracking Radar (TR/STR)** - Guides missiles to targets
-- **Search Radar (SR)** - Detects targets and provides early warning (often optional)
-- **Command Post (CP)** - Coordinates battery operations (system-dependent)
+| Component               | Role                                                        |
+| ----------------------- | ----------------------------------------------------------- |
+| Launchers               | Fire the missiles at targets                                |
+| Tracking Radar (TR/STR) | Guides missiles to targets                                  |
+| Search Radar (SR)       | Detects targets and provides early warning (often optional) |
+| Command Post (CP)       | Coordinates battery operations (system-dependent)           |
 
 ## Mission File Structure
 
@@ -22,8 +24,8 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
     ["red"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 0,  -- Russia
-                ["name"] = "Russia",
+                ["id"] = 81,  -- CJTF Red
+                ["name"] = "CJTF Red",
                 ["vehicle"] = {
                     ["group"] = {
                         [1] = {
@@ -41,23 +43,23 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
 
 ### Separation and Survivability
 
-- **Separate radars from launchers** to prevent single-weapon kills destroying the entire battery
-- **Offset early warning radars** several kilometers from the main battery
-- **Avoid symmetrical layouts** for realism and survivability
-- **Use terrain masking** to protect radars from low-level attack
+- Separate radars from launchers, so that one weapon cannot destroy the entire battery.
+- Place early warning radars several kilometers from the main battery.
+- Avoid symmetrical layouts. Real sites are irregular, and an irregular site is harder to attack.
+- Use terrain masking to protect radars from low-level attack.
 
 ### Layered Defense
 
-- **Long-range systems** (SA-10, SA-5, Patriot) engage high-altitude, distant targets
-- **Medium-range systems** (SA-11, SA-6, Hawk) fill the gap against maneuvering aircraft
-- **Short-range systems** (SA-15, SA-19, SA-8) protect against low-level penetrators, cruise missiles, and HARMs
-- **Always layer systems** to create overlapping coverage with no gaps
+- Long-range systems (SA-10, SA-5, Patriot) engage distant, high-altitude targets.
+- Medium-range systems (SA-11, SA-6, Hawk) cover the gap against maneuvering aircraft.
+- Short-range systems (SA-15, SA-19, SA-8) protect against low-level aircraft, cruise missiles, and HARMs.
+- Layer systems so their coverage overlaps with no gaps.
 
 ### Terrain Considerations
 
-- Place radars on **elevated terrain** for maximum radar horizon
-- Avoid placing systems in **valleys** where terrain masks their radar coverage
-- Consider **approach routes** aircraft might use for terrain masking attacks
+- Place radars on high ground to extend the radar horizon.
+- Do not place systems in valleys, where terrain blocks their radar coverage.
+- Identify the low-level routes that aircraft can use to approach under terrain cover.
 
 ---
 
@@ -65,9 +67,9 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
 
 ### SA-2 (S-75 Dvina)
 
-**Intended Use:** Medium- to high-altitude defense of fixed sites (airfields, cities, strategic facilities). Poor against low-level penetration.
+The SA-2 defends fixed sites, such as airfields, cities, and strategic facilities, against medium- and high-altitude aircraft. It is poor against low-level penetration.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component       | Type ID         | Role                               |
 | --------------- | --------------- | ---------------------------------- |
@@ -76,7 +78,7 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
 | P-19 Flat Face  | `p-19 s-125 sr` | Search radar                       |
 | RD-75 Amazonka  | `RD_75`         | Radio direction finding (optional) |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× P-19 Flat Face (search radar, in the same group)
 - 1× SNR-75 Fan Song (tracking radar)
@@ -84,14 +86,14 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
 
 Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targets without a search radar in DCS, and ED hasn't said. Without one, the site may never fire.
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Place Fan Song at the center of the site
-- Arrange six launchers in a circular "flower" pattern, 1–2 km from the radar
-- Place the P-19 at the site, a few hundred meters from the Fan Song
-- Best deployed on flat terrain with clear radar horizon
+- Place the Fan Song at the center of the site.
+- Arrange six launchers in a circular "flower" pattern, 1–2 km from the radar.
+- Place the P-19 at the site, a few hundred meters from the Fan Song.
+- Deploy the site on flat terrain with a clear radar horizon.
 
-**Example Group Definition:**
+Example group definition:
 
 ```lua
 [1] = {
@@ -173,9 +175,9 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 
 ### SA-3 (S-125 Neva)
 
-**Intended Use:** Medium-altitude defense with limited low-altitude capability around fixed sites.
+The SA-3 defends fixed sites at medium altitude and has limited low-altitude capability.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component        | Type ID         | Role                  |
 | ---------------- | --------------- | --------------------- |
@@ -183,26 +185,26 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | SNR-125 Low Blow | `snr s-125 tr`  | Tracking radar        |
 | P-19 Flat Face   | `p-19 s-125 sr` | Search radar          |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× SNR-125 Low Blow (tracking radar)
 - 4× 5P73 Launchers
 - 1× P-19 Flat Face (search radar, recommended)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Low Blow at center
-- Four launchers in a square or shallow arc, 500–1500 m from radar
-- P-19 search radar several km away
-- Often layered inside SA-2 or SA-5 coverage
+- Place the Low Blow at the center.
+- Place the four launchers in a square or shallow arc, 500–1500 m from the radar.
+- Place the P-19 search radar several kilometers away.
+- SA-3 sites are often layered inside SA-2 or SA-5 coverage.
 
 ---
 
 ### SA-5 (S-200 Angara)
 
-**Intended Use:** Long-range, high-altitude area defense against aircraft and cruise missiles.
+The SA-5 defends a large area against high-altitude aircraft and cruise missiles at long range.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component             | Type ID          | Role                       |
 | --------------------- | ---------------- | -------------------------- |
@@ -211,77 +213,76 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | P-14 Tall King        | `P14_SR`         | Search radar               |
 | 19J6                  | `RLS_19J6`       | Search radar (alternate)   |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× RPC 5N62V Square Pair (tracking radar)
 - 1× P-14 or 19J6 (search radar)
 - Up to 12× 5P72 Launchers
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Square Pair central, search radar nearby but separated
-- Launchers widely spaced (2–5 km) in arcs or clusters
-- Treat as a fixed installation; protect with short-range SAMs
-- The SA-5's extreme range makes it a priority SEAD target
+- Place the Square Pair at the center, with the search radar nearby but separate.
+- Space the launchers widely, 2–5 km apart, in arcs or clusters.
+- Treat the site as a fixed installation, and protect it with short-range SAMs.
+- The SA-5's long range makes it a priority SEAD target.
 
 ---
 
 ### SA-6 (2K12 Kub)
 
-**Intended Use:** Mobile medium-range defense against low- to medium-altitude aircraft.
+The SA-6 is a mobile medium-range SAM system designed to defend against low- and medium-altitude aircraft.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component           | Type ID        | Role                        |
 | ------------------- | -------------- | --------------------------- |
 | 2P25 TEL            | `Kub 2P25 ln`  | Launcher (3 missiles)       |
 | 1S91 Straight Flush | `Kub 1S91 str` | Combined search/track radar |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× 1S91 Straight Flush (radar)
 - 4× 2P25 TELs
 - 1× P-19 EWR (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Straight Flush at center
-- TELs 500–1500 m away with clear line of sight to radar
-- Suitable for frontline or maneuver warfare scenarios
-- Mobile; can relocate after engagements to avoid SEAD
+- Place the Straight Flush at the center.
+- Place the TELs 500–1500 m away, with a clear line of sight to the radar.
+- The SA-6 suits frontline and maneuver warfare scenarios.
+- The battery is mobile and can relocate after engagements to avoid SEAD.
 
 ---
 
 ### SA-8 (9K33 Osa)
 
-**Intended Use:** Short-range mobile defense against low-flying aircraft, helicopters, and cruise missiles.
+The SA-8 is a short-range mobile SAM system designed to defend against low-flying aircraft, helicopters, and cruise missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component | Type ID       | Role                               |
 | --------- | ------------- | ---------------------------------- |
 | 9A33 TLAR | `Osa 9A33 ln` | Self-contained launcher with radar |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× 9A33 TLARs
 - 1× Command vehicle (optional)
 - 1× P-19 EWR (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- TLARs dispersed 1–3 km apart
-- No fixed center required; each vehicle operates autonomously
-- Ideal for convoy escort or point defense
-- Each TLAR has its own search and tracking radar
+- Disperse the TLARs 1–3 km apart.
+- The battery needs no fixed center, because each TLAR has its own search and tracking radar and operates on its own.
+- The SA-8 suits convoy escort and point defense.
 
 ---
 
 ### SA-10 (S-300PS)
 
-**Intended Use:** Long-range, high-performance area defense against aircraft, HARMs, and cruise missiles.
+The SA-10 defends a large area against aircraft, HARMs, and cruise missiles at long range.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component         | Type ID                 | Role                           |
 | ----------------- | ----------------------- | ------------------------------ |
@@ -293,21 +294,21 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | 64H6E Big Bird    | `S-300PS 64H6E sr`      | Search radar (alternate)       |
 | 54K6              | `S-300PS 54K6 cp`       | Command post                   |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× Flap Lid (tracking radar)
 - 1× Clam Shell or Big Bird (search radar)
 - 4–8× TELs (mix of 5P85C and 5P85D)
 - 1× 54K6 Command post
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Flap Lid centrally located
-- TELs dispersed 1–3 km around the radar
-- Search radar several km away, can support multiple batteries
-- **Always protect with SHORAD** (SA-15, SA-19)
+- Place the Flap Lid at the center.
+- Disperse the TELs 1–3 km around the radar.
+- Place the search radar several kilometers away. One search radar can support several batteries.
+- Always protect the site with short-range air defense (SHORAD), such as the SA-15 or SA-19.
 
-**Example Group Definition:**
+Example group definition:
 
 ```lua
 [1] = {
@@ -418,9 +419,9 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 
 ### SA-11 (9K37 Buk)
 
-**Intended Use:** Mobile medium-range defense against aircraft, HARMs, and cruise missiles.
+The SA-11 is a mobile medium-range SAM system designed to defend against aircraft, HARMs, and cruise missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component         | Type ID                | Role                        |
 | ----------------- | ---------------------- | --------------------------- |
@@ -428,137 +429,133 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | 9S470M1           | `SA-11 Buk CC 9S470M1` | Command post                |
 | 9S18M1 Snow Drift | `SA-11 Buk SR 9S18M1`  | Search radar                |
 
-**Battery Composition:**
+A battery contains:
 
 - 4–6× 9A310M1 TELARs
 - 1× 9S18M1 Snow Drift (search radar)
 - 1× 9S470M1 Command post
 
-**Recommended Layout:**
+To lay out the battery:
 
-- TELARs dispersed in a loose formation (1–2 km spacing)
-- Snow Drift centrally placed but not co-located with TELARs
-- Very effective when frequently repositioned
-- Each TELAR can engage independently using its own radar
+- Disperse the TELARs in a loose formation, 1–2 km apart.
+- Place the Snow Drift near the center, but not next to a TELAR.
+- The SA-11 is most effective when it is repositioned often.
+- Each TELAR can engage on its own with its own radar.
 
 ---
 
 ### SA-13 (9K35 Strela-10)
 
-**Intended Use:** Very short-range IR defense against helicopters and low-flying aircraft.
+The SA-13 is a very short-range IR-guided SAM system designed to defend against helicopters and low-flying aircraft.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component    | Type ID       | Role               |
 | ------------ | ------------- | ------------------ |
 | 9A35M3 TELAR | `Strela-10M3` | IR-guided launcher |
 
-**Battery Composition:**
+A battery contains:
 
 - 4–6× Strela-10M3 TELARs
 - 1× Command vehicle (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Loose dispersion around defended asset
-- Use terrain masking and ambush placement
-- Ideal as last-ditch inner layer defense
-- Passive IR guidance; no radar emission to warn targets
+- Disperse the TELARs loosely around the defended asset.
+- Use terrain masking and ambush positions.
+- The SA-13 suits the innermost layer of a defense.
+- Its passive IR guidance emits no radar signal, so targets get no radar warning.
 
 ---
 
 ### SA-15 (9K330 Tor)
 
-**Intended Use:** High-end SHORAD against aircraft, cruise missiles, and HARMs.
+The SA-15 is a high-end SHORAD SAM system designed to defend against aircraft, cruise missiles, and HARMs.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component | Type ID      | Role                               |
 | --------- | ------------ | ---------------------------------- |
 | 9A331     | `Tor 9A331`  | Self-contained launcher with radar |
 | Tor-M2    | `CHAP_TorM2` | Improved variant                   |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× Tor TLARs
 - 1× Command vehicle (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- TLARs spread 500 m–2 km apart
-- Each vehicle operates autonomously
-- **Primary role: Protect SA-10/SA-11 sites from HARMs**
-- Fast reaction time makes it effective against cruise missiles
+- Spread the TLARs 500 m–2 km apart. Each vehicle operates on its own.
+- The SA-15's main role is protecting SA-10 and SA-11 sites from HARMs.
+- Its fast reaction time makes it effective against cruise missiles.
 
 ---
 
 ### SA-19 (2S6 Tunguska)
 
-**Intended Use:** Point defense against low-level aircraft, helicopters, and missiles. Combined gun/missile system.
+The SA-19 has guns and missiles and provides point defense against low-level aircraft, helicopters, and missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component    | Type ID        | Role                        |
 | ------------ | -------------- | --------------------------- |
 | 2S6 Tunguska | `2S6 Tunguska` | Combined gun/missile system |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× 2S6 Tunguska
 - 1× Command vehicle (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Dispersed close to defended asset
-- Overlapping coverage preferred
-- Guns effective to ~3 km, missiles to ~8 km
-- Mix radar and EO engagements in high-threat areas
+- Disperse the vehicles close to the defended asset, with overlapping coverage.
+- The guns reach about 3 km and the missiles about 8 km.
+- In high-threat areas, mix radar and electro-optical (EO) engagements.
 
 ---
 
 ### Pantsir-S1 (SA-22)
 
-**Intended Use:** Short-range defense protecting strategic SAM sites (S-300/S-400) against cruise missiles and aircraft.
+The Pantsir-S1 protects strategic SAM sites (S-300/S-400) against cruise missiles and aircraft at short range.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component  | Type ID          | Role                        |
 | ---------- | ---------------- | --------------------------- |
 | Pantsir-S1 | `CHAP_PantsirS1` | Combined gun/missile system |
 
-**Battery Composition:**
+A battery contains:
 
 - 2–4× Pantsir-S1
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Position to protect high-value SAM radars
-- Overlapping fields of fire
-- 20 km missile range provides buffer against standoff weapons
+- Position the vehicles to protect high-value SAM radars, with overlapping fields of fire.
+- The 20 km missile range gives a buffer against standoff weapons.
 
 ---
 
 ### ZSU-23-4 (Shilka)
 
-**Intended Use:** Gun-based short-range defense against low, slow targets.
+The ZSU-23-4 is a short-range anti-aircraft gun system designed to defend against low, slow targets.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component       | Type ID           | Role             |
 | --------------- | ----------------- | ---------------- |
 | ZSU-23-4 Shilka | `ZSU-23-4 Shilka` | Radar-guided AAA |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× ZSU-23-4 Shilka
 - 1× Command vehicle (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Place in a ring around defended asset
-- Overlapping fields of fire required
-- Highly vulnerable to standoff weapons
-- Effective only against low, slow targets within ~2.5 km
+- Place the vehicles in a ring around the defended asset, with overlapping fields of fire.
+- The ZSU-23-4 is vulnerable to standoff weapons.
+- It is effective only against low, slow targets within about 2.5 km.
 
 ---
 
@@ -566,9 +563,9 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 
 ### MIM-23 Hawk
 
-**Intended Use:** Medium-range defense against medium/high-altitude aircraft and cruise missiles.
+The Hawk is a medium-range SAM system designed to defend against medium- and high-altitude aircraft and cruise missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component      | Type ID     | Role                              |
 | -------------- | ----------- | --------------------------------- |
@@ -578,27 +575,27 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | AN/MPQ-55 CWAR | `Hawk cwar` | Continuous wave acquisition radar |
 | PCP            | `Hawk pcp`  | Platoon Command Post              |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× Hawk PCP (command post)
 - 2× AN/MPQ-50 SR or AN/MPQ-55 CWAR (or both)
 - 2× AN/MPQ-46 TR (tracking radars)
 - 6× M192 Launchers
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Command post at protected central location
-- Tracking radars positioned to cover threat axis
-- Launchers in arcs 1–2 km from tracking radars
-- Search radars offset from tracking radars
+- Place the command post at a protected central location.
+- Position the tracking radars to cover the threat axis.
+- Place the launchers in arcs 1–2 km from the tracking radars.
+- Offset the search radars from the tracking radars.
 
 ---
 
 ### MIM-104 Patriot
 
-**Intended Use:** Long-range defense against aircraft, cruise missiles, and HARMs.
+The Patriot is a long-range SAM system designed to defend against aircraft, cruise missiles, and HARMs.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component      | Type ID       | Role                              |
 | -------------- | ------------- | --------------------------------- |
@@ -609,7 +606,7 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | ICC            | `Patriot cp`  | Information Coordination Central  |
 | AMG AN/MRC-137 | `Patriot AMG` | Communications relay              |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× AN/MPQ-53 STR (radar)
 - 1× ECS (engagement control)
@@ -618,14 +615,14 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 - 1× EPP (power, optional in DCS)
 - 1× AMG (comms, optional in DCS)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- **Radar has limited scan sector**; orient toward threat axis
-- Launchers clustered 500 m–2 km from radar
-- Command elements protected but within cable range
-- **Always support with SHORAD** (Avenger, Chaparral)
+- The radar scans a limited sector, so orient it toward the threat axis.
+- Cluster the launchers 500 m–2 km from the radar.
+- Protect the command elements, but keep them within cable range.
+- Always support the site with SHORAD, such as the Avenger or Chaparral.
 
-**Example Group Definition:**
+Example group definition:
 
 ```lua
 [1] = {
@@ -736,9 +733,9 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 
 ### NASAMS
 
-**Intended Use:** Medium-range defense using networked AIM-120 AMRAAM missiles.
+NASAMS is a medium-range SAM system that fires networked AIM-120 AMRAAM missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component       | Type ID                | Role                     |
 | --------------- | ---------------------- | ------------------------ |
@@ -747,106 +744,104 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | AN/MPQ-64F1     | `NASAMS_Radar_MPQ64F1` | Sentinel search radar    |
 | FDC             | `NASAMS_Command_Post`  | Fire Distribution Center |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× FDC (command post)
 - 1× AN/MPQ-64F1 (radar)
 - 4–6× LCHR Launchers
 
-**Recommended Layout:**
+To lay out the battery:
 
-- FDC at protected central location
-- Radar positioned for best coverage
-- Launchers can be widely dispersed (networked)
-- Active radar homing missiles; fire and forget
+- Place the FDC at a protected central location.
+- Position the radar for the best coverage.
+- The launchers are networked, so they can be widely dispersed.
+- The missiles use active radar homing and are fire-and-forget.
 
 ---
 
 ### M48 Chaparral
 
-**Intended Use:** Short-range defense using adapted AIM-9 Sidewinder missiles.
+The Chaparral is a short-range SAM system that fires adapted AIM-9 Sidewinder missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component     | Type ID         | Role               |
 | ------------- | --------------- | ------------------ |
 | M48 Chaparral | `M48 Chaparral` | IR-guided launcher |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× M48 Chaparral
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Disperse evenly around defended asset
-- IR-guided; no radar warning for targets
-- Limited against fast, maneuvering jets
+- Disperse the vehicles evenly around the defended asset.
+- The missiles are IR-guided, so targets get no radar warning.
+- The Chaparral is limited against fast, maneuvering jets.
 
 ---
 
 ### M1097 Avenger
 
-**Intended Use:** Short-range mobile defense with Stinger missiles.
+The Avenger is a short-range mobile SAM system that fires Stinger missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component     | Type ID         | Role                      |
 | ------------- | --------------- | ------------------------- |
 | M1097 Avenger | `M1097 Avenger` | Stinger launcher on HMMWV |
 
-**Battery Composition:**
+A battery contains:
 
 - 4–6× M1097 Avenger
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Highly mobile; can escort convoys
-- Disperse around defended asset
-- IR-guided Stingers provide no radar warning
+- The Avenger is mobile and can escort convoys.
+- Disperse the vehicles around the defended asset.
+- The Stinger missiles are IR-guided, so targets get no radar warning.
 
 ---
 
 ### M163 VADS
 
-**Intended Use:** Gun-based close-in defense against low, slow aircraft.
+The M163 is an anti-aircraft gun system for close-in defense against low, slow aircraft.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component   | Type ID       | Role                     |
 | ----------- | ------------- | ------------------------ |
 | M163 Vulcan | `M163 Vulcan` | 20mm Gatling gun on M113 |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× M163 Vulcan
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Disperse evenly around defended unit
-- Clear fields of fire required
-- No central radar dependency
-- Effective only at very short range (~1.5 km)
+- Disperse the vehicles evenly around the defended unit, with clear fields of fire.
+- The M163 does not depend on a central radar.
+- It is effective only at very short range, about 1.5 km.
 
 ---
 
 ### M6 Linebacker
 
-**Intended Use:** Air defense integrated with armored formations.
+The Linebacker provides air defense for armored formations.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component     | Type ID         | Role                          |
 | ------------- | --------------- | ----------------------------- |
 | M6 Linebacker | `M6 Linebacker` | Bradley with Stinger missiles |
 
-**Battery Composition:**
+A battery contains:
 
 - 2–4× M6 Linebacker per armored company
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Integrate with armored formations
-- Provides organic air defense for maneuver units
+- Integrate the Linebackers with armored formations. They provide those formations' own air defense.
 
 ---
 
@@ -854,9 +849,9 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 
 ### Rapier
 
-**Intended Use:** British short-range defense with optical/radar tracking.
+Rapier is a British short-range SAM system with optical and radar tracking.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component       | Type ID                           | Role                  |
 | --------------- | --------------------------------- | --------------------- |
@@ -864,25 +859,25 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | Blindfire TR    | `rapier_fsa_blindfire_radar`      | Tracking radar        |
 | Optical Tracker | `rapier_fsa_optical_tracker_unit` | Optical tracking      |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× Blindfire radar
 - 1× Optical tracker
 - 4× Launchers
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Blindfire radar central for all-weather operation
-- Optical tracker co-located or nearby
-- Launchers 200–500 m from radar
+- Place the Blindfire radar at the center for all-weather operation.
+- Place the optical tracker next to or near the radar.
+- Place the launchers 200–500 m from the radar.
 
 ---
 
 ### IRIS-T SLM
 
-**Intended Use:** Modern German medium-range defense with IR-guided missiles.
+IRIS-T SLM is a modern German medium-range SAM system with IR-guided missiles.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component | Type ID             | Role               |
 | --------- | ------------------- | ------------------ |
@@ -890,63 +885,62 @@ Include the P-19. Forum reports disagree on whether the SNR-75 can acquire targe
 | STR       | `CHAP_IRISTSLM_STR` | Search/track radar |
 | C2        | `CHAP_IRISTSLM_CP`  | Command post       |
 
-**Battery Composition:**
+A battery contains:
 
 - 1× C2 (command post)
 - 1× STR (radar)
 - 3–4× Launchers
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Radar oriented toward threat axis
-- Launchers dispersed 500 m–1 km apart
-- IR seeker immune to radar jamming
+- Orient the radar toward the threat axis.
+- Disperse the launchers 500 m–1 km apart.
+- The IR seeker is immune to radar jamming.
 
 ---
 
 ### HQ-7 (FM-80/90)
 
-**Intended Use:** Chinese short-range mobile defense.
+The HQ-7 is a Chinese short-range mobile SAM system.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component | Type ID       | Role                               |
 | --------- | ------------- | ---------------------------------- |
 | TELAR     | `HQ-7_LN_SP`  | Self-contained launcher with radar |
 | SR        | `HQ-7_STR_SP` | Search radar (optional)            |
 
-**Battery Composition:**
+A battery contains:
 
 - 3–4× HQ-7 TELARs
 - 1× HQ-7 SR (optional)
 
-**Recommended Layout:**
+To lay out the battery:
 
-- TELARs can operate independently
-- Search radar improves detection range
-- Similar employment to SA-8 but shorter range
+- The TELARs can operate on their own.
+- The search radar extends the detection range.
+- Employ the HQ-7 like the SA-8. Its range is shorter.
 
 ---
 
 ### Roland ADS
 
-**Intended Use:** Franco-German short-range mobile defense.
+Roland is a Franco-German short-range mobile SAM system.
 
-**Unit Type Strings:**
+Unit type strings:
 
 | Component  | Type ID      | Role                    |
 | ---------- | ------------ | ----------------------- |
 | Roland ADS | `Roland ADS` | Self-contained launcher |
 
-**Battery Composition:**
+A battery contains:
 
 - 4× Roland ADS
 
-**Recommended Layout:**
+To lay out the battery:
 
-- Disperse around defended asset
-- Each vehicle operates independently
-- ~6 km engagement range
+- Disperse the vehicles around the defended asset. Each vehicle operates on its own.
+- The engagement range is about 6 km.
 
 ---
 
@@ -995,7 +989,7 @@ Early Warning:
   └── P-19 radar (offset 5+ km)
 ```
 
-> **Gameplay Note:** Missions often leave out the outer layer (SA-5, SA-10 at long range). DCS lacks the strategic assets (B-52s, cruise missiles, dedicated SEAD packages) and operational scale needed to counter these systems realistically. Very long-range SAMs tend to engage players before they can respond, which is frustrating. For SEAD/DEAD missions, consider making the middle layer the longest-range threat.
+> ℹ️ Missions often leave out the outer layer (SA-5, SA-10 at long range). DCS lacks the strategic assets (B-52s, cruise missiles, dedicated SEAD packages) and operational scale needed to counter these systems realistically. Very long-range SAMs tend to engage players before they can respond, which is frustrating. For SEAD/DEAD missions, consider making the middle layer the longest-range threat.
 >
 > Cold War systems (SA-2, SA-3, SA-5, SA-6, SA-8) often make for better gameplay than modern systems, even in modern settings. Their longer radar scan times, slower missiles, and exploitable limitations leave players more opportunities to maneuver against them. Many real conflicts still involve these systems, so including them remains plausible.
 
@@ -1003,7 +997,7 @@ Early Warning:
 
 The following script runs emission control for a layered IADS. Early warning radars stay on continuously to detect threats. Search radars pulse at intervals when the EWRs detect hostiles in the general area. Track radars turn on only when targets are within engagement range.
 
-**Group naming convention:** The script expects groups to be named with prefixes:
+The script finds groups by these name prefixes:
 
 - `EWR-` for early warning radars (e.g., `EWR-North`, `EWR-South`)
 - `SAM-Search-` for search radar groups (e.g., `SAM-Search-SA10`, `SAM-Search-Hawk`)
@@ -1191,15 +1185,15 @@ IADS:init()
 timer.scheduleFunction(function(_, time) return IADS:update(_, time) end, nil, timer.getTime() + 5)
 ```
 
-**How it works:**
+The script controls each kind of group differently:
 
-1. **EWR groups** (prefixed `EWR-`) remain active throughout the mission, providing continuous surveillance.
+1. EWR groups (prefixed `EWR-`) stay on for the whole mission.
 
-2. **Search radar groups** (prefixed `SAM-Search-`) pulse on/off when EWRs detect hostiles within 80 km. The default pattern is 15 seconds on, 45 seconds off. This reduces exposure to SEAD aircraft while keeping the site aware of the threat.
+2. Search radar groups (prefixed `SAM-Search-`) pulse on/off when EWRs detect hostiles within 80 km. The default pattern is 15 seconds on, 45 seconds off. The pulses reduce exposure to SEAD aircraft, and the site still tracks the threat.
 
-3. **Track radar groups** (prefixed `SAM-Track-`) turn on when hostiles come within 40 km, providing fire control for engagements.
+3. Track radar groups (prefixed `SAM-Track-`) turn on when hostiles come within 40 km, so the site can engage.
 
-**Example group setup:**
+Example group setup:
 
 | Group Name        | Units                      | Role                    |
 | ----------------- | -------------------------- | ----------------------- |
@@ -1210,7 +1204,7 @@ timer.scheduleFunction(function(_, time) return IADS:update(_, time) end, nil, t
 | `SAM-Search-Hawk` | AN/MPQ-50                  | Pulsing search radar    |
 | `SAM-Track-Hawk`  | AN/MPQ-46, Launchers       | Engagement group        |
 
-**Customization options:**
+To customize the script:
 
 - Adjust `searchActivationRange` and `trackActivationRange` for different threat levels
 - Modify `searchPulseOn` and `searchPulseOff` to change radar exposure time
@@ -1262,7 +1256,7 @@ Before finalizing your SAM deployment:
 
 - Verify all required components are present in the same group
 - Check that tracking radar is present and functional
-- Ensure targets are within engagement envelope (altitude, range)
+- Check that targets are within engagement envelope (altitude, range)
 - Verify group is not set to weapons hold (check ROE)
 
 ### SAM Destroyed Too Easily
@@ -1275,7 +1269,7 @@ Before finalizing your SAM deployment:
 ### Inconsistent Detection
 
 - Add early warning radar to extend detection range
-- Ensure radar has clear line of sight (no terrain masking)
+- Check that radar has clear line of sight (no terrain masking)
 - Check that search radar is properly linked
 
 ---

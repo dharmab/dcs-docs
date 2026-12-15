@@ -2,17 +2,19 @@
 
 This recipe creates a front-line firefight between AI ground forces by editing the mission [Lua](https://www.lua.org/about.html) file. The groups fire at points near each other instead of at each other, so the fight lasts without destroying either side.
 
-> **Note:** Each ground unit carries a limited number of rounds. When it has fired them all, it stops firing, even if the task's `expendQty` is higher. A vehicle with the `warehouse` attribute, such as the M30 Cargo Carrier or most [cargo trucks](../units/ground.md#ammunition-carriers), reloads nearby units.
+> ⚠️ Each ground unit carries a limited number of rounds. When it has fired them all, it stops firing, even if the task's `expendQty` is higher. A vehicle with the `warehouse` attribute, such as the M30 Cargo Carrier or most [cargo trucks](../units/ground.md#ammunition-carriers), reloads nearby units.
 
 ## Overview
 
-The firefight requires:
+A firefight needs:
 
-- **Multiple Firing Groups** - AI tasks are set at the group level, so use separate small groups for different FireAtPoint targets
-- **Ammunition Carriers** - Keep firing units supplied (include one per firing group)
-- **FireAtPoint Tasks** - Direct fire at coordinates near (not at) enemies
-- **Immortal and Invisible Settings** - Friendly forces survive and enemy AI doesn't target them
-- **Separate Air Defense Group** - SHORAD units in their own group with no FireAtPoint task, so they engage aircraft
+| Component                       | Purpose                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Multiple Firing Groups          | AI tasks are set at the group level, so use separate small groups for different FireAtPoint targets |
+| Ammunition Carriers             | Keep firing units supplied (include one per firing group)                                           |
+| FireAtPoint Tasks               | Direct fire at coordinates near (not at) enemies                                                    |
+| Immortal and Invisible Settings | Friendly forces survive and enemy AI doesn't target them                                            |
+| Separate Air Defense Group      | SHORAD units in their own group with no FireAtPoint task, so they engage aircraft                   |
 
 ## Unit Type Strings
 
@@ -43,7 +45,7 @@ The firefight requires:
 
 Early Cold War systems are often more fun to fight against. They are dangerous but can be defeated with good tactics.
 
-**Gun-Based (No Missiles)**
+#### Gun-Based (No Missiles)
 
 | Unit              | Type ID                 | Caliber | Notes                             |
 | ----------------- | ----------------------- | ------- | --------------------------------- |
@@ -55,14 +57,16 @@ Early Cold War systems are often more fun to fight against. They are dangerous b
 | Gepard            | `Gepard`                | 35mm    | German twin 35mm SPAAG            |
 | S-60 57mm         | `S-60_Type59_Artillery` | 57mm    | Heavy AAA (needs SON-9 radar)     |
 
-**IR Missiles (Early Generation - No Radar Warning)**
+#### Early IR Missiles
+
+These missiles use infrared seekers, so they don't set off a radar warning receiver.
 
 | Unit         | Type ID         | Era  | Notes                           |
 | ------------ | --------------- | ---- | ------------------------------- |
 | SA-9 Gaskin  | `Strela-1 9P31` | 1968 | BRDM-2 mounted, early IR seeker |
 | SA-13 Gopher | `Strela-10M3`   | 1976 | MT-LB mounted, improved seeker  |
 
-**Modern SHORAD (More Challenging)**
+#### Modern SHORAD (More Challenging)
 
 | Unit           | Type ID         | Role                  |
 | -------------- | --------------- | --------------------- |
@@ -71,7 +75,7 @@ Early Cold War systems are often more fun to fight against. They are dangerous b
 | M6 Linebacker  | `M6 Linebacker` | Bradley with Stingers |
 | M1097 Avenger  | `M1097 Avenger` | HMMWV with Stingers   |
 
-**Machine Guns and Technicals**
+#### Machine Guns and Technicals
 
 | Unit                | Type ID         | Caliber | Notes                  |
 | ------------------- | --------------- | ------- | ---------------------- |
@@ -89,8 +93,8 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
     ["blue"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 2,  -- USA
-                ["name"] = "USA",
+                ["id"] = 80,  -- CJTF Blue
+                ["name"] = "CJTF Blue",
                 ["vehicle"] = {
                     ["group"] = {
                         [1] = { --[[ Blue firing group 1 ]] },
@@ -104,8 +108,8 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
     ["red"] = {
         ["country"] = {
             [1] = {
-                ["id"] = 0,  -- Russia
-                ["name"] = "Russia",
+                ["id"] = 81,  -- CJTF Red
+                ["name"] = "CJTF Red",
                 ["vehicle"] = {
                     ["group"] = {
                         [1] = { --[[ Red firing group 1 ]] },
@@ -148,7 +152,7 @@ The `FireAtPoint` task orders ground units to fire at a specific map location. T
 },
 ```
 
-**Key Parameters:**
+Key parameters:
 
 | Parameter          | Type    | Description                             |
 | ------------------ | ------- | --------------------------------------- |
@@ -158,7 +162,7 @@ The `FireAtPoint` task orders ground units to fire at a specific map location. T
 | `expendQty`        | number  | Number of rounds to fire                |
 | `expendQtyEnabled` | boolean | Whether to limit ammunition expenditure |
 
-> **Tip:** Set the target point 20-100 meters offset from the actual enemy position. This produces near-misses and incoming fire without quickly destroying targets.
+> 💡 Set the target point 20-100 meters offset from the actual enemy position. This produces near-misses and incoming fire without quickly destroying targets.
 
 ## SetImmortal and SetInvisible Actions
 
@@ -195,9 +199,9 @@ Set the player-side forces to be both immortal and invisible. Immortal units can
 },
 ```
 
-## Complete Example: Blue Forces (Player Side - Immortal/Invisible)
+## Complete Example: Blue Forces
 
-The player side uses three separate groups, each firing at a different point near the Red positions. All groups are immortal and invisible.
+Blue is the player's side. It uses three separate groups, each firing at a different point near the Red positions. All groups are immortal and invisible.
 
 ### Blue Firing Group 1 (Tanks)
 
@@ -528,9 +532,9 @@ The player side uses three separate groups, each firing at a different point nea
 },
 ```
 
-## Complete Example: Red Forces (Enemy Side - Vulnerable)
+## Complete Example: Red Forces
 
-The enemy side has firing groups plus a **separate** SHORAD group. The SHORAD group has no FireAtPoint task, so it engages aircraft.
+Red is the enemy side. Its groups are not immortal, so players can destroy them. Red has firing groups plus a separate SHORAD group. The SHORAD group has no FireAtPoint task, so it engages aircraft.
 
 ### Red Firing Group 1 (Tanks)
 
@@ -712,9 +716,9 @@ The enemy side has firing groups plus a **separate** SHORAD group. The SHORAD gr
 },
 ```
 
-### Red SHORAD Group (Separate - No FireAtPoint)
+### Red SHORAD Group
 
-This group has **no FireAtPoint task**. It engages any aircraft that enter its engagement envelope, providing air defense for the Red position.
+This group has no FireAtPoint task. It engages any aircraft that enter its engagement envelope, providing air defense for the Red position.
 
 This example uses Cold War systems (Shilka, SA-9, ZU-23). They are dangerous, but easier to defeat with good tactics than modern systems such as Tor or Tunguska, which makes them more fun for most players.
 
@@ -798,7 +802,7 @@ Front-line engagements work best at realistic direct-fire ranges:
 | 1500-2500m | Long-range tank gunnery        |
 | 2500m+     | Extreme range, consider ATGMs  |
 
-The example uses ~900m separation, suitable for a close tank/IFV battle.
+The example uses about 900 m separation, which suits a close tank and IFV battle.
 
 ### Target Point Offset
 
@@ -813,21 +817,19 @@ The offset between the target point and actual enemy position controls "accuracy
 
 ### Multiple Groups for Variety
 
-With single-task-per-group limitation, use multiple small groups to create varied fire:
+Each group has only one task, so use several small groups to spread the fire:
 
-- **Group A** fires at enemy left flank
-- **Group B** fires at enemy center
-- **Group C** fires at enemy right flank
+- Group A fires at enemy left flank
+- Group B fires at enemy center
+- Group C fires at enemy right flank
 
-This creates a more realistic, distributed engagement pattern.
+The fire then falls across the whole enemy line instead of on one point.
 
 ### SHORAD Placement
 
-Position the SHORAD group:
-
-- **Behind** the firing line (50-150m back)
-- **Spread out** to avoid single-weapon kills
-- **Elevated terrain** if available for better radar coverage
+- Place the SHORAD group 50-150 m behind the firing line.
+- Spread the units out, so that one weapon cannot destroy several of them.
+- If there is high ground, use it. The radar sees farther from high ground.
 
 ### Choosing SHORAD Difficulty
 
@@ -881,7 +883,7 @@ Before finalizing your firefight setup:
 - [ ] Ammunition carriers in each firing group (within 100m)
 - [ ] Target points offset from actual enemy positions (20-100m)
 - [ ] Blue forces have both `SetImmortal` and `SetInvisible` actions
-- [ ] Red SHORAD is in a **separate group** with no FireAtPoint task
+- [ ] Red SHORAD is in a separate group with no FireAtPoint task
 - [ ] `expendQty` set high enough for sustained engagement
 - [ ] Engagement distance appropriate for direct-fire weapons (500-2500m)
 - [ ] Units facing toward their targets (heading in radians: 0 = north, π = south)
@@ -892,7 +894,7 @@ Before finalizing your firefight setup:
 
 - Verify the target point is within the weapon's range
 - Check that the task is on waypoint 1
-- Ensure units have ammunition (or ammo carriers nearby)
+- Check that units have ammunition (or ammo carriers nearby)
 - Confirm line-of-sight to target area (for direct-fire weapons)
 
 ### Fire Stops Prematurely
@@ -904,14 +906,13 @@ Before finalizing your firefight setup:
 ### SHORAD Shooting at Ground
 
 - Verify that the SHORAD units are in their own group, with no `FireAtPoint` task. If they share a group with firing units, they inherit that group's `FireAtPoint` task and shoot at the ground.
-- Ensure the SHORAD group has no FireAtPoint task
 - Check that Blue forces have `SetInvisible` so SHORAD ignores them
 
 ### Units Moving Instead of Firing
 
 - Set `speed` to 0 in the waypoint
 - Set `speed_locked` to true
-- Ensure waypoint `type` is "Turning Point" with `action` "Off Road"
+- Check that waypoint `type` is "Turning Point" with `action` "Off Road"
 
 ### One Side Destroyed Immediately
 
