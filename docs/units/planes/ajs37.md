@@ -137,17 +137,3 @@ The Viggen never saw combat, reflecting Sweden's successful Cold War neutrality.
 
 - LAU-7 with RB-24J (AIM-9P3) Sidewinder IR AAM
 - LAU-7 with RB-24 (AIM-9B) Sidewinder IR AAM
-
-## Loadouts
-
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- CAP: TODO
-- Escort: TODO
-- SEAD: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO
-- Reconnaissance: TODO

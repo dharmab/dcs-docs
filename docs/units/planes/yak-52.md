@@ -20,8 +20,3 @@ The Yak-52 was produced primarily in Romania under license, with over 1,800 airc
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- CAP: TODO
-- Escort: TODO

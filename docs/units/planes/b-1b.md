@@ -55,9 +55,3 @@ The B-1B has seen extensive combat in Afghanistan, Iraq, and Syria, providing cl
 - MPRL - 4 x AGM-154C - JSOW Unitary BROACH
 - SECBM - 3 x GBU-38(V)1/B - JDAM, 500lb GPS Guided Bomb
 - SECBM - 3 x GBU-54(V)1/B - LJDAM, 500lb Laser & GPS Guided Bomb LD
-
-## Loadouts
-
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO

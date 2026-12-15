@@ -203,15 +203,3 @@ The SAAF retired its Mirage F1 fleet following the end of apartheid and the Bord
 ### Pylon 7
 
 - R550 Magic 1 IR AAM
-
-## Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO

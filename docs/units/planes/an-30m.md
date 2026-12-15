@@ -21,7 +21,3 @@ The An-30M variant was modified for meteorological research and weather modifica
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- Reconnaissance: TODO

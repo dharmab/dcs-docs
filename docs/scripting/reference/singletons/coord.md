@@ -20,8 +20,6 @@ The `coord.LLtoLO` function converts Latitude/Longitude/Altitude to the game's X
 
 **Returns:** A Vec3 with the game coordinates, where y is altitude.[^lltolo]
 
-<!-- TODO: QA - Verify in DCS that coord.LLtoLO returns a Vec3 and that altitude is optional (MOOSE and MIST rely on both; no installed DCS Lua calls it) -->
-
 ```lua
 local position = coord.LLtoLO(41.657, 41.597, 0)
 ```

@@ -118,7 +118,7 @@ The `mapResource` file is a Lua table that maps resource keys to the filenames o
 
 #### Embedded Assets
 
-Audio, image, and script files are stored directly in the `l10n/DEFAULT` directory. When referenced from Lua scripts, paths may include virtual directories (e.g., `AUDIO/ELT.ogg`) that DCS maps to the actual file locations at runtime. <!-- TODO: MISSING - Document the complete mapping of virtual directory paths to actual file locations within the MIZ archive -->
+Audio, image, and script files are stored directly in the `l10n/DEFAULT` directory. When referenced from Lua scripts, paths may include virtual directories (e.g., `AUDIO/ELT.ogg`) that DCS maps to the actual file locations at runtime.
 
 Common asset types include:
 
@@ -137,5 +137,3 @@ When you repack a MIZ file, check that:
 1. `mission`, `theatre`, `warehouses`, and `options` are at the root of the archive.
 2. The `l10n` directory structure is unchanged.
 3. The archive tool adds no extra compression metadata, which could confuse DCS.
-
-<!-- TODO: QA - Verify specific compression settings required when repacking MIZ files (compression level, method, store vs deflate) -->

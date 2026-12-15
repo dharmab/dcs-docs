@@ -199,15 +199,3 @@ The French Mirage F1 fleet saw extensive use in African interventions and the 19
 
 - R550 Magic 1 IR AAM
 - R550 Magic 2 IR AAM
-
-## Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO

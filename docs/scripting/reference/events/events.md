@@ -25,7 +25,7 @@ All events contain at least:
 - `id` (number): Event type from `world.event`
 - `time` (number): Mission time when the event occurred
 
-Many events include `initiator`, which is typically the Unit that caused the event. Nil-check `initiator`; it can be nil, especially in multiplayer.
+Many events include `initiator`, which is typically the Unit that caused the event. Nil-check `initiator`, because it can be nil, especially in multiplayer.
 
 ## Event Handler Pitfalls
 
@@ -109,7 +109,7 @@ world.event = {
 
 ### S_EVENT_SHOT
 
-The `S_EVENT_SHOT` event fires when a unit fires a weapon such as a missile, bomb, or rocket. This event does not fire for guns; use `S_EVENT_SHOOTING_START` and `S_EVENT_SHOOTING_END` to detect gun fire.
+The `S_EVENT_SHOT` event fires when a unit fires a weapon such as a missile, bomb, or rocket. This event does not fire for guns. Use `S_EVENT_SHOOTING_START` and `S_EVENT_SHOOTING_END` to detect gun fire.
 
 **Event Table:**
 
@@ -422,7 +422,7 @@ The `initiator` field is the Unit of the aircraft that disconnected from the tan
 
 ### S_EVENT_EJECTION
 
-The `S_EVENT_EJECTION` event fires when a pilot ejects from an aircraft. For aircraft with ejector seats, the `target` field is the seat object rather than the pilot; wait for `S_EVENT_DISCARD_CHAIR_AFTER_EJECTION` to get the pilot. The pilot object is special and most scripting functions do not work on it.
+The `S_EVENT_EJECTION` event fires when a pilot ejects from an aircraft. For aircraft with ejector seats, the `target` field is the seat object rather than the pilot. Wait for `S_EVENT_DISCARD_CHAIR_AFTER_EJECTION` to get the pilot. The pilot object is special and most scripting functions do not work on it.
 
 **Event Table:**
 
@@ -525,7 +525,7 @@ The `initiator` field is the aircraft's Unit. The `place` field is the carrier's
 
 ### S_EVENT_BIRTH
 
-The `S_EVENT_BIRTH` event fires when any unit spawns into the mission. Use it to track players entering aircraft and helicopters; `S_EVENT_PLAYER_ENTER_UNIT` only fires for Combined Arms ground vehicles.
+The `S_EVENT_BIRTH` event fires when any unit spawns into the mission. Use it to track players entering aircraft and helicopters. `S_EVENT_PLAYER_ENTER_UNIT` only fires for Combined Arms ground vehicles.
 
 **Event Table:**
 

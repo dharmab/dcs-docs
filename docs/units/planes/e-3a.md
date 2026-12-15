@@ -21,7 +21,3 @@ E-3s have deployed to virtually every major U.S. and NATO air operation since en
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

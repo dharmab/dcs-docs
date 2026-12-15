@@ -35,9 +35,3 @@ The Falcon is designed for special forces operations, border patrol, reconnaissa
 ### Pylon 4
 
 - HJ-12
-
-## Loadouts
-
-- Ground Attack: TODO
-- Reconnaissance: TODO
-- Transport: TODO

@@ -78,7 +78,7 @@ coalition = {
 | `properties`  | table  | [Waypoint navigation properties](#waypoint-navigation-properties) |
 | `x`           | number | X coordinate                                                      |
 | `y`           | number | Y coordinate                                                      |
-| `callsign`    | number | Numeric callsign (unsure of purpose)                              | <!-- TODO: QA - Verify the purpose of the numeric callsign field in nav_points --> |
+| `callsign`    | number | Undocumented                                                      |
 
 ### coalition.[side].country
 
@@ -257,9 +257,9 @@ failures = {
 | `id`     | string  | Failure identifier (e.g., "Failure_Ctrl_Aileron") |
 | `enable` | boolean | Whether failure is enabled                        |
 | `prob`   | number  | Probability (0-100)                               |
-| `hh`     | number  | Hours component of delay (unsure)                 | <!-- TODO: QA - Verify what the hh field represents in failure configuration -->    |
+| `hh`     | number  | Undocumented                                      |
 | `mm`     | number  | Minutes component of delay                        |
-| `mmint`  | number  | Interval in minutes (unsure)                      | <!-- TODO: QA - Verify what the mmint field represents in failure configuration --> |
+| `mmint`  | number  | Undocumented                                      |
 
 ---
 
@@ -275,7 +275,7 @@ failures = {
 | `easyFlight`          | boolean | Simplified flight model             |
 | `easyRadar`           | boolean | Simplified radar                    |
 | `easyCommunication`   | boolean | Simplified radio communication      |
-| `radio`               | boolean | (Unsure - radio assistance)         | <!-- TODO: QA - Verify what the radio forced option controls --> |
+| `radio`               | boolean | Undocumented                        |
 | `geffect`             | string  | G-force effects ("realistic", etc.) |
 | `externalViews`       | boolean | Allow external camera views         |
 | `userMarks`           | boolean | Allow player map markers            |
@@ -691,7 +691,7 @@ Groups are containers for one or more units that share a common route and task.
 | `visible`        | boolean | Visible on map                        |
 | `hidden`         | boolean | Hidden from enemy                     |
 | `uncontrollable` | boolean | Cannot be controlled                  |
-| `taskSelected`   | boolean | (Unsure)                              | <!-- TODO: QA - Verify what the taskSelected field does for ground vehicle groups --> |
+| `taskSelected`   | boolean | Undocumented                          |
 | `start_time`     | number  | Spawn time offset                     |
 
 ### Ship Group
@@ -849,17 +849,17 @@ pylons = {
 
 ### Static Object Unit
 
-| Field       | Type   | Description                    |
-| ----------- | ------ | ------------------------------ |
-| `unitId`    | number | Unique unit ID                 |
-| `name`      | string | Unit name                      |
-| `type`      | string | Object type                    |
-| `category`  | string | Object category                |
-| `x`         | number | Position X                     |
-| `y`         | number | Position Y                     |
-| `heading`   | number | Heading (radians)              |
-| `livery_id` | string | Livery/skin name               |
-| `rate`      | string | (Unsure - possibly spawn rate) | <!-- TODO: QA - Verify what the rate field means for static objects --> |
+| Field       | Type   | Description       |
+| ----------- | ------ | ----------------- |
+| `unitId`    | number | Unique unit ID    |
+| `name`      | string | Unit name         |
+| `type`      | string | Object type       |
+| `category`  | string | Object category   |
+| `x`         | number | Position X        |
+| `y`         | number | Position Y        |
+| `heading`   | number | Heading (radians) |
+| `livery_id` | string | Livery/skin name  |
+| `rate`      | string | Undocumented      |
 
 Static objects have no `skill`.
 

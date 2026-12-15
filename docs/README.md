@@ -126,9 +126,9 @@ The [units/](units/) directory contains equipment and capability data.
 
 | Document                                         | Description                                              |
 | ------------------------------------------------ | -------------------------------------------------------- |
-| [units/planes/](units/planes/index.md)           | Fixed-wing aircraft with pylons and loadouts             |
-| [units/helicopters/](units/helicopters/index.md) | Helicopters with pylons and loadouts                     |
-| [units/ww2-planes.md](units/ww2-planes.md)       | World War II aircraft with pylons and loadouts           |
+| [units/planes/](units/planes/index.md)           | Fixed-wing aircraft with pylons                          |
+| [units/helicopters/](units/helicopters/index.md) | Helicopters with pylons                                  |
+| [units/ww2-planes.md](units/ww2-planes.md)       | World War II aircraft with pylons                        |
 | [units/ground.md](units/ground.md)               | Ground vehicles, armor, artillery, air defense, infantry |
 | [units/sea.md](units/sea.md)                     | Ships, carriers, submarines                              |
 | [units/weapons.md](units/weapons.md)             | Missiles, bombs, rockets                                 |

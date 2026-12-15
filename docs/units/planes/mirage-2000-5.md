@@ -67,11 +67,3 @@ The Mirage 2000-5 has achieved notable export success, equipping the air forces 
 ### Pylon 9
 
 - R550 Magic 2 IR AAM
-
-## Loadouts
-
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- AFAC: TODO
-- Reconnaissance: TODO

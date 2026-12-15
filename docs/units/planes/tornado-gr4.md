@@ -94,11 +94,3 @@ The Tornado GR4 saw extensive combat over its service life. RAF Tornados partici
 
 - BOZ-107 - Countermeasure Dispenser
 - Sky-Shadow ECM Pod
-
-## Loadouts
-
-- Pinpoint Strike: TODO
-- SEAD: TODO
-- AFAC: TODO
-- Anti-ship Strike: TODO
-- Reconnaissance: TODO

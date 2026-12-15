@@ -203,15 +203,3 @@ The Mirage F1CR became one of the most operationally active French combat aircra
 
 - R550 Magic 1 IR AAM
 - R550 Magic 2 IR AAM
-
-## Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO

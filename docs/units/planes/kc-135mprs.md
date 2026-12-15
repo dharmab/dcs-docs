@@ -19,7 +19,3 @@ This dual capability proved invaluable during coalition operations beginning wit
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

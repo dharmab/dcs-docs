@@ -139,7 +139,7 @@ local cmd = {
 controller:setCommand(cmd)
 ```
 
-The `value` field sets whether to stop the route; set to true to stop route following.
+The `value` field sets whether to stop the route. Set it to `true` to stop route following.
 
 ## SwitchAction
 
@@ -161,7 +161,7 @@ The `actionIndex` field is the index of the action to switch to.
 
 ## ActivateBeacon
 
-The `ActivateBeacon` command activates a navigation beacon on the unit. Only one beacon can be active per unit at a time; activating a new beacon deactivates any existing beacon.
+The `ActivateBeacon` command activates a navigation beacon on the unit. Only one beacon can be active per unit at a time. Activating a new beacon deactivates any existing beacon.
 
 **For:** All unit types
 

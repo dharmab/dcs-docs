@@ -65,11 +65,3 @@ The Tu-95MS continues serving as a key component of Russia's nuclear triad, prov
 
 - Kh-101
 - Kh-555
-
-## Loadouts
-
-- Reconnaissance: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- SEAD: TODO
-- Tu-95MS: TODO

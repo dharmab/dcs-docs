@@ -203,15 +203,3 @@ Morocco upgraded its Mirage F1 fleet over time, improving avionics and weapons c
 ### Pylon 7
 
 - R550 Magic 1 IR AAM
-
-## Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO
