@@ -39,7 +39,7 @@ check-format-lua: ## Check Lua formatting
 # Each mission is its own workspace (missions/*/.luarc.json), since missions
 # copy shared scripts that would collide as globals
 lint-lua: ## Lint Lua
-	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Warning; done
+	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Hint; done
 
 # DCS uses Lua 5.1. Newer lua releases break 5.1 code, so the tests run on
 # luajit by default, which implements 5.1 and is in Homebrew. luajit also

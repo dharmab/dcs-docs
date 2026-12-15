@@ -601,7 +601,6 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
     local SHORAD_OFFSET_VARIANCE_METERS = 500
     local FRONTLINE_SHORAD_SEARCH_RADIUS_METERS = 200
 
-    local config = OperationInfinity.config
     local state = OperationInfinity.state
 
     -- Generate SHORAD along the frontline, positioned behind enemy lines

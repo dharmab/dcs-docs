@@ -292,7 +292,7 @@ function IADS:trackARM(weapon)
     if not self.state.harmLoopRunning then
         self.state.harmLoopRunning = true
         log.info("HARM loop started")
-        timer.scheduleFunction(function(_, time)
+        timer.scheduleFunction(function()
             return IADS:updateARMs()
         end, nil, timer.getTime() + self.config.harmUpdateInterval)
     end
@@ -549,7 +549,7 @@ function IADS:startPulse(samSite, now)
     self:setEmission(samSite, true, "autonomousPulse")
 
     -- Pulses are shorter than the main loop, so end them on their own timer
-    timer.scheduleFunction(function(_, time)
+    timer.scheduleFunction(function()
         if samSite.pulseOnUntil == pulseOnUntil then
             IADS:evaluateSite(samSite, timer.getTime(), IADS.state.cuedTargets)
         end
@@ -758,7 +758,7 @@ function IADS:enable(difficulty)
 
     world.addEventHandler(self.eventHandler)
 
-    timer.scheduleFunction(function(_, time)
+    timer.scheduleFunction(function()
         return IADS:update()
     end, nil, timer.getTime() + INITIAL_UPDATE_DELAY)
 end

@@ -130,7 +130,7 @@ end)
 
 h.test("every enemy fighter type has a payload", function()
     h.load()
-    for difficulty, config in pairs(UnitTemplates.Fighters) do
+    for difficulty in pairs(UnitTemplates.Fighters) do
         for _, fighterType in ipairs(UnitTemplates:getFighterTypes(difficulty, "all")) do
             h.ok(
                 UnitTemplates:getPayload(difficulty, fighterType),

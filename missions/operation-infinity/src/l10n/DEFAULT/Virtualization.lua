@@ -623,7 +623,7 @@ function Virtualization:init()
 
     world.addEventHandler(self.eventHandler)
 
-    timer.scheduleFunction(function(_, time)
+    timer.scheduleFunction(function()
         return Virtualization:update()
     end, nil, timer.getTime() + FIRST_UPDATE_DELAY)
 

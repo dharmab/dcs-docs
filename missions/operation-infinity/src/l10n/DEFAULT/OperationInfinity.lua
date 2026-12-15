@@ -1002,21 +1002,21 @@ function OperationInfinity:generateBattlefield()
         steps = {
             {
                 name = "frontline",
-                fn = function(ctx, done)
+                fn = function(_, done)
                     progress("Generating frontline...")
                     BattlefieldGeneration:generateFrontlineBatched(done)
                 end,
             },
             {
                 name = "behind_lines",
-                fn = function(ctx, done)
+                fn = function(_, done)
                     progress("Deploying enemy forces...")
                     BattlefieldGeneration:generateBehindLinesTargetsBatched(done)
                 end,
             },
             {
                 name = "approach_route",
-                fn = function(ctx, done)
+                fn = function(_, done)
                     progress("Deploying approach route targets...")
                     BattlefieldGeneration:generateApproachRouteTargetsBatched(done)
                 end,
@@ -1038,7 +1038,7 @@ function OperationInfinity:generateBattlefield()
             },
             {
                 name = "init_systems",
-                fn = function(ctx, done)
+                fn = function(_, done)
                     progress("Initializing combat systems...")
                     Virtualization:init()
                     Virtualization:spawnPermanentGroupsBatched(function()
@@ -1061,14 +1061,14 @@ function OperationInfinity:generateBattlefield()
             },
             {
                 name = "markers",
-                fn = function(ctx, done)
+                fn = function(_, done)
                     progress("Generating map markers...")
                     OperationInfinity:generateMapMarkersBatched(done)
                 end,
             },
             {
                 name = "support_aircraft",
-                fn = function(ctx, done)
+                fn = function(_, done)
                     progress("Launching support aircraft...")
                     OperationInfinity:activateSupportAircraft(OperationInfinity.state.battlefield.regionKey)
                     done()
@@ -1122,7 +1122,7 @@ function OperationInfinity:formatCoordinates(pos)
     local MINUTES_PER_DEGREE = 60
 
     -- Convert to Lat/Lon
-    local lat, lon, alt = coord.LOtoLL({ x = pos.x, y = 0, z = pos.y })
+    local lat, lon = coord.LOtoLL({ x = pos.x, y = 0, z = pos.y })
 
     -- Convert to MGRS
     local mgrs = coord.LLtoMGRS(lat, lon)

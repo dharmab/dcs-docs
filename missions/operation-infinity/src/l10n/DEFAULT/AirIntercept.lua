@@ -1337,7 +1337,7 @@ function AirIntercept:init()
     world.addEventHandler(self.eventHandler)
 
     -- Schedule main check loop
-    timer.scheduleFunction(function(_, time)
+    timer.scheduleFunction(function()
         return AirIntercept:checkAirfields()
     end, nil, timer.getTime() + FIRST_CHECK_DELAY_SECONDS)
 

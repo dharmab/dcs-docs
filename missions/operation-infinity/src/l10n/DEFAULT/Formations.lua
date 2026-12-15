@@ -216,7 +216,7 @@ function Formations:buildPlatoonUnits(template, center, options)
     local unitIndex = 1
 
     for _, def in ipairs(template) do
-        for c = 1, def.count do
+        for _ = 1, def.count do
             local formPos = formationPositions[unitIndex] or { x = 0, y = 0 }
 
             -- Rotate position to face the correct direction
