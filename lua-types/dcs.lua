@@ -1,4 +1,6 @@
 ---@meta
+-- Stub functions have empty bodies, so their parameters are never used.
+---@diagnostic disable: unused-local
 -- lua-language-server stubs for the DCS Simulator Scripting Engine.
 -- Keep in sync with docs/scripting/reference. Each function notes its page.
 

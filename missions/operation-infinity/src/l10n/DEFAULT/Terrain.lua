@@ -78,9 +78,6 @@ local function searchLimits(options)
     }
 end
 
--- Loaded by TerrainData.lua, which is too large for the Lua language server to index
-local TerrainData = rawget(_G, "TerrainData")
-
 ---Decoded land cover mask rows, keyed by row index.
 ---@type table<integer, integer[]>
 local landCoverRows = {}
