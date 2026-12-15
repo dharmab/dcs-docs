@@ -21,7 +21,3 @@ The Il-76 has seen extensive operational use in both military and humanitarian r
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

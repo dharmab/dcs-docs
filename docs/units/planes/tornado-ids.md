@@ -89,11 +89,3 @@ The Tornado IDS saw its combat debut during Operation Desert Storm (1991), where
 
 - BOZ-107 - Countermeasure Dispenser
 - Sky-Shadow ECM Pod
-
-## Loadouts
-
-- Pinpoint Strike: TODO
-- SEAD: TODO
-- AFAC: TODO
-- Anti-ship Strike: TODO
-- Reconnaissance: TODO

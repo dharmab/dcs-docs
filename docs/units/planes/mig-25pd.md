@@ -41,9 +41,3 @@ The MiG-25 earned legendary status for its raw performance, though its capabilit
 - R-40RD (AA-6 Acrid) - Semi-Act Rdr
 - R-40TD (AA-6 Acrid) - Infra Red
 - APU-60-1M with R-60M (AA-8 Aphid-B) - IR AAM
-
-## Loadouts
-
-- CAP: TODO
-- Escort: TODO
-- Fighter Sweep: TODO

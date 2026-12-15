@@ -12,7 +12,7 @@ AI behavior is controlled through three mechanisms:
 - **Commands** are instant actions that execute immediately (set frequency, activate beacon, etc.). They do not enter the task queue.
 - **Options** configure AI behavior settings (ROE, reaction to threat, formation, etc.).
 
-Tasks are issued via `controller:setTask()`, `controller:pushTask()`, or `controller:popTask()`. Commands use `controller:setCommand()`. Options use `controller:setOption()`. After `coalition.addGroup()`, wait at least 1 second (with `timer.scheduleFunction()`) before issuing tasks; tasking immediately after spawning can crash the game.
+Tasks are issued via `controller:setTask()`, `controller:pushTask()`, or `controller:popTask()`. Commands use `controller:setCommand()`. Options use `controller:setOption()`. After `coalition.addGroup()`, wait at least 1 second (with `timer.scheduleFunction()`) before issuing tasks. Tasking a group immediately after spawning it can crash the game.
 
 ## Task Structure
 
@@ -180,7 +180,7 @@ local orbit = {
 - Anchored only:
   - `hotLegDir` (number): Heading of the hot (inbound) leg in radians, flown toward `point`.
   - `legLength` (number): Length of each straight leg in meters, not counting the turns.
-  - `width` (number): Distance in meters between the hot leg and the return leg, which is also the diameter of the end turns. A narrower width means a steeper bank; see [Track Width](../../../recipes/tanker-setup.md#track-width).
+  - `width` (number): Distance in meters between the hot leg and the return leg, which is also the diameter of the end turns. A narrower width means a steeper bank. See [Track Width](../../../recipes/tanker-setup.md#track-width).
   - `clockWise` (boolean): Turn right (clockwise) instead of left. Defaults to `false`.
 
 #### Anchored pattern geometry
@@ -546,7 +546,7 @@ local engage = {
 }
 ```
 
-The `targetTypes` field is an array of attribute names specifying which target types to engage. The `priority` field is the task priority, where lower values indicate higher priority; the default is 0. The optional `maxDistEnabled` and `maxDist` (meters) fields limit how far from the route the group will go to engage.
+The `targetTypes` field is an array of attribute names specifying which target types to engage. The `priority` field is the task priority, where lower values indicate higher priority. The default is 0. The optional `maxDistEnabled` and `maxDist` (meters) fields limit how far from the route the group will go to engage.
 
 ```lua
 local cap = {

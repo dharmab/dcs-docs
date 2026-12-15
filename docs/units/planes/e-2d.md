@@ -21,7 +21,3 @@ The Advanced Hawkeye serves as the "eyes" of the carrier strike group, detecting
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

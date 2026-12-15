@@ -21,7 +21,3 @@ The An-26B variant optimized the design for cargo operations, with improved carg
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

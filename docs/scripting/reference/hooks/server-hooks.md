@@ -1049,7 +1049,7 @@ Called when the simulation stops.
 nil onSimulationFrame()
 ```
 
-Called every simulation frame. Keep it fast; it affects performance.
+Called every simulation frame. Keep it fast, because it affects performance.
 
 #### onSimulationPause
 
@@ -1528,7 +1528,7 @@ Enable verbose logging in `$WRITE_DIR/Config/autoexec.cfg`:
 log.set_output('hooks-debug', '', log.ALL, log.FULL)
 ```
 
-Use `print()` for quick debugging; output appears in `dcs.log`.
+Use `print()` for quick debugging. The output appears in `dcs.log`.
 
 ## See Also
 

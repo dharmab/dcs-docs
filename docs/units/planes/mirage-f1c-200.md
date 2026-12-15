@@ -201,15 +201,3 @@ The Mirage F1C-200's extended range made it the preferred variant for French exp
 ### Pylon 7
 
 - R550 Magic 1 IR AAM
-
-## Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO

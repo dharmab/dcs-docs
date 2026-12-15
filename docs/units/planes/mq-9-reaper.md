@@ -45,9 +45,3 @@ Reapers have flown extensively in Afghanistan, Iraq, Syria, Yemen, Somalia, and 
 - GBU-12 - 500lb Laser Guided Bomb
 - GBU-38(V)1/B - JDAM, 500lb GPS Guided Bomb
 - AGM-114K * 2
-
-## Loadouts
-
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO

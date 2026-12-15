@@ -140,7 +140,7 @@ controller:setOption(AI.Option.Air.id.RTB_ON_BINGO, false) -- Never RTB for fuel
 controller:setOption(AI.Option.Air.id.RTB_ON_BINGO, 2)     -- RTB, ignore tankers
 ```
 
-The ID `6` goes in the first argument; the setting goes in the second. Use `true` or `false` for the first two settings, not `1` or `0`.
+The ID `6` goes in the first argument, and the setting goes in the second. Use `true` or `false` for the first two settings, not `1` or `0`.
 
 ### SILENCE
 
@@ -398,7 +398,7 @@ controller:setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM
 
 ### DISPERSE_ON_ATTACK
 
-The `DISPERSE_ON_ATTACK` option lets ground units scatter when attacked from the air. The value is how long the units stay dispersed, in seconds. The default is `600`; `0` turns dispersal off.
+The `DISPERSE_ON_ATTACK` option lets ground units scatter when attacked from the air. The value is how long the units stay dispersed, in seconds. The default is `600`. A value of `0` turns dispersal off.
 
 **ID:** `AI.Option.Ground.id.DISPERSE_ON_ATTACK` (`8`)
 
@@ -426,7 +426,7 @@ The `AC_ENGAGEMENT_RANGE_RESTRICTION` option limits the engagement range for air
 
 ### EVASION_OF_ARM
 
-The `EVASION_OF_ARM` option controls SAM behavior when targeted by anti-radiation missiles. The value is a boolean and defaults to `true`; when true, the unit shuts down its radar when an anti-radiation missile is detected.
+The `EVASION_OF_ARM` option controls SAM behavior when targeted by anti-radiation missiles. The value is a boolean and defaults to `true`. When it is `true`, the unit shuts down its radar when an anti-radiation missile is detected.
 
 **ID:** `AI.Option.Ground.id.EVASION_OF_ARM` (`31`)
 

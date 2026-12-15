@@ -78,8 +78,3 @@ The reconnaissance Foxbats proved to be among the most valuable variants of the 
 - BetAB-500ShP - 500 kg Concrete Piercing Bomb HD w booster
 - APU-60-2M with 2 x R-60 (AA-8 Aphid) - IR AAM
 - APU-60-2M with 2 x R-60M (AA-8 Aphid-B) - IR AAM
-
-## Loadouts
-
-- AFAC: TODO
-- Ground Attack: TODO

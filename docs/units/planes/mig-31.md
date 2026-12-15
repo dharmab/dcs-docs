@@ -49,9 +49,3 @@ The MiG-31 has served as the backbone of Russian aerospace defense for over four
 - R-40TD (AA-6 Acrid) - Infra Red
 - APU-60-2M with 2 x R-60M (AA-8 Aphid-B) - IR AAM
 - APU-60-2M with 2 x R-60 (AA-8 Aphid) - IR AAM
-
-## Loadouts
-
-- CAP: TODO
-- Escort: TODO
-- Fighter Sweep: TODO

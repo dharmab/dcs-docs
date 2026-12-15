@@ -29,9 +29,3 @@ The MQ-1 established the doctrine, tactics, and legal frameworks for armed drone
 ### Pylon 2
 
 - AGM-114K Hellfire
-
-## Loadouts
-
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO

@@ -100,7 +100,7 @@ end
 Vec3 land.getIP(Vec3 origin, Vec3 direction, number distance)
 ```
 
-The `land.getIP` function performs a ray cast and returns the intersection point with terrain. The direction parameter is a vector, not angles; use unit vectors from `getPosition()`.
+The `land.getIP` function performs a ray cast and returns the intersection point with terrain. The direction parameter is a vector, not angles. Use unit vectors from `getPosition()`.
 
 **Parameters:**
 

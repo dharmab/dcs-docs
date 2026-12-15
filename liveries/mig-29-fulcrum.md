@@ -5,7 +5,7 @@
 | Air Force Standard    | RF Air Force Standard                                                                                 |
 | Czechoslovak AF       | Czechoslovak Air Force, 11th Fighter Aviation Regiment, №7702                                         |
 | Czechoslovak AF 2     | Czechoslovak Air Force, 11th Fighter Aviation Regiment, №3911                                         |
-| DPRK AF               | Korean People’s Army Air Force, Kwagil Air Base                                                       |
+| DPRK AF               | Korean People's Army Air Force, Kwagil Air Base                                                       |
 | GDR                   | GDR Air Force (Luftstreitkräfte)                                                                      |
 | Kazakhstan AF         | Air Defense Forces of the Republic of Kazakhstan, 600th Guards Air Base, Zhetygen–Nikolaevka Air Base |
 | Polish AF 23rd Baza   | 23rd Tactical Air Base of the Polish Air Force                                                        |

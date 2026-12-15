@@ -24,8 +24,3 @@ Over 350 Eagle IIs have been completed since the kit became available, with buil
 ### Pylon 1
 
 - Smoke for Christen Eagle II, white
-
-## Loadouts
-
-- Transport: TODO
-- Reconnaissance: TODO

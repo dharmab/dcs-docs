@@ -714,7 +714,7 @@ The `trigger.action.setAITask` function makes one of a group's Triggered Actions
 - `group` (Group): The group.
 - `taskIndex` (number): The index of the task in the group's Triggered Actions list.
 
-To give a group a task built in [Lua](https://www.lua.org/about.html), use `controller:setTask` instead; see [controller](../classes/controller.md).
+To give a group a task built in [Lua](https://www.lua.org/about.html), use `controller:setTask` instead. See [controller](../classes/controller.md).
 
 ## trigger.action.pushAITask
 
@@ -750,7 +750,7 @@ These `trigger.action` functions are thin Lua wrappers around other API calls. C
 | `trigger.action.addOtherCommandForGroup(groupID, name, flagName, flagValue)`  | `missionCommands.addCommandForGroup(groupID, name, nil, ...)`                            |
 | `trigger.action.removeOtherCommandForGroup(groupID, name)`                    | `missionCommands.removeItemForGroup(groupID, {name})`                                    |
 
-If `flagValue` is omitted, the `addOtherCommand*` functions set the flag to `true`. `deactivateGroup` destroys the group; it cannot be activated again.
+If `flagValue` is omitted, the `addOtherCommand*` functions set the flag to `true`. `deactivateGroup` destroys the group, so the group cannot be activated again.
 
 ## See Also
 

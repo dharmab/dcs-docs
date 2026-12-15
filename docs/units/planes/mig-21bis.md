@@ -137,10 +137,3 @@ The MiG-21 family remains the most-produced supersonic aircraft in history, with
 ### Pylon 7
 
 - Smoke - white - 21
-
-## Loadouts
-
-- Intercept: TODO
-- Escort: TODO
-- CAS: TODO
-- Ground Attack: TODO

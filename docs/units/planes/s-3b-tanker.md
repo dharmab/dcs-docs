@@ -21,7 +21,3 @@ The S-3B tanker role was gradually assumed by F/A-18E/F Super Hornets configured
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

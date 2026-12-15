@@ -39,8 +39,3 @@ Following the collapse of the Soviet Union and the diminished submarine threat, 
 
 - Mk-82 - 500lb GP Bomb LD
 - Mk-20 Rockeye - 490lbs CBU, 247 x HEAT Bomblets
-
-## Loadouts
-
-- Ground Attack: TODO
-- Pinpoint Strike: TODO

@@ -55,7 +55,3 @@ The MB-339A/PAN differs from standard training variants primarily in its smoke g
 
 - Cylindrical Tip Tank 500lt
 - Elliptic Tip Tank 320lt
-
-## Loadouts
-
-- Transport: TODO

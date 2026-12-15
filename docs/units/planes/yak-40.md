@@ -19,7 +19,3 @@ Over 1,000 Yak-40s were built, serving with Aeroflot and numerous Soviet bloc ai
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

@@ -42,7 +42,3 @@ The Su-24MR serves as the primary tactical reconnaissance asset for Russian tact
 ### Pylon 8
 
 - ETHER
-
-## Loadouts
-
-- AFAC: TODO

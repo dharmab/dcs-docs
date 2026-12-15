@@ -54,12 +54,6 @@ A-20s served in every theater of World War II. In the Pacific, Fifth Air Force A
 
 - 4 x AN-M64 - 500lb GP Bomb LD
 
-### Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-
 ---
 
 ## B-17G
@@ -87,10 +81,6 @@ B-17s of the Eighth Air Force flew the daylight precision bombing campaign again
 #### Bay 1
 
 - 12 AN-M64 - 500lb GP Bomb LD
-
-### Loadouts
-
-- Runway Attack: TODO
 
 ---
 
@@ -129,17 +119,6 @@ By the time the K-4 entered service, Allied air superiority was overwhelming, an
 - SC 250 Type 3 J - 250kg GP Bomb LD
 - 300 liter Fuel Tank
 
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-
 ---
 
 ## C-47
@@ -166,11 +145,6 @@ Over 10,000 C-47s were built during the war, and the design proved so durable an
 ### Pylons
 
 No pylons defined.
-
-### Loadouts
-
-- Escort: TODO
-- AFAC: TODO
 
 ---
 
@@ -258,16 +232,6 @@ British Corsairs saw extensive combat in both the Pacific and European theaters.
 #### Pylon 11
 
 - HVAR USN Mk28 Mod4 (Corsair) - 64 kg, unguided rocket
-
-### Loadouts
-
-- CAP: TODO
-- Escort: TODO
-- CAS: TODO
-- Ground Attack: TODO
-- Reconnaissance: TODO
-- Anti-ship Strike: TODO
-- Fighter Sweep: TODO
 
 ---
 
@@ -358,16 +322,6 @@ By late 1944, improved carrier landing techniques and modifications to the aircr
 
 - HVAR USN Mk28 Mod4 (Corsair) - 64 kg, unguided rocket
 
-### Loadouts
-
-- CAP: TODO
-- Escort: TODO
-- CAS: TODO
-- Ground Attack: TODO
-- Reconnaissance: TODO
-- Anti-ship Strike: TODO
-- Fighter Sweep: TODO
-
 ---
 
 ## Fw 190 A-8
@@ -422,18 +376,6 @@ Fw 190 A-8s fought on both the Eastern and Western Fronts in the war's final yea
 
 - Werfer-Granate 21 - 21 cm UnGd air-to-air rocket
 
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-- Reconnaissance: TODO
-
 ---
 
 ## Fw 190 D-9
@@ -480,17 +422,6 @@ The Dora arrived too late and in too few numbers to significantly affect the war
 
 - 13 R4M 3.2kg UnGd air-to-air rocket
 - Werfer-Granate 21 - 21 cm UnGd air-to-air rocket
-
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
 
 ---
 
@@ -555,15 +486,6 @@ When Germany invaded the Soviet Union in June 1941, the I-16 equipped a signific
 
 - RS-82
 
-### Loadouts
-
-- CAS: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- Intercept: TODO
-- Reconnaissance: TODO
-
 ---
 
 ## Ju 88 A-4
@@ -617,12 +539,6 @@ The Ju 88 saw action on every front where German forces fought. During the Battl
 - AB 250-2 - 144 x SD-2, 250kg CBU with HE submunitions
 - AB 250-2 - 17 x SD-10A, 250kg CBU with 10kg Frag/HE submunitions
 - AB 500-1 - 34 x SD-10A, 500kg CBU with 10kg Frag/HE submunitions
-
-### Loadouts
-
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-- CAS: TODO
 
 ---
 
@@ -721,17 +637,6 @@ The FB.VI conducted some of the most daring precision raids of the war. RAF Mosq
 - 4 x RP-3 25lb AP Mk.I
 - 2 x RP-3 25lb AP Mk.I
 
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-
 ---
 
 ## P-47D-30 (Early)
@@ -786,17 +691,6 @@ The P-47D was the most-produced variant of the Thunderbolt, with over 12,600 bui
 - 108 US gal. Paper Fuel Tank
 - 110 US gal. Fuel Tank
 - 150 US gal. Fuel Tank
-
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
 
 ---
 
@@ -866,17 +760,6 @@ In combat, the P-47D proved extraordinarily versatile. While initially deployed 
 - M10 Smoke Tank - green
 - M10 Smoke Tank - blue
 - M10 Smoke Tank - white
-
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
 
 ---
 
@@ -957,17 +840,6 @@ The P-47D-40 entered service in the final months of World War II and saw action 
 - 5 x HVAR, UnGd Rkt
 - 3 x 4.5 inch M8 UnGd Rocket
 
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-
 ---
 
 ## P-51D-25-NA
@@ -1042,17 +914,6 @@ The P-51D's combination of range and performance revolutionized the air war over
 
 - HVAR, UnGd Rkt
 - HVAR Smoke Generator
-
-### Loadouts
-
-- CAP: TODO
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
 
 ---
 
@@ -1129,17 +990,6 @@ By the time the -30 block entered production in late 1944, the P-51D had establi
 - HVAR, UnGd Rkt
 - HVAR Smoke Generator
 
-### Loadouts
-
-- CAP: TODO
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-
 ---
 
 ## Spitfire LF Mk. IX CW
@@ -1186,17 +1036,6 @@ This configuration proved particularly valuable for anti-V-1 flying bomb operati
 - 250 lb GP Mk.I
 - Beer_Bomb_(L)_on_RH_Spitfire_Wing_Carrier
 - Beer_Bomb_(D)_on_RH_Spitfire_Wing_Carrier
-
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
 
 ---
 
@@ -1245,17 +1084,6 @@ The Mk. IX became the most numerous Spitfire variant, with over 5,600 produced. 
 - Beer_Bomb_(L)_on_RH_Spitfire_Wing_Carrier
 - Beer_Bomb_(D)_on_RH_Spitfire_Wing_Carrier
 
-### Loadouts
-
-- Escort: TODO
-- Intercept: TODO
-- Fighter Sweep: TODO
-- Ground Attack: TODO
-- CAS: TODO
-- AFAC: TODO
-- Runway Attack: TODO
-- Anti-ship Strike: TODO
-
 ---
 
 ## TF-51D
@@ -1281,9 +1109,5 @@ Today, surviving TF-51Ds are prized warbirds, offering the rare opportunity to e
 ### Pylons
 
 No pylons defined.
-
-### Loadouts
-
-- TODO
 
 ---

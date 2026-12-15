@@ -85,10 +85,3 @@ The H-6 family represents an unusual case of a 1950s design remaining operationa
 
 - 24 x 250-2 - 250kg GP Bombs HD
 - 12 x 250-2 - 250kg GP Bombs HD
-
-## Loadouts
-
-- Ground Attack: TODO
-- Pinpoint Strike: TODO
-- Runway Attack: TODO
-- CAS: TODO

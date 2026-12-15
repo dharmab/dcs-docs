@@ -29,9 +29,3 @@ The Wing Loong program has expanded significantly since the I-model's introducti
 ### Pylon 2
 
 - AKD-10
-
-## Loadouts
-
-- Ground Attack: TODO
-- AFAC: TODO
-- Reconnaissance: TODO

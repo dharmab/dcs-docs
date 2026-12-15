@@ -218,15 +218,3 @@ Qatar's Mirage F1s were eventually replaced by the Mirage 2000-5, a more advance
 ### Pylon 7
 
 - R550 Magic 1 IR AAM
-
-## Loadouts
-
-- Ground Attack: TODO
-- Runway Attack: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- AFAC: TODO
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Anti-ship Strike: TODO

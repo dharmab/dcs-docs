@@ -21,7 +21,3 @@ The Il-78M has supported Russian military operations in Syria since 2015, enabli
 ## Pylons
 
 No pylons defined.
-
-## Loadouts
-
-- TODO

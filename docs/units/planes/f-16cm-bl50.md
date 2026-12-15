@@ -220,17 +220,3 @@ The Block 50 remains the USAF's primary SEAD platform, equipped with the HARM Ta
 
 - AN/AAQ-28 LITENING - Targeting Pod
 - AN/AAQ-33 - Advanced Targeting Pod
-
-## Loadouts
-
-- Escort: TODO
-- Fighter Sweep: TODO
-- Intercept: TODO
-- Pinpoint Strike: TODO
-- CAS: TODO
-- Ground Attack: TODO
-- Runway Attack: TODO
-- SEAD: TODO
-- AFAC: TODO
-- Anti-ship Strike: TODO
-- Reconnaissance: TODO
