@@ -98,45 +98,117 @@ end)
 -- SAM_LAUNCHER_RETRY_SHRINK of 0.08 over 6 attempts in BattlefieldGeneration
 local LAST_RETRY_SCALE = 0.6
 
-h.test("SAM launchers ring the site around its radars", function()
+---Distance between two positions in meters.
+---@param a Vec2
+---@param b Vec2
+---@return number
+local function distance(a, b)
+    return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
+end
+
+h.test("SA-2 launchers ring the site around its Fan Song, with the P-19 a few hundred meters away", function()
     h.load()
     OperationInfinity.state.battlefield.frontline.approachDir = { x = 0, y = 1 }
-    local template = UnitTemplates.SAMSites.Hard.SA10
-    local launcherTypes = {}
-    for _, def in ipairs(template) do
-        if def.launcher then
-            launcherTypes[def.type] = true
-        end
-    end
-    h.ok(next(launcherTypes) ~= nil, "SA10 template marks no launchers")
     local center = { x = 1000, y = 2000 }
-    local ring = UnitTemplates.SAMLauncherRings.SA10
-    local units = BattlefieldGeneration:buildSAMUnits("SA10", template, center)
+    local ring = UnitTemplates.SAMLauncherRings.SA2
+    local remoteRing = UnitTemplates.SAMRemoteRings.SA2
+    local units = BattlefieldGeneration:buildSAMUnits("SA2", UnitTemplates.SAMSites.Normal.SA2, center)
+    assert(units, "SA2 site has no layout")
     local launcherCount = 0
     for _, u in ipairs(units) do
-        local dist = math.sqrt((u.x - center.x) ^ 2 + (u.y - center.y) ^ 2)
-        if launcherTypes[u.type] then
+        local dist = distance(u, center)
+        if u.type == "S_75M_Volhov" then
             launcherCount = launcherCount + 1
             -- Retries on blocked ground pull launchers inward, to at most 60%
             -- of the rolled radius
             local minDist = (ring.radius - ring.jitter) * LAST_RETRY_SCALE - 1e-6
             local onRing = dist >= minDist and dist <= ring.radius + ring.jitter + 1e-6
             h.ok(onRing, u.type .. " is " .. dist .. " m from the center, not on the ring")
+        elseif u.type == "p-19 s-125 sr" then
+            local onRemoteRing = math.abs(dist - remoteRing.radius) <= remoteRing.jitter + 1e-6
+            h.ok(onRemoteRing, u.type .. " is " .. dist .. " m from the center, not on the remote ring")
         else
-            h.ok(dist < 50, u.type .. " is " .. dist .. " m from the center, outside the core")
+            h.eq(u.type, "SNR_75V")
+            h.ok(dist < 1e-6, u.type .. " is " .. dist .. " m from the center")
         end
     end
     h.eq(launcherCount, 6)
 end)
 
-h.test("every SAM site with launchers has a launcher ring", function()
+h.test("SA-10 launchers scatter around its track radar, with search radars kilometers away", function()
+    h.load()
+    OperationInfinity.state.battlefield.frontline.approachDir = { x = 0, y = 1 }
+    local template = UnitTemplates.SAMSites.Hard.SA10
+    local launcherTypes, remoteTypes = {}, {}
+    for _, def in ipairs(template) do
+        if def.launcher then
+            launcherTypes[def.type] = true
+        elseif def.remote then
+            remoteTypes[def.type] = true
+        end
+    end
+    h.ok(next(launcherTypes) ~= nil, "SA10 template marks no launchers")
+    h.ok(next(remoteTypes) ~= nil, "SA10 template marks no remote units")
+    local center = { x = 1000, y = 2000 }
+    local scatter = UnitTemplates.SAMLauncherScatter.SA10
+    local remoteRing = UnitTemplates.SAMRemoteRings.SA10
+    local units = BattlefieldGeneration:buildSAMUnits("SA10", template, center)
+    assert(units, "SA10 launchers were not scattered")
+    local launchers = {}
+    local remoteCount = 0
+    local centerType = nil
+    for _, u in ipairs(units) do
+        local dist = distance(u, center)
+        if launcherTypes[u.type] then
+            launchers[#launchers + 1] = u
+            local inScatter = dist >= scatter.minDistance - 1e-6 and dist <= scatter.maxDistance + 1e-6
+            h.ok(inScatter, u.type .. " is " .. dist .. " m from the center, outside the scatter distances")
+        elseif remoteTypes[u.type] then
+            remoteCount = remoteCount + 1
+            local onRemoteRing = math.abs(dist - remoteRing.radius) <= remoteRing.jitter + 1e-6
+            h.ok(onRemoteRing, u.type .. " is " .. dist .. " m from the center, not on the remote ring")
+        else
+            h.ok(dist < 50, u.type .. " is " .. dist .. " m from the center, outside the core")
+            if dist < 1e-6 then
+                centerType = u.type
+            end
+        end
+    end
+    for i = 1, #launchers do
+        for j = i + 1, #launchers do
+            local spacing = distance(launchers[i], launchers[j])
+            h.ok(spacing >= scatter.minSpacing, "launchers " .. i .. " and " .. j .. " are " .. spacing .. " m apart")
+        end
+    end
+    h.eq(#launchers, 6)
+    h.eq(remoteCount, 2)
+    h.eq(centerType, "S-300PS 40B6M tr")
+end)
+
+h.test("a SAM site has no layout when its launchers cannot be spaced apart", function()
+    h.load()
+    local template = { { type = "Kub 2P25 ln", count = 2, launcher = true } }
+    local scatter = UnitTemplates.SAMLauncherScatter.SA6
+    -- Two launchers no farther apart than the scatter's width cannot be minSpacing apart
+    UnitTemplates.SAMLauncherScatter.SA6 = { minDistance = 100, maxDistance = 100, minSpacing = 1000 }
+    local units = BattlefieldGeneration:buildSAMUnits("SA6", template, { x = 1000, y = 2000 })
+    UnitTemplates.SAMLauncherScatter.SA6 = scatter
+    h.eq(units, nil)
+end)
+
+h.test("every SAM site with launchers or remote units has a layout for them", function()
     h.load()
     for difficulty, sites in pairs(UnitTemplates.SAMSites) do
         for samType, template in pairs(sites) do
             for _, def in ipairs(template) do
                 if def.launcher then
                     local ring = UnitTemplates.SAMLauncherRings[samType]
-                    h.ok(ring, difficulty .. " " .. samType .. " has no launcher ring")
+                    local scatter = UnitTemplates.SAMLauncherScatter[samType]
+                    h.ok(ring or scatter, difficulty .. " " .. samType .. " has no launcher ring or scatter")
+                end
+                if def.remote then
+                    local ring = UnitTemplates.SAMRemoteRings[samType]
+                    h.ok(ring, difficulty .. " " .. samType .. " has no remote ring")
                 end
             end
         end

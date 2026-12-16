@@ -77,14 +77,19 @@ UnitTemplates.SHORAD = {
     },
 }
 
----SAM site compositions by difficulty. Units with `launcher = true` are placed
----on a circle around the site center. The rest are placed at the center.
+---SAM site compositions by difficulty, laid out by
+---`BattlefieldGeneration:buildSAMUnits` to match docs/recipes/sam-site-setup.md.
+---Units with `launcher = true` are scattered around the site center as set in
+---`UnitTemplates.SAMLauncherScatter`, or else placed on a circle at the radius
+---in `UnitTemplates.SAMLauncherRings`. Units with `remote = true`
+---are placed away from the center, at the radius in `UnitTemplates.SAMRemoteRings`.
+---The first remaining unit is placed at the center, and the rest close to it.
 UnitTemplates.SAMSites = {
     Easy = {
         -- Incomplete = half the launchers. Keep the P-19: there is no solid
         -- evidence the SNR-75 can acquire targets on its own in DCS.
         SA2Incomplete = {
-            { type = "p-19 s-125 sr", count = 1 },
+            { type = "p-19 s-125 sr", count = 1, remote = true },
             { type = "SNR_75V", count = 1 },
             { type = "S_75M_Volhov", count = 3, launcher = true },
         },
@@ -97,12 +102,12 @@ UnitTemplates.SAMSites = {
     },
     Normal = {
         SA2 = {
-            { type = "p-19 s-125 sr", count = 1 },
+            { type = "p-19 s-125 sr", count = 1, remote = true },
             { type = "SNR_75V", count = 1 },
             { type = "S_75M_Volhov", count = 6, launcher = true },
         },
         SA3 = {
-            { type = "p-19 s-125 sr", count = 1 },
+            { type = "p-19 s-125 sr", count = 1, remote = true },
             { type = "snr s-125 tr", count = 1 },
             { type = "5p73 s-125 ln", count = 4, launcher = true },
         },
@@ -111,7 +116,7 @@ UnitTemplates.SAMSites = {
             { type = "Kub 2P25 ln", count = 4, launcher = true },
         },
         SA8 = {
-            { type = "Osa 9A33 ln", count = 2 },
+            { type = "Osa 9A33 ln", count = 2, launcher = true },
         },
         EWR = {
             { type = "1L13 EWR", count = 1 },
@@ -119,8 +124,8 @@ UnitTemplates.SAMSites = {
     },
     Hard = {
         SA10 = {
-            { type = "S-300PS 40B6MD sr", count = 1 },
-            { type = "S-300PS 64H6E sr", count = 1 },
+            { type = "S-300PS 40B6MD sr", count = 1, remote = true },
+            { type = "S-300PS 64H6E sr", count = 1, remote = true },
             { type = "S-300PS 40B6M tr", count = 1 },
             { type = "S-300PS 5P85C ln", count = 4, launcher = true },
             { type = "S-300PS 5P85D ln", count = 2, launcher = true },
@@ -136,7 +141,7 @@ UnitTemplates.SAMSites = {
             { type = "Kub 2P25 ln", count = 4, launcher = true },
         },
         SA15 = {
-            { type = "Tor 9A331", count = 2 },
+            { type = "Tor 9A331", count = 2, launcher = true },
         },
         EWR = {
             { type = "1L13 EWR", count = 1 },
@@ -147,16 +152,45 @@ UnitTemplates.SAMSites = {
 
 ---Launcher ring radius around the site center by SAM type, in meters, from
 ---the launcher distances in docs/recipes/sam-site-setup.md. Each launcher's
----radius varies by up to jitter. SA-11 is 1-2 km between TELARs, which is
----about 0.7-1.4 km from the center with four on the ring.
+---radius varies by up to jitter. The launchers are spread evenly around the
+---ring, which gives the SA-2 "flower" and the SA-3 square. SA-8 (1-3 km) and
+---SA-15 (0.5-2 km) sites have two TLARs on opposite sides of the ring, so the
+---TLARs are about twice the radius apart.
 ---@type table<string, { radius: number, jitter: number }>
 UnitTemplates.SAMLauncherRings = {
     SA2 = { radius = 1500, jitter = 500 },
     SA2Incomplete = { radius = 1500, jitter = 500 },
     SA3 = { radius = 1000, jitter = 500 },
-    SA6 = { radius = 1000, jitter = 500 },
-    SA10 = { radius = 2000, jitter = 1000 },
-    SA11 = { radius = 1050, jitter = 350 },
+    SA8 = { radius = 1000, jitter = 450 },
+    SA15 = { radius = 650, jitter = 350 },
+}
+
+---Launcher scatter by SAM type, in meters, for the mobile systems that
+---docs/recipes/sam-site-setup.md describes as dispersed with no regular shape.
+---Each launcher is placed at random minDistance-maxDistance from the site
+---center, and at least minSpacing from the other launchers.
+---
+---The distances from the center are from the doc. The doc gives a spacing
+---only for the SA-11 (1-2 km between TELARs). Its 0.7-1.4 km from the center
+---keeps most TELARs within 2 km of their nearest neighbor. The SA-6 and SA-10
+---spacings are chosen so no two launchers are parked side by side.
+---@type table<string, { minDistance: number, maxDistance: number, minSpacing: number }>
+UnitTemplates.SAMLauncherScatter = {
+    SA6 = { minDistance = 500, maxDistance = 1500, minSpacing = 400 },
+    SA10 = { minDistance = 1000, maxDistance = 3000, minSpacing = 500 },
+    SA11 = { minDistance = 700, maxDistance = 1400, minSpacing = 1000 },
+}
+
+---Remote unit ring radius around the site center by SAM type, in meters, from
+---the search radar distances in docs/recipes/sam-site-setup.md: a few hundred
+---meters from the SA-2 Fan Song, and several kilometers from the SA-3 and
+---SA-10 sites.
+---@type table<string, { radius: number, jitter: number }>
+UnitTemplates.SAMRemoteRings = {
+    SA2 = { radius = 300, jitter = 100 },
+    SA2Incomplete = { radius = 300, jitter = 100 },
+    SA3 = { radius = 4000, jitter = 1000 },
+    SA10 = { radius = 4000, jitter = 1000 },
 }
 
 ---Short-range air defense units by difficulty, positioned near enemy airbases

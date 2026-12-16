@@ -585,10 +585,13 @@ end
 ---With `options.landCoverClearance`, the land cover mask must also be clear
 ---that far around every unit (`Terrain:areClearOfLandCover`). Artillery uses
 ---this so trees at a forest edge do not block the guns' fire.
+---
+---buildUnits returns nil when it cannot lay out the group around pos, and the
+---search tries the next position.
 ---@generic T: Vec2
 ---@param center Vec2
 ---@param radius number Meters
----@param buildUnits fun(pos: Vec2): T[]
+---@param buildUnits fun(pos: Vec2): T[]?
 ---@param options? TerrainOptions
 ---@param maxAttempts? integer Default `config.maxSearchAttempts`
 ---@return Vec2? pos nil if no position fits
@@ -617,6 +620,9 @@ function Terrain:findValidLayout(center, radius, buildUnits, options, maxAttempt
     end
     return searchPositions(center, radius, options, maxAttempts or self.config.maxSearchAttempts, function(pos)
         local units = buildUnits(pos)
+        if not units then
+            return nil, "noLayout"
+        end
         if not self:areValidUnitPositions(units) then
             return nil, "unitPositions"
         end

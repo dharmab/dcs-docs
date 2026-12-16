@@ -1675,7 +1675,7 @@ end
 ---@param minDist number Meters
 ---@param maxDist number Meters
 ---@param searchRadius number Meters around each try
----@param buildUnits fun(pos: Vec2): PlacedUnit[]
+---@param buildUnits fun(pos: Vec2): PlacedUnit[]?
 ---@param terrainOptions? TerrainOptions
 ---@param positionAttempts? integer Default AIR_DEFENSE_POSITION_ATTEMPTS
 ---@return Vec2? pos
@@ -1813,7 +1813,7 @@ end
 
 ---Generate a SAM site as a permanent group and register it with IADS.
 ---@param samType string Key in `IADS.siteTypes`
----@param template table[] Unit entries with type, count, and optional launcher
+---@param template table[] Unit entries with type, count, and optional launcher or remote
 ---@param anchor? Vec2 Place the site 1-3 km from anchor as point defense; without it, near a random target aerodrome
 ---@return Vec2? pos nil if no valid terrain was found
 function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
@@ -1831,7 +1831,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
     local state = OperationInfinity.state
 
     ---@param candidate Vec2
-    ---@return PlacedUnit[]
+    ---@return PlacedUnit[]?
     local function buildUnits(candidate)
         return self:buildSAMUnits(samType, template, candidate)
     end
@@ -1936,14 +1936,51 @@ local function ringPositions(center, count, radius, radiusJitter, angleJitter, a
     return positions
 end
 
----Lay out a SAM site's units. Launchers (template entries with
----`launcher = true`) are placed on a circle around the center, at the radius in
----`UnitTemplates.SAMLauncherRings`. Radars and command posts are placed at the
----center. All units face the threat axis.
----@param samType string
----@param template table[] Unit entries with type, count, and optional launcher
+---Place count positions at random minDistance-maxDistance from center, each on
+---open ground and at least minSpacing from the others. Unlike ringPositions,
+---the positions need not surround the center, so they can bunch on one side.
 ---@param center Vec2
----@return PlacedUnit[]
+---@param count integer
+---@param scatter { minDistance: number, maxDistance: number, minSpacing: number }
+---@param attempts integer Tries per position
+---@return Vec2[]? positions nil if a position was not found in attempts tries
+local function scatterPositions(center, count, scatter, attempts)
+    local positions = {}
+    for _ = 1, count do
+        local found = nil
+        for _ = 1, attempts do
+            local candidate = Spatial:randomPointInRing(center, scatter.minDistance, scatter.maxDistance)
+            local spaced = true
+            for _, placed in ipairs(positions) do
+                if Spatial:getDistance2D(candidate, placed) < scatter.minSpacing then
+                    spaced = false
+                    break
+                end
+            end
+            if spaced and Terrain:isValidUnitPosition(candidate) then
+                found = candidate
+                break
+            end
+        end
+        if not found then
+            return nil
+        end
+        positions[#positions + 1] = found
+    end
+    return positions
+end
+
+---Lay out a SAM site's units. Launchers (template entries with
+---`launcher = true`) are scattered around the center as set in
+---`UnitTemplates.SAMLauncherScatter`, or else placed on a circle around the
+---center at the radius in `UnitTemplates.SAMLauncherRings`. Remote units
+---(`remote = true`) are placed on a circle at the radius in
+---`UnitTemplates.SAMRemoteRings`. The other radars and command posts are placed
+---at the center. All units face the threat axis.
+---@param samType string
+---@param template table[] Unit entries with type, count, and optional launcher or remote
+---@param center Vec2
+---@return PlacedUnit[]? units nil if the launchers could not be scattered with their spacing
 function BattlefieldGeneration:buildSAMUnits(samType, template, center)
     -- Max deviation of each unit's heading from the site's threat facing
     local SAM_HEADING_VARIANCE_RADIANS = math.rad(45)
@@ -1953,11 +1990,23 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
     -- Fraction of the ring radius each retry pulls a launcher in by, so the
     -- last try is at 60% of the rolled radius
     local SAM_LAUNCHER_RETRY_SHRINK = 0.08
+    -- Tries per scattered launcher to find open ground clear of the others
+    local SAM_SCATTER_PLACEMENT_ATTEMPTS = 20
+    -- Remote units are not pulled in on retry, because their distance from
+    -- the center is the point of placing them there. Each retry rolls a new
+    -- angle within this much of the unit's slot.
+    local SAM_REMOTE_ANGLE_JITTER_RADIANS = math.rad(45)
+    local SAM_REMOTE_PLACEMENT_ATTEMPTS = 6
     local SAM_CORE_RING_RADIUS_METERS = 40
 
-    local launcherTypes, coreTypes = {}, {}
+    local launcherTypes, remoteTypes, coreTypes = {}, {}, {}
     for _, def in ipairs(template) do
-        local list = def.launcher and launcherTypes or coreTypes
+        local list = coreTypes
+        if def.launcher then
+            list = launcherTypes
+        elseif def.remote then
+            list = remoteTypes
+        end
         for _ = 1, def.count do
             list[#list + 1] = def.type
         end
@@ -1970,7 +2019,14 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
         corePositions[#corePositions + 1] = p
     end
     local launcherPositions = {}
-    if #launcherTypes > 0 then
+    local scatter = UnitTemplates.SAMLauncherScatter[samType]
+    if #launcherTypes > 0 and scatter then
+        local scattered = scatterPositions(center, #launcherTypes, scatter, SAM_SCATTER_PLACEMENT_ATTEMPTS)
+        if not scattered then
+            return nil
+        end
+        launcherPositions = scattered
+    elseif #launcherTypes > 0 then
         local ring = UnitTemplates.SAMLauncherRings[samType]
         launcherPositions = ringPositions(
             center,
@@ -1980,6 +2036,18 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
             SAM_LAUNCHER_ANGLE_JITTER_RADIANS,
             SAM_LAUNCHER_PLACEMENT_ATTEMPTS,
             SAM_LAUNCHER_RETRY_SHRINK
+        )
+    end
+    local remotePositions = {}
+    if #remoteTypes > 0 then
+        local ring = UnitTemplates.SAMRemoteRings[samType]
+        remotePositions = ringPositions(
+            center,
+            #remoteTypes,
+            ring.radius,
+            ring.jitter,
+            SAM_REMOTE_ANGLE_JITTER_RADIANS,
+            SAM_REMOTE_PLACEMENT_ATTEMPTS
         )
     end
 
@@ -2001,6 +2069,7 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
     end
     addUnits(coreTypes, corePositions)
     addUnits(launcherTypes, launcherPositions)
+    addUnits(remoteTypes, remotePositions)
 
     return units
 end

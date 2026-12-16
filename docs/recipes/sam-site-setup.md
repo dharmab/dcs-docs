@@ -323,12 +323,12 @@ Example group definition:
     ["units"] = {
         [1] = {
             ["unitId"] = 300,
-            ["name"] = "SA-10-CP",
-            ["type"] = "S-300PS 54K6 cp",
+            ["name"] = "SA-10-TR",
+            ["type"] = "S-300PS 5H63C 30H6_tr",
             ["skill"] = "High",
-            ["x"] = -150000,
+            ["x"] = -150000,  -- Flap Lid at the center
             ["y"] = 550000,
-            ["heading"] = 0,
+            ["heading"] = 0,  -- Facing the threat to the north
             ["playerCanDrive"] = false,
         },
         [2] = {
@@ -336,18 +336,18 @@ Example group definition:
             ["name"] = "SA-10-SR",
             ["type"] = "S-300PS 40B6MD sr",
             ["skill"] = "High",
-            ["x"] = -150200,
-            ["y"] = 550200,
+            ["x"] = -154000,  -- 4 km south, behind the battery
+            ["y"] = 550000,
             ["heading"] = 0,
             ["playerCanDrive"] = false,
         },
         [3] = {
             ["unitId"] = 302,
-            ["name"] = "SA-10-TR",
-            ["type"] = "S-300PS 5H63C 30H6_tr",
+            ["name"] = "SA-10-CP",
+            ["type"] = "S-300PS 54K6 cp",
             ["skill"] = "High",
-            ["x"] = -150000,
-            ["y"] = 550500,
+            ["x"] = -150103,  -- 300 m west-southwest
+            ["y"] = 549718,
             ["heading"] = 0,
             ["playerCanDrive"] = false,
         },
@@ -356,9 +356,9 @@ Example group definition:
             ["name"] = "SA-10-LN1",
             ["type"] = "S-300PS 5P85C ln",
             ["skill"] = "High",
-            ["x"] = -148500,  -- 1.5 km north
-            ["y"] = 550000,
-            ["heading"] = 3.14159,
+            ["x"] = -148590,  -- 1.5 km north-northeast
+            ["y"] = 550513,
+            ["heading"] = 0,
             ["playerCanDrive"] = false,
         },
         [5] = {
@@ -366,8 +366,8 @@ Example group definition:
             ["name"] = "SA-10-LN2",
             ["type"] = "S-300PS 5P85C ln",
             ["skill"] = "High",
-            ["x"] = -151500,  -- 1.5 km south
-            ["y"] = 550000,
+            ["x"] = -150752,  -- 2.2 km east-southeast
+            ["y"] = 552067,
             ["heading"] = 0,
             ["playerCanDrive"] = false,
         },
@@ -376,9 +376,9 @@ Example group definition:
             ["name"] = "SA-10-LN3",
             ["type"] = "S-300PS 5P85D ln",
             ["skill"] = "High",
-            ["x"] = -150000,
-            ["y"] = 551500,  -- 1.5 km east
-            ["heading"] = 3.14159,
+            ["x"] = -151128,  -- 1.2 km south-southwest
+            ["y"] = 549590,
+            ["heading"] = 0,
             ["playerCanDrive"] = false,
         },
         [7] = {
@@ -386,8 +386,8 @@ Example group definition:
             ["name"] = "SA-10-LN4",
             ["type"] = "S-300PS 5P85D ln",
             ["skill"] = "High",
-            ["x"] = -150000,
-            ["y"] = 548500,  -- 1.5 km west
+            ["x"] = -149111,  -- 2.6 km west-northwest
+            ["y"] = 547557,
             ["heading"] = 0,
             ["playerCanDrive"] = false,
         },
