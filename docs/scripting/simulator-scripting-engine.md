@@ -29,17 +29,17 @@ DCS scripts are written in Lua, a scripting language that many games use for mod
 
 DCS World runs Lua scripts in two separate environments: mission scripts and server hooks. This document covers mission scripts.
 
-**Mission scripts** are stored in a mission's `.miz` file, and they run while that mission runs. Mission scripts work with the game world: units, groups, events, triggers, and the F10 map. By default, mission scripts cannot access the filesystem or operating system, because a mission downloaded from the internet runs its scripts automatically.
+**Mission scripts** are stored in a mission's `.miz` file. A mission runs each script from the place where the Mission Editor attached it, such as the initialization script or a trigger action (see [Adding Scripts to Missions](#adding-scripts-to-missions)). After the script returns, its global variables keep their values, and DCS keeps calling its event handlers and scheduled functions, until the mission ends. Mission scripts work with the game world: units, groups, events, triggers, and the F10 map. Mission scripts cannot access the filesystem or operating system unless the scripting environment is [desanitized](#standard-library-availability).
 
-**Server hooks** are Lua files in the `Scripts/Hooks` folder in the DCS Saved Games directory. DCS loads them at startup, and they keep running as missions load and end. Hooks can access the filesystem and operating system. Multiplayer servers use hooks to manage players, chat, and mission rotation. See [Server Hooks](reference/hooks/server-hooks.md).
+**Server hooks** are Lua files in the `Scripts/Hooks` folder in the DCS Saved Games directory. DCS loads them when the executable starts and keeps them loaded as missions load and end. Hooks can access the filesystem and operating system. Multiplayer servers use hooks to manage players, chat, and mission rotation. See [Server Hooks](reference/hooks/server-hooks.md).
 
-Use a mission script for behavior specific to one mission. Use a server hook for behavior that applies to every mission on a server, or that needs the filesystem or operating system.
+Use a mission script for behavior specific to one mission. Use a server hook for behavior that applies to every mission on a server.
 
 The two environments do not share variables, and most functions are available in only one of them. Most of this documentation, including the `coalition`, `trigger`, and `world` singletons, applies only to mission scripts. The [Available APIs](reference/hooks/server-hooks.md#available-apis) table lists which APIs each environment can call.
 
 ## Standard Library Availability
 
-Mission scripts have access to most of the Lua standard library, including `math`, `string`, and `table`. Missions are shared online and downloaded from multiplayer servers, and their scripts run without any prompt, so a malicious mission could harm the computer that runs it. To prevent this, `Scripts/MissionScripting.lua` sets six globals to `nil` before any mission script runs: `io`, `lfs`, `os`, `require`, `loadlib`, and `package`. Without `io`, `lfs` (LuaFileSystem), and `os`, a script cannot read, write, or delete files, or start other programs through the operating system shell. Without `require`, `loadlib`, and `package`, a script cannot load Lua modules or DLLs.
+Mission scripts have access to most of the Lua standard library, including `math`, `string`, and `table`. Missions are shared online and downloaded from multiplayer servers, and their scripts run without prompting the user for permission, so a malicious mission could attempt to harm the computer that runs it. To prevent this, `Scripts/MissionScripting.lua` sets six globals to `nil` before any mission script runs: `io`, `lfs`, `os`, `require`, `loadlib`, and `package`. Without `io`, `lfs` (LuaFileSystem), and `os`, a script cannot read, write, or delete files, or start other programs through the operating system shell. Without `require`, `loadlib`, and `package`, a script cannot load Lua modules or DLLs.
 
 Server hooks have full access to `io`, `lfs`, `os`, and `debug`. See [Server Hooks](reference/hooks/server-hooks.md).
 
@@ -419,17 +419,16 @@ Reference pages are in [reference/](reference/).
 
 ### Classes
 
-| Class                                                    | Description                                           |
-| -------------------------------------------------------- | ----------------------------------------------------- |
-| [Object](reference/classes/object.md)                    | Base class for all game objects                       |
-| [CoalitionObject](reference/classes/coalition-object.md) | Extends Object with coalition and country information |
-| [Unit](reference/classes/unit.md)                        | Aircraft, vehicles, ships, and structures             |
-| [Group](reference/classes/group.md)                      | Collections of units                                  |
-| [Airbase](reference/classes/airbase.md)                  | Airports, FARPs, and carriers                         |
-| [StaticObject](reference/classes/static-object.md)       | Non-moving objects (buildings, cargo, decorations)    |
-| [Weapon](reference/classes/weapon.md)                    | Weapons in flight (missiles, bombs, rockets)          |
-| [Controller](reference/classes/controller.md)            | AI control interface for issuing tasks and commands   |
-| [Spot](reference/classes/spot.md)                        | Laser and infrared designator spots                   |
+| Class                                              | Description                                         |
+| -------------------------------------------------- | --------------------------------------------------- |
+| [Object](reference/classes/object.md)              | Base class for all game objects                     |
+| [Unit](reference/classes/unit.md)                  | Aircraft, vehicles, ships, and structures           |
+| [Group](reference/classes/group.md)                | Collections of units                                |
+| [Airbase](reference/classes/airbase.md)            | Airports, FARPs, and carriers                       |
+| [StaticObject](reference/classes/static-object.md) | Non-moving objects (buildings, cargo, decorations)  |
+| [Weapon](reference/classes/weapon.md)              | Weapons in flight (missiles, bombs, rockets)        |
+| [Controller](reference/classes/controller.md)      | AI control interface for issuing tasks and commands |
+| [Spot](reference/classes/spot.md)                  | Laser and infrared designator spots                 |
 
 ### Events
 

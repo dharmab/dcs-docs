@@ -50,18 +50,10 @@ DCS AI aircraft are poor at fuel management. They fly at inefficient throttle se
 
 AI pilots set to Ace skill are highly consistent, which makes them feel robotic and predictable after a few engagements. Mixing or randomizing skill levels among enemy flights makes combat less formulaic. Stick to the upper skill tiers, though. At lower skill levels, AI will sometimes stop maneuvering or make suicidal decisions mid-fight, which breaks immersion instead of making the fight easier.
 
-## Known Crashes
-
-Helicopter sling-loading can crash the game, especially in multiplayer.[^sling-crash] Consider a simulated alternative (hover-based loading without physics) for stability.
-
-Missions with F-16C Block 50 aircraft using datalink have crashed dedicated servers. Re-saving the mission in the Mission Editor after any change appears to fix it.
-
 ## References
 
 [^unit-limits]: Posters in the DCS forum thread [Maximum units for a mission?](https://forum.dcs.world/topic/132003-maximum-units-for-a-mission/) put the practical ceiling for mission stability at 800-1,000 units.
 
 [^newell]: Gabe Newell in [Half-Life: 25th Anniversary Documentary](https://youtu.be/TbZ3HzvFEto?t=940), published by Valve on November 17, 2023, at 15:40-17:02. The quote is from the video's captions.
-
-[^sling-crash]: DCS forum bug reports [MT Multicrew massive sling load bug](https://forum.dcs.world/topic/333203-mt-multicrew-massive-sling-load-bug) and [MP server crash when cargo destroyed whilst hooked](https://forum.dcs.world/topic/369271-mp-server-crash-when-cargo-destroy-whilst-hooked).
 
 [^skyeye]: SkyEye is a self-hostable GCI bot that uses voice recognition and proper brevity. See the [SkyEye GitHub repository](https://github.com/dharmab/skyeye) and the [DCS Forums announcement thread](https://forum.dcs.world/topic/345389-skyeye-ai-powered-gci-bot-talk-to-your-awacs-over-srs/).

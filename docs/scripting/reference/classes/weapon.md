@@ -2,7 +2,7 @@
 
 A Weapon object is a weapon in flight, such as a missile, bomb, rocket, or shell.
 
-Inherits from: [Object](object.md), [CoalitionObject](coalition-object.md)
+Inherits from: [Object](object.md)
 
 You obtain Weapon objects through events, particularly the `S_EVENT_SHOT` event.
 
@@ -67,6 +67,5 @@ The `weapon:getTarget` method returns the weapon's target.
 ## See Also
 
 - [object](object.md) - Base class methods
-- [coalition-object](coalition-object.md) - Coalition and country methods
 - [unit](unit.md) - Unit class (weapon launcher)
 - [events](../events/events.md) - S_EVENT_SHOT and weapon-related events

@@ -581,11 +581,11 @@ function coalition.getServiceProviders(coalitionID, serviceType) end
 ---@return table
 function coalition.getStaticObjects(coalitionID) end
 
--- docs/scripting/reference/classes/coalition-object.md
+-- docs/scripting/reference/classes/object.md
 ---@return number
 function CoalitionObject:getCoalition() end
 
--- docs/scripting/reference/classes/coalition-object.md
+-- docs/scripting/reference/classes/object.md
 ---@return number
 function CoalitionObject:getCountry() end
 

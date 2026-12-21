@@ -2,7 +2,7 @@
 
 A StaticObject is a non-moving object placed in the mission, such as a building, cargo, or decoration.
 
-Inherits from: [Object](object.md), [CoalitionObject](coalition-object.md)
+Inherits from: [Object](object.md)
 
 `StaticObject.getByName("name")` and `coalition.getStaticObjects(coalitionID)` (all static objects of a coalition) return StaticObject objects.
 
@@ -33,5 +33,4 @@ The `staticObject:getLife` method returns the object's current hit points.
 ## See Also
 
 - [object](object.md) - Base class methods
-- [coalition-object](coalition-object.md) - Coalition and country methods
 - [coalition](../singletons/coalition.md) - Static object spawning and queries
