@@ -8,13 +8,12 @@
 | [55G6 EWR](55g6-ewr.md)                                 | 1            |
 | [5p73 s-125 ln](5p73-s-125-ln.md)                       | 9            |
 | [A-10A](a-10a.md)                                       | 41           |
-| [A-10C](a-10c.md)                                       | 41           |
 | [A-10C-2019-CPT](a-10c-2019-cpt.md)                     | 1            |
 | [A-10C-2020-CPT](a-10c-2020-cpt.md)                     | 2            |
 | [A-10CII](a-10cii.md)                                   | 13           |
 | [a-50](a-50.md)                                         | 2            |
 | [A10C-CPT](a10c-cpt.md)                                 | 1            |
-| [A6E](a6e.md)                                           | 0            |
+| A6E                                                     | 0            |
 | [aav7](aav7.md)                                         | 5            |
 | [ah-1w](ah-1w.md)                                       | 5            |
 | [ah-64a](ah-64a.md)                                     | 6            |
@@ -47,7 +46,7 @@
 | [CH-47F](ch-47f.md)                                     | 10           |
 | [ch-53e](ch-53e.md)                                     | 1            |
 | [challenger2](challenger2.md)                           | 2            |
-| [Christen Eagle II](christen-eagle-ii.md)               | 0            |
+| Christen Eagle II                                       | 0            |
 | [Cockpit-c-101CC](cockpit-c-101cc.md)                   | 1            |
 | [Cockpit-c-101EB](cockpit-c-101eb.md)                   | 2            |
 | [Cockpit-Ka-50_3](cockpit-ka-50_3.md)                   | 2            |
@@ -76,22 +75,16 @@
 | [e-3a](e-3a.md)                                         | 2            |
 | [f-111f](f-111f.md)                                     | 1            |
 | [f-117a](f-117a.md)                                     | 1            |
-| [f-14a](f-14a.md)                                       | 10           |
-| [F-14A-135-GR](f-14a-135-gr.md)                         | 0            |
-| [F-14A-135-GR-Early](f-14a-135-gr-early.md)             | 0            |
-| [F-14A-95-GR](f-14a-95-gr.md)                           | 0            |
-| [f-14b](f-14b.md)                                       | 0            |
+| F-14A-135-GR                                            | 0            |
+| F-14A-135-GR-Early                                      | 0            |
+| F-14A-95-GR                                             | 0            |
+| f-14b                                                   | 0            |
 | [F-15C](f-15c.md)                                       | 11           |
 | [F-15E](f-15e.md)                                       | 3            |
 | [F-15E-CPT](f-15e-cpt.md)                               | 2            |
-| [F-15ESE](f-15ese.md)                                   | 0            |
-| [f-16a](f-16a.md)                                       | 2            |
-| [f-16a mlu](f-16a-mlu.md)                               | 5            |
-| [f-16c bl.50](f-16c-bl.50.md)                           | 10           |
-| [f-16c bl.52d](f-16c-bl.52d.md)                         | 12           |
+| F-15ESE                                                 | 0            |
 | [F-16C_50](f-16c_50.md)                                 | 1            |
-| [f-4e](f-4e.md)                                         | 3            |
-| [F-4E-45MC](f-4e-45mc.md)                               | 0            |
+| F-4E-45MC                                               | 0            |
 | [F-5E](f-5e.md)                                         | 4            |
 | [F-5E-3](f-5e-3.md)                                     | 60           |
 | [f-86f sabre](f-86f-sabre.md)                           | 13           |
@@ -99,10 +92,8 @@
 | [F14A_Early_Cockpit](f14a_early_cockpit.md)             | 1            |
 | [F14B_Cockpit](f14b_cockpit.md)                         | 1            |
 | [F4U-1D](f4u-1d.md)                                     | 1            |
-| [F4U-1D_CW](f4u-1d_cw.md)                               | 0            |
-| [f_a-18a](f_a-18a.md)                                   | 15           |
-| [f_a-18c](f_a-18c.md)                                   | 5            |
-| [FA-18C_hornet](fa-18c_hornet.md)                       | 0            |
+| F4U-1D_CW                                               | 0            |
+| FA-18C_hornet                                           | 0            |
 | [FARP Ammo Dump Coating](farp-ammo-dump-coating.md)     | 4            |
 | [FARP Fuel Depot](farp-fuel-depot.md)                   | 4            |
 | [FW-190A8](fw-190a8.md)                                 | 24           |
@@ -180,43 +171,42 @@
 | [mi-8mt](mi-8mt.md)                                     | 65           |
 | [MiG-15bis](mig-15bis.md)                               | 14           |
 | [MiG-19P](mig-19p.md)                                   | 13           |
-| [MiG-21Bis](mig-21bis.md)                               | 0            |
+| MiG-21Bis                                               | 0            |
 | [mig-23mld](mig-23mld.md)                               | 5            |
 | [mig-25pd](mig-25pd.md)                                 | 2            |
 | [mig-25rbt](mig-25rbt.md)                               | 2            |
 | [mig-27k](mig-27k.md)                                   | 2            |
 | [MiG-29-Fulcrum](mig-29-fulcrum.md)                     | 16           |
-| [mig-29a](mig-29a.md)                                   | 14           |
 | [mig-29g](mig-29g.md)                                   | 1            |
 | [mig-29k](mig-29k.md)                                   | 10           |
 | [mig-29s](mig-29s.md)                                   | 19           |
 | [mig-31](mig-31.md)                                     | 3            |
 | [mirage 2000-5](mirage-2000-5.md)                       | 7            |
-| [Mirage-F1AD](mirage-f1ad.md)                           | 0            |
-| [Mirage-F1AZ](mirage-f1az.md)                           | 0            |
-| [Mirage-F1B](mirage-f1b.md)                             | 0            |
-| [Mirage-F1BD](mirage-f1bd.md)                           | 0            |
-| [Mirage-F1BE](mirage-f1be.md)                           | 0            |
-| [Mirage-F1BQ](mirage-f1bq.md)                           | 0            |
-| [Mirage-F1C](mirage-f1c.md)                             | 0            |
-| [Mirage-F1C-200](mirage-f1c-200.md)                     | 0            |
-| [Mirage-F1CE](mirage-f1ce.md)                           | 0            |
-| [Mirage-F1CG](mirage-f1cg.md)                           | 0            |
-| [Mirage-F1CH](mirage-f1ch.md)                           | 0            |
-| [Mirage-F1CJ](mirage-f1cj.md)                           | 0            |
-| [Mirage-F1CK](mirage-f1ck.md)                           | 0            |
-| [Mirage-F1CR](mirage-f1cr.md)                           | 0            |
-| [Mirage-F1CT](mirage-f1ct.md)                           | 0            |
-| [Mirage-F1CZ](mirage-f1cz.md)                           | 0            |
-| [Mirage-F1DDA](mirage-f1dda.md)                         | 0            |
-| [Mirage-F1ED](mirage-f1ed.md)                           | 0            |
-| [Mirage-F1EDA](mirage-f1eda.md)                         | 0            |
-| [Mirage-F1EE](mirage-f1ee.md)                           | 0            |
-| [Mirage-F1EH](mirage-f1eh.md)                           | 0            |
-| [Mirage-F1EQ](mirage-f1eq.md)                           | 0            |
-| [Mirage-F1JA](mirage-f1ja.md)                           | 0            |
-| [Mirage-F1M-CE](mirage-f1m-ce.md)                       | 0            |
-| [Mirage-F1M-EE](mirage-f1m-ee.md)                       | 0            |
+| Mirage-F1AD                                             | 0            |
+| Mirage-F1AZ                                             | 0            |
+| Mirage-F1B                                              | 0            |
+| Mirage-F1BD                                             | 0            |
+| Mirage-F1BE                                             | 0            |
+| Mirage-F1BQ                                             | 0            |
+| Mirage-F1C                                              | 0            |
+| Mirage-F1C-200                                          | 0            |
+| Mirage-F1CE                                             | 0            |
+| Mirage-F1CG                                             | 0            |
+| Mirage-F1CH                                             | 0            |
+| Mirage-F1CJ                                             | 0            |
+| Mirage-F1CK                                             | 0            |
+| Mirage-F1CR                                             | 0            |
+| Mirage-F1CT                                             | 0            |
+| Mirage-F1CZ                                             | 0            |
+| Mirage-F1DDA                                            | 0            |
+| Mirage-F1ED                                             | 0            |
+| Mirage-F1EDA                                            | 0            |
+| Mirage-F1EE                                             | 0            |
+| Mirage-F1EH                                             | 0            |
+| Mirage-F1EQ                                             | 0            |
+| Mirage-F1JA                                             | 0            |
+| Mirage-F1M-CE                                           | 0            |
+| Mirage-F1M-EE                                           | 0            |
 | [mlrs](mlrs.md)                                         | 9            |
 | [Molniya](molniya.md)                                   | 3            |
 | [MQ-9 Reaper](mq-9-reaper.md)                           | 5            |
@@ -234,7 +224,7 @@
 | [Patriot str](patriot-str.md)                           | 5            |
 | [perry](perry.md)                                       | 10           |
 | [PLZ05](plz05.md)                                       | 3            |
-| [QF-4E](qf-4e.md)                                       | 0            |
+| QF-4E                                                   | 0            |
 | [rls-37](rls-37.md)                                     | 5            |
 | [roland ads](roland-ads.md)                             | 1            |
 | [roland radar](roland-radar.md)                         | 1            |

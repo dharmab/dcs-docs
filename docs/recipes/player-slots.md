@@ -674,7 +674,7 @@ When adding player slots, verify:
 
 - [Mission File Schema](../mission/mission-file-schema.md) - Complete schema reference
 - [Mission Editor Guide](../mission-editor.md) - GUI-based mission creation
-- [Aircraft Reference](../units/planes.md) - Aircraft type strings and loadouts
+- [Aircraft Reference](../units/planes/index.md) - Aircraft type strings and loadouts
 - [Dynamic Spawn Guide](https://forum.dcs.world/topic/352814-dynamic-spawn-guide/) - ED's guide on the DCS forum
 
 ## References

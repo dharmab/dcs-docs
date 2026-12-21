@@ -215,8 +215,13 @@ def generate_index_markdown(entries: dict[str, LiveryEntry]) -> str:
     # Sort entries alphabetically
     for entry_name in sorted(entries.keys(), key=str.lower):
         entry = entries[entry_name]
-        filename = entry_name.lower().replace(" ", "-") + ".md"
-        lines.append(f"| [{entry_name}]({filename}) | {len(entry.liveries)} |")
+        count = len(entry.liveries)
+        # write_output writes no page for an entry without liveries
+        if count == 0:
+            lines.append(f"| {entry_name} | 0 |")
+        else:
+            filename = sanitize_filename(entry_name)
+            lines.append(f"| [{entry_name}]({filename}) | {count} |")
 
     lines.append("")
     return "\n".join(lines)

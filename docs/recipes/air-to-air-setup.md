@@ -847,7 +847,7 @@ The [Dynamic Air Intercept Script](air-intercept-script.md) recipe contains exam
 
 Before finalizing air-to-air configuration, verify:
 
-- [ ] Aircraft type is fighter-capable (check its tasks in the [Aircraft Reference](../units/planes.md))
+- [ ] Aircraft type is fighter-capable (check its tasks in the [Aircraft Reference](../units/planes/index.md))
 - [ ] ROE is appropriate for mission type (not WEAPON_HOLD)
 - [ ] EngageTargets includes `"Air"` in targetTypes
 - [ ] PROHIBIT_AA option is not set to true
@@ -903,5 +903,5 @@ Before finalizing air-to-air configuration, verify:
 - [AI Commands Reference](../scripting/reference/ai/commands.md) - Instant AI commands
 - [Dynamic Air Intercept Script](air-intercept-script.md) - Scripted spawning system
 - [AWACS Setup](awacs-setup.md) - Early warning and datalink configuration
-- [Aircraft Reference](../units/planes.md) - Aircraft types and loadouts
+- [Aircraft Reference](../units/planes/index.md) - Aircraft types and loadouts
 - [Mission Design Wisdom](../wisdom.md) - Difficulty balancing guidance
