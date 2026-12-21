@@ -67,8 +67,6 @@
 | ARCO 1-1 | KC-135MPRS | Basket   | 270.1 AM | 101X  | 8      |
 | ARCO 2-1 | S-3B       | Recovery | 270.3 AM | 103X  | 9      |
 
-DCS shows ARCO 1-1 (KC-135MPRS) and ARCO 2-1 (S-3B) both as Arco 1 in the radio menu.
-
 ## CVN-74 Stennis
 
 254.7 AM, TACAN 74X STN, ICLS 4, Link 4 336.0, ACLS

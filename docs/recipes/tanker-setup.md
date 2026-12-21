@@ -901,7 +901,7 @@ For BLUEFOR tankers, use the three-element array callsign format:
 | Arco          | 2         | `[1]=2, [2]=1, [3]=1` → "Arco 11"   |
 | Shell         | 3         | `[1]=3, [2]=1, [3]=1` → "Shell 11"  |
 
-DCS has only three tanker callsign names. A mission with more than three tankers must reuse a name with a different flight number (`[2]`), such as "Arco 21". A known DCS multiplayer bug can label every tanker that shares a name with the same callsign in the F10 radio menu (for example, Arco 11 and Arco 21 both shown as "Arco 11"). Separately, VAICOM recognizes only the base name.
+DCS has only three tanker callsign names. A mission with more than three tankers must reuse a name with a different flight number (`[2]`), such as "Arco 21".
 
 ### Russian Callsigns (Numeric Format)
 
