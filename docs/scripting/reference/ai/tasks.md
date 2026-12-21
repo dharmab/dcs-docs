@@ -183,7 +183,7 @@ local orbit = {
   - `width` (number): Distance in meters between the hot leg and the return leg, which is also the diameter of the end turns. A narrower width means a steeper bank. See [Track Width](../../../recipes/tanker-setup.md#track-width).
   - `clockWise` (boolean): Turn right (clockwise) instead of left. Defaults to `false`.
 
-#### Anchored pattern geometry
+#### Anchored Pattern Geometry
 
 An Anchored orbit is an oval with two straight legs joined by 180° turns:
 

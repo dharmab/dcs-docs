@@ -37,37 +37,37 @@ The `by_display_name` index maps to arrays because multiple CLSIDs can share the
 
 ## jq Examples
 
-### Find CLSIDs for a weapon by display name
+### Find CLSIDs for a Weapon by Display Name
 
 ```bash
 jq '.by_display_name["GBU-24"]' docs/data/clsid-lookup.json
 ```
 
-### Find display name for a CLSID
+### Find Display Name for a CLSID
 
 ```bash
 jq '.by_clsid["{BRU-32 GBU-24}"].displayName' docs/data/clsid-lookup.json
 ```
 
-### List all weapons containing "Maverick" (case-insensitive)
+### List All Weapons Containing "Maverick" (Case-Insensitive)
 
 ```bash
 jq '.by_display_name | keys | map(select(test("Maverick"; "i")))' docs/data/clsid-lookup.json
 ```
 
-### Get all CLSIDs for bombs (category 1)
+### Get All CLSIDs for Bombs (Category 1)
 
 ```bash
 jq '[.by_clsid | to_entries[] | select(.value.category == 1) | .key]' docs/data/clsid-lookup.json
 ```
 
-### Find all weapons from a specific module
+### Find All Weapons from a Specific Module
 
 ```bash
 jq '[.by_clsid | to_entries[] | select(.value.origin | test("Heatblur")) | {clsid: .key, name: .value.displayName}]' docs/data/clsid-lookup.json
 ```
 
-### Count weapons by category
+### Count Weapons by Category
 
 ```bash
 jq '[.by_clsid | to_entries[] | .value.category] | group_by(.) | map({category: .[0], count: length})' docs/data/clsid-lookup.json
