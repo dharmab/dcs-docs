@@ -670,6 +670,6 @@ Before finalizing the CSG setup, verify:
 
 - [Mission File Schema](../mission/mission-file-schema.md) - Complete mission file reference
 - [Sea Units](../units/sea.md) - Naval unit type strings and capabilities
-- [Helicopters](../units/helicopters.md) - Helicopter unit type strings
+- [Helicopters](../units/helicopters/index.md) - Helicopter unit type strings
 - [AI Commands](../scripting/reference/ai/commands.md) - ActivateBeacon, ActivateICLS reference
 - [AI Enums](../scripting/reference/enums/ai.md) - Beacon type and system constants

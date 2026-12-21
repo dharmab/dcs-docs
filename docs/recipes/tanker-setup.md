@@ -1013,4 +1013,4 @@ Before finalizing the tanker setup, verify:
 - [AI Tasks](../scripting/reference/ai/tasks.md) - Tanker task reference
 - [AI Commands](../scripting/reference/ai/commands.md) - ActivateBeacon, SetUnlimitedFuel reference
 - [AI Enums](../scripting/reference/enums/ai.md) - Beacon type and system constants
-- [Planes](../units/planes.md) - Tanker aircraft specifications
+- [Planes](../units/planes/index.md) - Tanker aircraft specifications

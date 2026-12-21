@@ -797,6 +797,6 @@ Before finalizing JTAC setup:
 ## See Also
 
 - [Ground Units Reference](../units/ground.md) - Complete list of ground unit type strings
-- [Aircraft Reference](../units/planes.md) - UAV specifications and capabilities
+- [Aircraft Reference](../units/planes/index.md) - UAV specifications and capabilities
 - [Communications Plan](./comm-plan.md) - Standard frequency allocations
 - [Mission File Schema](../mission/mission-file-schema.md) - Full mission file structure reference
