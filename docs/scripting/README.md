@@ -34,17 +34,16 @@ Singletons are global objects whose functions act on the game:
 
 Classes are the types of game objects:
 
-| Class                                                    | Description                                   |
-| -------------------------------------------------------- | --------------------------------------------- |
-| [Unit](reference/classes/unit.md)                        | Aircraft, helicopters, ground vehicles, ships |
-| [Group](reference/classes/group.md)                      | Collections of units                          |
-| [Object](reference/classes/object.md)                    | Base class for all game objects               |
-| [CoalitionObject](reference/classes/coalition-object.md) | Objects with coalition affiliation            |
-| [StaticObject](reference/classes/static-object.md)       | Non-moving scenery elements                   |
-| [Airbase](reference/classes/airbase.md)                  | Airports, FARPs, and carriers                 |
-| [Weapon](reference/classes/weapon.md)                    | Missiles, bombs, and projectiles              |
-| [Controller](reference/classes/controller.md)            | AI behavior control interface                 |
-| [Spot](reference/classes/spot.md)                        | Laser and IR designators                      |
+| Class                                              | Description                                   |
+| -------------------------------------------------- | --------------------------------------------- |
+| [Unit](reference/classes/unit.md)                  | Aircraft, helicopters, ground vehicles, ships |
+| [Group](reference/classes/group.md)                | Collections of units                          |
+| [Object](reference/classes/object.md)              | Base class for all game objects               |
+| [StaticObject](reference/classes/static-object.md) | Non-moving scenery elements                   |
+| [Airbase](reference/classes/airbase.md)            | Airports, FARPs, and carriers                 |
+| [Weapon](reference/classes/weapon.md)              | Missiles, bombs, and projectiles              |
+| [Controller](reference/classes/controller.md)      | AI behavior control interface                 |
+| [Spot](reference/classes/spot.md)                  | Laser and IR designators                      |
 
 ### AI System
 

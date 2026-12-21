@@ -2,7 +2,7 @@
 
 An Airbase object is an airport, a FARP (Forward Arming and Refueling Point), or a ship with a flight deck.
 
-Inherits from: [Object](object.md), [CoalitionObject](coalition-object.md)
+Inherits from: [Object](object.md)
 
 `Airbase.getByName("name")`, `coalition.getAirbases(coalitionID)` (all airbases of a coalition), and `world.getAirbases()` (all airbases) return Airbase objects.
 
@@ -175,6 +175,5 @@ The `airbase:getWarehouse` method returns the airbase's warehouse (logistics) ob
 ## See Also
 
 - [object](object.md) - Base class methods
-- [coalition-object](coalition-object.md) - Coalition and country methods
 - [coalition](../singletons/coalition.md) - Airbase queries by coalition
 - [world](../singletons/world.md) - World airbase queries

@@ -2,7 +2,7 @@
 
 A Unit object is a controllable unit: an aircraft, helicopter, ground vehicle, ship, or armed structure.
 
-Inherits from: [Object](object.md), [CoalitionObject](coalition-object.md)
+Inherits from: [Object](object.md)
 
 `Unit.getByName("name")` (Mission Editor name) and `group:getUnits()` return Unit objects, and `event.initiator` contains the unit that caused an event.
 
@@ -256,7 +256,6 @@ unit:enableEmission(false)
 ## See Also
 
 - [object](object.md) - Base class methods
-- [coalition-object](coalition-object.md) - Coalition and country methods
 - [group](group.md) - Group class
 - [controller](controller.md) - AI control interface
 - [events](../events/events.md) - Unit-related events

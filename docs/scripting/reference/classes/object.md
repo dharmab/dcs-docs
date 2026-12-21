@@ -196,11 +196,45 @@ else
 end
 ```
 
+## object:getCoalition
+
+```lua
+number object:getCoalition()
+```
+
+The `object:getCoalition` method returns the object's coalition.
+
+> ℹ️ Only Unit, StaticObject, Weapon, and Airbase objects have this method.
+
+**Returns:** A coalition value from `coalition.side`. The value is 0 for neutral, 1 for red, or 2 for blue.
+
+```lua
+if unit:getCoalition() == coalition.side.BLUE then
+    env.info("Friendly unit")
+end
+```
+
+## object:getCountry
+
+```lua
+number object:getCountry()
+```
+
+The `object:getCountry` method returns the object's country.
+
+> ℹ️ Only Unit, StaticObject, Weapon, and Airbase objects have this method.
+
+**Returns:** A country ID from the `country.id` enum.
+
+```lua
+local countryID = unit:getCountry()
+```
+
 ## See Also
 
-- [coalition-object](coalition-object.md) - Coalition and country information (extends Object)
-- [unit](unit.md) - Unit class (extends CoalitionObject)
-- [static-object](static-object.md) - Static object class (extends CoalitionObject)
-- [weapon](weapon.md) - Weapon class (extends CoalitionObject)
-- [airbase](airbase.md) - Airbase class (extends CoalitionObject)
+- [unit](unit.md) - Unit class (extends Object)
+- [static-object](static-object.md) - Static object class (extends Object)
+- [weapon](weapon.md) - Weapon class (extends Object)
+- [airbase](airbase.md) - Airbase class (extends Object)
+- [Coalition Enums](../enums/coalition.md) - Coalition and country identifiers
 - [Coordinate Types](../types/coordinates.md) - Vec3 and Position3 coordinate systems

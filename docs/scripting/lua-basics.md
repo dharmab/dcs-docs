@@ -2,7 +2,7 @@
 
 This document covers enough [Lua](https://www.lua.org/about.html) to start writing DCS World scripts.
 
-DCS uses Lua 5.1. Features from newer versions of the language are not available.
+> ℹ️ DCS uses Lua 5.1. Features from newer versions of the language are not available.
 
 ## Variables and Basic Types
 
@@ -15,7 +15,7 @@ local isAlive = true                -- a boolean (true or false)
 local target = nil                  -- nil means "no value" or "nothing"
 ```
 
-Lua 5.1 has one number type for integers and floats. Strings use single or double quotes.
+Lua 5.1 has one number type for both integers and floats. Strings use single or double quotes.
 
 ## Tables
 
@@ -50,7 +50,7 @@ local unit = {
 local description = unit["unit name"]    -- bracket access required
 ```
 
-Brackets also take a variable:
+In bracket notation, the key can be any expression, such as a variable:
 
 ```lua
 local key = "fuel"
@@ -63,6 +63,23 @@ Entries can be added and changed at any time:
 aircraft.speed = 450          -- adds a new key
 aircraft.fuel = 0.50          -- updates existing value
 ```
+
+As an object (a table with data and functions that act on it):
+
+```lua
+local flight = {
+    callsign = "Enfield 1",
+    fuel = 0.75,
+}
+
+function flight:isBingo()
+    return self.fuel < 0.2
+end
+
+local bingo = flight:isBingo()   -- false
+```
+
+A function defined with a colon (`flight:isBingo`) receives the table as a hidden first parameter named `self`. Calling it with a colon (`flight:isBingo()`) passes the table as that parameter. `flight:isBingo()` is the same as `flight.isBingo(flight)`. The DCS API uses colon calls for methods on objects, such as `unit:getFuel()`.
 
 ## Control Structures
 
@@ -82,7 +99,7 @@ end
 
 The `elseif` and `else` branches are optional.
 
-Lua's boolean logic uses `and`, `or`, and `not` (not `&&`, `||`, `!`):
+Lua's boolean logic uses `and`, `or`, and `not`:
 
 ```lua
 if isAlive and altitude > 1000 then

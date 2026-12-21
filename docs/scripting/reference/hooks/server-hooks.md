@@ -31,7 +31,6 @@ Server hooks differ from mission scripting (the SSE) in several important ways:
 | [`coord`](../singletons/coord.md)                      |           Yes           |                         No                          |
 | [`missionCommands`](../singletons/mission-commands.md) |           Yes           |                         No                          |
 | [`Object`](../classes/object.md)                       |           Yes           |                         No                          |
-| [`CoalitionObject`](../classes/coalition-object.md)    | Methods only; no global |                         No                          |
 | [`Unit`](../classes/unit.md)                           |           Yes           |                         No                          |
 | [`Group`](../classes/group.md)                         |           Yes           |                         No                          |
 | [`Airbase`](../classes/airbase.md)                     |           Yes           |                         No                          |
