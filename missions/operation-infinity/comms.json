@@ -373,7 +373,6 @@
       "carrierCapableOnly": true
     }
   ],
-  "tankerNote": "DCS shows ARCO 1-1 (KC-135MPRS) and ARCO 2-1 (S-3B) both as Arco 1 in the radio menu.",
   "carrier": {
     "group": "CVN-74 Stennis",
     "name": "CVN-74 Stennis",

@@ -172,7 +172,6 @@ class Comms(TypedDict):
     channelLists: dict[str, list[str]]
     aircraft: dict[str, AircraftSpec]
     tankers: list[TankerSpec]
-    tankerNote: str
     carrier: CarrierSpec
     srsRadios: list[SrsRadio]
     eam: Eam
@@ -552,10 +551,6 @@ def render_card(
         out += ["## Tankers", ""]
         add_table(out, header, rows)
         out.append("")
-    # The radio menu lists both Arco tankers to every pilot, so every card with
-    # a probe tanker needs the note
-    if any(row[0].startswith("ARCO") for row in rows):
-        out += [plan.comms["tankerNote"], ""]
 
     # Only types that can recover aboard need the carrier
     if carrier_capable:

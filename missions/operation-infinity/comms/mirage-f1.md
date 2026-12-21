@@ -55,5 +55,3 @@
 | Callsign | Type       | Note   | Freq     | TACAN | Preset |
 | -------- | ---------- | ------ | -------- | ----- | ------ |
 | ARCO 1-1 | KC-135MPRS | Basket | 270.1 AM | 101X  | 8      |
-
-DCS shows ARCO 1-1 (KC-135MPRS) and ARCO 2-1 (S-3B) both as Arco 1 in the radio menu.
