@@ -39,7 +39,7 @@
   `mapResource`, every `mapResource` file exists, and no dictionary ID is
   greater than `maxDictId`
 
-## Errors and warnings
+## Errors and Warnings
 
 The checker accepts any mission that works in the game. A problem that a working
 mission can still have is a warning, not an error. Every mission shipped with

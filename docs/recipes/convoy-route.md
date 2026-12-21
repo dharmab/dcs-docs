@@ -536,7 +536,7 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 
 ## Convoy Composition Guidelines
 
-### Supply Convoy (6-10 vehicles)
+### Supply Convoy (6-10 Vehicles)
 
 ```
 [Lead Scout] → [Cargo Trucks x4-6] → [Fuel Truck] → [Tail Guard]
@@ -549,7 +549,7 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 | Fuel     | ATZ-10. A fuel truck burns when hit, which makes a good target. |
 | Tail     | ZSU-23-4 for air defense                                        |
 
-### Armored Column (4-8 vehicles)
+### Armored Column (4-8 Vehicles)
 
 ```
 [Recon] → [IFVs x2-4] → [Command] → [Air Defense]
@@ -562,7 +562,7 @@ Set the `heading` field to align with the road direction at the spawn point. A m
 | Command  | Tigr or BTR-80   |
 | Tail     | SA-9 or SA-13    |
 
-### Logistics Convoy (8-12 vehicles)
+### Logistics Convoy (8-12 Vehicles)
 
 ```
 [Escort] → [Cargo x4] → [Escort] → [Fuel x2] → [Cargo x4] → [Escort]

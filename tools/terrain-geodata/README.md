@@ -258,7 +258,7 @@ print(shapely.distance(roads, shapely.Point(z, x)).min())  # metres to the neare
 position of the place's label on the Mission Editor map. The list includes
 cities, villages and some landmarks.
 
-## Adding or updating terrains
+## Adding or Updating Terrains
 
 Re-run the export after installing a new terrain and after any DCS update that
 patches a terrain. `terrain.json` records the feature counts, land cover areas
