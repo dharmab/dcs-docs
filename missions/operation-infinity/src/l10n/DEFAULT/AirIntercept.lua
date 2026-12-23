@@ -22,7 +22,9 @@
 -- highest weight, followed by multirole fighters, then attack aircraft and
 -- trainers.
 --
--- A destroyed interceptor is not replaced for a random 5 to 13 minutes.
+-- A destroyed interceptor is not replaced for a random 5 to 13 minutes, and
+-- an airfield waits as long between waves. Small groups of players wait a
+-- quarter longer.
 --
 -- Interceptors start from parking. If a flight fails to take off, for example
 -- because of runway craters, its airfield is closed. A closed airfield retries
@@ -125,6 +127,13 @@ AirIntercept.config = {
     spawnCooldownMin = 5 * Measure.minute, -- Minimum seconds between spawns
     spawnCooldownMax = 13 * Measure.minute, -- Maximum seconds between spawns
     globalSpawnCooldown = 3 * Measure.minute, -- Minimum seconds between spawns from ANY airfield
+    -- Below this weighted player count, spawnCooldownMin and spawnCooldownMax
+    -- are multiplied by smallGroupCooldownScale. 5 is above two air
+    -- superiority fighters (4) and three multirole fighters (4.5), and below
+    -- four multirole fighters (6). A 2-player playtest (2026-12-22) found the
+    -- unscaled cooldown too hard; 4 or more players found it balanced.
+    smallGroupWeightedCount = 5,
+    smallGroupCooldownScale = 1.25,
     -- Intruders this close to the front airfield can launch on its fighters
     -- before they climb and form up. A CAP flies a racetrack (CAP lane) whose
     -- hot end is at missile range from the airfield, so its cold end is one
@@ -285,8 +294,8 @@ function AirIntercept:calculateWeightedPlayerCount()
     return weightedCount
 end
 
----Get the difficulty's maxAirborne, plus log2 of the weighted player count + 1,
----capped at MAX_AIRBORNE_CAP.
+---Get the difficulty's maxAirborne, plus log2 of the weighted player count,
+---capped at MAX_AIRBORNE_CAP. Weighted counts below 1 add nothing.
 ---@return integer
 function AirIntercept:calculateDynamicMaxAirborne()
     local MAX_AIRBORNE_CAP = 8
@@ -302,9 +311,29 @@ function AirIntercept:calculateDynamicMaxAirborne()
     end
 
     local weightedCount = self:calculateWeightedPlayerCount()
-    local dynamicMax = baseMax + math.floor(math.log(weightedCount + 1) / math.log(2))
+    -- log2 without +1, so two multirole players (3) add one interceptor and
+    -- four (6) add two. With log2(count + 1), both added two, and a 2-player
+    -- playtest (2026-12-22) found that too hard.
+    local playerBonus = math.floor(math.log(math.max(weightedCount, 1)) / math.log(2))
+    local dynamicMax = baseMax + playerBonus
 
     return math.min(dynamicMax, MAX_AIRBORNE_CAP)
+end
+
+---Get the range of an airfield's cooldown between waves, and of the delay
+---before a destroyed interceptor's slot is freed. Small groups of players get
+---a longer range.
+---@return integer minSeconds
+---@return integer maxSeconds
+function AirIntercept:spawnCooldownRange()
+    local cooldownMin = self.config.spawnCooldownMin
+    local cooldownMax = self.config.spawnCooldownMax
+    local isSmallGroup = self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount
+    if isSmallGroup then
+        local scale = self.config.smallGroupCooldownScale
+        return math.floor(cooldownMin * scale), math.floor(cooldownMax * scale)
+    end
+    return cooldownMin, cooldownMax
 end
 
 ---Get the number of interceptors in a wave against a number of intruders.
@@ -872,7 +901,7 @@ function AirIntercept:spawnInterceptors(part, targetUnit)
     end
 
     afState.lastSpawnTime = currentTime
-    afState.nextCooldownDuration = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
+    afState.nextCooldownDuration = math.random(self:spawnCooldownRange())
     afState.totalSpawned = afState.totalSpawned + 1
     self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
 
@@ -1177,7 +1206,7 @@ function AirIntercept:handleUnitDeath(unitName)
 end
 
 ---Remove a destroyed interceptor from the airborne count after a random
----delay between `config.spawnCooldownMin` and `config.spawnCooldownMax`, so
+---delay in `AirIntercept:spawnCooldownRange()`, so
 ---a kill does not free a slot for a replacement at once. Landed and stuck
 ---interceptors free their slots at once (`AirIntercept:handleUnitDeath`).
 ---@param unitName string "<groupName>-<N>"
@@ -1187,7 +1216,7 @@ function AirIntercept:handleUnitKilled(unitName)
         return
     end
 
-    local delay = math.random(self.config.spawnCooldownMin, self.config.spawnCooldownMax)
+    local delay = math.random(self:spawnCooldownRange())
     log.info("interceptor destroyed", {
         unit = unitName,
         slotFreesIn = delay,
