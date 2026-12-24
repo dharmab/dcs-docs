@@ -5,9 +5,7 @@ Documentation for AI agents building tools and content for DCS World.
 ## Layout
 
 - `docs/` - All documentation. `docs/README.md` is the index.
-- `tools/` - Python CLIs, each with its own `pyproject.toml` and README.
-  - `mission-check/` - Validates a mission directory or `.miz`: `uv run check-mission check --strict <path>`. Use `--strict` for missions in this repo.
-  - `pack-mission/` - Packs a mission directory into a `.miz`: `uv run pack-mission <src> <output.miz>`
+- `tools/` - Python CLIs, each with its own `pyproject.toml` and README. `mission-check` validates a mission and `pack-mission` packs it into a `.miz`.
 - `missions/` - Extracted `.miz` source directories. `missions/*/tests/` contain offline Lua tests.
 - `lua-types/dcs.lua` - lua-language-server stubs for the SSE API. Each mission needs a `.luarc.json` for `make lint-lua`.
 
@@ -28,8 +26,6 @@ In camelCase and PascalCase names, keep a word in all caps if it is usually writ
 ## Checks
 
 After editing files, run `make format` then `make check`. CI runs `make check`.
-
-`make coverage` runs the Python tool tests and writes coverage reports to `coverage/`. CI adds them to the run's summary page.
 
 ## Tacview Recordings
 
