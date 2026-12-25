@@ -60,7 +60,44 @@ Commenting out a line restores that library or function. This process is commonl
 
 Desanitizing is a security risk. Every mission you load, including missions from multiplayer servers, can then access your filesystem, so a malicious mission could read files, install malware, or delete data. Only desanitize if you play only trusted missions.
 
-DCS updates usually overwrite `Scripts/MissionScripting.lua`. Re-apply the changes after each update.
+Many missions need only a few specific file operations, such as reading campaign progress that an earlier mission saved. You can enable these without fully desanitizing. Put the file operations in a Lua library of your own, and have DCS load that library before it removes `io`, `lfs`, and `os`. Mission scripts can then call your library's functions, but they still cannot use `io`, `lfs`, or `os` directly.
+
+To load your library, add a `dofile` line to `Scripts/MissionScripting.lua`. Place it above the `sanitizeModule` lines, and leave those lines as they are. In this example, the second line loads `MyLibrary.lua`:
+
+```lua
+dofile('Scripts/ScriptingSystem.lua')
+dofile(lfs.writedir() .. 'Scripts/MyLibrary.lua') -- Saved Games\DCS\Scripts\MyLibrary.lua
+```
+
+After your library loads, the `sanitizeModule` lines set the global variables `io`, `lfs`, and `os` to `nil`. A mission script calls your library later than that, so the library must save the ones it needs in local variables while it loads. This library saves `io` and `lfs`, and has one function that reads campaign progress from a file:
+
+```lua
+-- MyLibrary.lua
+local io = io
+local lfs = lfs
+
+MyLibrary = {}
+
+local CAMPAIGN_FILE = lfs.writedir() .. "campaign.txt" -- Saved Games\DCS\campaign.txt
+
+--- Reads the saved campaign progress.
+---@return string? contents The file's contents, or nil if the file does not exist
+function MyLibrary.readCampaign()
+    local file = io.open(CAMPAIGN_FILE, "r")
+    if not file then
+        return nil
+    end
+    local contents = file:read("*a")
+    file:close()
+    return contents
+end
+```
+
+A mission script can call `MyLibrary.readCampaign()` to get the saved progress. The library is not part of the `.miz` file, so you must install it on each computer that runs the mission. Otherwise, `MyLibrary` is `nil` and the call fails.
+
+> ⚠️ Every mission can call the library's global functions. Do not write a global function that takes a file path or a shell command from its caller. Otherwise, a malicious mission can use it to read or change your files.
+
+DCS updates usually overwrite `Scripts/MissionScripting.lua`. After each update, edit the file again, whether you desanitized the environment or added a library.
 
 ## Data Types
 
@@ -427,6 +464,7 @@ Reference pages are in [reference/](reference/).
 | [Airbase](reference/classes/airbase.md)            | Airports, FARPs, and carriers                       |
 | [StaticObject](reference/classes/static-object.md) | Non-moving objects (buildings, cargo, decorations)  |
 | [Weapon](reference/classes/weapon.md)              | Weapons in flight (missiles, bombs, rockets)        |
+| [Warehouse](reference/classes/warehouse.md)        | Stock of aircraft, weapons, and fuel at an airbase  |
 | [Controller](reference/classes/controller.md)      | AI control interface for issuing tasks and commands |
 | [Spot](reference/classes/spot.md)                  | Laser and infrared designator spots                 |
 

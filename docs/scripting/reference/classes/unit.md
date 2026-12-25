@@ -18,7 +18,7 @@ Unit.Category = {
 }
 ```
 
-The `unit:getCategory()` method returns `Object.Category.UNIT`. To get the unit type (airplane, helicopter, etc.), use `unit:getDesc().category` which returns a value from `Unit.Category`.
+The `unit:getCategory()` method returns `Object.Category.UNIT`. To get the unit type (airplane, helicopter, etc.), use [`unit:getCategoryEx()`](object.md#objectgetcategoryex) or `unit:getDesc().category`. Both return a value from `Unit.Category`.
 
 ## Unit.getByName
 
@@ -40,6 +40,29 @@ if player then
     env.info("Player aircraft found")
 end
 ```
+
+## Unit.getDescByName
+
+```lua
+table Unit.getDescByName(string typeName)
+```
+
+The `Unit.getDescByName` function is a static function that returns the description table of a unit type. The mission does not need to contain an object of that type. The table is the same as the one that [`object:getDesc()`](object.md#objectgetdesc) returns.
+
+**Parameters:**
+
+- `typeName` (string): The type name, such as `"A-10C"`.
+
+**Returns:** A description table. If the type is unknown, the table has an empty `displayName` and a `life` of 0.
+
+```lua
+local desc = Unit.getDescByName("A-10C")
+if desc.attributes["Battle airplanes"] then
+    env.info("Maximum fuel: " .. desc.fuelMassMax .. " kg")
+end
+```
+
+A type that has a description may still fail to spawn.
 
 ## unit:isActive
 
@@ -216,9 +239,58 @@ controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
 table unit:getSensors()
 ```
 
-The `unit:getSensors` method returns information about the unit's sensors, such as radar and IRST.
+The `unit:getSensors` method returns information about the unit's sensors, such as radar and IRST. For a ground unit, the method returns the sensors of the first unit in the group instead.
 
-**Returns:** A table of sensor information.
+**Returns:** A table that maps each `Unit.SensorType` value to an array of sensors, or nil if there are no sensors.
+
+> ⚠️ For a ground unit, the result may describe a different unit. For example, if a group contains a search radar followed by a truck, `truck:getSensors()` returns the radar's sensors. If the truck is first, `radar:getSensors()` returns nil. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"` (early warning radar).
+
+## unit:hasSensors
+
+```lua
+boolean unit:hasSensors(number sensorType, number subcategory)
+```
+
+The `unit:hasSensors` method returns whether the unit has a kind of sensor. For a ground unit, the method checks the first unit in the group instead.
+
+**Parameters:**
+
+- `sensorType` (number): Optional. A value from `Unit.SensorType`. If omitted, the method checks for any sensor.
+- `subcategory` (number): Optional. A value from `Unit.OpticType` for optical sensors, or from `Unit.RadarType` for radars.
+
+**Returns:** True if the unit that the method checks has the sensor, or false otherwise.
+
+> ⚠️ For a ground unit, the result may describe a different unit. For example, if a group contains a search radar followed by a truck, `truck:hasSensors(Unit.SensorType.RADAR)` returns true. If the truck is first, `radar:hasSensors(Unit.SensorType.RADAR)` returns false. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"` (early warning radar).
+
+These enums define the sensor types and subcategories:
+
+```lua
+Unit.SensorType = {
+    OPTIC = 0,
+    RADAR = 1,
+    IRST = 2, -- Infrared search and track
+    RWR = 3   -- Radar warning receiver
+}
+
+Unit.OpticType = {
+    TV = 0,
+    LLTV = 1, -- Low-light TV
+    IR = 2
+}
+
+Unit.RadarType = {
+    AS = 0, -- Air search
+    SS = 1  -- Surface search
+}
+```
+
+This example checks whether a unit has an air search radar:
+
+```lua
+if unit:hasSensors(Unit.SensorType.RADAR, Unit.RadarType.AS) then
+    env.info(unit:getName() .. " has an air search radar")
+end
+```
 
 ## unit:getRadar
 
@@ -252,6 +324,45 @@ The `unit:enableEmission` method enables or disables radar and radio emissions f
 ```lua
 unit:enableEmission(false)
 ```
+
+## unit:getDrawArgumentValue
+
+```lua
+number unit:getDrawArgumentValue(number argument)
+```
+
+The `unit:getDrawArgumentValue` method returns the current value of an animation argument on the unit's 3D model. Animation arguments are numbered positions of moving parts, such as doors, landing gear, and gun barrels. To find the number for a part, open the model in the DCS Model Viewer.
+
+**Parameters:**
+
+- `argument` (number): The animation argument number.
+
+**Returns:** A number from -1 to 1, or 0 if the model does not have the argument.
+
+```lua
+-- Argument 43 is the left gunner door on the UH-1H
+local leftDoorIsOpen = huey:getDrawArgumentValue(43) == 1
+```
+
+## unit:getNearestCargos
+
+```lua
+table unit:getNearestCargos()
+```
+
+The `unit:getNearestCargos` method returns the friendly cargo objects near a helicopter, sorted by distance.
+
+**Returns:** An array of cargo objects. The array is empty for an airplane. The method returns nil for a ground unit.
+
+## unit:getDescentCapacity
+
+```lua
+number unit:getDescentCapacity()
+```
+
+The `unit:getDescentCapacity` method returns how many infantry the unit can transport.
+
+**Returns:** The number of infantry, or 0 if the unit cannot transport infantry.
 
 ## See Also
 

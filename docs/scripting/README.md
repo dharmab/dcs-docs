@@ -43,6 +43,7 @@ Classes are the types of game objects:
 | [Airbase](reference/classes/airbase.md)            | Airports, FARPs, and carriers                 |
 | [Weapon](reference/classes/weapon.md)              | Missiles, bombs, and projectiles              |
 | [Controller](reference/classes/controller.md)      | AI behavior control interface                 |
+| [Warehouse](reference/classes/warehouse.md)        | Airbase stock of aircraft, weapons, and fuel  |
 | [Spot](reference/classes/spot.md)                  | Laser and IR designators                      |
 
 ### AI System

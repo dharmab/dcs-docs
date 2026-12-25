@@ -64,8 +64,11 @@ end
 
 **Event ID Enum:**
 
+Compare `event.id` with these constants instead of numbers. DCS updates have changed some of the numbers.[^event-ids]
+
 ```lua
 world.event = {
+    S_EVENT_INVALID = 0,
     S_EVENT_SHOT = 1,
     S_EVENT_HIT = 2,
     S_EVENT_TAKEOFF = 3,
@@ -78,6 +81,7 @@ world.event = {
     S_EVENT_BASE_CAPTURED = 10,
     S_EVENT_MISSION_START = 11,
     S_EVENT_MISSION_END = 12,
+    S_EVENT_TOOK_CONTROL = 13,
     S_EVENT_REFUELING_STOP = 14,
     S_EVENT_BIRTH = 15,
     S_EVENT_HUMAN_FAILURE = 16,
@@ -91,19 +95,48 @@ world.event = {
     S_EVENT_SHOOTING_END = 24,
     S_EVENT_MARK_ADDED = 25,
     S_EVENT_MARK_CHANGE = 26,
-    S_EVENT_MARK_REMOVE = 27,
+    S_EVENT_MARK_REMOVED = 27,
     S_EVENT_KILL = 28,
     S_EVENT_SCORE = 29,
     S_EVENT_UNIT_LOST = 30,
     S_EVENT_LANDING_AFTER_EJECTION = 31,
-    S_EVENT_DISCARD_CHAIR_AFTER_EJECTION = 32,
-    S_EVENT_WEAPON_ADD = 33,
-    S_EVENT_LANDING_QUALITY_MARK = 34,
-    S_EVENT_AI_ABORT_MISSION = 35,
-    S_EVENT_RUNWAY_TAKEOFF = 36,
-    S_EVENT_RUNWAY_TOUCH = 37,
+    S_EVENT_PARATROOPER_LENDING = 32,
+    S_EVENT_DISCARD_CHAIR_AFTER_EJECTION = 33,
+    S_EVENT_WEAPON_ADD = 34,
+    S_EVENT_TRIGGER_ZONE = 35,
+    S_EVENT_LANDING_QUALITY_MARK = 36,
+    S_EVENT_BDA = 37,
+    S_EVENT_AI_ABORT_MISSION = 38,
+    S_EVENT_DAYNIGHT = 39,
+    S_EVENT_FLIGHT_TIME = 40,
+    S_EVENT_PLAYER_SELF_KILL_PILOT = 41,
+    S_EVENT_PLAYER_CAPTURE_AIRFIELD = 42,
+    S_EVENT_EMERGENCY_LANDING = 43,
+    S_EVENT_UNIT_CREATE_TASK = 44,
+    S_EVENT_UNIT_DELETE_TASK = 45,
+    S_EVENT_SIMULATION_START = 46,
+    S_EVENT_WEAPON_REARM = 47,
+    S_EVENT_WEAPON_DROP = 48,
+    S_EVENT_UNIT_TASK_COMPLETE = 49,
+    S_EVENT_UNIT_TASK_STAGE = 50,
+    S_EVENT_MAC_EXTRA_SCORE = 51,
+    S_EVENT_MISSION_RESTART = 52,
+    S_EVENT_MISSION_WINNER = 53,
+    S_EVENT_RUNWAY_TAKEOFF = 54,
+    S_EVENT_RUNWAY_TOUCH = 55,
+    S_EVENT_MAC_LMS_RESTART = 56,
+    S_EVENT_SIMULATION_FREEZE = 57,
+    S_EVENT_SIMULATION_UNFREEZE = 58,
+    S_EVENT_HUMAN_AIRCRAFT_REPAIR_START = 59,
+    S_EVENT_HUMAN_AIRCRAFT_REPAIR_FINISH = 60,
+    S_EVENT_GROUP_CHANGE_OPTION = 61,
+    S_EVENT_MAX = 62,
 }
 ```
+
+The events without a section on this page are listed by name only, because their fields have not been verified.
+
+> ℹ️ The event name `S_EVENT_PARATROOPER_LENDING` contains a misspelling of "landing". Scripts must use the misspelled name.
 
 ## Combat Events
 
@@ -362,7 +395,7 @@ The `S_EVENT_RUNWAY_TAKEOFF` event fires at the exact moment an aircraft leaves 
 
 ```lua
 {
-    id = 36,
+    id = 54,
     time = number,
     initiator = Unit,
     place = Airbase
@@ -379,7 +412,7 @@ The `S_EVENT_RUNWAY_TOUCH` event fires at the exact moment an aircraft touches t
 
 ```lua
 {
-    id = 37,
+    id = 55,
     time = number,
     initiator = Unit,
     place = Airbase
@@ -445,7 +478,7 @@ The `S_EVENT_DISCARD_CHAIR_AFTER_EJECTION` event fires when the ejector seat sep
 
 ```lua
 {
-    id = 32,
+    id = 33,
     time = number,
     initiator = Unit,
     target = Object
@@ -511,7 +544,7 @@ The `S_EVENT_LANDING_QUALITY_MARK` event fires for carrier landings and includes
 
 ```lua
 {
-    id = 34,
+    id = 36,
     time = number,
     initiator = Unit,
     place = Airbase,
@@ -666,7 +699,7 @@ The `S_EVENT_AI_ABORT_MISSION` event fires when an AI group aborts its mission.
 
 ```lua
 {
-    id = 35,
+    id = 38,
     time = number,
     initiator = Unit
 }
@@ -736,9 +769,9 @@ The `S_EVENT_MARK_CHANGE` event fires when a mark is modified.
 
 The fields have the same meanings as in `S_EVENT_MARK_ADDED`.
 
-### S_EVENT_MARK_REMOVE
+### S_EVENT_MARK_REMOVED
 
-The `S_EVENT_MARK_REMOVE` event fires when a mark is deleted.
+The `S_EVENT_MARK_REMOVED` event fires when a mark is deleted.
 
 **Event Table:**
 
@@ -760,20 +793,20 @@ The fields have the same meanings as in `S_EVENT_MARK_ADDED`.
 
 ### S_EVENT_WEAPON_ADD
 
-The `S_EVENT_WEAPON_ADD` event fires when a weapon is added to a unit, such as during rearming.
+The `S_EVENT_WEAPON_ADD` event fires when a weapon is added to a unit. When an aircraft spawns with weapons, in the air or on the ground, the event fires once for each loaded pylon, and `weapon_name` can be a targeting pod. Whether the event fires during rearming has not been verified.
 
 **Event Table:**
 
 ```lua
 {
-    id = 33,
+    id = 34,
     time = number,
     initiator = Unit,
     weapon_name = string
 }
 ```
 
-The `initiator` field is the Unit that received the weapon. The `weapon_name` field is the type name of the weapon that was added.
+The `initiator` field is the Unit that received the weapon. The `weapon_name` field is the display name of the weapon that was added, such as `"AIM-120C"`.
 
 ## See Also
 
@@ -781,3 +814,5 @@ The `initiator` field is the Unit that received the weapon. The `weapon_name` fi
 - [unit](../classes/unit.md) - Unit class (common initiator)
 - [weapon](../classes/weapon.md) - Weapon class (in shot events)
 - [airbase](../classes/airbase.md) - Airbase class (in flight events)
+
+[^event-ids]: Hoggit Wiki, [DCS singleton world](https://wiki.hoggitworld.com/view/DCS_singleton_world), lists the DCS versions that renumbered or renamed events.

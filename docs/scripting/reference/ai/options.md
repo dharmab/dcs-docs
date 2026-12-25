@@ -54,7 +54,8 @@ Values in `AI.Option.Air.val.REACTION_ON_THREAT`:
 | `EVADE_FIRE`          | `2`   | Use defensive maneuvers and countermeasures.                    |
 | `BYPASS_AND_ESCAPE`   | `3`   | Route around threat zones and fly above threats.                |
 | `ALLOW_ABORT_MISSION` | `4`   | Allow returning to base if the situation becomes too dangerous. |
-| `AAA_EVADE_FIRE`      | `5`   | Perform S-turns at altitude.                                    |
+
+The option also accepts `5`, which makes aircraft perform S-turns at altitude to evade anti-aircraft artillery (AAA). The enum has no name for this value, so pass the number.
 
 The default is `ALLOW_ABORT_MISSION`. `BYPASS_AND_ESCAPE` may not be implemented.[^na-options]
 
@@ -64,7 +65,7 @@ controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, AI.Option.Air.val.REAC
 controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, AI.Option.Air.val.REACTION_ON_THREAT.EVADE_FIRE)          -- Defensive maneuvers and countermeasures
 controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, AI.Option.Air.val.REACTION_ON_THREAT.BYPASS_AND_ESCAPE)   -- Avoid threat zones
 controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, AI.Option.Air.val.REACTION_ON_THREAT.ALLOW_ABORT_MISSION) -- Allow aborting the mission
-controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, 5) -- AAA_EVADE_FIRE: S-turns at altitude
+controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, 5) -- S-turns at altitude to evade AAA
 ```
 
 ### RADAR_USING
@@ -113,11 +114,51 @@ controller:setOption(AI.Option.Air.id.FLARE_USING, AI.Option.Air.val.FLARE_USING
 controller:setOption(AI.Option.Air.id.FLARE_USING, AI.Option.Air.val.FLARE_USING.WHEN_FLYING_NEAR_ENEMIES) -- Deploy near enemies
 ```
 
-### Formation
+### FORMATION
 
-The `Formation` option sets the flight formation. The value is a formation index number.
+The `FORMATION` option sets the formation that a flight of airplanes or helicopters flies.
 
-**ID:** `AI.Option.Air.id.Formation` (`5`)
+**ID:** `AI.Option.Air.id.FORMATION` (`5`)
+
+The value is one number that combines a formation type, a spacing, and a side:
+
+```
+value = type * 65536 + spacing + side
+```
+
+For example, a close line abreast is `1 * 65536 + 1`, or `65537`. A formation that has no spacing or side uses `0` for that part.
+
+Airplane formations use these values:
+
+| Formation                             | Type | Close (`1`) | Open (`2`) | Group Close (`3`) |
+| ------------------------------------- | ---- | ----------- | ---------- | ----------------- |
+| Line abreast                          | `1`  | `65537`     | `65538`    | `65539`           |
+| Trail                                 | `2`  | `131073`    | `131074`   | `131075`          |
+| Wedge                                 | `3`  | `196609`    | `196610`   | `196611`          |
+| Echelon right                         | `4`  | `262145`    | `262146`   | `262147`          |
+| Echelon left                          | `5`  | `327681`    | `327682`   | `327683`          |
+| Finger four                           | `6`  | `393217`    | `393218`   | `393219`          |
+| Spread four                           | `7`  | `458753`    | `458754`   | `458755`          |
+| WWII bomber element                   | `12` | `786433`    | `786434`   | -                 |
+| WWII bomber element height separation | `13` | `851968`    | -          | -                 |
+| WWII fighter vic                      | `14` | `917505`    | `917506`   | -                 |
+| Modern bomber element                 | `17` | `1114113`   | `1114114`  | -                 |
+
+Helicopter formations use these values. The column headings give the spacing in meters. Pass the value from the table, because the number that represents a distance differs between formations: 300 m is `2` for an echelon and `1` for a front formation. The left-side formations add `256`.
+
+| Formation     | Type | No Spacing | 70 m     | 300 m    | 600 m    |
+| ------------- | ---- | ---------- | -------- | -------- | -------- |
+| Wedge         | `8`  | `524288`   | -        | -        | -        |
+| Echelon right | `9`  | -          | `589825` | `589826` | `589827` |
+| Echelon left  | `9`  | -          | `590081` | `590082` | `590083` |
+| Front right   | `10` | -          | -        | `655361` | `655362` |
+| Front left    | `10` | -          | -        | `655617` | `655618` |
+| Column        | `11` | `720896`   | -        | -        | -        |
+
+```lua
+controller:setOption(AI.Option.Air.id.FORMATION, 393218) -- Finger four, open spacing
+controller:setOption(AI.Option.Air.id.FORMATION, 590082) -- Helicopter echelon left, 300 m
+```
 
 ### RTB_ON_BINGO
 
@@ -309,19 +350,23 @@ controller:setOption(AI.Option.Air.id.ALLOW_FORMATION_SIDE_SWAP, true)  -- Allow
 controller:setOption(AI.Option.Air.id.ALLOW_FORMATION_SIDE_SWAP, false) -- Prevent wingmen from switching formation sides
 ```
 
-### RADIO_USAGE_CONTACT, RADIO_USAGE_ENGAGE, RADIO_USAGE_KILL
+### OPTION_RADIO_USAGE_CONTACT, OPTION_RADIO_USAGE_ENGAGE, OPTION_RADIO_USAGE_KILL
 
-These options control which radio calls the flight makes when it contacts, engages, or kills enemies. The IDs are `21` (contact), `22` (engage), and `23` (kill). The value is a string listing target types, each followed by a semicolon. `"none;"` turns the calls off. No `AI.Option` constants are known for these options, so pass the IDs directly.
+These options control which radio calls the flight makes when it contacts, engages, or kills enemies. The value is a string listing target types, each followed by a semicolon. `"none;"` turns the calls off.
+
+**IDs:** `AI.Option.Air.id.OPTION_RADIO_USAGE_CONTACT` (`21`), `AI.Option.Air.id.OPTION_RADIO_USAGE_ENGAGE` (`22`), `AI.Option.Air.id.OPTION_RADIO_USAGE_KILL` (`23`)
 
 ```lua
-controller:setOption(21, "none;")         -- No contact calls
-controller:setOption(22, "Air Defence;")  -- Engage calls for air defense targets only
-controller:setOption(23, "none;")         -- No kill calls
+controller:setOption(AI.Option.Air.id.OPTION_RADIO_USAGE_CONTACT, "none;")        -- No contact calls
+controller:setOption(AI.Option.Air.id.OPTION_RADIO_USAGE_ENGAGE, "Air Defence;") -- Engage calls for air defense targets only
+controller:setOption(AI.Option.Air.id.OPTION_RADIO_USAGE_KILL, "none;")           -- No kill calls
 ```
 
 ### LANDING_OPTIONS
 
-The `LANDING_OPTIONS` option sets how a flight of airplanes lands. No `AI.Option` constant is known for this option, so pass the ID `36` directly.
+The `LANDING_OPTIONS` option sets how a flight of airplanes lands.
+
+**ID:** `AI.Option.Air.id.LANDING_OPTIONS` (`36`)
 
 | Value | Behavior                      |
 | ----- | ----------------------------- |
@@ -331,7 +376,7 @@ The `LANDING_OPTIONS` option sets how a flight of airplanes lands. No `AI.Option
 | `3`   | Overhead break.               |
 
 ```lua
-controller:setOption(36, 3) -- Overhead break
+controller:setOption(AI.Option.Air.id.LANDING_OPTIONS, 3) -- Overhead break
 ```
 
 ### ALLOW_LINE_UP_RW
