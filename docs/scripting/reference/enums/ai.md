@@ -211,7 +211,7 @@ Each bit is one weapon class:
 | 36  | `0x1000000000` | `Weapon.flag.SubmunitionDispenserShell` | Submunition dispenser shells            |
 | 37  | `0x2000000000` | `Weapon.flag.GuidedShell`               | Guided shells                           |
 
-> ℹ️ The constant name `Dispencer` is a misspelling of "dispenser" in DCS. Scripts must use the misspelled name.
+> ℹ️ The constant name `Dispencer` is a misspelling of "dispenser". Scripts must use the misspelled name.
 
 The categories below combine these bits. Where the Constant column is "None", no `Weapon.flag` constant has exactly that value:
 

@@ -136,7 +136,7 @@ world.event = {
 
 The events without a section on this page are listed by name only, because their fields have not been verified.
 
-> ℹ️ The event name `S_EVENT_PARATROOPER_LENDING` contains a misspelling of "landing" in DCS. Scripts must use the misspelled name.
+> ℹ️ The event name `S_EVENT_PARATROOPER_LENDING` contains a misspelling of "landing". Scripts must use the misspelled name.
 
 ## Combat Events
 
