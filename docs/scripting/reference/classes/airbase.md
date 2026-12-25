@@ -167,9 +167,11 @@ end
 
 ### Spawning Aircraft on a Ship
 
-To spawn an aircraft on the deck of a carrier or other ship, change these fields in the example above:
+When an aircraft spawns on a carrier or other ship, DCS can choose the deck spot. Let DCS choose instead of using `getParking`, which can list a spot as available when a static object is blocking it.
 
-- In the aircraft's unit table, set `x` and `y` to the ship's position and omit `parking` and `alt`. DCS chooses the deck spot.
+To spawn an aircraft this way, change these fields in the example above:
+
+- In the aircraft's unit table, set `x` and `y` to the ship's position and omit `parking` and `alt`.
 - In the first waypoint, replace `airdromeId` with `linkUnit` and `helipadId`. Set both to the ship's ID, which `airbase:getID()` returns.
 
 > ⚠️ An aircraft silently fails to spawn if the ship's [warehouse](warehouse.md) does not have that aircraft in stock. A ship spawned by a script starts with an empty warehouse.
@@ -180,8 +182,6 @@ To add aircraft to the ship's stock, call [`warehouse:setItem`](warehouse.md#war
 local ship = Airbase.getByName("Carrier")
 ship:getWarehouse():setItem("FA-18C_hornet", 10)
 ```
-
-Do not use `getParking` to choose a deck spot. It can list a spot as available when a static object is blocking it.
 
 ## airbase:getRunways
 

@@ -168,7 +168,7 @@ A weapon flags value is a number that selects one or more classes of weapon. It 
 
 The `Weapon.flag` table contains constants for weapon flags values. For example, `Weapon.flag.AnyASM` is `4161536`, which selects all air-to-surface missiles.
 
-Each bit is one weapon class. `Dispencer` is the spelling DCS uses.
+Each bit is one weapon class:
 
 | Bit | Hex            | Constant                                | Weapon Class                            |
 | --- | -------------- | --------------------------------------- | --------------------------------------- |
@@ -210,6 +210,8 @@ Each bit is one weapon class. `Dispencer` is the spelling DCS uses.
 | 35  | `0x800000000`  | `Weapon.flag.IlluminationShell`         | Illumination shells                     |
 | 36  | `0x1000000000` | `Weapon.flag.SubmunitionDispenserShell` | Submunition dispenser shells            |
 | 37  | `0x2000000000` | `Weapon.flag.GuidedShell`               | Guided shells                           |
+
+`Dispencer` is the spelling DCS uses.
 
 The categories below combine these bits. Where the Constant column is "None", no `Weapon.flag` constant has exactly that value:
 
