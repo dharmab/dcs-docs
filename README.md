@@ -57,4 +57,3 @@ uv run check-mission check ../../missions/operation-infinity/src
 ## Missions
 
 - [Operation Infinity](missions/operation-infinity/) - A dynamic sandbox mission for 1-12 players. Each session generates a new battlefield on the Caucasus map.
-- [SSE Reference Check](missions/sse-reference-check/) - A test mission that logs what the scripting API does, for checking the scripting reference.
