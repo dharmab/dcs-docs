@@ -162,6 +162,7 @@ local function watchEvents()
             end)
         end
     end
+
     world.addEventHandler(handler)
 end
 
@@ -433,7 +434,7 @@ end
 
 ---Spawn an aircraft on the first open spot of an airfield, by terminal index only.
 local function checkParkingSpawn()
-    local airbase = Airbase.getByName("Kobuleti")
+    local airbase = assert(Airbase.getByName("Kobuleti"))
     for _, spot in ipairs(airbase:getParking(true)) do
         if spot.Term_Type == 104 then
             report("parkingSpawn.spot", serialize(spot))
@@ -496,7 +497,7 @@ local function checkShipSpawn()
             route = { points = { { type = "Turning Point", action = "Turning Point", x = x, y = y, speed = 0 } } },
         })
         after(variant.delay, "shipSpawn." .. variant.name, function()
-            local ship = Airbase.getByName(shipName)
+            local ship = assert(Airbase.getByName(shipName))
             local topic = "shipSpawn." .. variant.name
             local unitName = "Hornet " .. variant.name .. " 1"
             if index == 1 then

@@ -2,6 +2,9 @@
 -- go with each formation value, and the parking stands of the loaded map.
 -- Install in Saved Games\DCS\Scripts\Hooks. See the README for how to run it.
 
+-- The stubs in lua-types cover mission scripts, not the hook environment
+---@diagnostic disable: undefined-global
+
 local PREFIX = "SSECHECK "
 
 ---Write one result line to dcs.log.
