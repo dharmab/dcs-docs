@@ -83,7 +83,7 @@ Scripts read comms values from the mission file at runtime. The briefing and the
 
 - The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`. `CarrierOps` re-tasks it beside each into-wind leg.
 - The `supportAircraft` groups air-start over Krymsk when activated. From parking stands 01-04 they never spawned (server test, 2026-11-22).
-- Support and recovery tankers fly `Anchored` orbits, where `point` is the ARCP at the end of the hot leg, not the start (see `docs/scripting/reference/ai/tasks.md#anchored-pattern-geometry`). Anchored has not been checked in a server test yet.
+- Support and recovery tankers fly `Anchored` orbits, where `point` is the ARCP at the end of the hot leg, not the start (see `docs/scripting/reference/ai/tasks.md#anchored-pattern-geometry`).
 - Carrier radio, TACAN, ICLS, and Link 4 are set on waypoint 1 and must be re-applied after every route change.
 
 ## Not Implemented
