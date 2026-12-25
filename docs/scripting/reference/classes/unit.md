@@ -243,7 +243,7 @@ The `unit:getSensors` method returns information about the unit's sensors, such 
 
 **Returns:** A table that maps each `Unit.SensorType` value to an array of sensors, or nil if there are no sensors.
 
-For a ground unit, this method and `unit:hasSensors` describe the sensors of the first unit in the group. For example, a truck in a group led by a search radar reports the radar's sensors.
+> ⚠️ When called on a ground unit, this method returns the sensors of the first unit in its group, not its own. For example, if a group contains a search radar followed by a truck, `truck:getSensors()` returns the radar's sensors. If the truck is first, `radar:getSensors()` returns nil. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"`.
 
 ## unit:hasSensors
 
@@ -258,7 +258,9 @@ The `unit:hasSensors` method returns whether the unit has a kind of sensor.
 - `sensorType` (number): Optional. A value from `Unit.SensorType`. If omitted, the method checks for any sensor.
 - `subcategory` (number): Optional. A value from `Unit.OpticType` for optical sensors, or from `Unit.RadarType` for radars.
 
-**Returns:** True if the unit has the sensor, or false otherwise. For a ground unit, the result is for the first unit in the group.
+**Returns:** True if the unit has the sensor, or false otherwise.
+
+> ⚠️ When called on a ground unit, this method checks the first unit in its group, not the unit itself. For example, if a group contains a search radar followed by a truck, `truck:hasSensors(Unit.SensorType.RADAR)` returns true. If the truck is first, `radar:hasSensors(Unit.SensorType.RADAR)` returns false. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"`.
 
 ```lua
 Unit.SensorType = {

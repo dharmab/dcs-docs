@@ -77,7 +77,7 @@ The `staticObject:getCargoDisplayName` method returns the name and weight of a c
 number staticObject:getDrawArgumentValue(number argument)
 ```
 
-The `staticObject:getDrawArgumentValue` method returns the current value of an animation argument on the object's 3D model. See [`unit:getDrawArgumentValue`](unit.md#unitgetdrawargumentvalue).
+The `staticObject:getDrawArgumentValue` method returns the current value of an animation argument on the object's 3D model. Animation arguments are numbered positions of moving parts, such as doors. To find the number for a part, open the model in the DCS Model Viewer.
 
 **Parameters:**
 

@@ -230,7 +230,10 @@ Changes the fog gradually over time.
 
 **Parameters:**
 
-- `keys` (table): An array of `{time, visibility, thickness}` keys. `time` is in seconds after the function call, and each key's time must be later than the previous key's. `visibility` and `thickness` have the same ranges as in the functions above. An empty table cancels the animation and keeps the current fog.
+- `keys` (table): An array of `{time, visibility, thickness}` keys. An empty table cancels the animation and keeps the current fog.
+  - `time` (number): Seconds after the function call. Each key's time must be later than the previous key's.
+  - `visibility` (number): Visibility at sea level in meters, from 100 to 100000. A value of 0 removes the fog.
+  - `thickness` (number): Thickness in meters above sea level, from 100 to 5000. A value of 0 removes the fog.
 
 DCS changes the fog steadily from one key to the next. The change to the first key starts from the current fog, unless its `time` is 0.
 

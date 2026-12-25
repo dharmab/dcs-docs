@@ -103,7 +103,24 @@ The `warehouse:getInventory` method returns everything in the warehouse.
 
 - `aircraft` (table): Maps each aircraft type name to its count.
 - `weapon` (table): Maps each weapon or equipment name to its count.
-- `liquids` (table): Maps each liquid type number to its amount.
+- `liquids` (table): Maps each [liquid type](#liquid-types) number to its amount in kilograms.
+
+```lua
+{
+    aircraft = {
+        ["A-10C"] = 4,
+    },
+    weapon = {
+        ["weapons.missiles.AIM_54C_Mk47"] = 7,
+    },
+    liquids = {
+        [0] = 50500, -- Jet fuel
+        [1] = 102000, -- Aviation gasoline
+        [2] = 103000, -- MW50
+        [3] = 104000, -- Diesel
+    },
+}
+```
 
 ```lua
 local inventory = warehouse:getInventory()
@@ -145,7 +162,12 @@ The `warehouse:setItem` method sets how many of an item are in the warehouse.
 nil warehouse:addItem(string|table item, number count)
 ```
 
-The `warehouse:addItem` method adds to the count of an item. It has the same parameters as `warehouse:setItem`.
+The `warehouse:addItem` method adds to the count of an item.
+
+**Parameters:**
+
+- `item` (string or table): The [item name](#item-names) or `wsType`.
+- `count` (number): How many to add.
 
 ## warehouse:removeItem
 
@@ -153,7 +175,12 @@ The `warehouse:addItem` method adds to the count of an item. It has the same par
 nil warehouse:removeItem(string|table item, number count)
 ```
 
-The `warehouse:removeItem` method subtracts from the count of an item. The count does not go below 0. It has the same parameters as `warehouse:setItem`.
+The `warehouse:removeItem` method subtracts from the count of an item. The count does not go below 0.
+
+**Parameters:**
+
+- `item` (string or table): The [item name](#item-names) or `wsType`.
+- `count` (number): How many to remove.
 
 ## warehouse:getLiquidAmount
 
@@ -165,9 +192,9 @@ The `warehouse:getLiquidAmount` method returns how much of a liquid is in the wa
 
 **Parameters:**
 
-- `liquidType` (number): The [liquid type](#liquid-types).
+- `liquidType` (number): The [liquid type](#liquid-types): `0` for jet fuel, `1` for aviation gasoline, `2` for MW50, or `3` for diesel.
 
-**Returns:** The amount as a number.
+**Returns:** The amount in kilograms.
 
 ## warehouse:setLiquidAmount
 
@@ -179,8 +206,8 @@ The `warehouse:setLiquidAmount` method sets how much of a liquid is in the wareh
 
 **Parameters:**
 
-- `liquidType` (number): The [liquid type](#liquid-types).
-- `amount` (number): The new amount.
+- `liquidType` (number): The [liquid type](#liquid-types): `0` for jet fuel, `1` for aviation gasoline, `2` for MW50, or `3` for diesel.
+- `amount` (number): The new amount in kilograms.
 
 ## warehouse:addLiquid
 
@@ -188,7 +215,12 @@ The `warehouse:setLiquidAmount` method sets how much of a liquid is in the wareh
 nil warehouse:addLiquid(number liquidType, number amount)
 ```
 
-The `warehouse:addLiquid` method adds to the amount of a liquid. It has the same parameters as `warehouse:setLiquidAmount`.
+The `warehouse:addLiquid` method adds to the amount of a liquid.
+
+**Parameters:**
+
+- `liquidType` (number): The [liquid type](#liquid-types): `0` for jet fuel, `1` for aviation gasoline, `2` for MW50, or `3` for diesel.
+- `amount` (number): The amount to add in kilograms.
 
 ## warehouse:removeLiquid
 
@@ -196,7 +228,12 @@ The `warehouse:addLiquid` method adds to the amount of a liquid. It has the same
 nil warehouse:removeLiquid(number liquidType, number amount)
 ```
 
-The `warehouse:removeLiquid` method subtracts from the amount of a liquid. It has the same parameters as `warehouse:setLiquidAmount`.
+The `warehouse:removeLiquid` method subtracts from the amount of a liquid.
+
+**Parameters:**
+
+- `liquidType` (number): The [liquid type](#liquid-types): `0` for jet fuel, `1` for aviation gasoline, `2` for MW50, or `3` for diesel.
+- `amount` (number): The amount to remove in kilograms.
 
 ## warehouse:getOwner
 

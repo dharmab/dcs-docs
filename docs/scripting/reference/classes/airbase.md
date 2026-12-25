@@ -170,7 +170,7 @@ To spawn an aircraft on the deck of a carrier or other ship, change these fields
 - In the aircraft's unit table, set `x` and `y` to the ship's position and omit `parking` and `alt`. DCS chooses the deck spot.
 - In the first waypoint, replace `airdromeId` with `linkUnit` and `helipadId`. Set both to the ship's ID, which `airbase:getID()` returns.
 
-The ship must have the aircraft in stock. Otherwise, the aircraft does not appear, and DCS does not log an error. `coalition.addGroup` still returns a group, and a deck spot stays reserved. A ship that a script spawned starts with no stock, so add the aircraft to its [warehouse](warehouse.md) first:
+Aircraft silently fail to spawn if they are not in the ship's [warehouse](warehouse.md). Ships spawned by a script start with an empty warehouse, so stock it first:
 
 ```lua
 local ship = Airbase.getByName("Carrier")
