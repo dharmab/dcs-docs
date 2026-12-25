@@ -82,8 +82,6 @@ The `getCategoryEx` method returns the object's category within its class. The c
 | Airbase | `Airbase.Category` | `2` (`Airbase.Category.SHIP`)    |
 | Weapon  | `Weapon.Category`  | `3` (`Weapon.Category.BOMB`)     |
 
-The return value for a Weapon has not been verified in DCS.
-
 ```lua
 if unit:getCategoryEx() == Unit.Category.HELICOPTER then
     env.info("This is a helicopter")

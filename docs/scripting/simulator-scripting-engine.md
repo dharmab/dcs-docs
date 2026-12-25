@@ -60,14 +60,16 @@ Commenting out a line restores that library or function. This process is commonl
 
 Desanitizing is a security risk. Every mission you load, including missions from multiplayer servers, can then access your filesystem, so a malicious mission could read files, install malware, or delete data. Only desanitize if you play only trusted missions.
 
-If only your own library needs `io`, `lfs`, or `os`, you can give that library access to them and keep mission scripts sanitized. In `Scripts/MissionScripting.lua`, leave the sanitizing lines in place and load the library above them with `dofile`:
+Many missions need only a few specific file operations, such as reading campaign progress that an earlier mission saved. You can enable these without fully desanitizing. Put the file operations in a Lua library of your own, and have DCS load that library before it removes `io`, `lfs`, and `os`. Mission scripts can then call your library's functions, but they still cannot use `io`, `lfs`, or `os` directly.
+
+To load your library, add a `dofile` line to `Scripts/MissionScripting.lua`. Place it above the `sanitizeModule` lines, and leave those lines as they are. In this example, the second line loads `MyLibrary.lua`:
 
 ```lua
 dofile('Scripts/ScriptingSystem.lua')
 dofile(lfs.writedir() .. 'Scripts/MyLibrary.lua') -- Saved Games\DCS\Scripts\MyLibrary.lua
 ```
 
-The sanitizing lines run after the library loads and set the globals to `nil`, so the library must save `io`, `lfs`, and `os` in local variables:
+After your library loads, the `sanitizeModule` lines set the global variables `io`, `lfs`, and `os` to `nil`. A mission script calls your library later than that, so the library must save the ones it needs in local variables while it loads. This library saves `io` and `lfs`, and has one function that reads campaign progress from a file:
 
 ```lua
 -- MyLibrary.lua
@@ -91,11 +93,11 @@ function MyLibrary.readCampaign()
 end
 ```
 
-Mission scripts can then call `MyLibrary.readCampaign()` to load progress that was saved in an earlier mission. The library must be installed on each computer that runs the mission.
+A mission script can call `MyLibrary.readCampaign()` to get the saved progress. The library is not part of the `.miz` file, so you must install it on each computer that runs the mission. Otherwise, `MyLibrary` is `nil` and the call fails.
 
 > ⚠️ Every mission can call the library's global functions. Do not write a global function that takes a file path or a shell command from its caller. Otherwise, a malicious mission can use it to read or change your files.
 
-DCS updates usually overwrite `Scripts/MissionScripting.lua`. With either method, re-apply your changes after each update.
+DCS updates usually overwrite `Scripts/MissionScripting.lua`. After each update, edit the file again, whether you desanitized the environment or added a library.
 
 ## Data Types
 
