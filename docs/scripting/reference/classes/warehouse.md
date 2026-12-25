@@ -5,9 +5,12 @@ A Warehouse object is the stock of aircraft, weapons, equipment, and fuel at an 
 [`airbase:getWarehouse()`](airbase.md#airbasegetwarehouse), `Warehouse.getByName("name")`, and `Warehouse.getCargoAsWarehouse(cargo)` return Warehouse objects.
 
 ```lua
-local warehouse = Airbase.getByName("Batumi"):getWarehouse()
-warehouse:addItem("weapons.missiles.AIM_54C_Mk47", 10)
-warehouse:setLiquidAmount(0, 50000) -- 50,000 kg of jet fuel
+local airbase = Airbase.getByName("Batumi")
+if airbase then
+    local warehouse = airbase:getWarehouse()
+    warehouse:addItem("weapons.missiles.AIM_54C_Mk47", 10)
+    warehouse:setLiquidAmount(0, 50000) -- 50,000 kg of jet fuel
+end
 ```
 
 ## Item Names
@@ -60,8 +63,10 @@ The `Warehouse.getCargoAsWarehouse` function is a static function that returns t
 
 ```lua
 local crate = StaticObject.getByName("Static Ammo-2-1")
-local contents = Warehouse.getCargoAsWarehouse(crate)
-contents:setItem("weapons.bombs.GBU_31", 20)
+if crate then
+    local contents = Warehouse.getCargoAsWarehouse(crate)
+    contents:setItem("weapons.bombs.GBU_31", 20)
+end
 ```
 
 ## Warehouse.getResourceMap

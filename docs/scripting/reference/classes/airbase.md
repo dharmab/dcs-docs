@@ -118,10 +118,12 @@ local OPEN_AIR = 104
 
 local airbase = Airbase.getByName("Batumi")
 local spot
-for _, candidate in ipairs(airbase:getParking(true)) do
-    if candidate.Term_Type == OPEN_AIR then
-        spot = candidate
-        break
+if airbase then
+    for _, candidate in ipairs(airbase:getParking(true)) do
+        if candidate.Term_Type == OPEN_AIR then
+            spot = candidate
+            break
+        end
     end
 end
 
@@ -180,7 +182,9 @@ To add aircraft to the ship's stock, call [`warehouse:setItem`](warehouse.md#war
 
 ```lua
 local ship = Airbase.getByName("Carrier")
-ship:getWarehouse():setItem("FA-18C_hornet", 10)
+if ship then
+    ship:getWarehouse():setItem("FA-18C_hornet", 10)
+end
 ```
 
 ## airbase:getRunways
