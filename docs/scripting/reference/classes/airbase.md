@@ -87,7 +87,7 @@ The `airbase:getParking` method returns parking spot information.
 
 - `Term_Index` (number): The spot's ID. Use it as a unit's `parking` value when you spawn an aircraft. On a ship, several spots can have the ID `-1`.
 - `Term_Type` (number): The kind of spot. See the table below.
-- `vTerminalPos` (Vec3): The spot's position. On a ship, it is relative to the ship.
+- `vTerminalPos` (Vec3): The spot's position. On a ship, the position is relative to the ship.
 - `fDistToRW` (number): Distance in meters to the takeoff position of the active runway.
 - `Term_Index_0` (number) and `TO_AC` (boolean): Undocumented.
 
@@ -276,7 +276,7 @@ The `airbase:autoCaptureIsOn` method returns whether auto-capture is enabled.
 Warehouse airbase:getWarehouse()
 ```
 
-The `airbase:getWarehouse` method returns the airbase's warehouse, which contains its stock of aircraft, weapons, and fuel.
+The `airbase:getWarehouse` method returns the warehouse that contains the airbase's stock of aircraft, weapons, and fuel.
 
 **Returns:** A [Warehouse](warehouse.md) object.
 

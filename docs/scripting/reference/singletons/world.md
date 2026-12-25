@@ -239,7 +239,7 @@ The `world.weather.setFogAnimation` function changes the fog gradually over time
   - `visibility` (number): Visibility at sea level in meters, from 100 to 100000. A value of 0 removes the fog.
   - `thickness` (number): Thickness in meters above sea level, from 100 to 5000. A value of 0 removes the fog.
 
-DCS changes the fog steadily from one key to the next. The change to the first key starts from the current fog, unless its `time` is 0.
+DCS changes the fog steadily from one key to the next. The change to the first key starts from the current fog, unless the first key's `time` is 0.
 
 ```lua
 world.weather.setFogAnimation({
