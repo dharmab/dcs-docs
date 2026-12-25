@@ -166,7 +166,7 @@ SystemName = {
 
 A weapon flags value is a number that selects one or more classes of weapon. It is a bitmask: each bit is one weapon class, and a broader category is the sum of the bits of its classes. The `weaponType` field of attack tasks and the [`RTB_ON_OUT_OF_AMMO`](../ai/options.md#rtb_on_out_of_ammo) option take a weapon flags value.
 
-The `Weapon.flag` table contains named weapon flags values. For example, `Weapon.flag.AnyASM` is `4161536`, which selects all air-to-surface missiles.
+The `Weapon.flag` table contains constants for weapon flags values. For example, `Weapon.flag.AnyASM` is `4161536`, which selects all air-to-surface missiles.
 
 Each bit is one weapon class. `Dispencer` is the spelling DCS uses.
 
@@ -211,43 +211,43 @@ Each bit is one weapon class. `Dispencer` is the spelling DCS uses.
 | 36  | `0x1000000000` | `Weapon.flag.SubmunitionDispenserShell` | Submunition dispenser shells            |
 | 37  | `0x2000000000` | `Weapon.flag.GuidedShell`               | Guided shells                           |
 
-The named values below combine these bits:
+The categories below combine these bits. Where the Constant column is "None", no `Weapon.flag` constant has exactly that value:
 
-| Name                | Value         | Hex           | Bits         | Includes                                                      |
-| ------------------- | ------------- | ------------- | ------------ | ------------------------------------------------------------- |
-| No weapon           | `0`           | `0x0`         | None         | Nothing                                                       |
-| All                 | `4294967295`  | `0xFFFFFFFF`  | 0-31         | Everything except torpedoes, decoys, and shells in bits 34-37 |
-| Unguided            | `805339120`   | `0x30007FF0`  | 4-14, 28-29  | Cannons, rockets, bombs                                       |
-| Cannons             | `805306368`   | `0x30000000`  | 28-29        | Guns                                                          |
-| Shells              | `52344913920` | `0xC30000000` | 28-29, 34-35 | Cannons, smoke shells, illumination shells                    |
-| Smoke shells        | `17179869184` | `0x400000000` | 34           |                                                               |
-| Illumination shells | `34359738368` | `0x800000000` | 35           |                                                               |
-| Rockets             | `30720`       | `0x7800`      | 11-14        | All rockets                                                   |
-| Light rockets       | `2048`        | `0x800`       | 11           |                                                               |
-| Smoke rockets       | `4096`        | `0x1000`      | 12           |                                                               |
-| Candle rockets      | `8192`        | `0x2000`      | 13           | Illumination rockets                                          |
-| Heavy rockets       | `16384`       | `0x4000`      | 14           |                                                               |
-| Bombs               | `2032`        | `0x7F0`       | 4-10         | Iron, cluster, and candle bombs                               |
-| Iron bombs          | `240`         | `0xF0`        | 4-7          |                                                               |
-| Cluster bombs       | `768`         | `0x300`       | 8-9          |                                                               |
-| Candle bombs        | `1024`        | `0x400`       | 10           | Illumination bombs                                            |
-| Torpedoes           | `4294967296`  | `0x100000000` | 32           |                                                               |
-| Guided              | `268402702`   | `0xFFF800E`   | 1-3, 15-27   | Guided bombs and missiles                                     |
-| Guided bombs        | `14`          | `0xE`         | 1-3          |                                                               |
-| Missiles            | `268402688`   | `0xFFF8000`   | 15-27        | ASM and AAM                                                   |
-| ASM                 | `4161536`     | `0x3F8000`    | 15-21        | All air-to-surface missiles                                   |
-| ARM                 | `32768`       | `0x8000`      | 15           | Anti-radiation missiles                                       |
-| Antiship missiles   | `65536`       | `0x10000`     | 16           |                                                               |
-| ATGM                | `131072`      | `0x20000`     | 17           | Anti-tank guided missiles                                     |
-| Standard ASM        | `1835008`     | `0x1C0000`    | 18-20        |                                                               |
-| Cruise missiles     | `2097152`     | `0x200000`    | 21           |                                                               |
-| AAM                 | `264241152`   | `0xFC00000`   | 22-27        | All air-to-air missiles                                       |
-| SR AAM              | `4194304`     | `0x400000`    | 22           | Short-range air-to-air missiles                               |
-| MR AAM              | `8388608`     | `0x800000`    | 23           | Medium-range air-to-air missiles                              |
-| LR AAM              | `16777216`    | `0x1000000`   | 24           | Long-range air-to-air missiles                                |
-| Decoys              | `8589934592`  | `0x200000000` | 33           |                                                               |
+| Category            | Constant                        | Value         | Hex           | Bits         | Includes                                                      |
+| ------------------- | ------------------------------- | ------------- | ------------- | ------------ | ------------------------------------------------------------- |
+| No weapon           | `Weapon.flag.NoWeapon`          | `0`           | `0x0`         | None         | Nothing                                                       |
+| All                 | None                            | `4294967295`  | `0xFFFFFFFF`  | 0-31         | Everything except torpedoes, decoys, and shells in bits 34-37 |
+| Unguided            | None                            | `805339120`   | `0x30007FF0`  | 4-14, 28-29  | Cannons, rockets, bombs                                       |
+| Cannons             | `Weapon.flag.Cannons`           | `805306368`   | `0x30000000`  | 28-29        | Guns                                                          |
+| Shells              | None                            | `52344913920` | `0xC30000000` | 28-29, 34-35 | Cannons, smoke shells, illumination shells                    |
+| Smoke shells        | `Weapon.flag.SmokeShell`        | `17179869184` | `0x400000000` | 34           |                                                               |
+| Illumination shells | `Weapon.flag.IlluminationShell` | `34359738368` | `0x800000000` | 35           |                                                               |
+| Rockets             | `Weapon.flag.AnyRocket`         | `30720`       | `0x7800`      | 11-14        | All rockets                                                   |
+| Light rockets       | `Weapon.flag.LightRocket`       | `2048`        | `0x800`       | 11           |                                                               |
+| Smoke rockets       | `Weapon.flag.MarkerRocket`      | `4096`        | `0x1000`      | 12           |                                                               |
+| Candle rockets      | `Weapon.flag.CandleRocket`      | `8192`        | `0x2000`      | 13           | Illumination rockets                                          |
+| Heavy rockets       | `Weapon.flag.HeavyRocket`       | `16384`       | `0x4000`      | 14           |                                                               |
+| Bombs               | None                            | `2032`        | `0x7F0`       | 4-10         | Iron, cluster, and candle bombs                               |
+| Iron bombs          | None                            | `240`         | `0xF0`        | 4-7          |                                                               |
+| Cluster bombs       | None                            | `768`         | `0x300`       | 8-9          |                                                               |
+| Candle bombs        | `Weapon.flag.CandleBomb`        | `1024`        | `0x400`       | 10           | Illumination bombs                                            |
+| Torpedoes           | `Weapon.flag.Torpedo`           | `4294967296`  | `0x100000000` | 32           |                                                               |
+| Guided              | None                            | `268402702`   | `0xFFF800E`   | 1-3, 15-27   | Guided bombs and missiles                                     |
+| Guided bombs        | `Weapon.flag.GuidedBomb`        | `14`          | `0xE`         | 1-3          |                                                               |
+| Missiles            | `Weapon.flag.AnyMissile`        | `268402688`   | `0xFFF8000`   | 15-27        | ASM and AAM                                                   |
+| ASM                 | `Weapon.flag.AnyASM`            | `4161536`     | `0x3F8000`    | 15-21        | All air-to-surface missiles                                   |
+| ARM                 | `Weapon.flag.AntiRadarMissile`  | `32768`       | `0x8000`      | 15           | Anti-radiation missiles                                       |
+| Antiship missiles   | `Weapon.flag.AntiShipMissile`   | `65536`       | `0x10000`     | 16           |                                                               |
+| ATGM                | `Weapon.flag.AntiTankMissile`   | `131072`      | `0x20000`     | 17           | Anti-tank guided missiles                                     |
+| Standard ASM        | `Weapon.flag.TacticASM`         | `1835008`     | `0x1C0000`    | 18-20        |                                                               |
+| Cruise missiles     | `Weapon.flag.CruiseMissile`     | `2097152`     | `0x200000`    | 21           |                                                               |
+| AAM                 | `Weapon.flag.AnyAAM`            | `264241152`   | `0xFC00000`   | 22-27        | All air-to-air missiles                                       |
+| SR AAM              | `Weapon.flag.SRAAM`             | `4194304`     | `0x400000`    | 22           | Short-range air-to-air missiles                               |
+| MR AAM              | `Weapon.flag.MRAAM`             | `8388608`     | `0x800000`    | 23           | Medium-range air-to-air missiles                              |
+| LR AAM              | `Weapon.flag.LRAAM`             | `16777216`    | `0x1000000`   | 24           | Long-range air-to-air missiles                                |
+| Decoys              | `Weapon.flag.Decoys`            | `8589934592`  | `0x200000000` | 33           |                                                               |
 
-Some `Weapon.flag` constants cover the same category as a named value above but include more bits:
+Some `Weapon.flag` constants are similar to a category above but include more bits:
 
 | Constant                      | Value          | Hex            | Difference                                                  |
 | ----------------------------- | -------------- | -------------- | ----------------------------------------------------------- |
@@ -256,11 +256,11 @@ Some `Weapon.flag` constants cover the same category as a named value above but 
 | `Weapon.flag.GuidedWeapon`    | `137707356174` | `0x200FFF800E` | Guided, plus guided shells                                  |
 | `Weapon.flag.AnyShell`        | `258503344128` | `0x3C30000000` | Shells, plus submunition dispenser shells and guided shells |
 
-The Bombs and Unguided values leave out parachute bombs. Use the constants to include them. DCS updates have changed the values of the broad constants, so use the constant instead of copying its number.[^weapon-flag]
+The Bombs and Unguided categories leave out parachute bombs. Use the constants to include them. The Hoggit Wiki lists a different value for `GuidedWeapon`, so the values of constants may change between DCS versions. Use the constant instead of copying its number.[^weapon-flag]
 
 A category's value is the sum of its members' bits. For example, Bombs (`0x7F0`, bits 4-10) is Iron bombs (`0xF0`) + Cluster bombs (`0x300`) + Candle bombs (`0x400`). To allow several classes that do not overlap, add their values: Guided bombs + ASM is `14 + 4161536 = 4161550` (`0x3F800E`). Use addition rather than bitwise operators, because [Lua](https://www.lua.org/about.html) 5.1 has no bitwise operators and some values do not fit in 32 bits.
 
-`RTB_ON_OUT_OF_AMMO` accepts every named value except Decoys and the shell values.
+`RTB_ON_OUT_OF_AMMO` accepts every category in the table of categories except Decoys and the shell values.
 
 ## See Also
 

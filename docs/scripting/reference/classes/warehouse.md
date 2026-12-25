@@ -23,12 +23,12 @@ Methods that take an `item` accept either of these:
 
 Methods that take a `liquidType` accept one of these numbers. Amounts are in kilograms.
 
-| Liquid Type | Liquid            |
-| ----------- | ----------------- |
-| `0`         | Jet fuel          |
-| `1`         | Aviation gasoline |
-| `2`         | MW50              |
-| `3`         | Diesel            |
+| Liquid Type | Liquid                                                           |
+| ----------- | ---------------------------------------------------------------- |
+| `0`         | Jet fuel                                                         |
+| `1`         | Aviation gasoline                                                |
+| `2`         | MW50, a water-methanol mixture injected into some piston engines |
+| `3`         | Diesel                                                           |
 
 ## Warehouse.getByName
 
@@ -40,7 +40,7 @@ The `Warehouse.getByName` function is a static function that returns a warehouse
 
 **Parameters:**
 
-- `name` (string): The warehouse name. An airbase name does not work. To get the warehouse of an airbase, use [`airbase:getWarehouse()`](airbase.md#airbasegetwarehouse).
+- `name` (string): The warehouse name. An airbase name does not work. Which names do work has not been verified. To get the warehouse of an airbase, use [`airbase:getWarehouse()`](airbase.md#airbasegetwarehouse).
 
 **Returns:** A Warehouse object, or nil if the warehouse is not found.
 
@@ -105,6 +105,8 @@ The `warehouse:getInventory` method returns everything in the warehouse.
 - `weapon` (table): Maps each weapon or equipment name to its count.
 - `liquids` (table): Maps each [liquid type](#liquid-types) number to its amount in kilograms.
 
+For example, the method can return this table:
+
 ```lua
 {
     aircraft = {
@@ -121,6 +123,8 @@ The `warehouse:getInventory` method returns everything in the warehouse.
     },
 }
 ```
+
+This example logs the count of each weapon:
 
 ```lua
 local inventory = warehouse:getInventory()

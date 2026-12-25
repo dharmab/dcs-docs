@@ -60,7 +60,7 @@ Commenting out a line restores that library or function. This process is commonl
 
 Desanitizing is a security risk. Every mission you load, including missions from multiplayer servers, can then access your filesystem, so a malicious mission could read files, install malware, or delete data. Only desanitize if you play only trusted missions.
 
-If only your own library needs `io`, `lfs`, or `os`, you can give access to that library and keep mission scripts sanitized. In `Scripts/MissionScripting.lua`, leave the sanitizing lines in place and load the library above them with `dofile`:
+If only your own library needs `io`, `lfs`, or `os`, you can give that library access to them and keep mission scripts sanitized. In `Scripts/MissionScripting.lua`, leave the sanitizing lines in place and load the library above them with `dofile`:
 
 ```lua
 dofile('Scripts/ScriptingSystem.lua')

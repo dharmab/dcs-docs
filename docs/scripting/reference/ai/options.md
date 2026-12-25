@@ -144,7 +144,7 @@ Airplane formations use these values:
 | WWII fighter vic                      | `14` | `917505`    | `917506`   | -                 |
 | Modern bomber element                 | `17` | `1114113`   | `1114114`  | -                 |
 
-Helicopter formations use these values. The spacing is a distance in meters, and the left-side formations add `256`:
+Helicopter formations use these values. The column headings give the spacing in meters. Pass the value from the table, because the number that represents a distance differs between formations: 300 m is `2` for an echelon and `1` for a front formation. The left-side formations add `256`.
 
 | Formation     | Type | No Spacing | 70 m     | 300 m    | 600 m    |
 | ------------- | ---- | ---------- | -------- | -------- | -------- |

@@ -23,7 +23,7 @@ country = {}
 ---@field vTerminalPos Vec3
 
 ---@class Runway
----@field Name string|number
+---@field Name number
 ---@field course number Heading in radians, with the sign reversed
 ---@field length number
 ---@field position Vec3

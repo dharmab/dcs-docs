@@ -100,6 +100,8 @@ The `airbase:getParking` method returns parking spot information.
 | `100`       | Small shelter                                                                                             |
 | `104`       | Open air, airplanes and helicopters. Sizes vary, and an aircraft as large as a B-52 or C-130 may not fit. |
 
+The meanings of `68` and `100` are the ones that the Hoggit Wiki lists.[^term-type] They have not been verified in DCS.
+
 ```lua
 local spots = airbase:getParking(true)
 for _, spot in ipairs(spots) do
@@ -170,7 +172,9 @@ To spawn an aircraft on the deck of a carrier or other ship, change these fields
 - In the aircraft's unit table, set `x` and `y` to the ship's position and omit `parking` and `alt`. DCS chooses the deck spot.
 - In the first waypoint, replace `airdromeId` with `linkUnit` and `helipadId`. Set both to the ship's ID, which `airbase:getID()` returns.
 
-Aircraft silently fail to spawn if they are not in the ship's [warehouse](warehouse.md). Ships spawned by a script start with an empty warehouse, so stock it first:
+> ⚠️ An aircraft silently fails to spawn if the ship's [warehouse](warehouse.md) does not have that aircraft in stock. A ship spawned by a script starts with an empty warehouse.
+
+To add aircraft to the ship's stock, call [`warehouse:setItem`](warehouse.md#warehousesetitem) before you spawn them:
 
 ```lua
 local ship = Airbase.getByName("Carrier")
@@ -277,3 +281,5 @@ The `airbase:getWarehouse` method returns the airbase's warehouse, which contain
 - [object](object.md) - Base class methods
 - [coalition](../singletons/coalition.md) - Airbase queries by coalition
 - [world](../singletons/world.md) - World airbase queries
+
+[^term-type]: Hoggit Wiki, [DCS func getParking](https://wiki.hoggitworld.com/view/DCS_func_getParking).

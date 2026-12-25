@@ -791,7 +791,7 @@ The fields have the same meanings as in `S_EVENT_MARK_ADDED`.
 
 ### S_EVENT_WEAPON_ADD
 
-The `S_EVENT_WEAPON_ADD` event fires when an aircraft spawns with weapons, in the air or on the ground. It fires once for each loaded pylon, and `weapon_name` can be a targeting pod.
+The `S_EVENT_WEAPON_ADD` event fires when a weapon is added to a unit. When an aircraft spawns with weapons, in the air or on the ground, the event fires once for each loaded pylon, and `weapon_name` can be a targeting pod. Whether the event fires during rearming has not been verified.
 
 **Event Table:**
 

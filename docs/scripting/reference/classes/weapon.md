@@ -33,7 +33,7 @@ Weapon.GuidanceType = {
 }
 ```
 
-The `weapon:getCategory()` method returns `Object.Category.WEAPON`. Use [`weapon:getCategoryEx()`](object.md#objectgetcategoryex) or `weapon:getDesc().category` to get a value from `Weapon.Category`.
+The `weapon:getCategory()` method returns `Object.Category.WEAPON`. Use `weapon:getDesc().category` to get a value from `Weapon.Category`. [`weapon:getCategoryEx()`](object.md#objectgetcategoryex) may return the same value, but this has not been verified in DCS.
 
 ## weapon:getLauncher
 

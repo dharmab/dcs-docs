@@ -186,6 +186,8 @@ The `world.weather` table contains functions that read and change fog during the
 number world.weather.getFogThickness()
 ```
 
+The `world.weather.getFogThickness` function returns the current fog thickness.
+
 **Returns:** The fog thickness in meters, or 0 if there is no fog.
 
 ### world.weather.setFogThickness
@@ -194,7 +196,7 @@ number world.weather.getFogThickness()
 nil world.weather.setFogThickness(number thickness)
 ```
 
-Sets the fog thickness immediately and cancels any fog animation.
+The `world.weather.setFogThickness` function sets the fog thickness immediately and cancels any fog animation.
 
 **Parameters:**
 
@@ -206,6 +208,8 @@ Sets the fog thickness immediately and cancels any fog animation.
 number world.weather.getFogVisibilityDistance()
 ```
 
+The `world.weather.getFogVisibilityDistance` function returns the current visibility in fog.
+
 **Returns:** The visibility in fog at sea level in meters, or 0 if there is no fog.
 
 ### world.weather.setFogVisibilityDistance
@@ -214,7 +218,7 @@ number world.weather.getFogVisibilityDistance()
 nil world.weather.setFogVisibilityDistance(number visibility)
 ```
 
-Sets the visibility in fog immediately.
+The `world.weather.setFogVisibilityDistance` function sets the visibility in fog immediately.
 
 **Parameters:**
 
@@ -226,7 +230,7 @@ Sets the visibility in fog immediately.
 nil world.weather.setFogAnimation(table keys)
 ```
 
-Changes the fog gradually over time.
+The `world.weather.setFogAnimation` function changes the fog gradually over time.
 
 **Parameters:**
 
