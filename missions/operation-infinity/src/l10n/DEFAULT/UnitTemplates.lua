@@ -244,7 +244,7 @@ UnitTemplates.AirbaseSHORAD = {
 ---@type table<Era, { frontlineTypes: string[], longRangeTypes: string[] }>
 UnitTemplates.Fighters = {
     Seventies = {
-        frontlineTypes = { "MiG-19P", "MiG-21Bis", "F-5E-3" },
+        frontlineTypes = { "MiG-21Bis", "F-5E-3" },
         longRangeTypes = { "MiG-21Bis", "F-4E", "Mirage-F1CE" },
     },
     Eighties = {
@@ -264,19 +264,6 @@ UnitTemplates.FighterSkills = { "Good", "High", "Excellent" }
 ---`Pylons` table in Quaggles' DCS Lua Datamine lists for the station.
 ---Otherwise, the fighter may spawn without the store.
 UnitTemplates.FighterPayloads = {
-    -- 2 K-13A
-    ["MiG-19P"] = {
-        pylons = {
-            [1] = { CLSID = "{K-13A}" },
-            [2] = { CLSID = "PTB760_MIG19" },
-            [5] = { CLSID = "PTB760_MIG19" },
-            [6] = { CLSID = "{K-13A}" },
-        },
-        fuel = 1800,
-        flare = 0,
-        chaff = 0,
-        gun = 100,
-    },
     -- 2 R-3R, 2 R-13M
     ["MiG-21Bis"] = {
         pylons = {

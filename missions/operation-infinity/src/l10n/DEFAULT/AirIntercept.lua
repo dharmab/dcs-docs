@@ -876,7 +876,6 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
     -- Russian-made types take a numeric callsign; others take a named Chevy
     -- flight callsign
     local NUMERIC_CALLSIGN_TYPES = {
-        ["MiG-19P"] = true,
         ["MiG-23MLD"] = true,
         ["MiG-29A"] = true,
         ["MiG-29S"] = true,

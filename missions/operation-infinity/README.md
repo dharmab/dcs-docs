@@ -116,7 +116,7 @@ The era sets the air defenses and interceptors. The other ground units are the s
 
 | Era           | Theme                | SAM Sites                            | Interceptors                                        | Interceptor Missiles                   |
 | ------------- | -------------------- | ------------------------------------ | --------------------------------------------------- | -------------------------------------- |
-| 1960s-1970s   | 1960s to mid-1970s   | SA-2, SA-3, SA-5, SA-6, SA-8         | MiG-19, MiG-21, F-5E, F-4E, Mirage F1               | Early infrared and semi-active radar   |
+| 1960s-1970s   | 1960s to mid-1970s   | SA-2, SA-3, SA-5, SA-6, SA-8         | MiG-21, F-5E, F-4E, Mirage F1                       | Early infrared and semi-active radar   |
 | 1980s         | 1970s to early 1990s | SA-2, SA-3, SA-6, SA-8, SA-10, SA-11 | MiG-23, MiG-25, MiG-29A, F-16A, Mirage 2000C, Su-27 | Infrared and semi-active radar         |
 | Post Cold War | 1990s to 2000s       | SA-6, SA-10, SA-11, SA-15            | MiG-29S, F-16C, F/A-18C, F-15C, Su-27, J-11A        | Infrared, semi-active and active radar |
 

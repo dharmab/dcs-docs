@@ -1704,9 +1704,10 @@ local function findAirDefenseLayout(
     return nil
 end
 
----Roll the number of sites of each SAM type for the era. Very hard SAMs are
----replaced by easier types on difficulties without them, and the SA-5 also in
----regions without `allowsSA5`.
+---Roll the number of sites of each SAM type for the era. Very hard SAMs spawn
+---only on Hard. On the other difficulties, easier types replace them. The SA-5
+---is also replaced on Hard in regions where it could reach the tanker tracks
+---(see `allowsSA5`).
 ---@return table<string, integer> counts Keyed by SAM type
 local function rollSAMCounts()
     local state = OperationInfinity.state
