@@ -258,7 +258,7 @@ Some `Weapon.flag` constants are similar to a category above but include more bi
 | `Weapon.flag.GuidedWeapon`    | `137707356174` | `0x200FFF800E` | Guided, plus guided shells                                  |
 | `Weapon.flag.AnyShell`        | `258503344128` | `0x3C30000000` | Shells, plus submunition dispenser shells and guided shells |
 
-The Bombs and Unguided categories leave out parachute bombs. Use the constants to include them. The Hoggit Wiki lists a different value for `GuidedWeapon`, so the values of constants may change between DCS versions. Use the constant instead of copying its number.[^weapon-flag]
+The Bombs and Unguided categories leave out parachute bombs. To include them, use `Weapon.flag.AnyUnguidedBomb` or `Weapon.flag.UnguidedWeapon`.
 
 A category's value is the sum of its members' bits. For example, Bombs (`0x7F0`, bits 4-10) is Iron bombs (`0xF0`) + Cluster bombs (`0x300`) + Candle bombs (`0x400`). To allow several classes that do not overlap, add their values: Guided bombs + ASM is `14 + 4161536 = 4161550` (`0x3F800E`). Use addition rather than bitwise operators, because [Lua](https://www.lua.org/about.html) 5.1 has no bitwise operators and some values do not fit in 32 bits.
 
@@ -269,5 +269,3 @@ A category's value is the sum of its members' bits. For example, Bombs (`0x7F0`,
 - [AI Tasks](../ai/tasks.md) - Task definitions using these enums
 - [AI Commands](../ai/commands.md) - Command definitions using beacon enums
 - [AI Options](../ai/options.md) - Option definitions
-
-[^weapon-flag]: The Hoggit Wiki's [DCS enum weapon flag](https://wiki.hoggitworld.com/view/DCS_enum_weapon_flag) page lists a smaller `GuidedWeapon` value, without guided shells.
