@@ -576,9 +576,9 @@ Fog blocks AI visual detection and degrades optical and IR SAMs. Clouds and rain
 
 ---
 
-## Runtime Weather Modification (SSE)
+## Changing Fog During the Mission
 
-Weather can be modified during mission execution using the Simulator Scripting Engine:
+Scripts can change fog while the mission runs with the functions in [`world.weather`](../scripting/reference/singletons/world.md#worldweather):
 
 ```lua
 -- Set fog visibility (meters, 0 to disable)
@@ -588,4 +588,9 @@ world.weather.setFogVisibilityDistance(500)
 world.weather.setFogThickness(100)
 ```
 
-These functions take effect immediately and override mission file settings.
+These functions take effect immediately and override mission file settings. To change fog gradually, use [`world.weather.setFogAnimation`](../scripting/reference/singletons/world.md#worldweathersetfoganimation):
+
+```lua
+-- Burn off the fog over 30 minutes
+world.weather.setFogAnimation({ { 1800, 0, 0 } })
+```

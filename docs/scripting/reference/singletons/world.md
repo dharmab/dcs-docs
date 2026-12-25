@@ -176,6 +176,72 @@ The `world.getMarkPanels` function returns all map markers currently visible.
 - `text` (string): Marker text.
 - `pos` (Vec3): Marker position.
 
+## world.weather
+
+The `world.weather` table contains functions that read and change fog during the mission. The [weather recipe](../../../recipes/weather-time.md#fog) describes how fog affects AI.
+
+### world.weather.getFogThickness
+
+```lua
+number world.weather.getFogThickness()
+```
+
+**Returns:** The fog thickness in meters, or 0 if there is no fog.
+
+### world.weather.setFogThickness
+
+```lua
+nil world.weather.setFogThickness(number thickness)
+```
+
+Sets the fog thickness immediately and cancels any fog animation.
+
+**Parameters:**
+
+- `thickness` (number): Thickness in meters above sea level, from 100 to 5000. A value of 0 removes the fog. After you set 5000, `getFogThickness` returns 4200.
+
+### world.weather.getFogVisibilityDistance
+
+```lua
+number world.weather.getFogVisibilityDistance()
+```
+
+**Returns:** The visibility in fog at sea level in meters, or 0 if there is no fog.
+
+### world.weather.setFogVisibilityDistance
+
+```lua
+nil world.weather.setFogVisibilityDistance(number visibility)
+```
+
+Sets the visibility in fog immediately.
+
+**Parameters:**
+
+- `visibility` (number): Visibility at sea level in meters, from 100 to 100000. A value of 0 removes the fog.
+
+### world.weather.setFogAnimation
+
+```lua
+nil world.weather.setFogAnimation(table keys)
+```
+
+Changes the fog gradually over time.
+
+**Parameters:**
+
+- `keys` (table): An array of `{time, visibility, thickness}` keys. `time` is in seconds after the function call, and each key's time must be later than the previous key's. `visibility` and `thickness` have the same ranges as in the functions above. An empty table cancels the animation and keeps the current fog.
+
+DCS changes the fog steadily from one key to the next. The change to the first key starts from the current fog, unless its `time` is 0.
+
+```lua
+world.weather.setFogAnimation({
+    { 1800, 1000, 300 },  -- Thicken over the first 30 minutes
+    { 5400, 1000, 300 },  -- Hold for an hour
+    { 7200, 0, 0 },       -- Clear over the last 30 minutes
+})
+```
+
 ## See Also
 
 - [events](../events/events.md) - Event system and event types

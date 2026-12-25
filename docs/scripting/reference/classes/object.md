@@ -64,6 +64,30 @@ if cat == Object.Category.UNIT then
 end
 ```
 
+`getCategory()` returns the same value for every object of a class. To get a category within the class, such as airplane or helicopter, use `getCategoryEx()`.
+
+## object:getCategoryEx
+
+```lua
+number object:getCategoryEx()
+```
+
+The `getCategoryEx` method returns the object's category within its class. The classes in the table below have this method. StaticObject does not.
+
+**Returns:** A number equal to one of the values in the enum for the object's class. For example, the method returns `1` for a helicopter, which is the value of `Unit.Category.HELICOPTER`.
+
+| Class   | Enum               | Example Return Value             |
+| ------- | ------------------ | -------------------------------- |
+| Unit    | `Unit.Category`    | `1` (`Unit.Category.HELICOPTER`) |
+| Airbase | `Airbase.Category` | `2` (`Airbase.Category.SHIP`)    |
+| Weapon  | `Weapon.Category`  | `3` (`Weapon.Category.BOMB`)     |
+
+```lua
+if unit:getCategoryEx() == Unit.Category.HELICOPTER then
+    env.info("This is a helicopter")
+end
+```
+
 ## object:getTypeName
 
 ```lua

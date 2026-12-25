@@ -60,7 +60,42 @@ Commenting out a line restores that library or function. This process is commonl
 
 Desanitizing is a security risk. Every mission you load, including missions from multiplayer servers, can then access your filesystem, so a malicious mission could read files, install malware, or delete data. Only desanitize if you play only trusted missions.
 
-DCS updates usually overwrite `Scripts/MissionScripting.lua`. Re-apply the changes after each update.
+If only your own library needs `io`, `lfs`, or `os`, you can give access to that library and keep mission scripts sanitized. In `Scripts/MissionScripting.lua`, leave the sanitizing lines in place and load the library above them with `dofile`:
+
+```lua
+dofile('Scripts/ScriptingSystem.lua')
+dofile(lfs.writedir() .. 'Scripts/MyLibrary.lua') -- Saved Games\DCS\Scripts\MyLibrary.lua
+```
+
+The sanitizing lines run after the library loads and set the globals to `nil`, so the library must save `io`, `lfs`, and `os` in local variables:
+
+```lua
+-- MyLibrary.lua
+local io = io
+local lfs = lfs
+
+MyLibrary = {}
+
+local CAMPAIGN_FILE = lfs.writedir() .. "campaign.txt" -- Saved Games\DCS\campaign.txt
+
+--- Reads the saved campaign progress.
+---@return string? contents The file's contents, or nil if the file does not exist
+function MyLibrary.readCampaign()
+    local file = io.open(CAMPAIGN_FILE, "r")
+    if not file then
+        return nil
+    end
+    local contents = file:read("*a")
+    file:close()
+    return contents
+end
+```
+
+Mission scripts can then call `MyLibrary.readCampaign()` to load progress that was saved in an earlier mission. The library must be installed on each computer that runs the mission.
+
+> ⚠️ Every mission can call the library's global functions. Do not write a global function that takes a file path or a shell command from its caller. Otherwise, a malicious mission can use it to read or change your files.
+
+DCS updates usually overwrite `Scripts/MissionScripting.lua`. With either method, re-apply your changes after each update.
 
 ## Data Types
 
@@ -427,6 +462,7 @@ Reference pages are in [reference/](reference/).
 | [Airbase](reference/classes/airbase.md)            | Airports, FARPs, and carriers                       |
 | [StaticObject](reference/classes/static-object.md) | Non-moving objects (buildings, cargo, decorations)  |
 | [Weapon](reference/classes/weapon.md)              | Weapons in flight (missiles, bombs, rockets)        |
+| [Warehouse](reference/classes/warehouse.md)        | Stock of aircraft, weapons, and fuel at an airbase  |
 | [Controller](reference/classes/controller.md)      | AI control interface for issuing tasks and commands |
 | [Spot](reference/classes/spot.md)                  | Laser and infrared designator spots                 |
 

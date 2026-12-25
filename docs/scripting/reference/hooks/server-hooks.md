@@ -39,7 +39,7 @@ Server hooks differ from mission scripting (the SSE) in several important ways:
 | [`Controller`](../classes/controller.md)               |           Yes           |                         No                          |
 | [`Spot`](../classes/spot.md)                           |           Yes           |                         No                          |
 | `SceneryObject`                                        |           Yes           |                         No                          |
-| `Warehouse`                                            |           Yes           |                         No                          |
+| [`Warehouse`](../classes/warehouse.md)                 |           Yes           |                         No                          |
 | [`AI`](../enums/ai.md)                                 |           Yes           |                         No                          |
 | [`country`](../enums/coalition.md)                     |           Yes           |                         No                          |
 | [`Sim`](#sim-control-api-sim)                          |           No            |                         Yes                         |

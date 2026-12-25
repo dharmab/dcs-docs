@@ -16,7 +16,7 @@ Airbase.Category = {
 }
 ```
 
-The `airbase:getCategory()` method returns `Object.Category.BASE`. Use `airbase:getDesc().category` to get a value from `Airbase.Category`.
+The `airbase:getCategory()` method returns `Object.Category.BASE`. Use [`airbase:getCategoryEx()`](object.md#objectgetcategoryex) or `airbase:getDesc().category` to get a value from `Airbase.Category`.
 
 ## Airbase.getByName
 
@@ -83,7 +83,22 @@ The `airbase:getParking` method returns parking spot information.
 
 - `available` (boolean): Optional. If true, the method returns only unoccupied spots.
 
-**Returns:** An array of parking spot tables. Each table contains fields such as `Term_Index`, `vTerminalPos`, `fDistToRW`, and `Term_Type`.
+**Returns:** An array of parking spot tables with these fields:
+
+- `Term_Index` (number): The spot's ID. Use it as a unit's `parking` value when you spawn an aircraft. On a ship, several spots can have the ID `-1`.
+- `Term_Type` (number): The kind of spot. See the table below.
+- `vTerminalPos` (Vec3): The spot's position. On a ship, it is relative to the ship.
+- `fDistToRW` (number): Distance in meters to the takeoff position of the active runway.
+- `Term_Index_0` (number) and `TO_AC` (boolean): Undocumented.
+
+| `Term_Type` | Spot                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| `16`        | Spawn point on a runway                                                                                   |
+| `40`        | Helicopters only                                                                                          |
+| `68`        | Hardened aircraft shelter, airplanes only                                                                 |
+| `72`        | Airplanes only, open or sheltered                                                                         |
+| `100`       | Small shelter                                                                                             |
+| `104`       | Open air, airplanes and helicopters. Sizes vary, and an aircraft as large as a B-52 or C-130 may not fit. |
 
 ```lua
 local spots = airbase:getParking(true)
@@ -91,6 +106,78 @@ for _, spot in ipairs(spots) do
     env.info("Available spot: " .. spot.Term_Index)
 end
 ```
+
+### Spawning Aircraft on a Parking Spot
+
+To spawn an aircraft on a parking spot with [`coalition.addGroup`](../singletons/coalition.md#coalitionaddgroup), set the unit's `parking` field to the spot's `Term_Index` and link the first waypoint to the airbase.
+
+```lua
+local OPEN_AIR = 104
+
+local airbase = Airbase.getByName("Batumi")
+local spot
+for _, candidate in ipairs(airbase:getParking(true)) do
+    if candidate.Term_Type == OPEN_AIR then
+        spot = candidate
+        break
+    end
+end
+
+if spot then
+    -- vTerminalPos is a Vec3, so its z is the unit's y
+    local x, y, alt = spot.vTerminalPos.x, spot.vTerminalPos.z, spot.vTerminalPos.y
+    coalition.addGroup(country.id.CJTF_BLUE, Group.Category.AIRPLANE, {
+        name = "Ramp Hawg",
+        task = "CAS",
+        units = {
+            {
+                name = "Ramp Hawg 1",
+                type = "A-10C",
+                skill = AI.Skill.HIGH,
+                x = x,
+                y = y,
+                alt = alt,
+                alt_type = "BARO",
+                speed = 0,
+                heading = 0,
+                parking = spot.Term_Index,
+                payload = { pylons = {}, fuel = 5029, flare = 60, chaff = 60, gun = 100 },
+                callsign = { 1, 1, 1, name = "Enfield11" },
+            },
+        },
+        route = {
+            points = {
+                {
+                    type = "TakeOffParking",
+                    action = "From Parking Area",
+                    airdromeId = airbase:getID(),
+                    x = x,
+                    y = y,
+                    alt = alt,
+                    alt_type = "BARO",
+                    speed = 0,
+                },
+            },
+        },
+    })
+end
+```
+
+### Spawning Aircraft on a Ship
+
+To spawn an aircraft on the deck of a carrier or other ship, change these fields in the example above:
+
+- In the aircraft's unit table, set `x` and `y` to the ship's position and omit `parking` and `alt`. DCS chooses the deck spot.
+- In the first waypoint, replace `airdromeId` with `linkUnit` and `helipadId`. Set both to the ship's ID, which `airbase:getID()` returns.
+
+The ship must have the aircraft in stock. Otherwise, the aircraft does not appear, and DCS does not log an error. `coalition.addGroup` still returns a group, and a deck spot stays reserved. A ship that a script spawned starts with no stock, so add the aircraft to its [warehouse](warehouse.md) first:
+
+```lua
+local ship = Airbase.getByName("Carrier")
+ship:getWarehouse():setItem("FA-18C_hornet", 10)
+```
+
+Do not use `getParking` to choose a deck spot. It can list a spot as available when a static object is blocking it.
 
 ## airbase:getRunways
 
@@ -100,7 +187,20 @@ table airbase:getRunways()
 
 The `airbase:getRunways` method returns runway information.
 
-**Returns:** An array of runway tables containing heading, length, and position data.
+**Returns:** An array of runway tables with these fields:
+
+- `Name` (number): The runway number, such as `8`. It may not match the runway number painted on the map.
+- `course` (number): The runway's heading in radians, with the sign reversed. Multiply it by `-1` to get the heading.
+- `position` (Vec3): The center of the runway.
+- `length` (number): Length in meters.
+- `width` (number): Width in meters.
+
+```lua
+for _, runway in ipairs(airbase:getRunways()) do
+    local heading = math.deg(-runway.course) % 360
+    env.info(string.format("Runway %s: heading %.0f, %.0f m long", runway.Name, heading, runway.length))
+end
+```
 
 ## airbase:getRadioSilentMode
 
@@ -168,9 +268,9 @@ The `airbase:autoCaptureIsOn` method returns whether auto-capture is enabled.
 Warehouse airbase:getWarehouse()
 ```
 
-The `airbase:getWarehouse` method returns the airbase's warehouse (logistics) object.
+The `airbase:getWarehouse` method returns the airbase's warehouse, which contains its stock of aircraft, weapons, and fuel.
 
-**Returns:** A Warehouse object.
+**Returns:** A [Warehouse](warehouse.md) object.
 
 ## See Also
 

@@ -100,7 +100,7 @@ warehouses = {
 }
 ```
 
-**Every aircraft stock entry needs `wsType`.** The sim matches stock to aircraft types by this 4-number type ID, not by the type-name key. An entry without `wsType` counts as zero, so in the multiplayer spawn dialog every type shows `(0)` and is greyed out, at airfields and on carriers alike. The ME always writes `wsType` (and, when `dynamicSpawn = true`, writes the full stock list even with `unlimitedAircrafts = true`). Copy the values from an ME-saved `warehouses` file, such as a stock mission under `Mods/aircraft/*/Missions`. Some values for DCS 2.9:
+**Every aircraft stock entry needs `wsType`.** The sim matches stock to aircraft types by this 4-number type ID, not by the type-name key. An entry without `wsType` counts as zero, so in the multiplayer spawn dialog every type shows `(0)` and is greyed out, at airfields and on carriers alike. The ME always writes `wsType` (and, when `dynamicSpawn = true`, writes the full stock list even with `unlimitedAircrafts = true`). Copy the values from an ME-saved `warehouses` file, such as a stock mission under `Mods/aircraft/*/Missions`, or log them from a mission script with [`Warehouse.getResourceMap()`](../scripting/reference/classes/warehouse.md#warehousegetresourcemap). Some values for DCS 2.9:
 
 | Type            | wsType       | Type             | wsType       |
 | --------------- | ------------ | ---------------- | ------------ |
@@ -119,7 +119,7 @@ warehouses = {
 | `C-101EB`       | 1, 1, 6, 269 | `C-101CC`        | 1, 1, 6, 270 |
 | `L-39C`         | 1, 1, 6, 283 | `L-39ZA`         | 1, 1, 6, 61  |
 
-Module aircraft get the fourth number assigned at load time (`WSTYPE_PLACEHOLDER`), so re-check it against a fresh ME save after a major DCS update. `mission-check` warns about any stock entry missing `wsType`, and fails it with `--strict`.
+Module aircraft get the fourth number assigned at load time (`WSTYPE_PLACEHOLDER`), so re-check it with either method after a major DCS update. `mission-check` warns about any stock entry missing `wsType`, and fails it with `--strict`.
 
 The Mission Editor fills in every type missing from `aircrafts` with `initialAmount = 100` when it loads a mission (`Config/AirportsEquipment.lua`). If a mission with a restricted carrier is re-saved in the ME, check the carrier's resource manager and zero out any added types.
 
@@ -305,15 +305,15 @@ Player aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
 
 ## Parking Spot Assignment
 
-When starting from an airfield parking area, you must specify both `parking` and `parking_id`:
+Two fields in the unit table assign an aircraft to an airfield parking spot:
 
-- `parking` - The parking spot number, as a string or an integer (e.g., "23" or 23)
-- `parking_id` - The parking spot identifier (as a string, e.g., "17")
+- `parking` - The parking spot number, as a string or an integer (e.g., "23" or 23). Always required.
+- `parking_id` - The parking spot identifier (as a string, e.g., "17"). Required in the `mission` file. Omit it from group tables that a script passes to [`coalition.addGroup()`](../scripting/reference/singletons/coalition.md#coalitionaddgroup).
 
 Each airfield has its own values. To find them, use either method:
 
 1. Place a unit in the Mission Editor, save the mission, and read the `mission` file.
-2. Call [`airbase:getParking()`](../scripting/reference/classes/airbase.md#airbasegetparking) from a script to list the available spots.
+2. Call [`airbase:getParking()`](../scripting/reference/classes/airbase.md#airbasegetparking) from a script to list the available spots. A spot's `Term_Index` is its `parking` value. The function does not return `parking_id`. For an example, see [Spawning Aircraft on a Parking Spot](../scripting/reference/classes/airbase.md#spawning-aircraft-on-a-parking-spot).
 
 ## Start Types
 

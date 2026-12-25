@@ -13,7 +13,8 @@ Weapon.Category = {
     SHELL = 0,
     MISSILE = 1,
     ROCKET = 2,
-    BOMB = 3
+    BOMB = 3,
+    TORPEDO = 4
 }
 ```
 
@@ -32,7 +33,7 @@ Weapon.GuidanceType = {
 }
 ```
 
-The `weapon:getCategory()` method returns `Object.Category.WEAPON`. Use `weapon:getDesc().category` to get a value from `Weapon.Category`.
+The `weapon:getCategory()` method returns `Object.Category.WEAPON`. Use [`weapon:getCategoryEx()`](object.md#objectgetcategoryex) or `weapon:getDesc().category` to get a value from `Weapon.Category`.
 
 ## weapon:getLauncher
 

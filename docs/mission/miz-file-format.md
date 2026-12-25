@@ -75,6 +75,8 @@ warehouses = {
 
 `aircrafts` and `weapons` are empty tables when the warehouse has no stock list, such as when `unlimitedAircrafts` or `unlimitedMunitions` is set.
 
+To find the `wsType` of an aircraft or weapon, call [`Warehouse.getResourceMap()`](../scripting/reference/classes/warehouse.md#warehousegetresourcemap) from a mission script.
+
 #### Aircraft Stock
 
 | Field           | Type    | Description                                                                                            |

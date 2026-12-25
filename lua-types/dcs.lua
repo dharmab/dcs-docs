@@ -7,15 +7,27 @@
 -- Not covered by docs/scripting/reference yet
 ---@alias functionID number
 
----@class Warehouse
-Warehouse = {}
-
 ---@class SceneryObject: Object
 SceneryObject = {}
 
 ---@class country
 ---@field id table<string, integer> Country IDs, such as `country.id.CJTF_BLUE`
 country = {}
+
+---@class ParkingSpot
+---@field Term_Index integer
+---@field Term_Index_0 integer
+---@field Term_Type integer
+---@field TO_AC boolean
+---@field fDistToRW number
+---@field vTerminalPos Vec3
+
+---@class Runway
+---@field Name string|number
+---@field course number Heading in radians, with the sign reversed
+---@field length number
+---@field position Vec3
+---@field width number
 
 ---@class Position3
 ---@field p Vec3
@@ -87,11 +99,22 @@ trigger = {}
 ---@class Unit: Object, CoalitionObject
 Unit = {}
 
+---@class Warehouse
+Warehouse = {}
+
+---@class WarehouseInventory
+---@field aircraft table<string, number>
+---@field weapon table<string, number>
+---@field liquids table<integer, number>
+
 ---@class Weapon: Object, CoalitionObject
 Weapon = {}
 
 ---@class world
 world = {}
+
+---@class world.weather
+world.weather = {}
 
 ---@class AI.Option
 AI.Option = {}
@@ -129,7 +152,7 @@ AI.Option.Air.id = {
     REACTION_ON_THREAT = 1,
     RADAR_USING = 3,
     FLARE_USING = 4,
-    Formation = 5,
+    FORMATION = 5,
     RTB_ON_BINGO = 6,
     SILENCE = 7,
     RTB_ON_OUT_OF_AMMO = 10,
@@ -140,10 +163,14 @@ AI.Option.Air.id = {
     PROHIBIT_AG = 17,
     MISSILE_ATTACK = 18,
     PROHIBIT_WP_PASS_REPORT = 19,
+    OPTION_RADIO_USAGE_CONTACT = 21,
+    OPTION_RADIO_USAGE_ENGAGE = 22,
+    OPTION_RADIO_USAGE_KILL = 23,
     JETT_TANKS_IF_EMPTY = 25,
     FORCED_ATTACK = 26,
     PREFER_VERTICAL = 32,
     ALLOW_FORMATION_SIDE_SWAP = 35,
+    LANDING_OPTIONS = 36,
 }
 
 ---@enum AI.Option.Air.val.ECM_USING
@@ -186,7 +213,6 @@ AI.Option.Air.val.REACTION_ON_THREAT = {
     EVADE_FIRE = 2,
     BYPASS_AND_ESCAPE = 3,
     ALLOW_ABORT_MISSION = 4,
-    AAA_EVADE_FIRE = 5,
 }
 
 ---@enum AI.Option.Air.val.ROE
@@ -353,12 +379,99 @@ Unit.Category = {
     STRUCTURE = 4,
 }
 
+---@enum Unit.OpticType
+Unit.OpticType = {
+    TV = 0,
+    LLTV = 1,
+    IR = 2,
+}
+
+---@enum Unit.RadarType
+Unit.RadarType = {
+    AS = 0,
+    SS = 1,
+}
+
+---@enum Unit.SensorType
+Unit.SensorType = {
+    OPTIC = 0,
+    RADAR = 1,
+    IRST = 2,
+    RWR = 3,
+}
+
 ---@enum Weapon.Category
 Weapon.Category = {
     SHELL = 0,
     MISSILE = 1,
     ROCKET = 2,
     BOMB = 3,
+    TORPEDO = 4,
+}
+
+---@enum Weapon.flag
+Weapon.flag = {
+    NoWeapon = 0,
+    LGB = 2,
+    TvGB = 4,
+    SNSGB = 8,
+    HEBomb = 16,
+    Penetrator = 32,
+    NapalmBomb = 64,
+    FAEBomb = 128,
+    ClusterBomb = 256,
+    Dispencer = 512,
+    CandleBomb = 1024,
+    LightRocket = 2048,
+    MarkerRocket = 4096,
+    CandleRocket = 8192,
+    HeavyRocket = 16384,
+    AntiRadarMissile = 32768,
+    AntiShipMissile = 65536,
+    AntiTankMissile = 131072,
+    FireAndForgetASM = 262144,
+    LaserASM = 524288,
+    TeleASM = 1048576,
+    CruiseMissile = 2097152,
+    SRAAM = 4194304,
+    MRAAM = 8388608,
+    LRAAM = 16777216,
+    IR_AAM = 33554432,
+    SAR_AAM = 67108864,
+    AR_AAM = 134217728,
+    GUN_POD = 268435456,
+    BuiltInCannon = 536870912,
+    AntiRadarMissile2 = 1073741824,
+    ParachuteBomb = 2147483648,
+    Torpedo = 4294967296,
+    Decoys = 8589934592,
+    SmokeShell = 17179869184,
+    IlluminationShell = 34359738368,
+    SubmunitionDispenserShell = 68719476736,
+    GuidedShell = 137438953472,
+    GuidedBomb = 14,
+    AnyUnguidedBomb = 2147485680,
+    AnyBomb = 2147485694,
+    AnyRocket = 30720,
+    GuidedASM = 1572864,
+    TacticASM = 1835008,
+    AnyASM = 4161536,
+    AnyAAM = 264241152,
+    AnyMissile = 268402688,
+    AnyAutonomousMissile = 36012032,
+    AnyTorpedo = 4294967296,
+    Cannons = 805306368,
+    MarkerShell = 51539607552,
+    ConventionalShell = 206963736576,
+    AnyShell = 258503344128,
+    AnyAAWeapon = 1069547520,
+    AnyAGWeapon = 2956984318,
+    UnguidedWeapon = 2952822768,
+    GuidedWeapon = 137707356174,
+    MarkerWeapon = 51539620864,
+    ArmWeapon = 213674609662,
+    AnyWeapon = 265214230526,
+    AllWeapon = -1,
 }
 
 ---@enum Weapon.GuidanceType
@@ -416,6 +529,7 @@ world.VolumeType = {
 
 ---@enum world.event
 world.event = {
+    S_EVENT_INVALID = 0,
     S_EVENT_SHOT = 1,
     S_EVENT_HIT = 2,
     S_EVENT_TAKEOFF = 3,
@@ -428,6 +542,7 @@ world.event = {
     S_EVENT_BASE_CAPTURED = 10,
     S_EVENT_MISSION_START = 11,
     S_EVENT_MISSION_END = 12,
+    S_EVENT_TOOK_CONTROL = 13,
     S_EVENT_REFUELING_STOP = 14,
     S_EVENT_BIRTH = 15,
     S_EVENT_HUMAN_FAILURE = 16,
@@ -441,17 +556,42 @@ world.event = {
     S_EVENT_SHOOTING_END = 24,
     S_EVENT_MARK_ADDED = 25,
     S_EVENT_MARK_CHANGE = 26,
-    S_EVENT_MARK_REMOVE = 27,
+    S_EVENT_MARK_REMOVED = 27,
     S_EVENT_KILL = 28,
     S_EVENT_SCORE = 29,
     S_EVENT_UNIT_LOST = 30,
     S_EVENT_LANDING_AFTER_EJECTION = 31,
-    S_EVENT_DISCARD_CHAIR_AFTER_EJECTION = 32,
-    S_EVENT_WEAPON_ADD = 33,
-    S_EVENT_LANDING_QUALITY_MARK = 34,
-    S_EVENT_AI_ABORT_MISSION = 35,
-    S_EVENT_RUNWAY_TAKEOFF = 36,
-    S_EVENT_RUNWAY_TOUCH = 37,
+    S_EVENT_PARATROOPER_LENDING = 32,
+    S_EVENT_DISCARD_CHAIR_AFTER_EJECTION = 33,
+    S_EVENT_WEAPON_ADD = 34,
+    S_EVENT_TRIGGER_ZONE = 35,
+    S_EVENT_LANDING_QUALITY_MARK = 36,
+    S_EVENT_BDA = 37,
+    S_EVENT_AI_ABORT_MISSION = 38,
+    S_EVENT_DAYNIGHT = 39,
+    S_EVENT_FLIGHT_TIME = 40,
+    S_EVENT_PLAYER_SELF_KILL_PILOT = 41,
+    S_EVENT_PLAYER_CAPTURE_AIRFIELD = 42,
+    S_EVENT_EMERGENCY_LANDING = 43,
+    S_EVENT_UNIT_CREATE_TASK = 44,
+    S_EVENT_UNIT_DELETE_TASK = 45,
+    S_EVENT_SIMULATION_START = 46,
+    S_EVENT_WEAPON_REARM = 47,
+    S_EVENT_WEAPON_DROP = 48,
+    S_EVENT_UNIT_TASK_COMPLETE = 49,
+    S_EVENT_UNIT_TASK_STAGE = 50,
+    S_EVENT_MAC_EXTRA_SCORE = 51,
+    S_EVENT_MISSION_RESTART = 52,
+    S_EVENT_MISSION_WINNER = 53,
+    S_EVENT_RUNWAY_TAKEOFF = 54,
+    S_EVENT_RUNWAY_TOUCH = 55,
+    S_EVENT_MAC_LMS_RESTART = 56,
+    S_EVENT_SIMULATION_FREEZE = 57,
+    S_EVENT_SIMULATION_UNFREEZE = 58,
+    S_EVENT_HUMAN_AIRCRAFT_REPAIR_START = 59,
+    S_EVENT_HUMAN_AIRCRAFT_REPAIR_FINISH = 60,
+    S_EVENT_GROUP_CHANGE_OPTION = 61,
+    S_EVENT_MAX = 62,
 }
 
 -- docs/scripting/reference/classes/airbase.md
@@ -467,6 +607,10 @@ function Airbase:autoCapture(enable) end
 ---@return boolean
 function Airbase:autoCaptureIsOn() end
 
+-- docs/scripting/reference/classes/object.md
+---@return number
+function Airbase:getCategoryEx() end
+
 -- docs/scripting/reference/classes/airbase.md
 ---@return number
 function Airbase:getID() end
@@ -477,7 +621,7 @@ function Airbase:getCallsign() end
 
 -- docs/scripting/reference/classes/airbase.md
 ---@param available? boolean
----@return table
+---@return ParkingSpot[]
 function Airbase:getParking(available) end
 
 -- docs/scripting/reference/classes/airbase.md
@@ -485,7 +629,7 @@ function Airbase:getParking(available) end
 function Airbase:getRadioSilentMode() end
 
 -- docs/scripting/reference/classes/airbase.md
----@return table
+---@return Runway[]
 function Airbase:getRunways() end
 
 -- docs/scripting/reference/classes/airbase.md
@@ -1042,6 +1186,24 @@ function Spot:setPoint(targetPoint) end
 function StaticObject.getByName(name) end
 
 -- docs/scripting/reference/classes/static-object.md
+---@param typeName string
+---@return table
+function StaticObject.getDescByName(typeName) end
+
+-- docs/scripting/reference/classes/static-object.md
+---@return string
+function StaticObject:getCargoDisplayName() end
+
+-- docs/scripting/reference/classes/static-object.md
+---@return number
+function StaticObject:getCargoWeight() end
+
+-- docs/scripting/reference/classes/static-object.md
+---@param argument integer
+---@return number
+function StaticObject:getDrawArgumentValue(argument) end
+
+-- docs/scripting/reference/classes/static-object.md
 ---@return number
 function StaticObject:getLife() end
 
@@ -1364,6 +1526,34 @@ function trigger.misc.getZone(zoneName) end
 function Unit.getByName(name) end
 
 -- docs/scripting/reference/classes/unit.md
+---@param typeName string
+---@return table
+function Unit.getDescByName(typeName) end
+
+-- docs/scripting/reference/classes/object.md
+---@return number
+function Unit:getCategoryEx() end
+
+-- docs/scripting/reference/classes/unit.md
+---@return number
+function Unit:getDescentCapacity() end
+
+-- docs/scripting/reference/classes/unit.md
+---@param argument integer
+---@return number
+function Unit:getDrawArgumentValue(argument) end
+
+-- docs/scripting/reference/classes/unit.md
+---@return StaticObject[]?
+function Unit:getNearestCargos() end
+
+-- docs/scripting/reference/classes/unit.md
+---@param sensorType? Unit.SensorType
+---@param subcategory? Unit.OpticType|Unit.RadarType
+---@return boolean
+function Unit:hasSensors(sensorType, subcategory) end
+
+-- docs/scripting/reference/classes/unit.md
 ---@param enable boolean
 function Unit:enableEmission(enable) end
 
@@ -1413,12 +1603,78 @@ function Unit:getPlayerName() end
 function Unit:getRadar() end
 
 -- docs/scripting/reference/classes/unit.md
----@return table
+---@return table?
 function Unit:getSensors() end
 
 -- docs/scripting/reference/classes/unit.md
 ---@return boolean
 function Unit:isActive() end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param name string
+---@return Warehouse?
+function Warehouse.getByName(name) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param cargo StaticObject
+---@return Warehouse
+function Warehouse.getCargoAsWarehouse(cargo) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@return table<string, integer[]>
+function Warehouse.getResourceMap() end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param item string|table Type name or wsType
+---@param count number
+function Warehouse:addItem(item, count) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param liquidType integer 0 jet fuel, 1 aviation gasoline, 2 MW50, 3 diesel
+---@param amount number
+function Warehouse:addLiquid(liquidType, amount) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@return WarehouseInventory
+function Warehouse:getInventory() end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param item string|table Type name or wsType
+---@return number
+function Warehouse:getItemCount(item) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param liquidType integer 0 jet fuel, 1 aviation gasoline, 2 MW50, 3 diesel
+---@return number
+function Warehouse:getLiquidAmount(liquidType) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@return Airbase|StaticObject
+function Warehouse:getOwner() end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param item string|table Type name or wsType
+---@param count number
+function Warehouse:removeItem(item, count) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param liquidType integer 0 jet fuel, 1 aviation gasoline, 2 MW50, 3 diesel
+---@param amount number
+function Warehouse:removeLiquid(liquidType, amount) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param item string|table Type name or wsType
+---@param count number
+function Warehouse:setItem(item, count) end
+
+-- docs/scripting/reference/classes/warehouse.md
+---@param liquidType integer 0 jet fuel, 1 aviation gasoline, 2 MW50, 3 diesel
+---@param amount number
+function Warehouse:setLiquidAmount(liquidType, amount) end
+
+-- docs/scripting/reference/classes/object.md
+---@return number
+function Weapon:getCategoryEx() end
 
 -- docs/scripting/reference/classes/weapon.md
 ---@return Unit?
@@ -1459,3 +1715,23 @@ function world.removeJunk(searchVolume) end
 ---@param searchVolume table
 ---@param handler function
 function world.searchObjects(objectCategory, searchVolume, handler) end
+
+-- docs/scripting/reference/singletons/world.md
+---@return number
+function world.weather.getFogThickness() end
+
+-- docs/scripting/reference/singletons/world.md
+---@return number
+function world.weather.getFogVisibilityDistance() end
+
+-- docs/scripting/reference/singletons/world.md
+---@param keys number[][] Array of `{time, visibility, thickness}` keys
+function world.weather.setFogAnimation(keys) end
+
+-- docs/scripting/reference/singletons/world.md
+---@param thickness number
+function world.weather.setFogThickness(thickness) end
+
+-- docs/scripting/reference/singletons/world.md
+---@param visibility number
+function world.weather.setFogVisibilityDistance(visibility) end

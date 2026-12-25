@@ -81,16 +81,17 @@ Singletons are global namespace objects.
 
 Classes are object types.
 
-| Document                                                     | Description                  |
-| ------------------------------------------------------------ | ---------------------------- |
-| [Object](scripting/reference/classes/object.md)              | Base object type             |
-| [Unit](scripting/reference/classes/unit.md)                  | Aircraft, vehicles, ships    |
-| [Group](scripting/reference/classes/group.md)                | Collections of units         |
-| [StaticObject](scripting/reference/classes/static-object.md) | Non-moving scenery           |
-| [Airbase](scripting/reference/classes/airbase.md)            | Airports, FARPs, carriers    |
-| [Weapon](scripting/reference/classes/weapon.md)              | Missiles, bombs, projectiles |
-| [Spot](scripting/reference/classes/spot.md)                  | Laser and IR designators     |
-| [Controller](scripting/reference/classes/controller.md)      | AI behavior control          |
+| Document                                                     | Description                                  |
+| ------------------------------------------------------------ | -------------------------------------------- |
+| [Object](scripting/reference/classes/object.md)              | Base object type                             |
+| [Unit](scripting/reference/classes/unit.md)                  | Aircraft, vehicles, ships                    |
+| [Group](scripting/reference/classes/group.md)                | Collections of units                         |
+| [StaticObject](scripting/reference/classes/static-object.md) | Non-moving scenery                           |
+| [Airbase](scripting/reference/classes/airbase.md)            | Airports, FARPs, carriers                    |
+| [Weapon](scripting/reference/classes/weapon.md)              | Missiles, bombs, projectiles                 |
+| [Warehouse](scripting/reference/classes/warehouse.md)        | Airbase stock of aircraft, weapons, and fuel |
+| [Spot](scripting/reference/classes/spot.md)                  | Laser and IR designators                     |
+| [Controller](scripting/reference/classes/controller.md)      | AI behavior control                          |
 
 ### AI
 

@@ -1,0 +1,7 @@
+dictionary = {
+    ["DictKey_sortie_1"] = "SSE Reference Check",
+    ["DictKey_descriptionText_1"] = "Checks the scripting reference against the simulator. Results go to dcs.log.",
+    ["DictKey_descriptionBlueTask_1"] = "",
+    ["DictKey_descriptionRedTask_1"] = "",
+    ["DictKey_descriptionNeutralsTask_1"] = "",
+}
