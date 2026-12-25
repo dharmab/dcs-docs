@@ -8,10 +8,14 @@
 -- airfield. Airfields farther from the ISAF home base than the front airfield
 -- are rear airfields. The front airfield launches frontline fighters. When
 -- intruders are within rearLaunchRange of the front airfield, they can shoot
--- its fighters during takeoff and climb, so some waves, or part of a wave,
+-- its fighters during takeoff and climb, so most waves, or part of a wave,
 -- launch long-range interceptors from a rear airfield instead. If no rear
 -- airfield is open, the front airfield makes a last stand and launches both
 -- roles.
+--
+-- Interceptors take minutes to start, taxi, and take off. An airfield does not
+-- launch if an intruder is near it or would fly near it in that time, so
+-- interceptors do not take off right under a player.
 --
 -- Very Easy has no interceptors. Interceptors carry IR missiles on Easy,
 -- semi-active radar homing (SARH) missiles on Normal, and active radar homing
@@ -64,6 +68,13 @@ AirIntercept = {}
 ---An airborne blue player at its position.
 ---@class InterceptIntruder: Vec2
 ---@field unit Unit
+---@field velocity Vec2 m/s
+
+---Why an airfield cannot launch now.
+---@class InterceptLaunchBlock
+---@field reason string `airfieldCooldown` or `intruderNearAtTakeoff`
+---@field cooldownRemaining integer? Seconds, for `airfieldCooldown`
+---@field closestApproachNm integer? For `intruderNearAtTakeoff`
 
 ---@class InterceptCircle
 ---@field center Vec2
@@ -147,8 +158,16 @@ AirIntercept.config = {
     waveSplitChance = 0.5,
     -- Chance that a whole wave launches from a rear airfield, and the share
     -- of a split wave that does. A fractional aircraft in a split is rounded
-    -- up or down at random.
-    rearLaunchChance = 0.5,
+    -- up or down at random. The rest launch from the front airfield.
+    rearLaunchChance = 0.75,
+    -- An airfield does not launch if any intruder, holding its course and
+    -- speed, would come within minTakeoffSeparation of it in the next
+    -- departureLeadTime seconds. In a playtest (2026-12-23), interceptors took
+    -- off 200 and 430 seconds after they spawned. One spawned with a player
+    -- 45 nm away and inbound at 490 knots, took off at 17 nm, and shot the
+    -- player down 100 seconds later.
+    departureLeadTime = 5 * Measure.minute,
+    minTakeoffSeparation = 20 * Measure.nauticalMile,
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
@@ -432,6 +451,29 @@ function AirIntercept:isThreatened(airfield, intruders)
     return self:nearestIntruderDistance(airfield, intruders) < self.config.rearLaunchRange
 end
 
+---Get the closest that any intruder would come to an airfield while
+---interceptors start, taxi, and take off, if each holds its course and speed.
+---@param airfield InterceptAirfield
+---@param intruders InterceptIntruder[]
+---@return number meters Closest distance within `config.departureLeadTime`; math.huge if there are no intruders
+function AirIntercept:closestApproach(airfield, intruders)
+    local closest = math.huge
+    for _, intruder in ipairs(intruders) do
+        local velocity = intruder.velocity
+        local toAirfield = { x = airfield.position.x - intruder.x, y = airfield.position.y - intruder.y }
+        local speedSquared = velocity.x * velocity.x + velocity.y * velocity.y
+        local time = 0
+        if speedSquared > 0 then
+            -- Negative if the intruder is flying away, so it is closest now
+            local timeToClosest = (toAirfield.x * velocity.x + toAirfield.y * velocity.y) / speedSquared
+            time = math.max(0, math.min(timeToClosest, self.config.departureLeadTime))
+        end
+        local position = { x = intruder.x + velocity.x * time, y = intruder.y + velocity.y * time }
+        closest = math.min(closest, Spatial:getDistance2D(position, airfield.position))
+    end
+    return closest
+end
+
 ---Get the open airfields behind an airfield, nearest to it first.
 ---@param front InterceptAirfield
 ---@return InterceptAirfield[]
@@ -457,24 +499,41 @@ function AirIntercept:cooldownRemaining(airfield)
     return afState.nextCooldownDuration - (timer.getTime() - afState.lastSpawnTime)
 end
 
+---Check whether an airfield can launch now.
+---@param airfield InterceptAirfield
+---@param intruders InterceptIntruder[] Every airborne intruder in the zone
+---@return InterceptLaunchBlock? block nil if the airfield can launch
+function AirIntercept:launchBlock(airfield, intruders)
+    local cooldownRemaining = self:cooldownRemaining(airfield)
+    if cooldownRemaining > 0 then
+        return { reason = "airfieldCooldown", cooldownRemaining = math.floor(cooldownRemaining) }
+    end
+    local closestApproach = self:closestApproach(airfield, intruders)
+    if closestApproach < self.config.minTakeoffSeparation then
+        return { reason = "intruderNearAtTakeoff", closestApproachNm = Measure.toNauticalMiles(closestApproach) }
+    end
+    return nil
+end
+
 ---Choose the rear airfield for the rear part of a wave. Rear airfields that
----are cooling down are skipped. A threatened rear airfield is used only if
----every rear airfield that is not cooling down is threatened, because
----intruders near it can attack its launches the same as at the front airfield.
+---cannot launch now (`AirIntercept:launchBlock`) are skipped. A threatened
+---rear airfield is used only if every rear airfield that can launch is
+---threatened, because intruders near it can attack its launches the same as at
+---the front airfield.
 ---@param rear InterceptAirfield[] Nearest the front airfield first
 ---@param intruders InterceptIntruder[] Every airborne intruder in the zone
 ---@param waveLog table Logger with the front airfield's fields
----@return InterceptAirfield? airfield nil if every rear airfield is cooling down
+---@return InterceptAirfield? airfield nil if no rear airfield can launch now
 function AirIntercept:selectRearAirfield(rear, intruders, waveLog)
     local fallback = nil
     for _, airfield in ipairs(rear) do
-        local cooldownRemaining = self:cooldownRemaining(airfield)
-        local isCoolingDown = cooldownRemaining > 0
-        if isCoolingDown then
+        local block = self:launchBlock(airfield, intruders)
+        if block then
             waveLog.debug("rear airfield skipped", {
-                reason = "airfieldCooldown",
+                reason = block.reason,
                 rearAirfield = airfield.name,
-                cooldownRemaining = math.floor(cooldownRemaining),
+                cooldownRemaining = block.cooldownRemaining,
+                closestApproachNm = block.closestApproachNm,
             })
         elseif self:isThreatened(airfield, intruders) then
             waveLog.debug("rear airfield skipped", {
@@ -497,24 +556,26 @@ function AirIntercept:selectRearAirfield(rear, intruders, waveLog)
 end
 
 ---Plan a wave that launches whole from the front airfield, or nothing if it
----is cooling down.
+---cannot launch now.
 ---@param front InterceptAirfield
+---@param intruders InterceptIntruder[] Every airborne intruder in the zone
 ---@param role FighterRole
 ---@param flightSize integer
 ---@param reason string
 ---@param waveLog table Logger with the front airfield's fields
 ---@param fields table Inputs to the decision, for the log
 ---@return InterceptLaunch[] parts One part, or none
-function AirIntercept:planFrontOnly(front, role, flightSize, reason, waveLog, fields)
-    local cooldownRemaining = self:cooldownRemaining(front)
-    if cooldownRemaining > 0 then
+function AirIntercept:planFrontOnly(front, intruders, role, flightSize, reason, waveLog, fields)
+    local block = self:launchBlock(front, intruders)
+    if block then
         waveLog.info("launch blocked", {
-            reason = "airfieldCooldown",
+            reason = block.reason,
             launchAirfield = front.name,
             role = role,
             partReason = reason,
             flightSize = flightSize,
-            cooldownRemaining = math.floor(cooldownRemaining),
+            cooldownRemaining = block.cooldownRemaining,
+            closestApproachNm = block.closestApproachNm,
         })
         return {}
     end
@@ -530,19 +591,18 @@ end
 ---@param front InterceptAirfield The open airfield that the wave's intruders are assigned to
 ---@param intruders InterceptIntruder[] Every airborne intruder in the zone
 ---@param flightSize integer Aircraft in the whole wave
----@return InterceptLaunch[] parts Up to two, each with at least one aircraft; none if every chosen airfield is cooling down
+---@return InterceptLaunch[] parts Up to two, each with at least one aircraft; none if no chosen airfield can launch now
 function AirIntercept:planLaunch(front, intruders, flightSize)
     local waveLog = log.with({ airfield = front.name })
     local rear = self:rearAirfields(front)
     local nearestIntruderNm = Measure.toNauticalMiles(self:nearestIntruderDistance(front, intruders))
     if #rear == 0 then
-        return self:planFrontOnly(front, "all", flightSize, "lastStand", waveLog, {})
+        return self:planFrontOnly(front, intruders, "all", flightSize, "lastStand", waveLog, {})
     end
     if not self:isThreatened(front, intruders) then
-        return self:planFrontOnly(front, "frontline", flightSize, "intrudersOutsideRearLaunchRange", waveLog, {
-            nearestIntruderNm = nearestIntruderNm,
-            openRearAirfields = #rear,
-        })
+        local fields = { nearestIntruderNm = nearestIntruderNm, openRearAirfields = #rear }
+        local reason = "intrudersOutsideRearLaunchRange"
+        return self:planFrontOnly(front, intruders, "frontline", flightSize, reason, waveLog, fields)
     end
 
     local rearCount = 0
@@ -560,24 +620,24 @@ function AirIntercept:planLaunch(front, intruders, flightSize)
     end
     local frontCount = flightSize - rearCount
 
-    local frontCooldown = self:cooldownRemaining(front)
-    local frontIsReady = frontCooldown <= 0
+    local frontBlock = self:launchBlock(front, intruders)
+    local frontIsReady = frontBlock == nil
     local rearAirfield = rearCount > 0 and self:selectRearAirfield(rear, intruders, waveLog) or nil
     local rearIsReady = rearAirfield ~= nil
 
-    -- A part blocked by its airfield's cooldown joins the other part of a split
+    -- A part whose airfield cannot launch now joins the other part of a split
     -- wave. A wave that does not split is not moved to another airfield.
     -- Otherwise, players who wait over an airfield to shoot down aircraft as
     -- they take off would get a wave every global cooldown instead of every
     -- airfield cooldown.
-    local frontIsBlocked = frontCount > 0 and not frontIsReady
-    if frontIsBlocked then
+    if frontBlock and frontCount > 0 then
         waveLog.info("launch blocked", {
-            reason = "airfieldCooldown",
+            reason = frontBlock.reason,
             launchAirfield = front.name,
             role = "frontline",
             flightSize = frontCount,
-            cooldownRemaining = math.floor(frontCooldown),
+            cooldownRemaining = frontBlock.cooldownRemaining,
+            closestApproachNm = frontBlock.closestApproachNm,
         })
         if rearIsReady then
             waveLog.info("blocked aircraft reassigned", {
@@ -592,7 +652,7 @@ function AirIntercept:planLaunch(front, intruders, flightSize)
     local rearIsBlocked = rearCount > 0 and not rearIsReady
     if rearIsBlocked then
         waveLog.info("launch blocked", {
-            reason = "rearAirfieldsCoolingDown",
+            reason = "noRearAirfieldReady",
             role = "longRange",
             flightSize = rearCount,
         })
@@ -1276,6 +1336,7 @@ function AirIntercept:checkAirfields()
                 unit = player,
                 x = pos.x,
                 y = pos.z,
+                velocity = Spatial:toVec2(player:getVelocity()),
             }
         end
     end
