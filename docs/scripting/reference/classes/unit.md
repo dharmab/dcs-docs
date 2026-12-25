@@ -239,11 +239,11 @@ controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
 table unit:getSensors()
 ```
 
-The `unit:getSensors` method returns information about the unit's sensors, such as radar and IRST.
+The `unit:getSensors` method returns information about the unit's sensors, such as radar and IRST. For a ground unit, the method returns the sensors of the first unit in the group instead.
 
 **Returns:** A table that maps each `Unit.SensorType` value to an array of sensors, or nil if there are no sensors.
 
-> ⚠️ When you call this method on a ground unit, it returns the sensors of the first unit in the group, even if that is a different unit. For example, if a group contains a search radar followed by a truck, `truck:getSensors()` returns the radar's sensors. If the truck is first, `radar:getSensors()` returns nil. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"` (early warning radar).
+> ⚠️ For a ground unit, the result may describe a different unit. For example, if a group contains a search radar followed by a truck, `truck:getSensors()` returns the radar's sensors. If the truck is first, `radar:getSensors()` returns nil. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"` (early warning radar).
 
 ## unit:hasSensors
 
@@ -251,16 +251,16 @@ The `unit:getSensors` method returns information about the unit's sensors, such 
 boolean unit:hasSensors(number sensorType, number subcategory)
 ```
 
-The `unit:hasSensors` method returns whether the unit has a kind of sensor.
+The `unit:hasSensors` method returns whether the unit has a kind of sensor. For a ground unit, the method checks the first unit in the group instead.
 
 **Parameters:**
 
 - `sensorType` (number): Optional. A value from `Unit.SensorType`. If omitted, the method checks for any sensor.
 - `subcategory` (number): Optional. A value from `Unit.OpticType` for optical sensors, or from `Unit.RadarType` for radars.
 
-**Returns:** True if the unit has the sensor, or false otherwise.
+**Returns:** True if the unit that the method checks has the sensor, or false otherwise.
 
-> ⚠️ When you call this method on a ground unit, it checks the sensors of the first unit in the group, even if that is a different unit. For example, if a group contains a search radar followed by a truck, `truck:hasSensors(Unit.SensorType.RADAR)` returns true. If the truck is first, `radar:hasSensors(Unit.SensorType.RADAR)` returns false. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"` (early warning radar).
+> ⚠️ For a ground unit, the result may describe a different unit. For example, if a group contains a search radar followed by a truck, `truck:hasSensors(Unit.SensorType.RADAR)` returns true. If the truck is first, `radar:hasSensors(Unit.SensorType.RADAR)` returns false. To check whether a ground unit is a radar, use [`unit:hasAttribute`](object.md#objecthasattribute) with `"SAM SR"` (search radar), `"SAM TR"` (tracking radar), or `"EWR"` (early warning radar).
 
 These enums define the sensor types and subcategories:
 
