@@ -17,9 +17,9 @@
 -- launch if an intruder is near it or would fly near it in that time, so
 -- interceptors do not take off right under a player.
 --
--- Very Easy has no interceptors. Interceptors carry IR missiles on Easy,
--- semi-active radar homing (SARH) missiles on Normal, and active radar homing
--- missiles on Hard.
+-- The era decides the aircraft types and their missiles. Training
+-- (Air-to-Ground) has no interceptors. On Training (Air-to-Air), interceptors
+-- launch but hold fire.
 --
 -- The maximum number of airborne interceptors scales with the number of
 -- players, weighted by aircraft role. Air superiority fighters have the
@@ -48,7 +48,7 @@ end
 _G.AirInterceptLoaded = true
 
 ---Dynamic spawning of enemy interceptors from Erusean airfields. Aircraft
----types are selected by the difficulty chosen in OperationInfinity.
+---types are selected by the era chosen in OperationInfinity.
 ---Airborne players inside the intercept zone draw interceptors from the
 ---launch airfield nearest to them.
 AirIntercept = {}
@@ -125,6 +125,8 @@ AirIntercept = {}
 
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
+    -- Most interceptors active at once, before the bonus for more players
+    baseMaxAirborne = 4,
     -- Interceptors on the ground are checked at this interval until they take
     -- off. They start hot at parking and taxi to the runway. AI on a runway
     -- damaged by an OCA strike stops moving, and AI blocked on a taxiway
@@ -238,8 +240,9 @@ AirIntercept.config = {
 AirIntercept.state = {
     initialized = false,
     enabled = false,
-    ---@type string?
-    difficulty = nil,
+    ---@type Era?
+    era = nil,
+    holdFire = false,
     ---Airfields that launch interceptors, set by `AirIntercept:enable`
     ---@type InterceptAirfield[]
     airfields = {},
@@ -335,28 +338,18 @@ function AirIntercept:calculateWeightedPlayerCount()
     return weightedCount
 end
 
----Get the difficulty's maxAirborne, plus log2 of the weighted player count,
+---Get `config.baseMaxAirborne`, plus log2 of the weighted player count,
 ---capped at MAX_AIRBORNE_CAP. Weighted counts below 1 add nothing.
 ---@return integer
 function AirIntercept:calculateDynamicMaxAirborne()
     local MAX_AIRBORNE_CAP = 8
-
-    local fighterConfig = UnitTemplates.Fighters[self.state.difficulty]
-    if not fighterConfig then
-        return 0
-    end
-
-    local baseMax = fighterConfig.maxAirborne or 0
-    if baseMax == 0 then
-        return 0
-    end
 
     local weightedCount = self:calculateWeightedPlayerCount()
     -- log2 without +1, so two multirole players (3) add one interceptor and
     -- four (6) add two. With log2(count + 1), both added two, and a 2-player
     -- playtest (2026-12-22) found that too hard.
     local playerBonus = math.floor(math.log(math.max(weightedCount, 1)) / math.log(2))
-    local dynamicMax = baseMax + playerBonus
+    local dynamicMax = self.config.baseMaxAirborne + playerBonus
 
     return math.min(dynamicMax, MAX_AIRBORNE_CAP)
 end
@@ -878,11 +871,13 @@ end
 ---@param flightSize integer
 ---@param targetUnit Unit?
 ---@param role FighterRole
----@return table? groupData nil if the role has no fighters or the target is gone
+---@return table? groupData nil if the target is gone
 function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, role)
     -- Russian-made types take a numeric callsign; others take a named Chevy
     -- flight callsign
     local NUMERIC_CALLSIGN_TYPES = {
+        ["MiG-19P"] = true,
+        ["MiG-23MLD"] = true,
         ["MiG-29A"] = true,
         ["MiG-29S"] = true,
         ["Su-27"] = true,
@@ -903,15 +898,6 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
     -- Board numbers have three digits
     local ONBOARD_NUMBER_RANGE = 1000
 
-    local fighterTypes = UnitTemplates:getFighterTypes(self.state.difficulty, role)
-    if #fighterTypes == 0 then
-        log.warning("no fighter types", {
-            difficulty = tostring(self.state.difficulty),
-            role = role,
-        })
-        return nil
-    end
-
     -- Validate target unit still exists (it may have been destroyed between spawn request and processing)
     if not targetUnit or not targetUnit:isExist() then
         log.info("intercept target gone", { airfield = airfield.name })
@@ -919,9 +905,16 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
     end
 
     -- Select random aircraft type
+    local era = self.state.era
+    ---@cast era -nil
+    local fighterTypes = UnitTemplates:getFighterTypes(era, role)
     local aircraftType = fighterTypes[math.random(#fighterTypes)]
-    local payload = UnitTemplates:getPayload(self.state.difficulty, aircraftType)
-    local skill = UnitTemplates:getRandomSkill(self.state.difficulty)
+    local payload = UnitTemplates.FighterPayloads[aircraftType]
+    local skill = UnitTemplates:getRandomSkill()
+    local rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_FREE
+    if self.state.holdFire then
+        rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_HOLD
+    end
 
     local groupID = IDs:getNextGroupID()
     local groupName = Names:interceptorGroup()
@@ -1016,7 +1009,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
                                         priority = 0,
                                     },
                                 },
-                                [2] = Tasks:optionTask(2, AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE),
+                                [2] = Tasks:optionTask(2, AI.Option.Air.id.ROE, rulesOfEngagement),
                                 [3] = Tasks:optionTask(
                                     3,
                                     AI.Option.Air.id.RADAR_USING,
@@ -1459,11 +1452,6 @@ function AirIntercept:checkAirfields()
         return nextTime
     end
 
-    -- Difficulties with no enemy fighters have a cap of 0
-    if self:calculateDynamicMaxAirborne() == 0 then
-        return nextTime
-    end
-
     local zoneIntruders = self:findZoneIntruders()
     self:shortenTimers(#zoneIntruders)
 
@@ -1504,11 +1492,12 @@ end
 
 ---Start launching interceptors from the named airfields against airborne
 ---players in the zone.
----@param difficulty string
+---@param options { era: Era, holdFire?: boolean } holdFire makes interceptors fly toward players without shooting
 ---@param airfieldNames string[] Airbases that launch interceptors, from the front to the rear
 ---@param zone InterceptZone
-function AirIntercept:enable(difficulty, airfieldNames, zone)
-    self.state.difficulty = difficulty
+function AirIntercept:enable(options, airfieldNames, zone)
+    self.state.era = options.era
+    self.state.holdFire = options.holdFire == true
     self.state.zone = zone
     self.state.airfields = {}
     for depth, name in ipairs(airfieldNames) do
@@ -1526,7 +1515,8 @@ function AirIntercept:enable(difficulty, airfieldNames, zone)
     end
     self.state.enabled = true
     log.info("air intercept enabled", {
-        difficulty = difficulty,
+        era = options.era,
+        holdFire = self.state.holdFire,
         launchAirfields = airfieldNames,
         zoneCircles = #zone.circles,
         zoneExclusions = #zone.exclusions,
@@ -1556,11 +1546,11 @@ function AirIntercept:init()
 end
 
 ---Get the enabled state, interceptor counts, and per-airfield launch counts.
----@return { enabled: boolean, difficulty: string?, activeInterceptors: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
+---@return { enabled: boolean, era: Era?, activeInterceptors: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
 function AirIntercept:getStats()
     local stats = {
         enabled = self.state.enabled,
-        difficulty = self.state.difficulty,
+        era = self.state.era,
         activeInterceptors = self:activeInterceptorCount(),
         maxAirborne = self:calculateDynamicMaxAirborne(),
         airfields = {},

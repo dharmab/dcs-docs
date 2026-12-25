@@ -1,9 +1,9 @@
 -- Operation Infinity main script
 --
 -- Generates a randomized battlefield for each session. Players select a
--- difficulty and a target area in the F10 Mission Settings menu.  When
--- both settings are made, the menu is removed and the
--- battlefield is generated.
+-- difficulty, an era, and a target area in the F10 Mission Settings menu. When
+-- all three settings are made, the menu is removed and the battlefield is
+-- generated.
 --
 -- After generation, the F10 map shows the target aerodromes, the FEBA, and
 -- hint circles around targets and armor concentrations. Each flight receives
@@ -26,6 +26,7 @@ OperationInfinity = {}
 ---@field aerodromes string[] Airbase names
 ---@field playtimes string[] Minutes, as F10 menu keys
 ---@field spawnConstraints? table Overrides for generation in this region
+---@field allowsSA5? boolean True only where the tanker tracks are outside the SA-5's 255 km range, so it cannot shoot at players who are refueling
 
 ---@class SupportAircraft
 ---@field name string Group name in the mission file
@@ -46,7 +47,57 @@ OperationInfinity = {}
 ---@class PlacedTarget: Vec2
 ---@field isApproachRoute boolean
 
+---What a difficulty level changes. The era sets the equipment.
+---@class DifficultySettings
+---@field label string
+---@field description string Shown after the label in the F10 menu
+---@field groundHoldsFire boolean Ground targets and air defenses never shoot
+---@field interceptors "none"|"holdFire"|"engage"
+---@field veryHardSAMs boolean False replaces the types in `UnitTemplates.VeryHardSAMSubstitutes`
+
 OperationInfinity.config = {
+    ---@type table<string, DifficultySettings>
+    difficulties = {
+        TrainingAirToGround = {
+            label = "Training (Air-to-Ground)",
+            description = "ground targets hold fire, no interceptors",
+            groundHoldsFire = true,
+            interceptors = "none",
+            veryHardSAMs = false,
+        },
+        TrainingAirToAir = {
+            label = "Training (Air-to-Air)",
+            description = "ground targets and interceptors hold fire",
+            groundHoldsFire = true,
+            interceptors = "holdFire",
+            veryHardSAMs = false,
+        },
+        Normal = {
+            label = "Normal",
+            description = "enemies shoot back, no very hard SAMs",
+            groundHoldsFire = false,
+            interceptors = "engage",
+            veryHardSAMs = false,
+        },
+        Hard = {
+            label = "Hard",
+            description = "Normal with very hard SAMs",
+            groundHoldsFire = false,
+            interceptors = "engage",
+            veryHardSAMs = true,
+        },
+    },
+    difficultyMenuOrder = { "TrainingAirToGround", "TrainingAirToAir", "Normal", "Hard" },
+
+    -- F10 menu labels of the eras
+    ---@type table<Era, string>
+    eraLabels = {
+        Seventies = "1960s-1970s",
+        Eighties = "1980s",
+        PostColdWar = "Post Cold War",
+    },
+    eraMenuOrder = { "Seventies", "Eighties", "PostColdWar" },
+
     -- Ground unit budget. The scripting engine becomes unreliable above about
     -- 1000 units (docs/wisdom.md), and aircraft, ships, and weapons also count.
     maxSpawnedUnits = 600,
@@ -109,6 +160,7 @@ OperationInfinity.config = {
             name = "Kobuleti/Senaki/Kutaisi Area",
             aerodromes = { "Kobuleti", "Senaki-Kolkhi", "Kutaisi" },
             playtimes = { "90" },
+            allowsSA5 = true,
             -- Southeast of the target aerodromes, in the Erusean rear, looking for flat areas
             spawnConstraints = {
                 angleMin = math.pi * 0.5, -- East
@@ -121,12 +173,14 @@ OperationInfinity.config = {
             name = "Mozdok Area",
             aerodromes = { "Mozdok" },
             playtimes = { "180" },
+            allowsSA5 = true,
             -- Default spawn constraints work well for Mozdok
         },
         southeast = {
             name = "Tbilisi/Vaziani Area",
             aerodromes = { "Tbilisi-Lochini", "Vaziani" },
             playtimes = { "180" },
+            allowsSA5 = true,
             -- Deep strike area - no good frontline positions, focus on defense and logistics
             spawnConstraints = {
                 noFrontline = true,
@@ -150,8 +204,6 @@ OperationInfinity.config = {
         -- ThreatRange of "Patriot ln" in Quaggles' DCS Lua Datamine
         -- (_G/db/Units/Cars/Car/Patriot ln.lua)
         patriotRange = 100000,
-        -- Difficulties on which approach route targets also draw interceptors
-        approachRouteDifficulties = { Hard = true },
     },
 
     -- Frontline generation parameters
@@ -331,27 +383,39 @@ OperationInfinity.config = {
         { name = "Shell", altitudeFt = 15000, iasKnots = 200, tankerType = "slow boom" },
     },
 
-    -- SAM site counts by difficulty
+    -- SAM site counts by era (min/max). Very hard SAMs are replaced by easier
+    -- types on every difficulty but Hard (see
+    -- UnitTemplates.VeryHardSAMSubstitutes).
+    ---@type table<Era, table<string, integer[]>>
     samCounts = {
-        Easy = {
-            SA2Incomplete = { 1, 2 },
-            SA9 = { 1, 2 },
-            SA13 = { 1, 2 },
-        },
-        Normal = {
+        Seventies = {
             SA2 = { 0, 1 },
             SA3 = { 1, 2 },
-            SA6 = { 1, 2 },
-            SA8 = { 2, 3 },
-            EWR = { 2, 3 },
+            SA5 = { 1, 1 },
+            SA6 = { 0, 1 },
+            SA8 = { 1, 2 },
         },
-        Hard = {
+        Eighties = {
+            SA2 = { 0, 1 },
+            SA3 = { 1, 1 },
+            SA6 = { 0, 1 },
+            SA8 = { 2, 3 },
+            SA10 = { 0, 1 },
+            SA11 = { 1, 1 },
+        },
+        PostColdWar = {
+            SA6 = { 1, 1 },
             SA10 = { 1, 1 },
             SA11 = { 1, 2 },
-            SA6 = { 1, 2 },
             SA15 = { 2, 3 },
-            EWR = { 2, 4 },
         },
+    },
+    -- EWR site counts by era (min/max)
+    ---@type table<Era, integer[]>
+    ewrCounts = {
+        Seventies = { 2, 3 },
+        Eighties = { 2, 3 },
+        PostColdWar = { 2, 4 },
     },
 }
 
@@ -364,8 +428,11 @@ OperationInfinity.state = {
     homeAirbase = nil,
     aerodromes = {}, -- Keyed by airbase name
 
-    -- Settings (locked when first player selects both)
+    -- Settings (locked when players have selected all of them)
+    ---@type string? Key in config.difficulties
     difficulty = nil,
+    ---@type Era?
+    era = nil,
     -- Target selection: either a playtime (random region) or a region key
     playtime = nil,
     chosenRegionKey = nil,
@@ -373,7 +440,7 @@ OperationInfinity.state = {
 
     -- Generated battlefield
     battlefield = {
-        ---@type { name: string }?
+        ---@type AerodromeRegion?
         region = nil, -- Selected aerodrome region
         regionKey = nil, -- Key of the selected region (for racetrack lookup)
         targetAerodromes = {}, -- Aerodromes in the selected region
@@ -397,6 +464,7 @@ OperationInfinity.state = {
     -- Menu tracking
     settingsMenu = nil,
     difficultyMenu = nil,
+    eraMenu = nil,
     playtimeMenu = nil,
     regionMenu = nil,
 
@@ -741,13 +809,11 @@ end
 
 ---Build the intercept zone: a circle around each frontline platoon and each
 ---placed target, minus the range of each ISAF Patriot launcher. Approach
----route targets count only on the difficulties in
----`config.airIntercept.approachRouteDifficulties`.
+---route targets do not draw interceptors.
 ---@return InterceptZone
 function OperationInfinity:buildInterceptZone()
     local config = self.config.airIntercept
     local battlefield = self.state.battlefield
-    local includeApproachRoute = config.approachRouteDifficulties[self.state.difficulty] == true
 
     ---@type InterceptCircle[]
     local circles = {}
@@ -759,8 +825,7 @@ function OperationInfinity:buildInterceptZone()
         addCircle(platoon)
     end
     for _, target in ipairs(battlefield.placedTargets) do
-        local drawsInterceptors = includeApproachRoute or not target.isApproachRoute
-        if drawsInterceptors then
+        if not target.isApproachRoute then
             addCircle(target)
         end
     end
@@ -781,7 +846,7 @@ function OperationInfinity:buildInterceptZone()
     return { circles = circles, exclusions = exclusions }
 end
 
----Add the coalition-wide F10 Mission Settings menu: difficulty, target by
+---Add the coalition-wide F10 Mission Settings menu: difficulty, era, target by
 ---duration, and target aerodrome.
 function OperationInfinity:setupMenu()
     -- Create root menu
@@ -791,16 +856,21 @@ function OperationInfinity:setupMenu()
     self.state.difficultyMenu =
         missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Difficulty", self.state.settingsMenu)
 
-    local difficulties = {
-        { key = "VeryEasy", label = "Very Easy (Training - no enemies shoot back)" },
-        { key = "Easy", label = "Easy (Light defenses, IR missiles only)" },
-        { key = "Normal", label = "Normal (IADS, semi-active radar missiles)" },
-        { key = "Hard", label = "Hard (Layered IADS, active radar missiles)" },
-    }
+    for _, key in ipairs(self.config.difficultyMenuOrder) do
+        local settings = self.config.difficulties[key]
+        local label = settings.label .. ": " .. settings.description
+        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.difficultyMenu, function()
+            OperationInfinity:selectDifficulty(key)
+        end)
+    end
 
-    for _, diff in ipairs(difficulties) do
-        missionCommands.addCommandForCoalition(coalition.side.BLUE, diff.label, self.state.difficultyMenu, function()
-            OperationInfinity:selectDifficulty(diff.key)
+    -- Era submenu
+    self.state.eraMenu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Era", self.state.settingsMenu)
+
+    for _, key in ipairs(self.config.eraMenuOrder) do
+        local label = self.config.eraLabels[key]
+        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.eraMenu, function()
+            OperationInfinity:selectEra(key)
         end)
     end
 
@@ -844,8 +914,9 @@ function OperationInfinity:rejectIfGenerated()
     return self.state.missionGenerated
 end
 
----F10 menu command. Generates the mission once a target is also chosen.
----@param difficulty string "VeryEasy", "Easy", "Normal", or "Hard"
+---F10 menu command. Generates the mission once an era and a target are also
+---chosen.
+---@param difficulty string Key in `config.difficulties`
 function OperationInfinity:selectDifficulty(difficulty)
     if self:rejectIfGenerated() then
         return
@@ -853,13 +924,31 @@ function OperationInfinity:selectDifficulty(difficulty)
 
     self.state.difficulty = difficulty
     log.info("setting selected", { difficulty = difficulty })
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Difficulty set to: " .. difficulty, SETTING_MESSAGE_SECONDS)
+    local label = self.config.difficulties[difficulty].label
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Difficulty set to: " .. label, SETTING_MESSAGE_SECONDS)
+
+    self:checkAndGenerate()
+end
+
+---F10 menu command. Generates the mission once a difficulty and a target are
+---also chosen.
+---@param era Era
+function OperationInfinity:selectEra(era)
+    if self:rejectIfGenerated() then
+        return
+    end
+
+    self.state.era = era
+    log.info("setting selected", { era = era })
+    local label = self.config.eraLabels[era]
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Era set to: " .. label, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
 
 ---F10 menu command: target a random region with this playtime. Replaces a
----chosen region. Generates the mission once a difficulty is also chosen.
+---chosen region. Generates the mission once a difficulty and an era are also
+---chosen.
 ---@param playtime string Minutes, as an F10 menu key
 function OperationInfinity:selectPlaytime(playtime)
     if self:rejectIfGenerated() then
@@ -879,7 +968,7 @@ function OperationInfinity:selectPlaytime(playtime)
 end
 
 ---F10 menu command: target this region. Replaces a chosen playtime.
----Generates the mission once a difficulty is also chosen.
+---Generates the mission once a difficulty and an era are also chosen.
 ---@param regionKey string Key in `config.aerodromeRegions`
 function OperationInfinity:selectRegion(regionKey)
     if self:rejectIfGenerated() then
@@ -895,11 +984,12 @@ function OperationInfinity:selectRegion(regionKey)
     self:checkAndGenerate()
 end
 
----Lock settings and generate the battlefield once a difficulty and a target
----are chosen.
+---Lock settings and generate the battlefield once a difficulty, an era, and a
+---target are chosen.
 function OperationInfinity:checkAndGenerate()
     local targetIsChosen = self.state.playtime ~= nil or self.state.chosenRegionKey ~= nil
-    if self.state.difficulty and targetIsChosen and not self.state.missionGenerated then
+    local allSettingsChosen = self.state.difficulty ~= nil and self.state.era ~= nil and targetIsChosen
+    if allSettingsChosen and not self.state.missionGenerated then
         self:lockSettings()
         self:generateBattlefield()
     end
@@ -912,6 +1002,7 @@ function OperationInfinity:lockSettings()
         missionCommands.removeItemForCoalition(coalition.side.BLUE, self.state.settingsMenu)
         self.state.settingsMenu = nil
         self.state.difficultyMenu = nil
+        self.state.eraMenu = nil
         self.state.playtimeMenu = nil
         self.state.regionMenu = nil
     end
@@ -956,11 +1047,14 @@ function OperationInfinity:generateBattlefield()
             .. " nm."
     end
 
+    local difficultySettings = self.config.difficulties[self.state.difficulty]
+    Virtualization.config.redHoldsFire = difficultySettings.groundHoldsFire
     Virtualization.config.maxVirtualUnits = self.config.maxSpawnedUnits - self.config.airDefenseUnitReserve
     local generationStartTime = timer.getTime()
 
     log.info("battlefield generating", {
         difficulty = self.state.difficulty,
+        era = self.state.era,
         playtime = tostring(self.state.playtime),
         region = selected.key,
         regionChosenByPlayer = self.state.chosenRegionKey ~= nil,
@@ -977,23 +1071,6 @@ function OperationInfinity:generateBattlefield()
     ---@param msg string
     local function progress(msg)
         trigger.action.outTextForCoalition(coalition.side.BLUE, msg, PROGRESS_MESSAGE_SECONDS)
-    end
-
-    ---Build an air defense step function, skipped on Very Easy, where no
-    ---enemies shoot back.
-    ---@param msg string Progress message
-    ---@param generate fun(self: table, onComplete: fun()) BattlefieldGeneration method
-    ---@return fun(ctx: table, done: fun())
-    local function airDefenseStep(msg, generate)
-        return function(_, done)
-            if OperationInfinity.state.difficulty == "VeryEasy" then
-                log.info("air defense step skipped", { progress = msg, reason = "veryEasy" })
-                done()
-                return
-            end
-            progress(msg)
-            generate(BattlefieldGeneration, done)
-        end
     end
 
     -- Run generation as async sequence
@@ -1023,18 +1100,24 @@ function OperationInfinity:generateBattlefield()
             },
             {
                 name = "air_defenses",
-                fn = airDefenseStep("Deploying air defenses...", BattlefieldGeneration.generateAirDefensesBatched),
+                fn = function(_, done)
+                    progress("Deploying air defenses...")
+                    BattlefieldGeneration:generateAirDefensesBatched(done)
+                end,
             },
             {
                 name = "ewrs",
-                fn = airDefenseStep("Deploying radar networks...", BattlefieldGeneration.generateEWRsBatched),
+                fn = function(_, done)
+                    progress("Deploying radar networks...")
+                    BattlefieldGeneration:generateEWRsBatched(done)
+                end,
             },
             {
                 name = "airbase_shorad",
-                fn = airDefenseStep(
-                    "Deploying airbase defenses...",
-                    BattlefieldGeneration.generateAirbaseSHORADBatched
-                ),
+                fn = function(_, done)
+                    progress("Deploying airbase defenses...")
+                    BattlefieldGeneration:generateAirbaseSHORADBatched(done)
+                end,
             },
             {
                 name = "init_systems",
@@ -1042,14 +1125,27 @@ function OperationInfinity:generateBattlefield()
                     progress("Initializing combat systems...")
                     Virtualization:init()
                     Virtualization:spawnPermanentGroupsBatched(function()
-                        AirIntercept:init()
-                        AirIntercept:enable(
-                            OperationInfinity.state.difficulty,
-                            OperationInfinity:getInterceptAirfields(),
-                            OperationInfinity:buildInterceptZone()
-                        )
-                        IADS:init()
-                        IADS:enable(OperationInfinity.state.difficulty)
+                        if difficultySettings.interceptors == "none" then
+                            log.info("interceptors skipped", { difficulty = OperationInfinity.state.difficulty })
+                        else
+                            AirIntercept:init()
+                            AirIntercept:enable(
+                                {
+                                    era = OperationInfinity.state.era,
+                                    holdFire = difficultySettings.interceptors == "holdFire",
+                                },
+                                OperationInfinity:getInterceptAirfields(),
+                                OperationInfinity:buildInterceptZone()
+                            )
+                        end
+                        -- SAM sites that hold fire leave their radars on, so
+                        -- players can practice finding and attacking them
+                        if difficultySettings.groundHoldsFire then
+                            log.info("emission control skipped", { reason = "groundHoldsFire" })
+                        else
+                            IADS:init()
+                            IADS:enable()
+                        end
                         -- Start fire target wandering for visual interest
                         timer.scheduleFunction(function(_, time)
                             BattlefieldGeneration:updateFireTargets()
@@ -1083,7 +1179,9 @@ function OperationInfinity:generateBattlefield()
             end
             local completionMsg = "=== OPERATION INFINITY ===\n"
                 .. "Difficulty: "
-                .. OperationInfinity.state.difficulty
+                .. difficultySettings.label
+                .. "\nEra: "
+                .. OperationInfinity.config.eraLabels[OperationInfinity.state.era]
                 .. "\n"
                 .. playtimeLine
                 .. "Target Area: "
@@ -1146,8 +1244,8 @@ function OperationInfinity:formatCoordinates(pos)
     return llStr, mgrsStr
 end
 
----Show the target area, target aerodrome coordinates, support assets, and
----difficulty.
+---Show the target area, target aerodrome coordinates, support assets,
+---difficulty, and era.
 ---@param groupID? number Group to show the message to; nil shows it to the blue coalition
 function OperationInfinity:displayCoordinates(groupID)
     if not self.state.missionGenerated then
@@ -1170,11 +1268,13 @@ function OperationInfinity:displayCoordinates(groupID)
         .. "Target Aerodromes:\n%s\n\n"
         .. "Support Assets:\n%s\n\n"
         .. "Difficulty: %s\n"
+        .. "Era: %s\n"
         .. "Good hunting!",
         region.name,
         table.concat(coordLines, "\n"),
         self:getSupportAssetText(),
-        self.state.difficulty
+        self.config.difficulties[self.state.difficulty].label,
+        self.config.eraLabels[self.state.era]
     )
 
     -- No group means the generation-complete announcement, which goes to everyone
@@ -1585,8 +1685,9 @@ function OperationInfinity:checkForNewPlayers()
                             .. "Welcome to Operation Infinity!\n\n"
                             .. "Use the F10 menu to select:\n"
                             .. "  1. Difficulty\n"
-                            .. "  2. Target, by duration or by aerodrome\n\n"
-                            .. "The first player to make both selections locks the settings for all players.\n\n"
+                            .. "  2. Era\n"
+                            .. "  3. Target, by duration or by aerodrome\n\n"
+                            .. "Settings lock for all players once all three are selected.\n\n"
                             .. "Support assets will launch after settings are selected.\n\n"
                             .. "See your kneeboard for comms plan",
                             INFO_MESSAGE_SECONDS
@@ -1608,6 +1709,7 @@ function OperationInfinity:getStats()
     return {
         missionGenerated = self.state.missionGenerated,
         difficulty = self.state.difficulty,
+        era = self.state.era,
         playtime = self.state.playtime,
         frontlinePlatoons = #self.state.battlefield.frontline.isafPositions,
         virtualization = virtStats,

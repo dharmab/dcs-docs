@@ -479,7 +479,6 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
 
     -- Build multiple Erusea platoons
     local numEruseaPlatoons = math.random(config.frontline.enemyPlatoonsMin, config.frontline.enemyPlatoonsMax)
-    local diff = state.difficulty
     local spreadRadius = config.frontline.enemySpreadRadius
     local eruseaGroups = {}
 
@@ -494,7 +493,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             eruseaSearchRadius = ENEMY_SPREAD_SEARCH_RADIUS_METERS
         end
 
-        local baseEruseaTemplate = UnitTemplates.EruseaPlatoon[diff] or UnitTemplates.EruseaPlatoon.Normal
+        local baseEruseaTemplate = UnitTemplates.EruseaPlatoon[state.era]
         local eruseaTemplate = Formations:randomizeTemplate(baseEruseaTemplate)
         local eruseaSpreadPos, eruseaUnits = Terrain:findValidLayout(
             eruseaSearchPos,
@@ -604,13 +603,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
     local state = OperationInfinity.state
 
     -- Generate SHORAD along the frontline, positioned behind enemy lines
-    local diff = state.difficulty
-    local shoradTemplate = UnitTemplates.SHORAD[diff]
-
-    if not shoradTemplate or #shoradTemplate == 0 then
-        return
-    end
-
+    local shoradTemplate = UnitTemplates.SHORAD[state.era]
     local positions = state.battlefield.frontline.isafPositions
 
     -- Place SHORAD near every 2nd or 3rd platoon position
@@ -723,17 +716,16 @@ end
 ---(see generateTargetSHORAD). The target gives up one gun or vehicle to keep
 ---the unit count about the same. Escorts on the frontline side stay as far
 ---behind the frontline as artillery, out of ISAF direct fire.
----@return boolean hasSHORAD Always false on difficulties with no SHORAD units
+---@return boolean hasSHORAD
 local function rollTargetSHORAD()
     local TARGET_SHORAD_CHANCE = 0.5
 
-    local template = UnitTemplates.SHORAD[OperationInfinity.state.difficulty]
-    return template ~= nil and #template > 0 and math.random() < TARGET_SHORAD_CHANCE
+    return math.random() < TARGET_SHORAD_CHANCE
 end
 
 ---Place and register a SHORAD escort within
 ---TARGET_SHORAD_DISTANCE_METERS of a target. Its vehicles are drawn at random
----from the difficulty's UnitTemplates.SHORAD types.
+---from the era's UnitTemplates.SHORAD types.
 ---@param targetName string
 ---@param center Vec2 Target position
 local function generateTargetSHORAD(targetName, center)
@@ -744,7 +736,7 @@ local function generateTargetSHORAD(targetName, center)
     local TARGET_SHORAD_SEARCH_RADIUS_METERS = 200
 
     local state = OperationInfinity.state
-    local types = UnitTemplates.SHORAD[state.difficulty]
+    local types = UnitTemplates.SHORAD[state.era]
     local template = {}
     for _ = 1, math.random(TARGET_SHORAD_UNITS[1], TARGET_SHORAD_UNITS[2]) do
         template[#template + 1] = { type = types[math.random(#types)].type, count = 1 }
@@ -1084,7 +1076,7 @@ end
 ---Place a random scattered patrol near a target aerodrome.
 function BattlefieldGeneration:generatePatrolGroup()
     -- Get a random scattered patrol type for variety
-    local template, patrolType = UnitTemplates:getRandomScatteredPatrol()
+    local template, patrolType = UnitTemplates:getRandomScatteredPatrol(OperationInfinity.state.era)
     local patrolHeading = math.random() * Measure.tau
 
     -- Choose formation based on patrol type
@@ -1479,7 +1471,7 @@ local APPROACH_ROUTE_TARGET_TYPES = {
         type = "patrol",
         countKey = "patrolCount",
         roll = function()
-            local template, patrolType = UnitTemplates:getRandomScatteredPatrol()
+            local template, patrolType = UnitTemplates:getRandomScatteredPatrol(OperationInfinity.state.era)
             local facing = math.random() * Measure.tau
             local formation = Formations.FormationType.LINE
             return patrolType,
@@ -1712,29 +1704,44 @@ local function findAirDefenseLayout(
     return nil
 end
 
----Generation step 4: SAM sites for the difficulty, each long-range site with
----its paired point defense, in batches.
+---Roll the number of sites of each SAM type for the era. Very hard SAMs are
+---replaced by easier types on difficulties without them, and the SA-5 also in
+---regions without `allowsSA5`.
+---@return table<string, integer> counts Keyed by SAM type
+local function rollSAMCounts()
+    local state = OperationInfinity.state
+    local config = OperationInfinity.config
+    local allowsVeryHardSAMs = config.difficulties[state.difficulty].veryHardSAMs
+    local allowsSA5 = state.battlefield.region.allowsSA5
+
+    local counts = {}
+    for samType, countRange in pairs(config.samCounts[state.era]) do
+        local spawnedType = samType
+        local substitute = UnitTemplates.VeryHardSAMSubstitutes[samType]
+        local isAllowed = allowsVeryHardSAMs and (samType ~= "SA5" or allowsSA5)
+        if substitute and not isAllowed then
+            spawnedType = substitute
+        end
+        local count = math.random(countRange[1], countRange[2])
+        if spawnedType ~= samType then
+            log.info("very hard SAM replaced", { samType = samType, substitute = spawnedType, sites = count })
+        end
+        -- The era can also have sites of the substitute type
+        counts[spawnedType] = (counts[spawnedType] or 0) + count
+    end
+    return counts
+end
+
+---Generation step 4: SAM sites for the era, each long-range site with its
+---paired point defense, in batches.
 ---@param onComplete fun()
 function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
-    local config = OperationInfinity.config
     local state = OperationInfinity.state
+    local samTemplates = UnitTemplates.SAMSites
 
-    local samCounts = config.samCounts[state.difficulty]
-    local samTemplates = UnitTemplates.SAMSites[state.difficulty]
-    if not samCounts or not samTemplates then
-        onComplete()
-        return
-    end
+    log.info("air defenses generating", { era = state.era, difficulty = state.difficulty })
 
-    log.info("air defenses generating", { difficulty = state.difficulty })
-
-    -- Roll site counts
-    local counts = {}
-    for samType, countRange in pairs(samCounts) do
-        if samType ~= "EWR" and samTemplates[samType] then
-            counts[samType] = math.random(countRange[1], countRange[2])
-        end
-    end
+    local counts = rollSAMCounts()
 
     -- Long-range sites first, longest range first, so the most valuable
     -- sites get point defense when there isn't enough SHORAD for all
@@ -1774,9 +1781,8 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
 
     local workItems = {}
     for _, item in ipairs(longRangeItems) do
-        local pointDefense = IADS.siteTypes[item.samType].pointDefense
-        if pointDefense then
-            item.pointDefense = claimSHORAD(pointDefense)
+        if IADS.siteTypes[item.samType].hasPointDefense then
+            item.pointDefense = claimSHORAD(UnitTemplates.PointDefense[state.era])
         end
         workItems[#workItems + 1] = item
     end
@@ -1824,7 +1830,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
     -- Long-range types are kept closer, within SAM_CLOSE_IN_MAX_DISTANCE_METERS,
     -- to protect it.
     local SAM_AERODROME_DISTANCE_METERS = { 5000, 30000 }
-    local SAM_CLOSE_IN_TYPES = { SA10 = true, SA11 = true }
+    local SAM_CLOSE_IN_TYPES = { SA5 = true, SA10 = true, SA11 = true }
     local SAM_CLOSE_IN_MAX_DISTANCE_METERS = 15000
     local SAM_SEARCH_RADIUS_METERS = 3000
 
@@ -1877,7 +1883,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
     -- Register as permanent group (always spawned - SAM radars need to be active)
     local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
 
-    -- Register with IADS (ignores SHORAD and Easy types)
+    -- Register with IADS (ignores SHORAD types)
     IADS:registerSAMSite(pGroup, samType, pos)
 
     recordPlacement("samSite", "placed", {
@@ -2074,7 +2080,7 @@ function BattlefieldGeneration:buildSAMUnits(samType, template, center)
     return units
 end
 
----Lay out an EWR template's units in a row east of candidate.
+---Lay out an EWR template's units in a row north of candidate.
 ---@param template TemplateEntry[]
 ---@param candidate Vec2
 ---@return PlacedUnit[]
@@ -2083,10 +2089,10 @@ local function buildEWRLayout(template, candidate)
 
     local layout = {}
     for _, def in ipairs(template) do
-        for c = 1, def.count do
+        for _ = 1, def.count do
             layout[#layout + 1] = {
                 type = def.type,
-                x = candidate.x + (c - 1) * EWR_UNIT_SPACING_METERS,
+                x = candidate.x + #layout * EWR_UNIT_SPACING_METERS,
                 y = candidate.y,
                 heading = 0,
                 skill = "Excellent",
@@ -2167,30 +2173,9 @@ end
 ---in batches. Every battlefield has at least one.
 ---@param onComplete fun()
 function BattlefieldGeneration:generateEWRsBatched(onComplete)
-    -- EWR count and type on difficulties whose samCounts and SAMSites have none
-    local DEFAULT_EWR_COUNT = { 1, 2 }
-    local DEFAULT_EWR_TYPE = "1L13 EWR"
-
-    local config = OperationInfinity.config
     local state = OperationInfinity.state
-
-    local samCounts = config.samCounts[state.difficulty]
-    local ewrCountRange = nil
-
-    if samCounts and samCounts.EWR then
-        ewrCountRange = samCounts.EWR
-    else
-        ewrCountRange = DEFAULT_EWR_COUNT
-    end
-
-    local samTemplates = UnitTemplates.SAMSites[state.difficulty]
-    local ewrTemplate = nil
-
-    if samTemplates and samTemplates.EWR then
-        ewrTemplate = samTemplates.EWR
-    else
-        ewrTemplate = { { type = DEFAULT_EWR_TYPE, count = 1 } }
-    end
+    local ewrCountRange = OperationInfinity.config.ewrCounts[state.era]
+    local ewrTemplate = UnitTemplates.EWRs[state.era]
 
     -- Every battlefield has at least one EWR
     local count = math.max(math.random(ewrCountRange[1], ewrCountRange[2]), 1)
@@ -2239,14 +2224,7 @@ end
 ---@param onComplete fun()
 function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
     local state = OperationInfinity.state
-    local diff = state.difficulty
-    local shoradTemplate = UnitTemplates.AirbaseSHORAD[diff]
-
-    if not shoradTemplate or #shoradTemplate == 0 then
-        log.info("airbase SHORAD skipped", { difficulty = diff, reason = "noTemplate" })
-        onComplete()
-        return
-    end
+    local shoradTemplate = UnitTemplates.AirbaseSHORAD[state.era]
 
     local aerodromes = state.battlefield.targetAerodromes
     log.info("airbase SHORAD generating", { aerodromes = #aerodromes })

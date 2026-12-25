@@ -16,7 +16,8 @@
 --    random intervals.
 --
 -- SHORAD systems (SA-8, SA-15) are not under emission control and use default
--- DCS AI behavior.
+-- DCS AI behavior. On the training difficulties, no site is under emission
+-- control: SAM sites hold fire and leave their radars on.
 
 -- Guard against multiple script loads
 if _G.IADSLoaded then
@@ -105,15 +106,17 @@ IADS.config = {
 
 ---Site types keyed by the samCounts key. maxRange is the launcher ThreatRange
 ---from Quaggles' DCS Lua datamine (DCS 2.9.27). role "SAM" sites are under
----emission control; role "SHORAD" sites stay on DCS default AI.
----pointDefense names the SHORAD type paired 1-3 km from the site at generation.
----@type table<string, { role: string, maxRange?: number, pointDefense?: string }>
+---emission control; role "SHORAD" sites stay on DCS default AI. Sites with
+---hasPointDefense get a SHORAD site of the era's `UnitTemplates.PointDefense`
+---type 1-3 km away at generation.
+---@type table<string, { role: string, maxRange?: number, hasPointDefense?: boolean }>
 IADS.siteTypes = {
     SA2 = { role = "SAM", maxRange = 43000 },
-    SA3 = { role = "SAM", maxRange = 18000, pointDefense = "SA8" },
-    SA6 = { role = "SAM", maxRange = 25000, pointDefense = "SA8" },
-    SA10 = { role = "SAM", maxRange = 120000, pointDefense = "SA15" },
-    SA11 = { role = "SAM", maxRange = 50000, pointDefense = "SA15" },
+    SA3 = { role = "SAM", maxRange = 18000, hasPointDefense = true },
+    SA5 = { role = "SAM", maxRange = 255000, hasPointDefense = true },
+    SA6 = { role = "SAM", maxRange = 25000, hasPointDefense = true },
+    SA10 = { role = "SAM", maxRange = 120000, hasPointDefense = true },
+    SA11 = { role = "SAM", maxRange = 50000, hasPointDefense = true },
     SA8 = { role = "SHORAD" },
     SA15 = { role = "SHORAD" },
 }
@@ -121,8 +124,6 @@ IADS.siteTypes = {
 IADS.state = {
     initialized = false,
     enabled = false,
-    ---@type string?
-    difficulty = nil,
     ---@type IADSEWR[]
     ewrs = {},
     ---@type IADSSite[]
@@ -257,22 +258,14 @@ function IADS:setEmission(samSite, active, reason)
 end
 
 ---Rule 1 (HARM defense): roll the ARM time to impact at which a site shuts
----down. Normal sites shut down early. Hard sites keep emitting until the HARM
----is close.
+---down.
 ---@return number eta Seconds
 function IADS:rollShutdownETA()
-    -- Shutdown ETA rolls (seconds). Normal sites are scared and shut down
-    -- early; Hard sites are brave and keep emitting until the HARM is close.
-    local NORMAL_SHUTDOWN_ETA_MIN = 30
-    local NORMAL_SHUTDOWN_ETA_SPREAD = 30
-    local HARD_SHUTDOWN_ETA_MIN = 15
-    local HARD_SHUTDOWN_ETA_SPREAD = 15
+    local SHUTDOWN_ETA_MIN = 30
+    local SHUTDOWN_ETA_SPREAD = 30
 
     local r = math.random()
-    if self.state.difficulty == "Hard" then
-        return HARD_SHUTDOWN_ETA_MIN + HARD_SHUTDOWN_ETA_SPREAD * r * r
-    end
-    return NORMAL_SHUTDOWN_ETA_MIN + NORMAL_SHUTDOWN_ETA_SPREAD * (1 - r * r)
+    return SHUTDOWN_ETA_MIN + SHUTDOWN_ETA_SPREAD * (1 - r * r)
 end
 
 ---Rule 1 (HARM defense): track an ARM in flight, and start the HARM loop if
@@ -711,28 +704,15 @@ function IADS:handleShot(initiator, weapon)
     end
 end
 
----Start emission control on difficulties that have it. Call after
+---Start emission control. Without this call, sites use DCS default AI. Call after
 ---Virtualization has spawned the permanent groups, so spawnedGroupName is set
 ---for every registered site and EWR.
----@param difficulty string
-function IADS:enable(difficulty)
-    local EMISSION_CONTROL_DIFFICULTIES = {
-        Normal = true,
-        Hard = true,
-    }
+function IADS:enable()
     -- Delay before the first update (seconds)
     local INITIAL_UPDATE_DELAY = 5
 
-    self.state.difficulty = difficulty
-
-    if not EMISSION_CONTROL_DIFFICULTIES[difficulty] then
-        log.info("emission control disabled", { difficulty = difficulty })
-        return
-    end
-
     self.state.enabled = true
     log.info("emission control enabled", {
-        difficulty = difficulty,
         samSites = #self.state.samSites,
         ewrs = #self.state.ewrs,
     })
@@ -774,7 +754,7 @@ function IADS:init()
     log.info("initialized")
 end
 
----@return { enabled: boolean, difficulty: string?, ewrCount: integer, samSiteCount: integer, activeRadars: integer, trackedARMs: integer }
+---@return { enabled: boolean, ewrCount: integer, samSiteCount: integer, activeRadars: integer, trackedARMs: integer }
 function IADS:getStats()
     local activeRadars = 0
     for _, samSite in ipairs(self.state.samSites) do
@@ -785,7 +765,6 @@ function IADS:getStats()
 
     return {
         enabled = self.state.enabled,
-        difficulty = self.state.difficulty,
         ewrCount = #self.state.ewrs,
         samSiteCount = #self.state.samSites,
         activeRadars = activeRadars,

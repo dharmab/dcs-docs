@@ -104,13 +104,14 @@ function Harness.load(options)
     return env
 end
 
----Choose difficulty and playtime, optionally forcing the region, and run
+---Choose difficulty, era, and playtime, optionally forcing the region, and run
 ---generation to completion.
 ---@param env table Mock state returned by `Harness.load`
 ---@param difficulty string
 ---@param playtime string
 ---@param regionKey? string Key in `OperationInfinity.config.aerodromeRegions`
-function Harness.generate(env, difficulty, playtime, regionKey)
+---@param era? Era Default "Eighties"
+function Harness.generate(env, difficulty, playtime, regionKey, era)
     if regionKey then
         -- Airbase positions were resolved at init, so only region selection
         -- still reads the region list
@@ -118,6 +119,7 @@ function Harness.generate(env, difficulty, playtime, regionKey)
         OperationInfinity.config.aerodromeRegions = { [regionKey] = regions[regionKey] }
     end
     OperationInfinity:selectDifficulty(difficulty)
+    OperationInfinity:selectEra(era or "Eighties")
     OperationInfinity:selectPlaytime(playtime)
     env.advance(600)
 end

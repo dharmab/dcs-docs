@@ -1,6 +1,6 @@
 # Operation Infinity - Agent Notes
 
-Player-facing overview is in `README.md`. Tunables (regions, SAM counts, support aircraft, durations) are in `OperationInfinity.config` in `src/l10n/DEFAULT/OperationInfinity.lua`. Read the code for numbers rather than trusting docs.
+Player-facing overview is in `README.md`. Tunables (difficulties, eras, regions, SAM counts, support aircraft, durations) are in `OperationInfinity.config` in `src/l10n/DEFAULT/OperationInfinity.lua`. Read the code for numbers rather than trusting docs.
 
 ## Scripts
 
@@ -37,13 +37,23 @@ The carrier group, its escorts, and the support aircraft keep their Mission Edit
 
 ## Tests
 
-`tests/` runs the scripts offline under LuaJIT (Lua 5.1, like DCS): `make test-lua` from the repository root, or `luajit tests/run.lua tests/*_test.lua` from this directory. `generation_test.lua` runs seeds 1-3 for every region, playtime, and difficulty. Set `GENERATION_SEEDS=N` to run seeds 1-N.
+`tests/` runs the scripts offline under LuaJIT (Lua 5.1, like DCS): `make test-lua` from the repository root, or `luajit tests/run.lua tests/*_test.lua` from this directory. `generation_test.lua` runs seeds 1-3 for every region and playtime on the difficulty and era pairs in `SETTINGS`. Set `GENERATION_SEEDS=N` to run seeds 1-N.
 
 Scripts run without `io`, `lfs`, `os`, `require`, `loadlib`, and `package`, as in DCS. Test code reads script globals through `_G`.
 
 The mock has no AI. Units only move when a test moves them. When a script needs an API the mock lacks, add it to `dcs_mock.lua` with behavior checked against `docs/scripting/reference`.
 
 The terrain model's height is flat, and it has fewer roads than the 3D terrain, so road placement fails more often offline than in DCS.
+
+## Difficulties and Eras
+
+`OperationInfinity.config.difficulties` sets who shoots and whether very hard SAMs spawn. The era selects the equipment in `UnitTemplates`. Keep the two separate: do not add equipment that depends on the difficulty.
+
+`Virtualization.config.redHoldsFire` makes every red ground group hold fire. Register red groups through `Virtualization`. Otherwise, they will shoot on the training difficulties.
+
+Before adding a store to `UnitTemplates.FighterPayloads`, check that the aircraft's `Pylons` table in the DCS Lua Datamine lists it for that station. Nothing in the tests checks this.
+
+Not yet checked in a server test: hold fire on red SAM sites and interceptors, the SA-5 site, `P14_SR` and `p-19 s-125 sr` as EWRs, and the fighter payloads.
 
 ## Terrain Data
 
@@ -77,7 +87,7 @@ Scripts read comms values from the mission file at runtime. The briefing and the
 ## Factions
 
 - ISAF: `docs/factions/isaf-2004.md` or `isaf-2005.md`
-- Erusea: `docs/factions/erusea-2004.md` for Easy/Normal, `erusea-2005.md` for Hard
+- Erusea ground targets: `docs/factions/erusea-2004.md` and `erusea-2005.md`. Air defenses and interceptors follow the era chosen in the F10 menu, not the faction lists.
 
 ## Gotchas
 
@@ -88,4 +98,4 @@ Scripts read comms values from the mission file at runtime. The briefing and the
 
 ## Not Implemented
 
-Do not assume these exist: enemy helicopters, Very Easy immortal/hold-fire targets, virtualized air assets, EPLRS membership for late joiners.
+Do not assume these exist: enemy helicopters, virtualized air assets, EPLRS membership for late joiners.
