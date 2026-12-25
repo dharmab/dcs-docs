@@ -1,11 +1,12 @@
 -- Unit templates
 --
--- Defines the composition of each group type at each difficulty: frontline
--- platoons, SAM sites, SHORAD, artillery batteries, supply depots,
--- encampments, repair points, and patrols.
+-- Defines the composition of each group type: frontline platoons, SAM sites,
+-- SHORAD, artillery batteries, supply depots, encampments, repair points, and
+-- patrols. Air defenses and interceptors depend on the era. The difficulty
+-- only decides whether very hard SAMs are replaced (see
+-- UnitTemplates.VeryHardSAMSubstitutes).
 --
--- Also defines interceptor types, pilot skill levels, and loadouts for each
--- difficulty.
+-- Also defines interceptor types, pilot skill levels, and loadouts.
 --
 -- Groups mix equivalent vehicles of the same role. For example, a tank
 -- platoon can field Leclercs, Leopard 2s, or Challenger 2s. This adds variety
@@ -19,8 +20,13 @@ if _G.UnitTemplatesLoaded then
 end
 _G.UnitTemplatesLoaded = true
 
----Unit compositions for all difficulty levels.
+---Unit compositions for all eras.
 UnitTemplates = {}
+
+---Selects the air defenses and interceptors. Seventies is the 1960s to
+---mid-1970s, Eighties the 1970s to early 1990s, and PostColdWar the 1990s to
+---2000s.
+---@alias Era "Seventies"|"Eighties"|"PostColdWar"
 
 ---ISAF frontline platoon. It is immortal and invisible, for firefight visuals.
 ---@type TemplateEntry[]
@@ -33,120 +39,140 @@ UnitTemplates.ISAFPlatoon = {
 ---to keep every unit in rearm range (see generateFrontlinePlatoon).
 UnitTemplates.ISAFAmmoTruck = "CHAP_M1083"
 
----Erusea frontline platoons by difficulty.
----@type table<string, TemplateEntry[]>
+---Erusea frontline platoons by era.
+---@type table<Era, TemplateEntry[]>
 UnitTemplates.EruseaPlatoon = {
-    VeryEasy = {
-        { type = "Leclerc", count = 2 },
-        { type = "Marder", count = 2 },
-    },
-    Easy = {
+    Seventies = {
         { type = "Leclerc", count = 2 },
         { type = "Marder", count = 2 },
         { type = "ZSU-23-4 Shilka", count = 1 },
     },
-    Normal = {
+    Eighties = {
         { type = "Leclerc", count = 2 },
         { type = "Marder", count = 2 },
         { type = "Gepard", count = 1 },
     },
-    Hard = {
+    PostColdWar = {
         { type = "Leclerc", count = 2 },
         { type = "Marder", count = 2 },
         { type = "Gepard", count = 1 },
     },
 }
 
----SHORAD units by difficulty.
----@type table<string, TemplateEntry[]>
+---SHORAD units by era.
+---@type table<Era, TemplateEntry[]>
 UnitTemplates.SHORAD = {
-    VeryEasy = {},
-    Easy = {
+    Seventies = {
         { type = "Ural-375 ZU-23", count = 1 },
         { type = "Strela-1 9P31", count = 1 },
+        { type = "ZSU-23-4 Shilka", count = 1 },
     },
-    Normal = {
+    Eighties = {
         { type = "Ural-375 ZU-23", count = 1 },
         { type = "Strela-10M3", count = 1 },
         { type = "ZSU-23-4 Shilka", count = 1 },
     },
-    Hard = {
+    PostColdWar = {
         { type = "Gepard", count = 1 },
         { type = "Strela-10M3", count = 1 },
         { type = "2S6 Tunguska", count = 1 },
     },
 }
 
----SAM site compositions by difficulty, laid out by
+---SAM site compositions, laid out by
 ---`BattlefieldGeneration:buildSAMUnits` to match docs/recipes/sam-site-setup.md.
+---`OperationInfinity.config.samCounts` sets which types each era has.
 ---Units with `launcher = true` are scattered around the site center as set in
 ---`UnitTemplates.SAMLauncherScatter`, or else placed on a circle at the radius
 ---in `UnitTemplates.SAMLauncherRings`. Units with `remote = true`
 ---are placed away from the center, at the radius in `UnitTemplates.SAMRemoteRings`.
 ---The first remaining unit is placed at the center, and the rest close to it.
 UnitTemplates.SAMSites = {
-    Easy = {
-        -- Incomplete = half the launchers. Keep the P-19: there is no solid
-        -- evidence the SNR-75 can acquire targets on its own in DCS.
-        SA2Incomplete = {
-            { type = "p-19 s-125 sr", count = 1, remote = true },
-            { type = "SNR_75V", count = 1 },
-            { type = "S_75M_Volhov", count = 3, launcher = true },
-        },
-        SA9 = {
-            { type = "Strela-1 9P31", count = 2 },
-        },
-        SA13 = {
-            { type = "Strela-10M3", count = 2 },
-        },
+    -- Keep the P-19: there is no solid evidence the SNR-75 can acquire targets
+    -- on its own in DCS.
+    SA2 = {
+        { type = "p-19 s-125 sr", count = 1, remote = true },
+        { type = "SNR_75V", count = 1 },
+        { type = "S_75M_Volhov", count = 6, launcher = true },
     },
-    Normal = {
-        SA2 = {
-            { type = "p-19 s-125 sr", count = 1, remote = true },
-            { type = "SNR_75V", count = 1 },
-            { type = "S_75M_Volhov", count = 6, launcher = true },
-        },
-        SA3 = {
-            { type = "p-19 s-125 sr", count = 1, remote = true },
-            { type = "snr s-125 tr", count = 1 },
-            { type = "5p73 s-125 ln", count = 4, launcher = true },
-        },
-        SA6 = {
-            { type = "Kub 1S91 str", count = 1 },
-            { type = "Kub 2P25 ln", count = 4, launcher = true },
-        },
-        SA8 = {
-            { type = "Osa 9A33 ln", count = 2, launcher = true },
-        },
-        EWR = {
-            { type = "1L13 EWR", count = 1 },
-        },
+    SA3 = {
+        { type = "p-19 s-125 sr", count = 1, remote = true },
+        { type = "snr s-125 tr", count = 1 },
+        { type = "5p73 s-125 ln", count = 4, launcher = true },
     },
-    Hard = {
-        SA10 = {
-            { type = "S-300PS 40B6MD sr", count = 1, remote = true },
-            { type = "S-300PS 64H6E sr", count = 1, remote = true },
-            { type = "S-300PS 40B6M tr", count = 1 },
-            { type = "S-300PS 5P85C ln", count = 4, launcher = true },
-            { type = "S-300PS 5P85D ln", count = 2, launcher = true },
-            { type = "S-300PS 54K6 cp", count = 1 },
-        },
-        SA11 = {
-            { type = "SA-11 Buk SR 9S18M1", count = 1 },
-            { type = "SA-11 Buk CC 9S470M1", count = 1 },
-            { type = "SA-11 Buk LN 9A310M1", count = 4, launcher = true },
-        },
-        SA6 = {
-            { type = "Kub 1S91 str", count = 1 },
-            { type = "Kub 2P25 ln", count = 4, launcher = true },
-        },
-        SA15 = {
-            { type = "Tor 9A331", count = 2, launcher = true },
-        },
-        EWR = {
-            { type = "1L13 EWR", count = 1 },
-            { type = "55G6 EWR", count = 1 },
-        },
+    SA5 = {
+        { type = "P14_SR", count = 1, remote = true },
+        { type = "RPC_5N62V", count = 1 },
+        { type = "S-200_Launcher", count = 6, launcher = true },
+    },
+    SA6 = {
+        { type = "Kub 1S91 str", count = 1 },
+        { type = "Kub 2P25 ln", count = 4, launcher = true },
+    },
+    SA8 = {
+        { type = "Osa 9A33 ln", count = 2, launcher = true },
+    },
+    SA10 = {
+        { type = "S-300PS 40B6MD sr", count = 1, remote = true },
+        { type = "S-300PS 64H6E sr", count = 1, remote = true },
+        { type = "S-300PS 40B6M tr", count = 1 },
+        { type = "S-300PS 5P85C ln", count = 4, launcher = true },
+        { type = "S-300PS 5P85D ln", count = 2, launcher = true },
+        { type = "S-300PS 54K6 cp", count = 1 },
+    },
+    SA11 = {
+        { type = "SA-11 Buk SR 9S18M1", count = 1 },
+        { type = "SA-11 Buk CC 9S470M1", count = 1 },
+        { type = "SA-11 Buk LN 9A310M1", count = 4, launcher = true },
+    },
+    SA15 = {
+        { type = "Tor 9A331", count = 2, launcher = true },
+    },
+}
+
+---Very hard SAM types, each with the easier type that replaces it on
+---difficulties without very hard SAMs. A very hard SAM has a long range, and
+---most players can fly neither above its maximum altitude nor below its radar.
+---
+---Limits in Quaggles' DCS Lua Datamine: the SA-10 reaches 120 km and 27 km
+---altitude, and the SA-11 50 km and 22 km. Both engage down to about 25 m. The
+---SA-6 reaches only 8 km altitude, and the SA-3 only 18 km range. The SA-2 has
+---similar limits to the SA-11, but its missile is slower (Mach 2.6, not 3.4)
+---and the site has one tracking radar, where every SA-11 launcher has its own.
+---
+---The SA-5 reaches 255 km and 40 km altitude, but cannot engage below 300 m.
+---It is included although players can fly under it, because the Seventies have
+---no other candidate.
+---@type table<string, string>
+UnitTemplates.VeryHardSAMSubstitutes = {
+    SA5 = "SA2",
+    SA10 = "SA2",
+    SA11 = "SA6",
+}
+
+---SHORAD site type paired with long-range SAM sites, by era. A key in
+---`UnitTemplates.SAMSites`.
+---@type table<Era, string>
+UnitTemplates.PointDefense = {
+    Seventies = "SA8",
+    Eighties = "SA8",
+    PostColdWar = "SA15",
+}
+
+---Early warning radars by era. DCS has no dedicated early warning radar older
+---than the 1L13, so the Seventies use the P-14 and P-19 search radars.
+---@type table<Era, TemplateEntry[]>
+UnitTemplates.EWRs = {
+    Seventies = {
+        { type = "P14_SR", count = 1 },
+        { type = "p-19 s-125 sr", count = 1 },
+    },
+    Eighties = {
+        { type = "1L13 EWR", count = 1 },
+    },
+    PostColdWar = {
+        { type = "1L13 EWR", count = 1 },
+        { type = "55G6 EWR", count = 1 },
     },
 }
 
@@ -159,8 +185,8 @@ UnitTemplates.SAMSites = {
 ---@type table<string, { radius: number, jitter: number }>
 UnitTemplates.SAMLauncherRings = {
     SA2 = { radius = 1500, jitter = 500 },
-    SA2Incomplete = { radius = 1500, jitter = 500 },
     SA3 = { radius = 1000, jitter = 500 },
+    SA5 = { radius = 3000, jitter = 500 },
     SA8 = { radius = 1000, jitter = 450 },
     SA15 = { radius = 650, jitter = 350 },
 }
@@ -183,289 +209,297 @@ UnitTemplates.SAMLauncherScatter = {
 
 ---Remote unit ring radius around the site center by SAM type, in meters, from
 ---the search radar distances in docs/recipes/sam-site-setup.md: a few hundred
----meters from the SA-2 Fan Song, and several kilometers from the SA-3 and
+---meters from the SA-2 Fan Song and SA-5 Square Pair, and several kilometers from the SA-3 and
 ---SA-10 sites.
 ---@type table<string, { radius: number, jitter: number }>
 UnitTemplates.SAMRemoteRings = {
     SA2 = { radius = 300, jitter = 100 },
-    SA2Incomplete = { radius = 300, jitter = 100 },
     SA3 = { radius = 4000, jitter = 1000 },
+    SA5 = { radius = 500, jitter = 200 },
     SA10 = { radius = 4000, jitter = 1000 },
 }
 
----Short-range air defense units by difficulty, positioned near enemy airbases
+---Short-range air defense units by era, positioned near enemy airbases
 ---to defend against low-level OCA strikes.
----@type table<string, TemplateEntry[]>
+---@type table<Era, TemplateEntry[]>
 UnitTemplates.AirbaseSHORAD = {
-    VeryEasy = {},
-    Easy = {
-        { type = "Ural-375 ZU-23", count = 2 },
-        { type = "Strela-1 9P31", count = 1 },
+    Seventies = {
+        { type = "S-60_Type59_Artillery", count = 2 },
+        { type = "ZSU-23-4 Shilka", count = 1 },
+        { type = "Strela-1 9P31", count = 2 },
     },
-    Normal = {
+    Eighties = {
         { type = "ZSU-23-4 Shilka", count = 2 },
         { type = "Strela-10M3", count = 2 },
     },
-    Hard = {
+    PostColdWar = {
         { type = "Gepard", count = 2 },
         { type = "Strela-10M3", count = 2 },
     },
 }
 
----Fighter types, skills, and payloads by difficulty. Frontline fighters
----launch from the airfield nearest the intruders. Long-range interceptors
----launch from airfields behind it (see AirIntercept). A type can be in both
----lists.
+---Fighter types by era. Frontline fighters launch from the airfield nearest
+---the intruders. Long-range interceptors launch from airfields behind it (see
+---AirIntercept). A type can be in both lists.
+---@type table<Era, { frontlineTypes: string[], longRangeTypes: string[] }>
 UnitTemplates.Fighters = {
-    VeryEasy = {
-        frontlineTypes = {},
-        longRangeTypes = {},
-        maxAirborne = 0,
+    Seventies = {
+        frontlineTypes = { "MiG-21Bis", "F-5E-3" },
+        longRangeTypes = { "MiG-21Bis", "F-4E", "Mirage-F1CE" },
     },
-    Easy = {
-        frontlineTypes = { "MiG-21Bis", "F-5E", "F-5E-3" },
-        longRangeTypes = { "MiG-21Bis", "MiG-25PD", "Tornado IDS" },
-        skills = { "Average", "Good", "High" },
-        maxAirborne = 2,
-        payloads = {
-            ["MiG-21Bis"] = {
-                pylons = {
-                    [1] = { CLSID = "{R-60M}" },
-                    [2] = { CLSID = "{PTB_490C_MIG21}" },
-                    [3] = { CLSID = "{PTB_490C_MIG21}" },
-                    [4] = { CLSID = "{R-60M}" },
-                },
-                fuel = 2280,
-                flare = 0,
-                chaff = 0,
-                gun = 100,
-            },
-            ["MiG-25PD"] = {
-                pylons = {
-                    [1] = { CLSID = "{APU-60-1_R_60M}" },
-                    [2] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
-                    [3] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
-                    [4] = { CLSID = "{APU-60-1_R_60M}" },
-                },
-                fuel = 15245,
-                flare = 0,
-                chaff = 0,
-                gun = 0,
-            },
-            ["Tornado IDS"] = {
-                pylons = {
-                    [2] = { CLSID = "{EF124821-F9BB-4314-A153-E0E2FE1162C4}" },
-                    [3] = { CLSID = "{AIM-9P5}" },
-                    [10] = { CLSID = "{AIM-9P5}" },
-                    [11] = { CLSID = "{EF124821-F9BB-4314-A153-E0E2FE1162C4}" },
-                },
-                fuel = 4663,
-                flare = 45,
-                chaff = 90,
-                gun = 100,
-            },
-            ["F-5E"] = {
-                pylons = {
-                    [1] = { CLSID = "{AIM-9P5}" },
-                    [3] = { CLSID = "{0395076D-2F77-4420-9D33-087A4571B44B}" },
-                    [5] = { CLSID = "{AIM-9P5}" },
-                },
-                fuel = 2046,
-                flare = 15,
-                chaff = 15,
-                gun = 100,
-            },
-            ["F-5E-3"] = {
-                pylons = {
-                    [1] = { CLSID = "{AIM-9P5}" },
-                    [3] = { CLSID = "{0395076D-2F77-4420-9D33-087A4571B44B}" },
-                    [5] = { CLSID = "{AIM-9P5}" },
-                },
-                fuel = 2046,
-                flare = 15,
-                chaff = 15,
-                gun = 100,
-            },
-        },
+    Eighties = {
+        frontlineTypes = { "MiG-23MLD", "MiG-29A", "F-16A" },
+        longRangeTypes = { "MiG-25PD", "M-2000C", "Su-27" },
     },
-    Normal = {
-        frontlineTypes = { "MiG-29A", "MiG-29S", "F-16A" },
-        longRangeTypes = { "MiG-29S", "M-2000C", "MiG-25PD" },
-        skills = { "Good", "High", "Excellent" },
-        maxAirborne = 4,
-        payloads = {
-            ["MiG-29A"] = {
-                pylons = {
-                    [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                    [2] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
-                    [3] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" },
-                    [4] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" },
-                    [5] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
-                    [6] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                },
-                fuel = 3376,
-                flare = 30,
-                chaff = 30,
-                gun = 100,
-            },
-            ["MiG-29S"] = {
-                pylons = {
-                    [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                    [2] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
-                    [3] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" },
-                    [4] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" },
-                    [5] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
-                    [6] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                },
-                fuel = 3376,
-                flare = 30,
-                chaff = 30,
-                gun = 100,
-            },
-            ["MiG-25PD"] = {
-                pylons = {
-                    [1] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
-                    [2] = { CLSID = "{4EDBA993-2E34-444C-95FB-549300BF7CAF}" },
-                    [3] = { CLSID = "{4EDBA993-2E34-444C-95FB-549300BF7CAF}" },
-                    [4] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
-                },
-                fuel = 15245,
-                flare = 0,
-                chaff = 0,
-                gun = 0,
-            },
-            ["M-2000C"] = {
-                pylons = {
-                    [1] = { CLSID = "{MMagicII}" },
-                    [2] = { CLSID = "{Matra_S530D}" },
-                    [5] = { CLSID = "{M2KC_RPL_522}" },
-                    [8] = { CLSID = "{Matra_S530D}" },
-                    [9] = { CLSID = "{MMagicII}" },
-                },
-                fuel = 3165,
-                flare = 16,
-                chaff = 112,
-                gun = 100,
-            },
-            ["F-16A"] = {
-                pylons = {
-                    [1] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
-                    [2] = { CLSID = "{AIM-9L}" },
-                    [4] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
-                    [6] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
-                    [8] = { CLSID = "{AIM-9L}" },
-                    [9] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
-                },
-                fuel = 3104,
-                flare = 60,
-                chaff = 60,
-                gun = 100,
-            },
-        },
-    },
-    Hard = {
-        frontlineTypes = { "F-16C_50", "FA-18C_hornet" },
+    PostColdWar = {
+        frontlineTypes = { "MiG-29S", "F-16C_50", "FA-18C_hornet" },
         longRangeTypes = { "F-15C", "Su-27", "J-11A" },
-        skills = { "High", "Excellent" },
-        maxAirborne = 6,
-        payloads = {
-            ["F-15C"] = {
-                pylons = {
-                    [1] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
-                    [2] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                    [3] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
-                    [5] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
-                    [7] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
-                    [9] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
-                    [10] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                    [11] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
-                },
-                fuel = 6103,
-                flare = 60,
-                chaff = 120,
-                gun = 100,
-            },
-            ["Su-27"] = {
-                pylons = {
-                    [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                    [2] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [3] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [4] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
-                    [5] = { CLSID = "{B79C379A-9E87-4E50-A1EE-7F7E29C2E87A}" },
-                    [6] = { CLSID = "{B79C379A-9E87-4E50-A1EE-7F7E29C2E87A}" },
-                    [7] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
-                    [8] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [9] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [10] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                },
-                fuel = 9400,
-                flare = 96,
-                chaff = 96,
-                gun = 100,
-            },
-            ["F-16C_50"] = {
-                pylons = {
-                    [1] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                    [2] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                    [3] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720A31E718B}" },
-                    [4] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
-                    [6] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
-                    [7] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720A31E718B}" },
-                    [8] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                    [9] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                },
-                fuel = 3249,
-                flare = 60,
-                chaff = 60,
-                gun = 100,
-            },
-            ["FA-18C_hornet"] = {
-                pylons = {
-                    [1] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                    [2] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720A31E718B}" },
-                    [3] = { CLSID = "{FPU_8A_FUEL_TANK}" },
-                    [5] = { CLSID = "{FPU_8A_FUEL_TANK}" },
-                    [7] = { CLSID = "{FPU_8A_FUEL_TANK}" },
-                    [8] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720A31E718B}" },
-                    [9] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
-                },
-                fuel = 4900,
-                flare = 60,
-                chaff = 60,
-                gun = 100,
-            },
-            ["J-11A"] = {
-                pylons = {
-                    [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                    [2] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [3] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [4] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
-                    [5] = { CLSID = "{B79C379A-9E87-4E50-A1EE-7F7E29C2E87A}" },
-                    [6] = { CLSID = "{B79C379A-9E87-4E50-A1EE-7F7E29C2E87A}" },
-                    [7] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
-                    [8] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [9] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
-                    [10] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-                },
-                fuel = 9400,
-                flare = 96,
-                chaff = 96,
-                gun = 100,
-            },
-        },
     },
 }
 
----Helicopter types by difficulty.
-UnitTemplates.Helicopters = {
-    Easy = {
-        types = { "Mi-24P", "Mi-24V", "Ka-50" },
+---Fighter pilot skills, picked at random per flight.
+UnitTemplates.FighterSkills = { "Good", "High", "Excellent" }
+
+---Fighter payloads by aircraft type. Use only stores that the type's
+---`Pylons` table in Quaggles' DCS Lua Datamine lists for the station.
+---Otherwise, the fighter may spawn without the store.
+UnitTemplates.FighterPayloads = {
+    -- 2 R-3R, 2 R-13M
+    ["MiG-21Bis"] = {
+        pylons = {
+            [1] = { CLSID = "{R-3R}" },
+            [2] = { CLSID = "{R-13M}" },
+            [3] = { CLSID = "{PTB_490C_MIG21}" },
+            [4] = { CLSID = "{R-13M}" },
+            [5] = { CLSID = "{R-3R}" },
+        },
+        fuel = 2280,
+        flare = 0,
+        chaff = 0,
+        gun = 100,
     },
-    Normal = {
-        types = { "Mi-24P", "Ka-50", "AH-64A" },
+    -- 2 AIM-9J
+    ["F-5E-3"] = {
+        pylons = {
+            [1] = { CLSID = "{AIM-9J}" },
+            [4] = { CLSID = "{0395076D-2F77-4420-9D33-087A4398130B}" },
+            [7] = { CLSID = "{AIM-9J}" },
+        },
+        fuel = 2046,
+        flare = 15,
+        chaff = 30,
+        gun = 100,
     },
-    Hard = {
-        types = { "Ka-50", "AH-64D" },
+    -- 4 AIM-7E, 4 AIM-9P
+    ["F-4E"] = {
+        pylons = {
+            [2] = { CLSID = "{773675AB-7C29-422f-AFD8-32844A7B7F17}" },
+            [3] = { CLSID = "{AIM-7E}" },
+            [4] = { CLSID = "{AIM-7E}" },
+            [5] = { CLSID = "{8B9E3FD0-F034-4A07-B6CE-C269884CC71B}" },
+            [6] = { CLSID = "{AIM-7E}" },
+            [7] = { CLSID = "{AIM-7E}" },
+            [8] = { CLSID = "{773675AB-7C29-422f-AFD8-32844A7B7F17}" },
+        },
+        fuel = 4864,
+        flare = 30,
+        chaff = 60,
+        gun = 100,
+    },
+    -- 2 R.530F EM, 2 Magic 1
+    ["Mirage-F1CE"] = {
+        pylons = {
+            [1] = { CLSID = "{R550_Magic_1}" },
+            [3] = { CLSID = "{R530F_EM}" },
+            [4] = { CLSID = "PTB-1200-F1" },
+            [5] = { CLSID = "{R530F_EM}" },
+            [7] = { CLSID = "{R550_Magic_1}" },
+        },
+        fuel = 3356,
+        flare = 15,
+        chaff = 30,
+        gun = 100,
+    },
+    -- 1 R-24R, 1 R-24T, 4 R-60M
+    ["MiG-23MLD"] = {
+        pylons = {
+            [2] = { CLSID = "{CCF898C9-5BC7-49A4-9D1E-C3ED3D5166A1}" },
+            [3] = { CLSID = "{B0DBC591-0F52-4F7D-AD7B-51E67725FB81}" },
+            [4] = { CLSID = "{A5BAEAB7-6FAF-4236-AF72-0FD900F493F9}" },
+            [5] = { CLSID = "{275A2855-4A79-4B2D-B082-91EA2ADF4691}" },
+            [6] = { CLSID = "{6980735A-44CC-4BB9-A1B5-591532F1DC69}" },
+        },
+        fuel = 3800,
+        flare = 60,
+        chaff = 60,
+        gun = 100,
+    },
+    -- 2 R-27R, 2 R-73, 2 R-60M
+    ["MiG-29A"] = {
+        pylons = {
+            [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [2] = { CLSID = "{682A481F-0CB5-4693-A382-D00DD4A156D7}" },
+            [3] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
+            [4] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" },
+            [5] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
+            [6] = { CLSID = "{682A481F-0CB5-4693-A382-D00DD4A156D7}" },
+            [7] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+        },
+        fuel = 3376,
+        flare = 30,
+        chaff = 30,
+        gun = 100,
+    },
+    -- 2 AIM-7M, 4 AIM-9M
+    ["F-16A"] = {
+        pylons = {
+            [1] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
+            [2] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
+            [3] = { CLSID = "{8D399DDA-FF81-4F14-904D-099B34FE7918}" },
+            [4] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
+            [7] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
+            [8] = { CLSID = "{8D399DDA-FF81-4F14-904D-099B34FE7918}" },
+            [9] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
+            [10] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
+        },
+        fuel = 3104,
+        flare = 30,
+        chaff = 60,
+        gun = 100,
+    },
+    -- 2 R-40RD, 2 R-40TD
+    ["MiG-25PD"] = {
+        pylons = {
+            [1] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
+            [2] = { CLSID = "{4EDBA993-2E34-444C-95FB-549300BF7CAF}" },
+            [3] = { CLSID = "{4EDBA993-2E34-444C-95FB-549300BF7CAF}" },
+            [4] = { CLSID = "{5F26DBC2-FB43-4153-92DE-6BBCE26CB0FF}" },
+        },
+        fuel = 15245,
+        flare = 0,
+        chaff = 0,
+        gun = 0,
+    },
+    -- 2 Super 530D, 2 Magic II
+    ["M-2000C"] = {
+        pylons = {
+            [1] = { CLSID = "{MMagicII}" },
+            [2] = { CLSID = "{Matra_S530D}" },
+            [5] = { CLSID = "{M2KC_RPL_522}" },
+            [8] = { CLSID = "{Matra_S530D}" },
+            [9] = { CLSID = "{MMagicII}" },
+        },
+        fuel = 3165,
+        flare = 16,
+        chaff = 112,
+        gun = 100,
+    },
+    -- 2 R-27ER, 2 R-27R, 2 R-27T, 4 R-73
+    ["Su-27"] = {
+        pylons = {
+            [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [2] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [3] = { CLSID = "{88DAC840-9F75-4531-8689-B46E64E42E53}" },
+            [4] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [5] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
+            [6] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
+            [7] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [8] = { CLSID = "{88DAC840-9F75-4531-8689-B46E64E42E53}" },
+            [9] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [10] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+        },
+        fuel = 9400,
+        flare = 96,
+        chaff = 96,
+        gun = 100,
+    },
+    -- 4 AIM-120C, 2 AIM-9X
+    ["F-16C_50"] = {
+        pylons = {
+            [1] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [2] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720AC69394F}" },
+            [3] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [4] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
+            [6] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
+            [7] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [8] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720AC69394F}" },
+            [9] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+        },
+        fuel = 3249,
+        flare = 60,
+        chaff = 60,
+        gun = 100,
+    },
+    -- 4 AIM-120C, 2 AIM-9X
+    ["FA-18C_hornet"] = {
+        pylons = {
+            [1] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720AC69394F}" },
+            [2] = { CLSID = "LAU-115_2*LAU-127_AIM-120C" },
+            [3] = { CLSID = "{FPU_8A_FUEL_TANK}" },
+            [5] = { CLSID = "{FPU_8A_FUEL_TANK}" },
+            [7] = { CLSID = "{FPU_8A_FUEL_TANK}" },
+            [8] = { CLSID = "LAU-115_2*LAU-127_AIM-120C" },
+            [9] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720AC69394F}" },
+        },
+        fuel = 4900,
+        flare = 60,
+        chaff = 60,
+        gun = 100,
+    },
+    -- 2 R-77, 2 R-27ER, 2 R-73
+    ["MiG-29S"] = {
+        pylons = {
+            [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [2] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
+            [3] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [4] = { CLSID = "{2BEC576B-CDF5-4B7F-961F-B0FA4312B841}" },
+            [5] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [6] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
+            [7] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+        },
+        fuel = 3493,
+        flare = 30,
+        chaff = 30,
+        gun = 100,
+    },
+    -- 6 AIM-120C, 2 AIM-9M
+    ["F-15C"] = {
+        pylons = {
+            [1] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
+            [2] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
+            [3] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [4] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [5] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [6] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
+            [7] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [8] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [9] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
+            [10] = { CLSID = "{E1F29B21-F291-4589-9FD8-3272EEC69506}" },
+            [11] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
+        },
+        fuel = 6103,
+        flare = 60,
+        chaff = 120,
+        gun = 100,
+    },
+    -- 4 R-77, 2 R-27ER, 4 R-73
+    ["J-11A"] = {
+        pylons = {
+            [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [2] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [3] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
+            [4] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [5] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
+            [6] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
+            [7] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [8] = { CLSID = "{B4C01D60-A8A3-4237-BD72-CA7655BC0FE9}" },
+            [9] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [10] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+        },
+        fuel = 9400,
+        flare = 96,
+        chaff = 96,
+        gun = 100,
     },
 }
 
@@ -794,7 +828,8 @@ UnitTemplates.RepairPoint = {
 }
 
 ---Small groups of units spread across the battlefield, by patrol type.
----@type table<string, { weight: number, templates: TemplateEntry[][] }>
+---A patrol type with `eras` is used only in those eras.
+---@type table<string, { weight: number, eras?: table<Era, boolean>, templates: TemplateEntry[][] }>
 UnitTemplates.ScatteredPatrols = {
     -- Tank patrols - MBT sections, some with an IFV escort
     TankPatrol = {
@@ -861,9 +896,11 @@ UnitTemplates.ScatteredPatrols = {
         },
     },
 
-    -- MANPADS teams - infantry with portable SAMs
+    -- MANPADS teams - infantry with portable SAMs. DCS has no MANPADS older
+    -- than the Stinger (1981) and Igla (1983).
     MANPADSTeam = {
         weight = 10,
+        eras = { Eighties = true, PostColdWar = true },
         templates = {
             { { type = "SA-18 Igla manpad", count = 1 } },
             { { type = "Soldier stinger", count = 1 } },
@@ -881,16 +918,21 @@ UnitTemplates.ScatteredPatrols = {
     },
 }
 
----Pick a random patrol type by weight, then a random template of that type.
+---Pick a random patrol type of the era by weight, then a random template of
+---that type.
+---@param era Era
 ---@return TemplateEntry[] template
 ---@return string patrolType Key in `UnitTemplates.ScatteredPatrols`
-function UnitTemplates:getRandomScatteredPatrol()
+function UnitTemplates:getRandomScatteredPatrol(era)
     -- Calculate total weight
     local totalWeight = 0
     local patrolTypes = {}
     for typeName, config in pairs(self.ScatteredPatrols) do
-        totalWeight = totalWeight + config.weight
-        patrolTypes[#patrolTypes + 1] = { name = typeName, config = config, weight = config.weight }
+        local isInEra = not config.eras or config.eras[era]
+        if isInEra then
+            totalWeight = totalWeight + config.weight
+            patrolTypes[#patrolTypes + 1] = { name = typeName, config = config, weight = config.weight }
+        end
     end
 
     -- Select type based on weight
@@ -954,13 +996,14 @@ UnitTemplates.Substitutions = {
     ["BMP-3"] = { "BMP-3", "Marder", "MCV-80" },
     ["M-2 Bradley"] = { "M-2 Bradley" },
 
-    -- SHORAD/AAA
+    -- SHORAD/AAA. An air defense type is only swapped for one of the same age
+    -- or older, so a substitute never postdates the era.
     ["Gepard"] = { "Gepard", "ZSU-23-4 Shilka" },
-    ["ZSU-23-4 Shilka"] = { "ZSU-23-4 Shilka", "Gepard" },
+    ["ZSU-23-4 Shilka"] = { "ZSU-23-4 Shilka" },
     ["Vulcan"] = { "Vulcan" },
     ["2S6 Tunguska"] = { "2S6 Tunguska" },
     ["Strela-10M3"] = { "Strela-10M3", "Strela-1 9P31" },
-    ["Strela-1 9P31"] = { "Strela-1 9P31", "Strela-10M3" },
+    ["Strela-1 9P31"] = { "Strela-1 9P31" },
     ["Ural-375 ZU-23"] = { "Ural-375 ZU-23" },
 
     -- Trucks/Logistics
@@ -1010,14 +1053,23 @@ UnitTemplates.TypesByRole = {
     ATGM = { "BRDM-2_malyutka", "VAB_Mephisto" },
     Inf = { "Soldier AK", "Infantry AK" },
     MANPADS = { "SA-18 Igla manpad", "Soldier stinger" },
-    AAA = { "ZSU-23-4 Shilka", "Gepard", "Vulcan", "Ural-375 ZU-23", "ZU-23 Emplacement", "ZU-23 Emplacement Closed" },
+    AAA = {
+        "ZSU-23-4 Shilka",
+        "Gepard",
+        "Vulcan",
+        "Ural-375 ZU-23",
+        "ZU-23 Emplacement",
+        "ZU-23 Emplacement Closed",
+        "S-60_Type59_Artillery",
+    },
     SAM = { "Strela-10M3", "Strela-1 9P31", "Osa 9A33 ln", "Tor 9A331", "2S6 Tunguska" },
-    SR = { "p-19 s-125 sr", "SA-11 Buk SR 9S18M1", "S-300PS 64H6E sr", "S-300PS 40B6MD sr" },
-    TR = { "snr s-125 tr", "SNR_75V", "S-300PS 40B6M tr" },
+    SR = { "p-19 s-125 sr", "P14_SR", "SA-11 Buk SR 9S18M1", "S-300PS 64H6E sr", "S-300PS 40B6MD sr" },
+    TR = { "snr s-125 tr", "SNR_75V", "RPC_5N62V", "S-300PS 40B6M tr" },
     STR = { "Kub 1S91 str" },
     LN = {
         "5p73 s-125 ln",
         "S_75M_Volhov",
+        "S-200_Launcher",
         "Kub 2P25 ln",
         "SA-11 Buk LN 9A310M1",
         "S-300PS 5P85C ln",
@@ -1055,14 +1107,11 @@ end
 ---@alias FighterRole "frontline"|"longRange"|"all"
 
 ---Get the fighter types of a role. "all" is both lists without duplicates.
----@param difficulty string
+---@param era Era
 ---@param role FighterRole
----@return string[] types Empty if the difficulty has no fighters
-function UnitTemplates:getFighterTypes(difficulty, role)
-    local config = self.Fighters[difficulty]
-    if not config then
-        return {}
-    end
+---@return string[] types
+function UnitTemplates:getFighterTypes(era, role)
+    local config = self.Fighters[era]
     if role == "frontline" then
         return config.frontlineTypes
     end
@@ -1081,25 +1130,9 @@ function UnitTemplates:getFighterTypes(difficulty, role)
     return types
 end
 
----@param difficulty string
----@return string skill "Average" if the difficulty has no fighter skills
-function UnitTemplates:getRandomSkill(difficulty)
-    local config = self.Fighters[difficulty]
-    if not config or not config.skills then
-        return "Average"
-    end
-    return config.skills[math.random(#config.skills)]
-end
-
----@param difficulty string
----@param aircraftType string
----@return table? payload Mission editor payload table
-function UnitTemplates:getPayload(difficulty, aircraftType)
-    local config = self.Fighters[difficulty]
-    if not config or not config.payloads then
-        return nil
-    end
-    return config.payloads[aircraftType]
+---@return string skill
+function UnitTemplates:getRandomSkill()
+    return self.FighterSkills[math.random(#self.FighterSkills)]
 end
 
 Logging:create("UnitTemplates").info("script loaded")

@@ -112,7 +112,7 @@ h.test("SA-2 launchers ring the site around its Fan Song, with the P-19 a few hu
     local center = { x = 1000, y = 2000 }
     local ring = UnitTemplates.SAMLauncherRings.SA2
     local remoteRing = UnitTemplates.SAMRemoteRings.SA2
-    local units = BattlefieldGeneration:buildSAMUnits("SA2", UnitTemplates.SAMSites.Normal.SA2, center)
+    local units = BattlefieldGeneration:buildSAMUnits("SA2", UnitTemplates.SAMSites.SA2, center)
     assert(units, "SA2 site has no layout")
     local launcherCount = 0
     for _, u in ipairs(units) do
@@ -138,7 +138,7 @@ end)
 h.test("SA-10 launchers scatter around its track radar, with search radars kilometers away", function()
     h.load()
     OperationInfinity.state.battlefield.frontline.approachDir = { x = 0, y = 1 }
-    local template = UnitTemplates.SAMSites.Hard.SA10
+    local template = UnitTemplates.SAMSites.SA10
     local launcherTypes, remoteTypes = {}, {}
     for _, def in ipairs(template) do
         if def.launcher then
@@ -198,18 +198,15 @@ end)
 
 h.test("every SAM site with launchers or remote units has a layout for them", function()
     h.load()
-    for difficulty, sites in pairs(UnitTemplates.SAMSites) do
-        for samType, template in pairs(sites) do
-            for _, def in ipairs(template) do
-                if def.launcher then
-                    local ring = UnitTemplates.SAMLauncherRings[samType]
-                    local scatter = UnitTemplates.SAMLauncherScatter[samType]
-                    h.ok(ring or scatter, difficulty .. " " .. samType .. " has no launcher ring or scatter")
-                end
-                if def.remote then
-                    local ring = UnitTemplates.SAMRemoteRings[samType]
-                    h.ok(ring, difficulty .. " " .. samType .. " has no remote ring")
-                end
+    for samType, template in pairs(UnitTemplates.SAMSites) do
+        for _, def in ipairs(template) do
+            if def.launcher then
+                local ring = UnitTemplates.SAMLauncherRings[samType]
+                local scatter = UnitTemplates.SAMLauncherScatter[samType]
+                h.ok(ring or scatter, samType .. " has no launcher ring or scatter")
+            end
+            if def.remote then
+                h.ok(UnitTemplates.SAMRemoteRings[samType], samType .. " has no remote ring")
             end
         end
     end

@@ -4,7 +4,7 @@ Operation Infinity is a DCS World mission for 1-12 players that generates a new 
 
 ## Overview
 
-Operation Infinity is a sandbox mission that generates a fresh battlefield every time you play. Pick your difficulty and how long you want to fly, and the mission builds a warzone with frontline firefights, air defenses, convoys, and enemy fighters tailored to your selections. Even with the same settings, exact enemy positions stay unpredictable.
+Operation Infinity is a sandbox mission that generates a fresh battlefield every time you play. Pick your difficulty, era, and how long you want to fly, and the mission builds a warzone with frontline firefights, air defenses, convoys, and enemy fighters tailored to your selections. Even with the same settings, exact enemy positions stay unpredictable.
 
 Enemy positions, SAM placements, and patrol routes shift each session, so you can't memorize the threats. The number of enemy fighters also scales with player count and aircraft type.
 
@@ -95,14 +95,32 @@ Controllers in SRS External AWACS Mode (EAM) get radios set to the C2, ATC, Stri
 
 ## Difficulty Levels
 
-| Difficulty           | Enemy Equipment     | Air Defenses                                                   | Enemy Fighter Missiles |
-| -------------------- | ------------------- | -------------------------------------------------------------- | ---------------------- |
-| Very Easy (Training) | Ground targets only | None                                                           | None                   |
-| Easy                 | Erusea 2004         | AAA, MANPADS, and a few standalone SAMs                        | IR                     |
-| Normal               | Erusea 2004/2005    | EWRs, SA-2, SA-3, SA-6, and SHORAD in a network                | Semi-active radar      |
-| Hard                 | Erusea 2005         | Layered IADS with SA-10, SA-11, and coordinated radar coverage | Active radar           |
+The difficulty sets which enemies shoot back.
 
-Nothing shoots back on Very Easy, so it is good for learning aircraft systems.
+| Difficulty               | Ground Targets and Air Defenses | Interceptors          | Very Hard SAMs |
+| ------------------------ | ------------------------------- | --------------------- | -------------- |
+| Training (Air-to-Ground) | Hold fire                       | None                  | Replaced       |
+| Training (Air-to-Air)    | Hold fire                       | Launch, but hold fire | Replaced       |
+| Normal                   | Shoot                           | Shoot                 | Replaced       |
+| Hard                     | Shoot                           | Shoot                 | Present        |
+
+A very hard SAM has a long range, and most players can fly neither above its maximum altitude nor below its radar. The SA-10 and SA-11 are very hard SAMs. On every difficulty except Hard, an SA-2 replaces each SA-10, and an SA-6 replaces each SA-11.
+
+The SA-5 also counts as very hard, although you can fly under it: its missile cannot engage below about 1,000 ft. It appears on Hard in the 1960s-1970s era, and only in the Kobuleti/Senaki/Kutaisi, Mozdok, and Tbilisi/Vaziani areas. In the closer areas it could reach the tanker tracks, so an SA-2 replaces it there.
+
+On the training difficulties, SAM sites leave their radars on, so you can practice finding and attacking them.
+
+## Eras
+
+The era sets the air defenses and interceptors. The other ground units are the same in every era.
+
+| Era           | Theme                | SAM Sites                            | Interceptors                                        | Interceptor Missiles                   |
+| ------------- | -------------------- | ------------------------------------ | --------------------------------------------------- | -------------------------------------- |
+| 1960s-1970s   | 1960s to mid-1970s   | SA-2, SA-3, SA-5, SA-6, SA-8         | MiG-21, F-5E, F-4E, Mirage F1                       | Early infrared and semi-active radar   |
+| 1980s         | 1970s to early 1990s | SA-2, SA-3, SA-6, SA-8, SA-10, SA-11 | MiG-23, MiG-25, MiG-29A, F-16A, Mirage 2000C, Su-27 | Infrared and semi-active radar         |
+| Post Cold War | 1990s to 2000s       | SA-6, SA-10, SA-11, SA-15            | MiG-29S, F-16C, F/A-18C, F-15C, Su-27, J-11A        | Infrared, semi-active and active radar |
+
+> ℹ️ In the Maykop and Gudauta/Sukhumi areas, Normal and Hard are the same in the 1960s-1970s era.
 
 ## Target Selection
 
@@ -122,7 +140,7 @@ Use tanker support for the 180-minute areas.
 
 The F10 map marks each target aerodrome and the forward edge of the battle area (FEBA). Red circles mark artillery batteries, supply depots, encampments, repair points, and fuel storage. Orange circles labelled ARMOR mark where Erusean platoons are massed on the front. Each target is somewhere inside its circle, but not at the center. A circle is removed once its targets are destroyed. Patrols, convoys, and air defenses are not marked.
 
-At a supply depot, the trucks are the target, and the rest of the compound is scenery. At encampments and repair points, the vehicles and soldiers are the target. On Easy and above, some targets have short-range air defenses nearby.
+At a supply depot, the trucks are the target, and the rest of the compound is scenery. At encampments and repair points, the vehicles and soldiers are the target. Some targets have short-range air defenses nearby.
 
 ## Support Assets
 
@@ -143,7 +161,7 @@ An E-3A AWACS "Magic" orbits northwest of Krymsk at 30,000 ft with EPLRS datalin
 
 ## Multiplayer Notes
 
-- The first player to select settings locks them for everyone.
+- Settings lock for everyone once a difficulty, an era, and a target are selected.
 - Players can respawn without limit.
 - Players who join late receive the target coordinates automatically.
 - There are no AI wingmen. Friendly AI is ground forces only.

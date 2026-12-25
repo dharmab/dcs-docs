@@ -75,6 +75,8 @@ Virtualization.config = {
     updateInterval = 15, -- Seconds between update checks
     -- registerGroup rejects groups past this many total virtual units; nil means no cap
     maxVirtualUnits = nil,
+    -- True makes every red group registered afterward hold fire
+    redHoldsFire = false,
 }
 
 Virtualization.state = {
@@ -118,10 +120,18 @@ end
 ---@return VirtualGroup
 local function newGroup(groupData, options)
     nameUnits(groupData.name, groupData.units)
+    local countryID = groupData.countryID or country.id.CJTF_RED
+    local mustHoldFire = Virtualization.config.redHoldsFire and countryID == country.id.CJTF_RED
+    -- WEAPON_HOLD does not stop ground units from engaging targets while a
+    -- FireAtPoint task runs, so a group that must hold fire has no such task
+    local fireAtPoint = options.fireAtPoint
+    if mustHoldFire then
+        fireAtPoint = nil
+    end
     return {
         name = groupData.name,
         category = groupData.category or Group.Category.GROUND,
-        countryID = groupData.countryID or country.id.CJTF_RED,
+        countryID = countryID,
         coalition = coalition.side.RED,
         center = groupData.center,
         units = groupData.units,
@@ -131,9 +141,9 @@ local function newGroup(groupData, options)
         options = {
             immortal = options.immortal or false,
             invisible = options.invisible or false,
-            holdFire = options.holdFire or false,
+            holdFire = options.holdFire or mustHoldFire,
             task = options.task,
-            fireAtPoint = options.fireAtPoint,
+            fireAtPoint = fireAtPoint,
         },
     }
 end

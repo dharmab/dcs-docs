@@ -1,7 +1,15 @@
--- Full battlefield generation across every difficulty, region, and playtime
+-- Full battlefield generation across every difficulty, era, region, and playtime
 local h = require("harness")
 
-local DIFFICULTIES = { "VeryEasy", "Easy", "Normal", "Hard" }
+-- Every era on Hard, which has every SAM type, and every other difficulty once
+local SETTINGS = {
+    { difficulty = "TrainingAirToGround", era = "Eighties" },
+    { difficulty = "TrainingAirToAir", era = "PostColdWar" },
+    { difficulty = "Normal", era = "Eighties" },
+    { difficulty = "Hard", era = "Seventies" },
+    { difficulty = "Hard", era = "Eighties" },
+    { difficulty = "Hard", era = "PostColdWar" },
+}
 local DEFAULT_SEED_COUNT = 3
 -- GENERATION_SEEDS=N runs seeds 1 through N, for longer soak runs
 local seedCount = tonumber(os.getenv("GENERATION_SEEDS") or DEFAULT_SEED_COUNT)
@@ -185,13 +193,13 @@ local function checkTargetSeparation(env)
     end
 end
 
--- Each artillery or compound SHORAD escort is 1-2 vehicles of the difficulty's
+-- Each artillery or compound SHORAD escort is 1-2 vehicles of the era's
 -- SHORAD types, within about 2 km of the target it guards (layout search can
 -- move it up to 200 m from its anchor)
 local MAX_TARGET_SHORAD_DISTANCE_METERS = 2200
-local function checkTargetSHORAD(difficulty)
+local function checkTargetSHORAD(era)
     local shoradTypes = {}
-    for _, def in ipairs(UnitTemplates.SHORAD[difficulty]) do
+    for _, def in ipairs(UnitTemplates.SHORAD[era]) do
         shoradTypes[def.type] = true
     end
     -- Escort names do not say which target they guard, so check each escort
@@ -267,6 +275,18 @@ local function checkNoIsafTypesInRedGroups()
     end
 end
 
+-- No two air defense units are on the same spot
+local function checkUnitSpacing()
+    for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
+        for i = 1, #pGroup.units do
+            for j = i + 1, #pGroup.units do
+                local distance = Spatial:getDistance2D(pGroup.units[i], pGroup.units[j])
+                h.ok(distance > 1, pGroup.name .. " units " .. i .. " and " .. j .. " overlap")
+            end
+        end
+    end
+end
+
 -- Virtual and permanent groups together fit the mission's unit budget
 local function checkUnitBudget()
     local config = OperationInfinity.config
@@ -294,22 +314,20 @@ end
 
 local combos = h.regionPlaytimes()
 for _, combo in ipairs(combos) do
-    for _, difficulty in ipairs(DIFFICULTIES) do
-        local name = string.format("%s %s min on %s", combo.region, combo.playtime, difficulty)
+    for _, settings in ipairs(SETTINGS) do
+        local difficulty, era = settings.difficulty, settings.era
+        local name = string.format("%s %s min on %s in %s", combo.region, combo.playtime, difficulty, era)
         h.test(name .. " generates a consistent battlefield", function()
             for _, seed in ipairs(SEEDS) do
                 local env = h.load({ seed = seed })
-                h.generate(env, difficulty, combo.playtime, combo.region)
+                h.generate(env, difficulty, combo.playtime, combo.region, era)
                 h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
-                -- Very Easy has no air defenses
-                local hasAirDefenses = difficulty ~= "VeryEasy"
-                if hasAirDefenses then
-                    h.ok(countEWRs() > 0, "no EWR in " .. name .. " seed " .. seed)
-                end
+                h.ok(countEWRs() > 0, "no EWR in " .. name .. " seed " .. seed)
                 checkCompoundPlacement(env)
                 checkTargetSeparation(env)
-                checkTargetSHORAD(difficulty)
+                checkTargetSHORAD(era)
+                checkUnitSpacing()
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
@@ -340,7 +358,7 @@ h.test("every ground unit type in UnitTemplates is a DCS type", function()
     for unitType in doc:gmatch("`([^`]+)`") do
         known[unitType] = true
     end
-    local airTables = { Fighters = true, Helicopters = true }
+    local airTables = { Fighters = true, FighterPayloads = true }
     local used = {}
     local function collect(t)
         -- Statics carry a category; they are checked by spawning, not here
@@ -371,6 +389,143 @@ h.test("every ground unit type in UnitTemplates is a DCS type", function()
     end
 end)
 
+-- Count live red ground groups by whether their first waypoint sets weapons hold
+-- and whether it has a FireAtPoint task
+local function countFireControl(env)
+    local counts = { groups = 0, holdFire = 0, fireAtPoint = 0 }
+    for _, g in ipairs(env.spawnedGroups()) do
+        if g.category == Group.Category.GROUND and g.side == coalition.side.RED then
+            counts.groups = counts.groups + 1
+            for _, task in ipairs(g.data.route.points[1].task.params.tasks) do
+                local action = task.id == "WrappedAction" and task.params.action
+                local isWeaponsHold = action
+                    and action.id == "Option"
+                    and action.params.name == AI.Option.Ground.id.ROE
+                    and action.params.value == AI.Option.Ground.val.ROE.WEAPON_HOLD
+                if isWeaponsHold then
+                    counts.holdFire = counts.holdFire + 1
+                elseif task.id == "FireAtPoint" then
+                    counts.fireAtPoint = counts.fireAtPoint + 1
+                end
+            end
+        end
+    end
+    return counts
+end
+
+h.test("every red ground group holds fire on the training difficulties", function()
+    for _, difficulty in ipairs({ "TrainingAirToGround", "TrainingAirToAir" }) do
+        local env = h.load()
+        h.generate(env, difficulty, "45", "northwest")
+        spawnEverything(env)
+        local counts = countFireControl(env)
+        h.ok(counts.groups > 0, difficulty .. ": no red ground groups")
+        h.eq(counts.holdFire, counts.groups, difficulty .. ": groups that hold fire")
+        -- A FireAtPoint task would let the group shoot at aircraft
+        h.eq(counts.fireAtPoint, 0, difficulty .. ": groups with FireAtPoint")
+        for _, g in ipairs(env.spawnedGroups()) do
+            local isRedGround = g.category == Group.Category.GROUND and g.side == coalition.side.RED
+            if isRedGround then
+                h.eq(#g.tasks, 0, g.name .. " tasks set after spawn")
+            end
+        end
+    end
+end)
+
+h.test("red ground groups do not hold fire on Normal and Hard", function()
+    for _, difficulty in ipairs({ "Normal", "Hard" }) do
+        local env = h.load()
+        h.generate(env, difficulty, "45", "northwest")
+        spawnEverything(env)
+        local counts = countFireControl(env)
+        h.eq(counts.holdFire, 0, difficulty .. ": groups that hold fire")
+        h.ok(counts.fireAtPoint > 0, difficulty .. ": no group has FireAtPoint")
+    end
+end)
+
+-- Site counts by SAM type, from the names of the permanent groups
+local function countSAMSites()
+    local counts = {}
+    for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
+        local samType = pGroup.name:match("^FRE%-AD%-(SA%d+)%-%d+$")
+        if samType then
+            counts[samType] = (counts[samType] or 0) + 1
+        end
+    end
+    return counts
+end
+
+h.test("very hard SAMs spawn only on Hard, and easier SAMs replace them", function()
+    for _, era in ipairs({ "Eighties", "PostColdWar" }) do
+        for _, difficulty in ipairs({ "TrainingAirToGround", "TrainingAirToAir", "Normal", "Hard" }) do
+            local label = difficulty .. " " .. era
+            local env = h.load()
+            h.generate(env, difficulty, "180", "northeast", era)
+            local counts = countSAMSites()
+            local veryHardSites = (counts.SA10 or 0) + (counts.SA11 or 0)
+            if difficulty == "Hard" then
+                h.ok(veryHardSites > 0, label .. " has no very hard SAMs")
+            else
+                h.eq(veryHardSites, 0, label .. " very hard SAMs")
+                h.ok((counts.SA2 or 0) + (counts.SA6 or 0) > 0, label .. " has no substitutes")
+            end
+        end
+    end
+end)
+
+h.test("the SA-5 spawns only on Hard in regions outside its range of the tanker tracks", function()
+    local SA5_RANGE_METERS = IADS.siteTypes.SA5.maxRange
+    -- Farthest an SA-5 launcher is from its aerodrome: 15 km to the site
+    -- anchor, 3 km of terrain search, and 3.5 km to the launcher
+    local MAX_SITE_DISTANCE_METERS = 21500
+    for _, combo in ipairs(combos) do
+        for _, difficulty in ipairs({ "Normal", "Hard" }) do
+            local label = combo.region .. " " .. difficulty
+            local env = h.load()
+            h.generate(env, difficulty, combo.playtime, combo.region, "Seventies")
+            local allowsSA5 = OperationInfinity.state.battlefield.region.allowsSA5 == true
+            local expected = (allowsSA5 and difficulty == "Hard") and 1 or 0
+            h.eq(countSAMSites().SA5 or 0, expected, label .. " SA-5 sites")
+
+            local nearestTrack = math.huge
+            for i in ipairs(OperationInfinity.config.supportAircraft) do
+                local orbit = OperationInfinity:getSupportOrbit(combo.region, i)
+                for _, aerodrome in ipairs(OperationInfinity.state.battlefield.targetAerodromes) do
+                    nearestTrack = math.min(nearestTrack, Spatial:getDistance2D(orbit.arcp, aerodrome))
+                end
+            end
+            local tracksAreSafe = nearestTrack > SA5_RANGE_METERS + MAX_SITE_DISTANCE_METERS
+            h.eq(allowsSA5, tracksAreSafe, label .. " allowsSA5, nearest ARCP " .. math.floor(nearestTrack) .. " m")
+        end
+    end
+end)
+
+h.test("the Seventies have no equipment from later eras", function()
+    local laterTypes = {
+        "Gepard",
+        "Strela-10M3",
+        "2S6 Tunguska",
+        "Tor 9A331",
+        "SA-18 Igla manpad",
+        "Soldier stinger",
+        "1L13 EWR",
+        "55G6 EWR",
+    }
+    for seed = 1, 5 do
+        local env = h.load({ seed = seed })
+        h.generate(env, "Hard", "180", "southeast", "Seventies")
+        for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+            for _, group in ipairs(groups) do
+                for _, unit in ipairs(group.units) do
+                    for _, laterType in ipairs(laterTypes) do
+                        h.ok(unit.type ~= laterType, group.name .. " has " .. unit.type)
+                    end
+                end
+            end
+        end
+    end
+end)
+
 h.test("settings can only be chosen once", function()
     local env = h.load()
     h.generate(env, "Normal", "45", "northwest")
@@ -383,7 +538,9 @@ end)
 
 h.test("F10 menu choices start generation and remove the settings menu", function()
     local env = h.load()
-    env.runMenu("Normal (IADS, semi-active radar missiles)")
+    env.runMenu("Normal: enemies shoot back, no very hard SAMs")
+    h.ok(not OperationInfinity.state.missionGenerated, "generated before era and playtime were chosen")
+    env.runMenu("1980s")
     h.ok(not OperationInfinity.state.missionGenerated, "generated before playtime was chosen")
     env.runMenu("45 Minutes (Western Caucasus)")
     env.advance(600)
@@ -396,8 +553,10 @@ end)
 h.test("F10 target aerodrome choice generates that region", function()
     local env = h.load()
     env.runMenu("Gudauta/Sukhumi Area")
-    h.ok(not OperationInfinity.state.missionGenerated, "generated before difficulty was chosen")
-    env.runMenu("Normal (IADS, semi-active radar missiles)")
+    h.ok(not OperationInfinity.state.missionGenerated, "generated before difficulty and era were chosen")
+    env.runMenu("Normal: enemies shoot back, no very hard SAMs")
+    h.ok(not OperationInfinity.state.missionGenerated, "generated before era was chosen")
+    env.runMenu("Post Cold War")
     env.advance(600)
     h.ok(env.logHasEvent(GENERATION_COMPLETE))
     h.eq(OperationInfinity.state.battlefield.regionKey, "central_coast")

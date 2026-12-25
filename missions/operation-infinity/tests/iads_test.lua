@@ -17,7 +17,7 @@ local function permanentGroup(name, center, unitType)
     })
 end
 
--- An SA-10 site, optionally with an EWR nearby, enabled at the given difficulty
+-- An SA-10 site, optionally with an EWR nearby
 local function setup(options)
     options = options or {}
     local env = h.load({ seed = options.seed })
@@ -31,7 +31,7 @@ local function setup(options)
     Virtualization:spawnPermanentGroupsBatched(function() end)
     env.advance(1)
     IADS:init()
-    IADS:enable(options.difficulty or "Normal")
+    IADS:enable()
     env.advance(10)
 
     local ctx = { env = env, samSite = samSite }
@@ -147,24 +147,18 @@ h.test("HARM far away waits for the shutdown roll", function()
     local ctx = setup()
     ctx.intruder(50 * KM)
     ctx.env.advance(IADS.config.updateInterval)
-    -- 60 km at 600 m/s is a 100 s ETA, beyond every Normal roll
+    -- 60 km at 600 m/s is a 100 s ETA, beyond every shutdown roll
     ctx.fireARM(60 * KM, 600)
     ctx.env.advance(IADS.config.harmUpdateInterval * 2)
     h.ok(ctx.emitting())
 end)
 
-h.test("Normal sites shut down earlier than Hard sites", function()
-    local ctx = setup()
+h.test("sites shut down 30 to 60 seconds before an ARM arrives", function()
+    setup()
     for _ = 1, 200 do
         local eta = IADS:rollShutdownETA()
-        h.ok(eta >= 30 and eta <= 60, "Normal roll " .. eta)
+        h.ok(eta >= 30 and eta <= 60, "roll " .. eta)
     end
-    IADS.state.difficulty = "Hard"
-    for _ = 1, 200 do
-        local eta = IADS:rollShutdownETA()
-        h.ok(eta >= 15 and eta <= 30, "Hard roll " .. eta)
-    end
-    h.ok(ctx)
 end)
 
 h.test("site keeps guiding while its own missile flies", function()
@@ -219,10 +213,10 @@ h.test("destroyed site is dropped", function()
     h.eq(IADS:getStats().activeRadars, 0)
 end)
 
-h.test("Easy leaves emission to DCS default AI", function()
-    local ctx = setup({ difficulty = "Easy" })
-    ctx.intruder(50 * KM)
-    ctx.env.advance(60)
-    h.eq(ctx.site.emission, nil)
-    h.ok(not IADS.state.enabled)
+h.test("only the training difficulties leave emission to DCS default AI", function()
+    for difficulty, settings in pairs(OperationInfinity.config.difficulties) do
+        local env = h.load()
+        h.generate(env, difficulty, "45", "northwest")
+        h.eq(IADS.state.enabled, not settings.groundHoldsFire, difficulty)
+    end
 end)

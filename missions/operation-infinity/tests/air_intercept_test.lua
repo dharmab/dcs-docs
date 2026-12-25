@@ -10,7 +10,9 @@ local LANDED_DESPAWN_DELAY_SECONDS = 60
 local TEST_AIRFIELDS = { "Sukhumi-Babushara", "Kobuleti", "Kutaisi", "Mozdok", "Tbilisi-Lochini" }
 local TEST_ZONE_RADIUS_METERS = 50000
 
-local function setup(difficulty, exclusions)
+---@param options? { era?: Era, holdFire?: boolean }
+local function setup(options, exclusions)
+    options = options or {}
     local env = h.load()
     AirIntercept:init()
     local circles = {}
@@ -18,7 +20,11 @@ local function setup(difficulty, exclusions)
         local p = Airbase.getByName(name):getPoint()
         circles[#circles + 1] = { center = { x = p.x, y = p.z }, radius = TEST_ZONE_RADIUS_METERS }
     end
-    AirIntercept:enable(difficulty or "Normal", TEST_AIRFIELDS, { circles = circles, exclusions = exclusions or {} })
+    AirIntercept:enable(
+        { era = options.era or "Eighties", holdFire = options.holdFire },
+        TEST_AIRFIELDS,
+        { circles = circles, exclusions = exclusions or {} }
+    )
     -- Players in most tests are over an airfield, which would make some waves
     -- launch from the rear at random. Tests of rear launches set this.
     AirIntercept.config.rearLaunchChance = 0
@@ -108,8 +114,8 @@ h.test("response grows with the number of intruders", function()
 end)
 
 h.test("airborne cap scales with weighted player count", function()
-    local env = setup("Normal")
-    local base = UnitTemplates.Fighters.Normal.maxAirborne
+    local env = setup()
+    local base = AirIntercept.config.baseMaxAirborne
     h.eq(AirIntercept:calculateDynamicMaxAirborne(), base, "no players")
     env.addPlayer("Eagle", 0, 0, { type = "F-15C" }) -- weight 2
     h.eq(AirIntercept:calculateDynamicMaxAirborne(), base + 1, "one fighter")
@@ -117,13 +123,11 @@ h.test("airborne cap scales with weighted player count", function()
         env.addPlayer("Eagle" .. i, 0, 0, { type = "F-15C" })
     end
     h.eq(AirIntercept:calculateDynamicMaxAirborne(), 8, "capped")
-    AirIntercept.state.difficulty = "VeryEasy"
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), 0, "VeryEasy")
 end)
 
 h.test("two players face a lower airborne cap than four", function()
-    local env = setup("Normal")
-    local base = UnitTemplates.Fighters.Normal.maxAirborne
+    local env = setup()
+    local base = AirIntercept.config.baseMaxAirborne
     env.addPlayer("Viper1", 0, 0, { type = "F-16C_50" })
     h.eq(AirIntercept:calculateDynamicMaxAirborne(), base, "one player")
     env.addPlayer("Viper2", 0, 0, { type = "F-16C_50" })
@@ -145,18 +149,15 @@ end)
 
 h.test("every enemy fighter type has a payload", function()
     h.load()
-    for difficulty in pairs(UnitTemplates.Fighters) do
-        for _, fighterType in ipairs(UnitTemplates:getFighterTypes(difficulty, "all")) do
-            h.ok(
-                UnitTemplates:getPayload(difficulty, fighterType),
-                difficulty .. " " .. fighterType .. " has no payload"
-            )
+    for era in pairs(UnitTemplates.Fighters) do
+        for _, fighterType in ipairs(UnitTemplates:getFighterTypes(era, "all")) do
+            h.ok(UnitTemplates.FighterPayloads[fighterType], era .. " " .. fighterType .. " has no payload")
         end
     end
 end)
 
 h.test("airborne player in a zone draws interceptors", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.advance(AirIntercept.config.checkInterval)
@@ -166,29 +167,30 @@ h.test("airborne player in a zone draws interceptors", function()
     local g = groups[1]
     h.eq(g.side, coalition.side.RED)
     h.eq(#g.units, 1, "one intruder draws one fighter")
-    local frontlineTypes = UnitTemplates:getFighterTypes("Normal", "frontline")
+    local frontlineTypes = UnitTemplates:getFighterTypes("Eighties", "frontline")
     h.ok(contains(frontlineTypes, g.units[1].type), "unexpected type " .. g.units[1].type)
     h.eq(AirIntercept:activeInterceptorCount(), 1)
 end)
 
 h.test("player on the ground does not draw interceptors", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     env.addPlayer("Viper", mozdok.position.x, mozdok.position.y, { alt = 50 })
     env.advance(AirIntercept.config.checkInterval * 3)
     h.eq(#interceptorGroups(env), 0)
 end)
 
-h.test("VeryEasy never spawns interceptors", function()
-    local env = setup("VeryEasy")
-    local mozdok = airfield("Mozdok")
-    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
-    env.advance(AirIntercept.config.checkInterval * 3)
+h.test("Training (Air-to-Ground) never spawns interceptors", function()
+    local env = h.load()
+    h.generate(env, "TrainingAirToGround", "45", "northwest")
+    local target = OperationInfinity.state.battlefield.targetAerodromes[1]
+    env.addPlayer("Viper", target.x, target.y)
+    env.advance(AirIntercept.config.checkInterval * 20)
     h.eq(#interceptorGroups(env), 0)
 end)
 
 h.test("airfield cooldown spaces out waves", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.advance(AirIntercept.config.checkInterval)
@@ -204,7 +206,7 @@ h.test("airfield cooldown spaces out waves", function()
 end)
 
 h.test("a small group waits longer between waves than a large group", function()
-    local env = setup("Normal")
+    local env = setup()
     local smallMin, smallMax = AirIntercept:spawnCooldownRange()
     for i = 1, 4 do
         env.addPlayer("Viper" .. i, 0, 0, { type = "F-16C_50" })
@@ -217,7 +219,7 @@ h.test("a small group waits longer between waves than a large group", function()
 end)
 
 h.test("a lone intruder gets no second wave inside the lone intruder cooldown", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     local config = AirIntercept.config
     local cooldownMin = AirIntercept:spawnCooldownRange()
@@ -228,7 +230,7 @@ h.test("a lone intruder gets no second wave inside the lone intruder cooldown", 
 end)
 
 h.test("a lone intruder waits longer between waves whatever the player count", function()
-    local env = setup("Normal")
+    local env = setup()
     local config = AirIntercept.config
     local mozdok = airfield("Mozdok")
     -- Outside the zone
@@ -261,7 +263,7 @@ local function startLoneTimers()
 end
 
 h.test("waves and kills against a lone intruder record the lone intruder scale", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     killGroup(env, g)
     local scale = AirIntercept.config.loneIntruderCooldownScale
@@ -270,7 +272,7 @@ h.test("waves and kills against a lone intruder record the lone intruder scale",
 end)
 
 h.test("running timers are shortened when a second player enters the zone", function()
-    local env = setup("Normal")
+    local env = setup()
     local config = AirIntercept.config
     local mozdok = airfield("Mozdok")
     env.addPlayer("Viper1", mozdok.position.x, mozdok.position.y)
@@ -293,7 +295,7 @@ h.test("running timers are shortened when a second player enters the zone", func
 end)
 
 h.test("a slot is freed at once if its shortened delay has already ended", function()
-    local env = setup("Normal")
+    local env = setup()
     local config = AirIntercept.config
     local mozdok = airfield("Mozdok")
     startLoneTimers()
@@ -312,7 +314,7 @@ h.test("a slot is freed at once if its shortened delay has already ended", funct
 end)
 
 h.test("running timers are not shortened when a lone intruder leaves the zone", function()
-    local env = setup("Normal")
+    local env = setup()
     local config = AirIntercept.config
     local mozdok = airfield("Mozdok")
     local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
@@ -324,7 +326,7 @@ h.test("running timers are not shortened when a lone intruder leaves the zone", 
 end)
 
 h.test("a lone intruder faces at most the lone intruder cap", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     local mozdok = airfield("Mozdok")
     -- Outside the zone
     for i = 1, 4 do
@@ -344,14 +346,15 @@ h.test("a lone intruder faces at most the lone intruder cap", function()
 end)
 
 h.test("the lone intruder cap does not raise a lower cap", function()
-    setup("Easy")
+    setup()
+    AirIntercept.config.baseMaxAirborne = 2
     local cap = AirIntercept:calculateDynamicMaxAirborne()
     h.ok(cap < AirIntercept.config.loneIntruderMaxAirborne, "test needs a cap below the lone intruder cap")
     h.eq(AirIntercept:maxAirborneAgainst(1), cap)
 end)
 
 h.test("one loss raising several events frees one slot", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     for i = 1, 3 do
         env.addPlayer("Viper" .. i, mozdok.position.x, mozdok.position.y)
@@ -372,7 +375,7 @@ h.test("one loss raising several events frees one slot", function()
 end)
 
 h.test("a destroyed interceptor holds its slot until the delay ends", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     h.eq(AirIntercept:activeInterceptorCount(), 1)
     killGroup(env, g)
@@ -394,7 +397,7 @@ end)
 -- A route point off the airdrome makes DCS air-start the group
 h.test("interceptors start hot at the parking of their airfield", function()
     for _, a in ipairs(AirIntercept.state.airfields) do
-        local env = setup("Normal")
+        local env = setup()
         env.addPlayer("Viper", a.position.x, a.position.y)
         env.advance(AirIntercept.config.checkInterval)
 
@@ -415,8 +418,19 @@ h.test("interceptors start hot at the parking of their airfield", function()
     end
 end)
 
+---@return integer? value ROE option set at the first waypoint of an interceptor group
+local function rulesOfEngagement(group)
+    for _, task in ipairs(group.data.route.points[1].task.params.tasks) do
+        local action = task.id == "WrappedAction" and task.params.action
+        if action and action.params.name == AI.Option.Air.id.ROE then
+            return action.params.value
+        end
+    end
+    return nil
+end
+
 h.test("interceptors fly to the target weapons free", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     local target = coalition.getPlayers(coalition.side.BLUE)[1]:getPoint()
     local points = g.data.route.points
@@ -428,18 +442,28 @@ h.test("interceptors fly to the target weapons free", function()
     h.eq(points[3].x, target.x, "waypoint 3 x is the target")
     h.eq(points[3].y, target.z, "waypoint 3 y is the target")
 
-    local engagesAir, weaponsFree = false, false
+    local engagesAir = false
     for _, task in ipairs(points[1].task.params.tasks) do
         local isAirEngage = task.id == "EngageTargets" and contains(task.params.targetTypes, "Air")
-        local action = task.id == "WrappedAction" and task.params.action
-        local isWeaponsFree = action
-            and action.params.name == AI.Option.Air.id.ROE
-            and action.params.value == AI.Option.Air.val.ROE.WEAPON_FREE
         engagesAir = engagesAir or isAirEngage
-        weaponsFree = weaponsFree or isWeaponsFree
     end
     h.ok(engagesAir, "no EngageTargets Air task")
-    h.ok(weaponsFree, "no WEAPON_FREE option")
+    h.eq(rulesOfEngagement(g), AI.Option.Air.val.ROE.WEAPON_FREE)
+end)
+
+h.test("interceptors that hold fire launch with weapons hold", function()
+    local env = setup({ holdFire = true })
+    local g = mozdokWave(env, 1)
+    h.eq(rulesOfEngagement(g), AI.Option.Air.val.ROE.WEAPON_HOLD)
+end)
+
+h.test("only Training (Air-to-Air) interceptors hold fire", function()
+    for difficulty, holdFire in pairs({ TrainingAirToAir = true, Normal = false, Hard = false }) do
+        local env = h.load()
+        h.generate(env, difficulty, "45", "northwest")
+        h.ok(AirIntercept.state.enabled, difficulty .. " has no interceptors")
+        h.eq(AirIntercept.state.holdFire, holdFire, difficulty)
+    end
 end)
 
 h.test("no interceptors before the system is enabled", function()
@@ -452,7 +476,8 @@ h.test("no interceptors before the system is enabled", function()
 end)
 
 h.test("wave size is limited to the free slots under the airborne cap", function()
-    local env = setup("Easy")
+    local env = setup()
+    AirIntercept.config.baseMaxAirborne = 2
     local mozdok = airfield("Mozdok")
     for i = 1, 5 do
         env.addPlayer("Hog" .. i, mozdok.position.x, mozdok.position.y, { type = "A-10C_2" })
@@ -468,7 +493,7 @@ h.test("wave size is limited to the free slots under the airborne cap", function
 end)
 
 h.test("no spawn when the target is gone", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     env.killUnit(player.name)
@@ -476,7 +501,7 @@ h.test("no spawn when the target is gone", function()
 end)
 
 h.test("two airfields launch one wave per global cooldown", function()
-    local env = setup("Normal")
+    local env = setup()
     local kutaisi, kobuleti = airfield("Kutaisi"), airfield("Kobuleti")
     env.addPlayer("Viper1", kutaisi.position.x, kutaisi.position.y)
     env.addPlayer("Viper2", kobuleti.position.x, kobuleti.position.y)
@@ -499,7 +524,7 @@ h.test("two airfields launch one wave per global cooldown", function()
 end)
 
 h.test("landed interceptor frees its slot and is removed after a delay", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 3)
     h.eq(AirIntercept:activeInterceptorCount(), 2)
 
@@ -516,7 +541,7 @@ h.test("landed interceptor frees its slot and is removed after a delay", functio
 end)
 
 h.test("player landing in a zone is ignored", function()
-    local env = setup("Normal")
+    local env = setup()
     mozdokWave(env, 1)
     local player = env.players[1]
     env.fireEvent({ id = world.event.S_EVENT_LAND, initiator = player.object })
@@ -526,7 +551,7 @@ h.test("player landing in a zone is ignored", function()
 end)
 
 h.test("destroyed group is dropped from airfield tracking", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 3)
     h.eq(AirIntercept:getStats().airfields.Mozdok.activeGroups, 1)
     killGroup(env, g)
@@ -535,7 +560,7 @@ h.test("destroyed group is dropped from airfield tracking", function()
 end)
 
 h.test("loss in a group does not count against a group with a longer name", function()
-    setup("Normal")
+    setup()
     local state = AirIntercept.state
     state.groups["FRE-IN-Flight-1"] = { airfieldName = "Mozdok", activeCount = 1 }
     state.groups["FRE-IN-Flight-12"] = { airfieldName = "Mozdok", activeCount = 2 }
@@ -546,7 +571,7 @@ h.test("loss in a group does not count against a group with a longer name", func
 end)
 
 h.test("death of a unit that is not an interceptor is ignored", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     local player = env.players[1]
     env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = player.object })
@@ -555,7 +580,7 @@ h.test("death of a unit that is not an interceptor is ignored", function()
 end)
 
 h.test("player inside an exclusion does not draw interceptors", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     AirIntercept.state.zone.exclusions = { { center = mozdok.position, radius = TEST_ZONE_RADIUS_METERS } }
     env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
@@ -564,7 +589,7 @@ h.test("player inside an exclusion does not draw interceptors", function()
 end)
 
 h.test("player outside every zone circle does not draw interceptors", function()
-    local env = setup("Normal")
+    local env = setup()
     local krymsk = Airbase.getByName("Krymsk"):getPoint()
     env.addPlayer("Viper", krymsk.x, krymsk.z)
     env.advance(AirIntercept.config.checkInterval * 3)
@@ -572,7 +597,7 @@ h.test("player outside every zone circle does not draw interceptors", function()
 end)
 
 h.test("the launch airfield nearest the intruder responds", function()
-    local env = setup("Normal")
+    local env = setup()
     local kutaisi = airfield("Kutaisi")
     env.addPlayer("Viper", kutaisi.position.x, kutaisi.position.y)
     env.advance(AirIntercept.config.checkInterval)
@@ -656,14 +681,12 @@ local function approachRouteCircles()
     return count, #approachTargets
 end
 
-h.test("approach route targets draw interceptors only on Hard", function()
-    for difficulty, expectIncluded in pairs({ Normal = false, Hard = true }) do
-        local env = h.load()
-        h.generate(env, difficulty, "45", "central_coast")
-        local included, total = approachRouteCircles()
-        h.ok(total > 0, difficulty .. ": no approach route targets")
-        h.eq(included, expectIncluded and total or 0, difficulty .. " approach route circles")
-    end
+h.test("approach route targets do not draw interceptors", function()
+    local env = h.load()
+    h.generate(env, "Hard", "45", "central_coast")
+    local included, total = approachRouteCircles()
+    h.ok(total > 0, "no approach route targets")
+    h.eq(included, 0, "approach route circles")
 end)
 
 h.test("Maykop draws interceptors from Maykop and the Patriot range around Krymsk is excluded", function()
@@ -718,7 +741,7 @@ local function stopLaunching()
 end
 
 h.test("a flight that does not take off closes its airfield and the next airfield launches", function()
-    local env = setup("Normal")
+    local env = setup()
     local kutaisi = airfield("Kutaisi")
     env.addPlayer("Viper", kutaisi.position.x, kutaisi.position.y)
     env.advance(AirIntercept.config.checkInterval)
@@ -739,7 +762,7 @@ h.test("a flight that does not take off closes its airfield and the next airfiel
 end)
 
 h.test("a flight that takes off keeps its airfield open", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     takeOff(env, g)
     env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
@@ -751,7 +774,7 @@ end)
 
 -- A flight that starts at a parking spot far from the runway taxis for minutes
 h.test("a flight that taxis longer than the stall timeout is not removed", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     stopLaunching()
     taxi(env, g.units, AirIntercept.config.departureStallTimeout * 2, taxiStep())
@@ -764,7 +787,7 @@ end)
 
 -- AI waits at parking for taxi clearance or landing traffic
 h.test("a flight that waits at parking longer than the stall timeout is not removed", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     stopLaunching()
     local interval = AirIntercept.config.departureCheckInterval
@@ -776,7 +799,7 @@ h.test("a flight that waits at parking longer than the stall timeout is not remo
 end)
 
 h.test("a flight that stops on the taxiway is removed and its airfield closed", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     stopLaunching()
     local interval = AirIntercept.config.departureCheckInterval
@@ -792,7 +815,7 @@ h.test("a flight that stops on the taxiway is removed and its airfield closed", 
 end)
 
 h.test("a hold short of the runway does not remove the flight", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     stopLaunching()
     local interval = AirIntercept.config.departureCheckInterval
@@ -804,7 +827,7 @@ h.test("a hold short of the runway does not remove the flight", function()
 end)
 
 h.test("a unit in the air counts as airborne before S_EVENT_TAKEOFF", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     g.units[1].inAir = true
     env.advance(AirIntercept.config.departureStallTimeout + AirIntercept.config.departureCheckInterval)
@@ -814,7 +837,7 @@ h.test("a unit in the air counts as airborne before S_EVENT_TAKEOFF", function()
 end)
 
 h.test("a wingman stuck after the lead takes off is removed alone", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 3)
     h.eq(#g.units, 2, "flight size")
     takeOff(env, g, 1)
@@ -828,7 +851,7 @@ h.test("a wingman stuck after the lead takes off is removed alone", function()
 end)
 
 h.test("a wingman that held for the lead is not removed when the lead takes off", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 3)
     stopLaunching()
     local interval = AirIntercept.config.departureCheckInterval
@@ -842,7 +865,7 @@ h.test("a wingman that held for the lead is not removed when the lead takes off"
 end)
 
 h.test("one stalled unit does not remove a flight whose other unit taxis", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 3)
     stopLaunching()
     taxi(env, { g.units[1] }, AirIntercept.config.departureStallTimeout * 2, taxiStep())
@@ -851,7 +874,7 @@ h.test("one stalled unit does not remove a flight whose other unit taxis", funct
 end)
 
 h.test("a flight that creeps without taking off is removed at the deadline", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     stopLaunching()
     local config = AirIntercept.config
@@ -864,7 +887,7 @@ h.test("a flight that creeps without taking off is removed at the deadline", fun
 end)
 
 h.test("a unit destroyed on the ground stops its departure check", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 1)
     killGroup(env, g)
     env.advance(AirIntercept.config.departureStallTimeout)
@@ -874,7 +897,7 @@ end)
 
 -- Group:destroy() from another script can raise no event
 h.test("a unit destroyed on the ground without an event frees its slot", function()
-    local env = setup("Normal")
+    local env = setup()
     local g = mozdokWave(env, 3)
     stopLaunching()
     h.eq(AirIntercept:activeInterceptorCount(), 2, "slots before removal")
@@ -888,7 +911,7 @@ h.test("a unit destroyed on the ground without an event frees its slot", functio
 end)
 
 h.test("a closed airfield reopens after the closed duration", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     AirIntercept.state.airfieldState.Mozdok.closedUntil = timer.getTime() + AirIntercept.config.airfieldClosedDuration
     h.ok(AirIntercept:nearestAirfield(mozdok.position).name ~= "Mozdok", "closed airfield chosen")
@@ -912,7 +935,7 @@ local function onlyPart(parts)
 end
 
 h.test("intruders far from the front airfield draw frontline fighters from it", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     AirIntercept.config.waveSplitChance = 1
     local kutaisi = airfield("Kutaisi")
@@ -926,7 +949,7 @@ h.test("intruders far from the front airfield draw frontline fighters from it", 
 end)
 
 h.test("unsplit waves near the front airfield launch whole from the front or the rear", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 0.5
     AirIntercept.config.waveSplitChance = 0
     local intruders = intrudersOver(env, "Kutaisi")
@@ -943,7 +966,7 @@ h.test("unsplit waves near the front airfield launch whole from the front or the
 end)
 
 h.test("a split wave launches from the front and the rear", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 0.5
     AirIntercept.config.waveSplitChance = 1
     local parts = AirIntercept:planLaunch(airfield("Kutaisi"), intrudersOver(env, "Kutaisi"), 2)
@@ -957,7 +980,7 @@ h.test("a split wave launches from the front and the rear", function()
 end)
 
 h.test("one-aircraft waves are not split and launch from the front or the rear", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 0.5
     AirIntercept.config.waveSplitChance = 1
     local intruders = intrudersOver(env, "Kutaisi")
@@ -972,7 +995,7 @@ h.test("one-aircraft waves are not split and launch from the front or the rear",
 end)
 
 h.test("a split wave of three sends one or two aircraft to the rear", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 0.5
     AirIntercept.config.waveSplitChance = 1
     local intruders = intrudersOver(env, "Kutaisi")
@@ -989,7 +1012,7 @@ h.test("a split wave of three sends one or two aircraft to the rear", function()
 end)
 
 h.test("a split wave with a rear share of 0 or 1 has one part", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.waveSplitChance = 1
     local intruders = intrudersOver(env, "Kutaisi")
     AirIntercept.config.rearLaunchChance = 0
@@ -1013,7 +1036,7 @@ local function splitWaveAtMozdok(env)
 end
 
 h.test("both parts of a split wave spawn in one check", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     splitWaveAtMozdok(env)
     env.advance(AirIntercept.config.checkInterval)
 
@@ -1021,8 +1044,8 @@ h.test("both parts of a split wave spawn in one check", function()
     h.eq(#groups, 2, "interceptor groups")
     h.eq(launchAirfield(groups[1].name), "Mozdok")
     h.eq(launchAirfield(groups[2].name), "Tbilisi-Lochini")
-    h.ok(contains(UnitTemplates:getFighterTypes("Hard", "frontline"), groups[1].units[1].type), "front type")
-    h.ok(contains(UnitTemplates:getFighterTypes("Hard", "longRange"), groups[2].units[1].type), "rear type")
+    h.ok(contains(UnitTemplates:getFighterTypes("PostColdWar", "frontline"), groups[1].units[1].type), "front type")
+    h.ok(contains(UnitTemplates:getFighterTypes("PostColdWar", "longRange"), groups[2].units[1].type), "rear type")
     h.ok(env.logHasEvent("interceptors launching", "rearLaunchChosen"), "no rear launch logged")
 end)
 
@@ -1035,7 +1058,7 @@ end
 
 h.test("a split part whose airfield is cooling down launches from the other airfield", function()
     for cooling, launching in pairs({ Mozdok = "Tbilisi-Lochini", ["Tbilisi-Lochini"] = "Mozdok" }) do
-        local env = setup("Hard")
+        local env = setup({ era = "PostColdWar" })
         splitWaveAtMozdok(env)
         startCooldown(cooling)
         env.advance(AirIntercept.config.checkInterval)
@@ -1045,14 +1068,14 @@ h.test("a split part whose airfield is cooling down launches from the other airf
         h.eq(launchAirfield(groups[1].name), launching, cooling .. " cooling: launch airfield")
         h.eq(#groups[1].units, 2, cooling .. " cooling: flight size")
         local role = launching == "Mozdok" and "frontline" or "longRange"
-        local types = UnitTemplates:getFighterTypes("Hard", role)
+        local types = UnitTemplates:getFighterTypes("PostColdWar", role)
         h.ok(contains(types, groups[1].units[1].type), cooling .. " cooling: type " .. groups[1].units[1].type)
         h.ok(env.logHasEvent("blocked aircraft reassigned"), cooling .. " cooling: reassignment not logged")
     end
 end)
 
 h.test("no aircraft launch when both parts of a split wave are cooling down", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     splitWaveAtMozdok(env)
     startCooldown("Mozdok")
     startCooldown("Tbilisi-Lochini")
@@ -1064,7 +1087,7 @@ h.test("no aircraft launch when both parts of a split wave are cooling down", fu
 end)
 
 h.test("a split part that fails to spawn does not stop the other part", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     splitWaveAtMozdok(env)
     local tbilisiID = airfield("Tbilisi-Lochini").airdromeID
     local addGroup = coalition.addGroup
@@ -1086,7 +1109,7 @@ h.test("a split part that fails to spawn does not stop the other part", function
 end)
 
 h.test("a wave at the airborne cap does not launch", function()
-    local env = setup("Normal")
+    local env = setup()
     local mozdok = airfield("Mozdok")
     env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
     local cap = AirIntercept:calculateDynamicMaxAirborne()
@@ -1097,7 +1120,7 @@ h.test("a wave at the airborne cap does not launch", function()
 end)
 
 h.test("a rear launch skips rear airfields near the intruders", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     local intruders = intrudersOver(env, "Kobuleti")
     local kutaisiThreatened = AirIntercept:isThreatened(airfield("Kutaisi"), intruders)
@@ -1109,7 +1132,7 @@ h.test("a rear launch skips rear airfields near the intruders", function()
 end)
 
 h.test("a rear launch uses the nearest rear airfield when every rear airfield is threatened", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     local intruders = {}
     for _, name in ipairs({ "Kobuleti", "Kutaisi", "Mozdok", "Tbilisi-Lochini" }) do
@@ -1122,7 +1145,7 @@ h.test("a rear launch uses the nearest rear airfield when every rear airfield is
 end)
 
 h.test("a rear launch skips rear airfields that are cooling down", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     AirIntercept.config.waveSplitChance = 0
     startCooldown("Tbilisi-Lochini")
@@ -1133,7 +1156,7 @@ h.test("a rear launch skips rear airfields that are cooling down", function()
 end)
 
 h.test("a wave that does not split does not launch while its airfield is cooling down", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.waveSplitChance = 0
     local intruders = intrudersOver(env, "Kutaisi")
 
@@ -1143,7 +1166,7 @@ h.test("a wave that does not split does not launch while its airfield is cooling
     h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2), 0, "rear cooling: wave parts")
     h.ok(env.logHasEvent("launch blocked", "noRearAirfieldReady"), "rear cooling: block not logged")
 
-    env = setup("Hard")
+    env = setup({ era = "PostColdWar" })
     AirIntercept.config.waveSplitChance = 0
     intruders = intrudersOver(env, "Kutaisi")
     startCooldown("Kutaisi")
@@ -1153,7 +1176,7 @@ h.test("a wave that does not split does not launch while its airfield is cooling
 end)
 
 h.test("a rear launch skips rear airfields near intruders assigned to other airfields", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     AirIntercept.config.waveSplitChance = 0
     local kutaisi = airfield("Kutaisi")
@@ -1168,7 +1191,7 @@ h.test("a rear launch skips rear airfields near intruders assigned to other airf
 end)
 
 h.test("the rearmost open airfield makes a last stand with both roles", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     AirIntercept.config.waveSplitChance = 1
     local tbilisi = airfield("Tbilisi-Lochini")
@@ -1211,7 +1234,7 @@ end)
 
 -- The 2026-12-23 playtest: 45 nm away and inbound at 490 knots
 h.test("the front airfield does not launch when an intruder would be near it at takeoff", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     local intruders = intruderNorthOf(env, "Kutaisi", 45, -490)
     h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1), 0, "wave parts")
     h.ok(env.logHasEvent("launch blocked", "intruderNearAtTakeoff"), "block not logged")
@@ -1219,7 +1242,7 @@ end)
 
 h.test("the front airfield launches when intruders stay clear of it during takeoff", function()
     for _, case in ipairs({ { 45, 0 }, { 45, 490 }, { 65, -490 } }) do
-        local env = setup("Hard")
+        local env = setup({ era = "PostColdWar" })
         local intruders = intruderNorthOf(env, "Kutaisi", case[1], case[2])
         local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1))
         h.eq(launch.airfield.name, "Kutaisi", case[1] .. " nm at " .. case[2] .. " knots")
@@ -1227,7 +1250,7 @@ h.test("the front airfield launches when intruders stay clear of it during takeo
 end)
 
 h.test("a split wave launches whole from the rear when an intruder is over the front airfield", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 0.5
     AirIntercept.config.waveSplitChance = 1
     local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruderNorthOf(env, "Kutaisi", 0, 0), 2))
@@ -1236,7 +1259,7 @@ h.test("a split wave launches whole from the rear when an intruder is over the f
 end)
 
 h.test("a rear launch does not fall back to a rear airfield with an intruder over it", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.rearLaunchChance = 1
     local intruders = {}
     for _, name in ipairs({ "Kutaisi", "Mozdok", "Tbilisi-Lochini" }) do
@@ -1247,7 +1270,7 @@ h.test("a rear launch does not fall back to a rear airfield with an intruder ove
 end)
 
 h.test("a last stand waits until intruders are clear of the airfield", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     local tbilisi = airfield("Tbilisi-Lochini")
     h.eq(#AirIntercept:planLaunch(tbilisi, intruderNorthOf(env, "Tbilisi-Lochini", 0, 0), 1), 0, "intruder overhead")
     local launch = onlyPart(AirIntercept:planLaunch(tbilisi, intruderNorthOf(env, "Tbilisi-Lochini", 30, 0), 1))
@@ -1255,7 +1278,7 @@ h.test("a last stand waits until intruders are clear of the airfield", function(
 end)
 
 h.test("the intruder check reads player velocity", function()
-    local env = setup("Hard")
+    local env = setup({ era = "PostColdWar" })
     AirIntercept.config.minTakeoffSeparation = TAKEOFF_SEPARATION_METERS
     local a = airfield("Sukhumi-Babushara")
     -- Inside the zone circle, which has a radius of 27 nm
@@ -1268,12 +1291,10 @@ h.test("the intruder check reads player velocity", function()
     h.eq(#interceptorGroups(env), 1, "outbound")
 end)
 
-h.test("every difficulty with fighters has both roles", function()
+h.test("every era has fighters in both roles", function()
     h.load()
-    for difficulty, config in pairs(UnitTemplates.Fighters) do
-        if config.maxAirborne > 0 then
-            h.ok(#config.frontlineTypes > 0, difficulty .. " has no frontline fighters")
-            h.ok(#config.longRangeTypes > 0, difficulty .. " has no long-range interceptors")
-        end
+    for era in pairs(OperationInfinity.config.eraLabels) do
+        h.ok(#UnitTemplates:getFighterTypes(era, "frontline") > 0, era .. " has no frontline fighters")
+        h.ok(#UnitTemplates:getFighterTypes(era, "longRange") > 0, era .. " has no long-range interceptors")
     end
 end)
