@@ -243,6 +243,86 @@ h.test("a lone intruder waits longer between waves whatever the player count", f
     h.eq(AirIntercept:spawnCooldownRange(), config.spawnCooldownMin, "two intruders: minimum")
 end)
 
+---Start a cooldown and a slot delay against a lone intruder, each the longest
+---possible, without spawning a wave
+---@return InterceptAirfieldState
+local function startLoneTimers()
+    local scale = AirIntercept.config.loneIntruderCooldownScale
+    local duration = AirIntercept.config.spawnCooldownMax * scale
+    local afState = AirIntercept.state.airfieldState.Mozdok
+    afState.lastSpawnTime = timer.getTime()
+    afState.nextCooldownDuration = duration
+    afState.cooldownScale = scale
+    AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = 1 }
+    local delay = { groupName = "FRE-IN-Flight-99", startTime = timer.getTime(), duration = duration, scale = scale }
+    AirIntercept.state.slotDelays["FRE-IN-Flight-99-Fighter-1"] = delay
+    AirIntercept:scheduleSlotRelease("FRE-IN-Flight-99-Fighter-1", delay)
+    return afState
+end
+
+h.test("waves and kills against a lone intruder record the lone intruder scale", function()
+    local env = setup("Normal")
+    local g = mozdokWave(env, 1)
+    killGroup(env, g)
+    local scale = AirIntercept.config.loneIntruderCooldownScale
+    h.eq(AirIntercept.state.airfieldState.Mozdok.cooldownScale, scale, "cooldown")
+    h.eq(AirIntercept.state.slotDelays[g.units[1].name].scale, scale, "slot delay")
+end)
+
+h.test("running timers are shortened when a second player enters the zone", function()
+    local env = setup("Normal")
+    local config = AirIntercept.config
+    local mozdok = airfield("Mozdok")
+    env.addPlayer("Viper1", mozdok.position.x, mozdok.position.y)
+    local afState = startLoneTimers()
+    env.advance(config.checkInterval)
+    h.eq(afState.nextCooldownDuration, config.spawnCooldownMax * config.loneIntruderCooldownScale, "one intruder")
+
+    env.addPlayer("Viper2", mozdok.position.x, mozdok.position.y)
+    env.advance(config.checkInterval)
+    local shortened = config.spawnCooldownMax * config.smallGroupCooldownScale
+    h.eq(afState.nextCooldownDuration, shortened, "two intruders: cooldown")
+    h.ok(env.logHasEvent("airfield cooldown shortened"), "shortened cooldown not logged")
+    h.ok(env.logHasEvent("interceptor slot delay shortened"), "shortened slot delay not logged")
+    h.eq(groupActiveCount("FRE-IN-Flight-99"), 1, "slot freed before the shortened delay")
+
+    env.advance(config.checkInterval)
+    h.eq(afState.nextCooldownDuration, shortened, "cooldown shortened twice")
+    env.advance(shortened - 2 * config.checkInterval)
+    h.eq(groupActiveCount("FRE-IN-Flight-99"), nil, "slot held after the shortened delay")
+end)
+
+h.test("a slot is freed at once if its shortened delay has already ended", function()
+    local env = setup("Normal")
+    local config = AirIntercept.config
+    local mozdok = airfield("Mozdok")
+    startLoneTimers()
+    env.advance(config.spawnCooldownMax * config.smallGroupCooldownScale + config.checkInterval)
+    h.eq(groupActiveCount("FRE-IN-Flight-99"), 1, "slot freed without a second player")
+    env.addPlayer("Viper1", mozdok.position.x, mozdok.position.y)
+    env.addPlayer("Viper2", mozdok.position.x, mozdok.position.y)
+    env.advance(config.checkInterval)
+    h.eq(groupActiveCount("FRE-IN-Flight-99"), nil, "slot held after two players entered")
+
+    -- The release scheduled before the delay was shortened must not free
+    -- another slot of the same group
+    AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = 1 }
+    env.advance(config.spawnCooldownMax * config.loneIntruderCooldownScale)
+    h.eq(groupActiveCount("FRE-IN-Flight-99"), 1, "slot freed twice")
+end)
+
+h.test("running timers are not shortened when a lone intruder leaves the zone", function()
+    local env = setup("Normal")
+    local config = AirIntercept.config
+    local mozdok = airfield("Mozdok")
+    local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    local afState = startLoneTimers()
+    env.removePlayer(player)
+    env.advance(config.checkInterval)
+    h.ok(AirIntercept:cooldownScale() < config.loneIntruderCooldownScale, "test needs a lower scale")
+    h.eq(afState.nextCooldownDuration, config.spawnCooldownMax * config.loneIntruderCooldownScale)
+end)
+
 h.test("a lone intruder faces at most the lone intruder cap", function()
     local env = setup("Hard")
     local mozdok = airfield("Mozdok")
