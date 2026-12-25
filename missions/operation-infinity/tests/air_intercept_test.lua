@@ -22,6 +22,9 @@ local function setup(difficulty, exclusions)
     -- Players in most tests are over an airfield, which would make some waves
     -- launch from the rear at random. Tests of rear launches set this.
     AirIntercept.config.rearLaunchChance = 0
+    -- It would also stop launches from that airfield. Tests of the separation
+    -- restore it.
+    AirIntercept.config.minTakeoffSeparation = 0
     return env
 end
 
@@ -774,7 +777,7 @@ end)
 local function intrudersOver(env, name)
     local a = airfield(name)
     local player = env.addPlayer("Viper", a.position.x, a.position.y)
-    return { { unit = player.object, x = a.position.x, y = a.position.y } }
+    return { { unit = player.object, x = a.position.x, y = a.position.y, velocity = { x = 0, y = 0 } } }
 end
 
 ---@param parts InterceptLaunch[]
@@ -790,7 +793,7 @@ h.test("intruders far from the front airfield draw frontline fighters from it", 
     AirIntercept.config.waveSplitChance = 1
     local kutaisi = airfield("Kutaisi")
     local farAway = kutaisi.position.x + AirIntercept.config.rearLaunchRange + 1
-    local intruders = { { x = farAway, y = kutaisi.position.y } }
+    local intruders = { { x = farAway, y = kutaisi.position.y, velocity = { x = 0, y = 0 } } }
     local launch = onlyPart(AirIntercept:planLaunch(kutaisi, intruders, 2))
     h.eq(launch.airfield.name, "Kutaisi")
     h.eq(launch.role, "frontline")
@@ -933,7 +936,7 @@ h.test("no aircraft launch when both parts of a split wave are cooling down", fu
     h.eq(#interceptorGroups(env), 0, "interceptor groups")
     h.eq(AirIntercept.state.lastGlobalSpawnTime, nil, "global cooldown started")
     h.eq(#env.logEvents("launch blocked", "airfieldCooldown"), 1, "blocked front part logged")
-    h.eq(#env.logEvents("launch blocked", "rearAirfieldsCoolingDown"), 1, "blocked rear part logged")
+    h.eq(#env.logEvents("launch blocked", "noRearAirfieldReady"), 1, "blocked rear part logged")
 end)
 
 h.test("a split part that fails to spawn does not stop the other part", function()
@@ -1014,7 +1017,7 @@ h.test("a wave that does not split does not launch while its airfield is cooling
     startCooldown("Mozdok")
     startCooldown("Tbilisi-Lochini")
     h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2), 0, "rear cooling: wave parts")
-    h.ok(env.logHasEvent("launch blocked", "rearAirfieldsCoolingDown"), "rear cooling: block not logged")
+    h.ok(env.logHasEvent("launch blocked", "noRearAirfieldReady"), "rear cooling: block not logged")
 
     env = setup("Hard")
     AirIntercept.config.waveSplitChance = 0
@@ -1057,6 +1060,88 @@ h.test("the rearmost open airfield makes a last stand with both roles", function
     h.eq(launch.airfield.name, "Kutaisi")
     h.eq(launch.role, "all")
     h.ok(env.logHasEvent("launch planned", "lastStand"), "last stand not logged")
+end)
+
+local TAKEOFF_SEPARATION_METERS = 20 * 1852
+
+---Build an intruder north of an airfield.
+---@param name string
+---@param distanceNm number
+---@param northKnots number Negative flies toward the airfield
+---@return InterceptIntruder[]
+local function intruderNorthOf(env, name, distanceNm, northKnots)
+    AirIntercept.config.minTakeoffSeparation = TAKEOFF_SEPARATION_METERS
+    local a = airfield(name)
+    local position = { x = a.position.x + distanceNm * Measure.nauticalMile, y = a.position.y }
+    local player = env.addPlayer("Viper", position.x, position.y)
+    return {
+        { unit = player.object, x = position.x, y = position.y, velocity = { x = northKnots * Measure.knot, y = 0 } },
+    }
+end
+
+h.test("most waves launch from the rear by default", function()
+    h.load()
+    h.eq(AirIntercept.config.rearLaunchChance, 0.75)
+    h.eq(AirIntercept.config.minTakeoffSeparation, TAKEOFF_SEPARATION_METERS)
+end)
+
+-- The 2026-12-23 playtest: 45 nm away and inbound at 490 knots
+h.test("the front airfield does not launch when an intruder would be near it at takeoff", function()
+    local env = setup("Hard")
+    local intruders = intruderNorthOf(env, "Kutaisi", 45, -490)
+    h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1), 0, "wave parts")
+    h.ok(env.logHasEvent("launch blocked", "intruderNearAtTakeoff"), "block not logged")
+end)
+
+h.test("the front airfield launches when intruders stay clear of it during takeoff", function()
+    for _, case in ipairs({ { 45, 0 }, { 45, 490 }, { 65, -490 } }) do
+        local env = setup("Hard")
+        local intruders = intruderNorthOf(env, "Kutaisi", case[1], case[2])
+        local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1))
+        h.eq(launch.airfield.name, "Kutaisi", case[1] .. " nm at " .. case[2] .. " knots")
+    end
+end)
+
+h.test("a split wave launches whole from the rear when an intruder is over the front airfield", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 0.5
+    AirIntercept.config.waveSplitChance = 1
+    local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruderNorthOf(env, "Kutaisi", 0, 0), 2))
+    h.eq(launch.airfield.name, "Tbilisi-Lochini")
+    h.eq(launch.flightSize, 2)
+end)
+
+h.test("a rear launch does not fall back to a rear airfield with an intruder over it", function()
+    local env = setup("Hard")
+    AirIntercept.config.rearLaunchChance = 1
+    local intruders = {}
+    for _, name in ipairs({ "Kutaisi", "Mozdok", "Tbilisi-Lochini" }) do
+        intruders[#intruders + 1] = intruderNorthOf(env, name, 0, 0)[1]
+    end
+    h.eq(#AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1), 0, "wave parts")
+    h.ok(env.logHasEvent("launch blocked", "noRearAirfieldReady"), "block not logged")
+end)
+
+h.test("a last stand waits until intruders are clear of the airfield", function()
+    local env = setup("Hard")
+    local tbilisi = airfield("Tbilisi-Lochini")
+    h.eq(#AirIntercept:planLaunch(tbilisi, intruderNorthOf(env, "Tbilisi-Lochini", 0, 0), 1), 0, "intruder overhead")
+    local launch = onlyPart(AirIntercept:planLaunch(tbilisi, intruderNorthOf(env, "Tbilisi-Lochini", 30, 0), 1))
+    h.eq(launch.airfield.name, "Tbilisi-Lochini")
+end)
+
+h.test("the intruder check reads player velocity", function()
+    local env = setup("Hard")
+    AirIntercept.config.minTakeoffSeparation = TAKEOFF_SEPARATION_METERS
+    local a = airfield("Sukhumi-Babushara")
+    -- Inside the zone circle, which has a radius of 27 nm
+    local player = env.addPlayer("Viper", a.position.x + 25 * Measure.nauticalMile, a.position.y)
+    player.vx = -490 * Measure.knot
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "inbound")
+    player.vx = 490 * Measure.knot
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 1, "outbound")
 end)
 
 h.test("every difficulty with fighters has both roles", function()
