@@ -30,6 +30,10 @@
 -- an airfield waits as long between waves. Small groups of players wait a
 -- quarter longer.
 --
+-- A lone intruder faces at most 3 interceptors at a time, however many players
+-- are elsewhere, and both waits are twice as long. When more players enter the
+-- zone, waits already running are shortened to match.
+--
 -- Interceptors start from parking. If a flight fails to take off, for example
 -- because of runway craters, its airfield is closed. A closed airfield retries
 -- every 15 minutes and remains closed while flights still fail to take off.
@@ -89,8 +93,16 @@ AirIntercept = {}
 ---@class InterceptAirfieldState
 ---@field lastSpawnTime number
 ---@field nextCooldownDuration number Seconds
+---@field cooldownScale number `AirIntercept:cooldownScale()` that nextCooldownDuration includes
 ---@field totalSpawned integer
 ---@field closedUntil number Mission time; the airfield does not launch before it
+
+---A destroyed interceptor that still counts toward the cap.
+---@class InterceptSlotDelay
+---@field groupName string
+---@field startTime number
+---@field duration number Seconds
+---@field scale number `AirIntercept:cooldownScale()` that duration includes
 
 ---An interceptor group with units that have not died, landed, or been removed.
 ---@class InterceptGroup
@@ -145,6 +157,13 @@ AirIntercept.config = {
     -- unscaled cooldown too hard; 4 or more players found it balanced.
     smallGroupWeightedCount = 5,
     smallGroupCooldownScale = 1.25,
+    -- While only one player is airborne in the intercept zone, at most
+    -- loneIntruderMaxAirborne interceptors are active, and spawnCooldownMin
+    -- and spawnCooldownMax are multiplied by loneIntruderCooldownScale instead
+    -- of smallGroupCooldownScale. A player on a solo strike reported about 6
+    -- interceptors (2026-12-24).
+    loneIntruderMaxAirborne = 3,
+    loneIntruderCooldownScale = 2,
     -- Intruders this close to the front airfield can launch on its fighters
     -- before they climb and form up. A CAP flies a racetrack (CAP lane) whose
     -- hot end is at missile range from the airfield, so its cold end is one
@@ -235,6 +254,9 @@ AirIntercept.state = {
     ---groupName -> departure of a group with units still on the ground
     ---@type table<string, InterceptDeparture>
     departures = {},
+    ---unitName -> delay before the slot of a destroyed interceptor is freed
+    ---@type table<string, InterceptSlotDelay>
+    slotDelays = {},
     ---unitName -> true; DEAD/CRASH/UNIT_LOST can all fire for one unit
     ---@type table<string, boolean>
     deadUnits = {},
@@ -339,20 +361,39 @@ function AirIntercept:calculateDynamicMaxAirborne()
     return math.min(dynamicMax, MAX_AIRBORNE_CAP)
 end
 
+---Get the most interceptors that can be active against a number of intruders.
+---A lone intruder gets at most `config.loneIntruderMaxAirborne`.
+---@param intruderCount integer Airborne intruders in the zone
+---@return integer
+function AirIntercept:maxAirborneAgainst(intruderCount)
+    local maxAirborne = self:calculateDynamicMaxAirborne()
+    if intruderCount == 1 then
+        return math.min(maxAirborne, self.config.loneIntruderMaxAirborne)
+    end
+    return maxAirborne
+end
+
+---Get the multiplier for cooldowns and slot delays. A lone intruder gets the
+---largest, and small groups of players get a larger one than large groups.
+---@return number
+function AirIntercept:cooldownScale()
+    if #self:findZoneIntruders() == 1 then
+        return self.config.loneIntruderCooldownScale
+    end
+    if self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
+        return self.config.smallGroupCooldownScale
+    end
+    return 1
+end
+
 ---Get the range of an airfield's cooldown between waves, and of the delay
----before a destroyed interceptor's slot is freed. Small groups of players get
----a longer range.
+---before a destroyed interceptor's slot is freed, multiplied by
+---`AirIntercept:cooldownScale()`.
 ---@return integer minSeconds
 ---@return integer maxSeconds
 function AirIntercept:spawnCooldownRange()
-    local cooldownMin = self.config.spawnCooldownMin
-    local cooldownMax = self.config.spawnCooldownMax
-    local isSmallGroup = self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount
-    if isSmallGroup then
-        local scale = self.config.smallGroupCooldownScale
-        return math.floor(cooldownMin * scale), math.floor(cooldownMax * scale)
-    end
-    return cooldownMin, cooldownMax
+    local scale = self:cooldownScale()
+    return math.floor(self.config.spawnCooldownMin * scale), math.floor(self.config.spawnCooldownMax * scale)
 end
 
 ---Get the number of interceptors in a wave against a number of intruders.
@@ -406,6 +447,27 @@ function AirIntercept:isInZone(pos)
         end
     end
     return false
+end
+
+---Find the airborne blue players in the intercept zone.
+---@return InterceptIntruder[]
+function AirIntercept:findZoneIntruders()
+    local intruders = {}
+    for _, player in ipairs(coalition.getPlayers(coalition.side.BLUE)) do
+        local isAirborne = player and player:isExist() and player:inAir()
+        if isAirborne then
+            local position = Spatial:toVec2(player:getPoint())
+            if self:isInZone(position) then
+                intruders[#intruders + 1] = {
+                    unit = player,
+                    x = position.x,
+                    y = position.y,
+                    velocity = Spatial:toVec2(player:getVelocity()),
+                }
+            end
+        end
+    end
+    return intruders
 end
 
 ---Check whether an airfield is open, that is, not closed after a stuck departure.
@@ -497,6 +559,52 @@ end
 function AirIntercept:cooldownRemaining(airfield)
     local afState = self.state.airfieldState[airfield.name]
     return afState.nextCooldownDuration - (timer.getTime() - afState.lastSpawnTime)
+end
+
+---Shorten running cooldowns and slot delays that were drawn with a larger
+---scale than the current one, for example against a lone intruder who has
+---since been joined by other players. Timers are never lengthened.
+---@param intruderCount integer Airborne intruders in the zone
+function AirIntercept:shortenTimers(intruderCount)
+    -- A lone intruder who leaves the zone or dies also lowers the scale, but
+    -- that must not bring the next wave sooner
+    if intruderCount < 2 then
+        return
+    end
+    local scale = self:cooldownScale()
+    local now = timer.getTime()
+
+    for airfieldName, afState in pairs(self.state.airfieldState) do
+        if afState.cooldownScale > scale then
+            local previousDuration = afState.nextCooldownDuration
+            local wasRunning = now - afState.lastSpawnTime < previousDuration
+            afState.nextCooldownDuration = previousDuration * scale / afState.cooldownScale
+            afState.cooldownScale = scale
+            if wasRunning then
+                log.info("airfield cooldown shortened", {
+                    airfield = airfieldName,
+                    intruders = intruderCount,
+                    previousCooldown = math.floor(previousDuration),
+                    cooldown = math.floor(afState.nextCooldownDuration),
+                })
+            end
+        end
+    end
+
+    for unitName, delay in pairs(self.state.slotDelays) do
+        if delay.scale > scale then
+            local previousDuration = delay.duration
+            delay.duration = previousDuration * scale / delay.scale
+            delay.scale = scale
+            log.info("interceptor slot delay shortened", {
+                unit = unitName,
+                intruders = intruderCount,
+                previousDelay = math.floor(previousDuration),
+                delay = math.floor(delay.duration),
+            })
+            self:scheduleSlotRelease(unitName, delay)
+        end
+    end
 end
 
 ---Check whether an airfield can launch now.
@@ -722,13 +830,14 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         return 0
     end
 
-    local maxAirborne = self:calculateDynamicMaxAirborne()
+    local maxAirborne = self:maxAirborneAgainst(#intruders)
     local activeCount = self:activeInterceptorCount()
     if activeCount >= maxAirborne then
         frontLog.info("launch blocked", {
             reason = "maxAirborne",
             activeInterceptors = activeCount,
             maxAirborne = maxAirborne,
+            zoneIntruders = #intruders,
         })
         return 0
     end
@@ -745,6 +854,7 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         parts = #parts,
         activeInterceptors = activeCount,
         maxAirborne = maxAirborne,
+        zoneIntruders = #intruders,
     })
     local launched = 0
     for _, part in ipairs(parts) do
@@ -962,6 +1072,7 @@ function AirIntercept:spawnInterceptors(part, targetUnit)
 
     afState.lastSpawnTime = currentTime
     afState.nextCooldownDuration = math.random(self:spawnCooldownRange())
+    afState.cooldownScale = self:cooldownScale()
     afState.totalSpawned = afState.totalSpawned + 1
     self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
 
@@ -1266,9 +1377,9 @@ function AirIntercept:handleUnitDeath(unitName)
 end
 
 ---Remove a destroyed interceptor from the airborne count after a random
----delay in `AirIntercept:spawnCooldownRange()`, so
----a kill does not free a slot for a replacement at once. Landed and stuck
----interceptors free their slots at once (`AirIntercept:handleUnitDeath`).
+---delay in `AirIntercept:spawnCooldownRange()`, so a kill does not free a slot
+---for a replacement at once. Landed and stuck interceptors free their slots at
+---once (`AirIntercept:handleUnitDeath`).
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:handleUnitKilled(unitName)
     local groupName = self:markUnitGone(unitName)
@@ -1281,9 +1392,36 @@ function AirIntercept:handleUnitKilled(unitName)
         unit = unitName,
         slotFreesIn = delay,
     })
-    timer.scheduleFunction(function()
-        self:releaseSlot(groupName, unitName)
-    end, nil, timer.getTime() + delay)
+    ---@type InterceptSlotDelay
+    local slotDelay = {
+        groupName = groupName,
+        startTime = timer.getTime(),
+        duration = delay,
+        scale = self:cooldownScale(),
+    }
+    self.state.slotDelays[unitName] = slotDelay
+    self:scheduleSlotRelease(unitName, slotDelay)
+end
+
+---Free a destroyed interceptor's slot when its delay ends, or now if it has
+---ended. After a delay is shortened, this is called again, and the release
+---scheduled earlier does nothing.
+---@param unitName string "<groupName>-<N>"
+---@param slotDelay InterceptSlotDelay
+function AirIntercept:scheduleSlotRelease(unitName, slotDelay)
+    local function release()
+        if self.state.slotDelays[unitName] == slotDelay then
+            self.state.slotDelays[unitName] = nil
+            self:releaseSlot(slotDelay.groupName, unitName)
+        end
+    end
+
+    local releaseTime = slotDelay.startTime + slotDelay.duration
+    if releaseTime <= timer.getTime() then
+        release()
+    else
+        timer.scheduleFunction(release, nil, releaseTime)
+    end
 end
 
 ---Decrement the group's active count, and stop tracking the group when all
@@ -1326,24 +1464,8 @@ function AirIntercept:checkAirfields()
         return nextTime
     end
 
-    local playerData = {}
-    local players = coalition.getPlayers(coalition.side.BLUE)
-    for _, player in ipairs(players) do
-        local isAirborne = player and player:isExist() and player:inAir()
-        if isAirborne then
-            local pos = player:getPoint()
-            playerData[#playerData + 1] = {
-                unit = player,
-                x = pos.x,
-                y = pos.z,
-                velocity = Spatial:toVec2(player:getVelocity()),
-            }
-        end
-    end
-
-    if #playerData == 0 then
-        return nextTime
-    end
+    local zoneIntruders = self:findZoneIntruders()
+    self:shortenTimers(#zoneIntruders)
 
     -- Each intruder is assigned to the launch airfield nearest to it, and
     -- each airfield's wave targets the intruders assigned to it.
@@ -1352,14 +1474,11 @@ function AirIntercept:checkAirfields()
     -- its rear part from a rear airfield that another player is flying over.
     ---@type table<string, InterceptIntruder[]>
     local intrudersByAirfield = {}
-    ---@type InterceptIntruder[]
-    local zoneIntruders = {}
-    for _, pData in ipairs(playerData) do
-        local airfield = self:isInZone(pData) and self:nearestAirfield(pData)
+    for _, intruder in ipairs(zoneIntruders) do
+        local airfield = self:nearestAirfield(intruder)
         if airfield then
-            zoneIntruders[#zoneIntruders + 1] = pData
             local intruders = intrudersByAirfield[airfield.name] or {}
-            intruders[#intruders + 1] = pData
+            intruders[#intruders + 1] = intruder
             intrudersByAirfield[airfield.name] = intruders
         end
     end
@@ -1399,6 +1518,7 @@ function AirIntercept:enable(difficulty, airfieldNames, zone)
             self.state.airfieldState[name] = {
                 lastSpawnTime = 0,
                 nextCooldownDuration = 0,
+                cooldownScale = 1,
                 totalSpawned = 0,
                 closedUntil = 0,
             }
