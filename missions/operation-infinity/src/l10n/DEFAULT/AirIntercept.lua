@@ -30,6 +30,9 @@
 -- an airfield waits as long between waves. Small groups of players wait a
 -- quarter longer.
 --
+-- A lone intruder faces at most 3 interceptors at a time, however many players
+-- are elsewhere, and both waits are twice as long.
+--
 -- Interceptors start from parking. If a flight fails to take off, for example
 -- because of runway craters, its airfield is closed. A closed airfield retries
 -- every 15 minutes and remains closed while flights still fail to take off.
@@ -145,6 +148,13 @@ AirIntercept.config = {
     -- unscaled cooldown too hard; 4 or more players found it balanced.
     smallGroupWeightedCount = 5,
     smallGroupCooldownScale = 1.25,
+    -- While only one player is airborne in the intercept zone, at most
+    -- loneIntruderMaxAirborne interceptors are active, and spawnCooldownMin
+    -- and spawnCooldownMax are multiplied by loneIntruderCooldownScale instead
+    -- of smallGroupCooldownScale. A player on a solo strike reported about 6
+    -- interceptors (2026-12-24).
+    loneIntruderMaxAirborne = 3,
+    loneIntruderCooldownScale = 2,
     -- Intruders this close to the front airfield can launch on its fighters
     -- before they climb and form up. A CAP flies a racetrack (CAP lane) whose
     -- hot end is at missile range from the airfield, so its cold end is one
@@ -339,20 +349,32 @@ function AirIntercept:calculateDynamicMaxAirborne()
     return math.min(dynamicMax, MAX_AIRBORNE_CAP)
 end
 
+---Get the most interceptors that can be active against a number of intruders.
+---A lone intruder gets at most `config.loneIntruderMaxAirborne`.
+---@param intruderCount integer Airborne intruders in the zone
+---@return integer
+function AirIntercept:maxAirborneAgainst(intruderCount)
+    local maxAirborne = self:calculateDynamicMaxAirborne()
+    if intruderCount == 1 then
+        return math.min(maxAirborne, self.config.loneIntruderMaxAirborne)
+    end
+    return maxAirborne
+end
+
 ---Get the range of an airfield's cooldown between waves, and of the delay
----before a destroyed interceptor's slot is freed. Small groups of players get
----a longer range.
+---before a destroyed interceptor's slot is freed. A lone intruder gets the
+---longest range, and small groups of players get a longer range than large
+---groups.
 ---@return integer minSeconds
 ---@return integer maxSeconds
 function AirIntercept:spawnCooldownRange()
-    local cooldownMin = self.config.spawnCooldownMin
-    local cooldownMax = self.config.spawnCooldownMax
-    local isSmallGroup = self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount
-    if isSmallGroup then
-        local scale = self.config.smallGroupCooldownScale
-        return math.floor(cooldownMin * scale), math.floor(cooldownMax * scale)
+    local scale = 1
+    if #self:findZoneIntruders() == 1 then
+        scale = self.config.loneIntruderCooldownScale
+    elseif self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
+        scale = self.config.smallGroupCooldownScale
     end
-    return cooldownMin, cooldownMax
+    return math.floor(self.config.spawnCooldownMin * scale), math.floor(self.config.spawnCooldownMax * scale)
 end
 
 ---Get the number of interceptors in a wave against a number of intruders.
@@ -406,6 +428,27 @@ function AirIntercept:isInZone(pos)
         end
     end
     return false
+end
+
+---Find the airborne blue players in the intercept zone.
+---@return InterceptIntruder[]
+function AirIntercept:findZoneIntruders()
+    local intruders = {}
+    for _, player in ipairs(coalition.getPlayers(coalition.side.BLUE)) do
+        local isAirborne = player and player:isExist() and player:inAir()
+        if isAirborne then
+            local position = Spatial:toVec2(player:getPoint())
+            if self:isInZone(position) then
+                intruders[#intruders + 1] = {
+                    unit = player,
+                    x = position.x,
+                    y = position.y,
+                    velocity = Spatial:toVec2(player:getVelocity()),
+                }
+            end
+        end
+    end
+    return intruders
 end
 
 ---Check whether an airfield is open, that is, not closed after a stuck departure.
@@ -722,13 +765,14 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         return 0
     end
 
-    local maxAirborne = self:calculateDynamicMaxAirborne()
+    local maxAirborne = self:maxAirborneAgainst(#intruders)
     local activeCount = self:activeInterceptorCount()
     if activeCount >= maxAirborne then
         frontLog.info("launch blocked", {
             reason = "maxAirborne",
             activeInterceptors = activeCount,
             maxAirborne = maxAirborne,
+            zoneIntruders = #intruders,
         })
         return 0
     end
@@ -745,6 +789,7 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         parts = #parts,
         activeInterceptors = activeCount,
         maxAirborne = maxAirborne,
+        zoneIntruders = #intruders,
     })
     local launched = 0
     for _, part in ipairs(parts) do
@@ -1326,24 +1371,7 @@ function AirIntercept:checkAirfields()
         return nextTime
     end
 
-    local playerData = {}
-    local players = coalition.getPlayers(coalition.side.BLUE)
-    for _, player in ipairs(players) do
-        local isAirborne = player and player:isExist() and player:inAir()
-        if isAirborne then
-            local pos = player:getPoint()
-            playerData[#playerData + 1] = {
-                unit = player,
-                x = pos.x,
-                y = pos.z,
-                velocity = Spatial:toVec2(player:getVelocity()),
-            }
-        end
-    end
-
-    if #playerData == 0 then
-        return nextTime
-    end
+    local zoneIntruders = self:findZoneIntruders()
 
     -- Each intruder is assigned to the launch airfield nearest to it, and
     -- each airfield's wave targets the intruders assigned to it.
@@ -1352,14 +1380,11 @@ function AirIntercept:checkAirfields()
     -- its rear part from a rear airfield that another player is flying over.
     ---@type table<string, InterceptIntruder[]>
     local intrudersByAirfield = {}
-    ---@type InterceptIntruder[]
-    local zoneIntruders = {}
-    for _, pData in ipairs(playerData) do
-        local airfield = self:isInZone(pData) and self:nearestAirfield(pData)
+    for _, intruder in ipairs(zoneIntruders) do
+        local airfield = self:nearestAirfield(intruder)
         if airfield then
-            zoneIntruders[#zoneIntruders + 1] = pData
             local intruders = intrudersByAirfield[airfield.name] or {}
-            intruders[#intruders + 1] = pData
+            intruders[#intruders + 1] = intruder
             intrudersByAirfield[airfield.name] = intruders
         end
     end

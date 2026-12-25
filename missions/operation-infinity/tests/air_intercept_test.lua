@@ -216,14 +216,58 @@ h.test("a small group waits longer between waves than a large group", function()
     h.ok(smallMax > largeMax, "no players: maximum not longer")
 end)
 
-h.test("one player gets no second wave inside the small group cooldown", function()
+h.test("a lone intruder gets no second wave inside the lone intruder cooldown", function()
     local env = setup("Normal")
     local g = mozdokWave(env, 1)
+    local config = AirIntercept.config
     local cooldownMin = AirIntercept:spawnCooldownRange()
-    h.ok(cooldownMin > AirIntercept.config.spawnCooldownMin, "test needs a longer small group cooldown")
+    h.eq(cooldownMin, config.spawnCooldownMin * config.loneIntruderCooldownScale, "minimum cooldown")
     killGroup(env, g)
-    env.advance(AirIntercept.config.spawnCooldownMin + AirIntercept.config.checkInterval)
-    h.eq(#interceptorGroups(env), 1, "second wave inside the small group cooldown")
+    env.advance(cooldownMin - config.checkInterval)
+    h.eq(#interceptorGroups(env), 1, "second wave inside the lone intruder cooldown")
+end)
+
+h.test("a lone intruder waits longer between waves whatever the player count", function()
+    local env = setup("Normal")
+    local config = AirIntercept.config
+    local mozdok = airfield("Mozdok")
+    -- Outside the zone
+    for i = 1, 4 do
+        env.addPlayer("Eagle" .. i, 0, 0, { type = "F-15C" })
+    end
+    env.addPlayer("Viper1", mozdok.position.x, mozdok.position.y)
+    local loneMin, loneMax = AirIntercept:spawnCooldownRange()
+    h.eq(loneMin, config.spawnCooldownMin * config.loneIntruderCooldownScale, "one intruder: minimum")
+    h.eq(loneMax, config.spawnCooldownMax * config.loneIntruderCooldownScale, "one intruder: maximum")
+    env.addPlayer("Viper2", mozdok.position.x, mozdok.position.y)
+    h.eq(AirIntercept:spawnCooldownRange(), config.spawnCooldownMin, "two intruders: minimum")
+end)
+
+h.test("a lone intruder faces at most the lone intruder cap", function()
+    local env = setup("Hard")
+    local mozdok = airfield("Mozdok")
+    -- Outside the zone
+    for i = 1, 4 do
+        env.addPlayer("Eagle" .. i, 0, 0, { type = "F-15C" })
+    end
+    env.addPlayer("Viper1", mozdok.position.x, mozdok.position.y)
+    local cap = AirIntercept.config.loneIntruderMaxAirborne
+    h.ok(AirIntercept:calculateDynamicMaxAirborne() > cap, "test needs a higher cap for groups")
+    AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = cap }
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "one intruder: interceptor groups")
+    h.ok(env.logHasEvent("launch blocked", "maxAirborne"), "cap block not logged")
+
+    env.addPlayer("Viper2", mozdok.position.x, mozdok.position.y)
+    env.advance(AirIntercept.config.checkInterval)
+    h.ok(#interceptorGroups(env) > 0, "two intruders: no wave above the lone intruder cap")
+end)
+
+h.test("the lone intruder cap does not raise a lower cap", function()
+    setup("Easy")
+    local cap = AirIntercept:calculateDynamicMaxAirborne()
+    h.ok(cap < AirIntercept.config.loneIntruderMaxAirborne, "test needs a cap below the lone intruder cap")
+    h.eq(AirIntercept:maxAirborneAgainst(1), cap)
 end)
 
 h.test("one loss raising several events frees one slot", function()
