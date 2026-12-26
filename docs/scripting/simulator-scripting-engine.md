@@ -288,11 +288,14 @@ ED hasn't documented these messages. They appear during freezes from many causes
 
 Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation with two functions:
 
-- `BatchScheduler:processArray` calls a callback for each array item, stops when the per-frame time budget is spent, and reschedules itself for the next frame until done.
-- `BatchScheduler:runSequence` runs async steps in order. Each step receives a `done(err)` callback and the next step starts on the following frame.
+- `BatchScheduler:processArray` calls a callback for each array item. It processes `itemsPerCall` items (1 by default), then reschedules itself 0.05 seconds ahead until done.
+- `BatchScheduler:runSequence` runs async steps in order. Each step receives a `done(err)` callback and the next step starts 0.05 seconds after it is called.
+
+Split work by item count, not by elapsed time. Mission scripts have no clock that advances while they run: [`timer.getTime()`](reference/singletons/timer.md#timergettime) returns the same value for the whole call, and `os.clock()` is not available. The game also runs every scheduled call that is due in a frame, so the delay between calls must be longer than a frame.
 
 ```lua
 BatchScheduler:processArray({
+    name = "groupSpawn",
     array = groupsToSpawn,
     callback = function(groupData, index, context)
         coalition.addGroup(context.country, Group.Category.GROUND, groupData)

@@ -233,3 +233,33 @@ h.test("permanent group abandoned when addGroup creates no units", function()
     h.ok(working.isSpawned, "permanent group after the failed one not spawned")
     h.ok(liveGroup(env, working), "permanent group has no live group")
 end)
+
+h.test("an update during a slow spawn pass does not spawn a group twice", function()
+    local env = h.load()
+    local spawnCounts = {}
+    stubAddGroup(function(countryID, category, data)
+        spawnCounts[data.name] = (spawnCounts[data.name] or 0) + 1
+        return env.addGroup(countryID, category, data)
+    end)
+    local GROUPS = 8
+    for i = 1, GROUPS do
+        Virtualization:registerGroup({
+            name = "Test-Platoon-" .. i,
+            center = CENTER,
+            units = { { type = "T-72B", x = CENTER.x + i * 30, y = CENTER.y } },
+        })
+    end
+    placePlayer(env.addPlayer("Viper", 0, 0), 50)
+    -- The spawn queue takes two update intervals
+    BatchScheduler.config.callInterval = 2 * Virtualization.config.updateInterval / GROUPS
+    Virtualization:init()
+    env.advance(6 * Virtualization.config.updateInterval)
+
+    local names = 0
+    for name, count in pairs(spawnCounts) do
+        names = names + 1
+        h.eq(count, 1, name)
+    end
+    h.eq(names, GROUPS)
+    h.ok(not Virtualization.state.passRunning, "pass still marked as running")
+end)

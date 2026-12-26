@@ -10,6 +10,8 @@ number timer.getTime()
 
 The `timer.getTime` function returns the mission time in seconds since the mission started. This value pauses when the simulation is paused. The precision is to three decimal places.
 
+The value does not change while a script is running. Every call within one trigger action, event handler, or scheduled function returns the same time, so `timer.getTime` cannot measure how long a script takes.
+
 **Returns:** The mission time as a number in seconds, such as `65.385`.
 
 ```lua
@@ -56,6 +58,8 @@ functionID timer.scheduleFunction(function callback, any argument, number runTim
 ```
 
 The `timer.scheduleFunction` function schedules a function to run at a specific mission time. The callback receives the provided argument and the scheduled time as its parameters. If the callback returns a number, the game reschedules it for that mission time. A function scheduled for a past time runs on the next simulation frame.
+
+The game runs every call that is due in a frame, one after another. A callback that reschedules itself 1 ms ahead can run many times in one frame. To spread work across frames, reschedule by more than the length of a frame, such as `0.05` seconds.
 
 **Parameters:**
 

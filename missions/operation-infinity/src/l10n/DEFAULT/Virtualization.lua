@@ -81,6 +81,8 @@ Virtualization.config = {
 
 Virtualization.state = {
     initialized = false,
+    ---True from the start of an update pass until its queues are processed
+    passRunning = false,
     ---@type VirtualGroup[]
     virtualGroups = {},
     ---Groups that are always spawned (EWRs, radars)
@@ -457,6 +459,12 @@ end
 ---Scheduled function: start a batched spawn and despawn pass.
 ---@return number nextTime Time of the next update
 function Virtualization:update()
+    -- A second pass would queue the groups that the first has not reached yet
+    if self.state.passRunning then
+        log.info("virtualization pass skipped", { reason = "previousPassRunning" })
+        return timer.getTime() + self.config.updateInterval
+    end
+
     local players = coalition.getPlayers(coalition.side.BLUE)
 
     if #players == 0 then
@@ -485,8 +493,13 @@ end
 ---batches, then process the queues.
 ---@param playerPositions Vec2[]
 function Virtualization:updateBatched(playerPositions)
+    -- Each item is only a distance check per player
+    local SCAN_ITEMS_PER_CALL = 100
+
+    self.state.passRunning = true
     BatchScheduler:processArray({
         name = "virtualizationScan",
+        itemsPerCall = SCAN_ITEMS_PER_CALL,
         array = self.state.virtualGroups,
         context = {
             playerPositions = playerPositions,
@@ -522,6 +535,7 @@ end
 function Virtualization:processQueues(despawnQueue, spawnQueue)
     local queuesAreEmpty = #despawnQueue == 0 and #spawnQueue == 0
     if queuesAreEmpty then
+        self.state.passRunning = false
         return
     end
 
@@ -544,6 +558,7 @@ function Virtualization:processQueues(despawnQueue, spawnQueue)
                     end
                 end,
                 onComplete = function()
+                    Virtualization.state.passRunning = false
                     local stats = Virtualization:getStats()
                     log.info("virtualization pass completed", {
                         despawned = #despawnQueue,

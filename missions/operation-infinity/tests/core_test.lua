@@ -247,6 +247,54 @@ h.test("processArray visits every item in order, then completes", function()
     h.eq(completed, 1)
 end)
 
+---Process items and return how many ran in each scheduled call. Mission time
+---does not change during a call, so items with the same time share a call.
+---@param env table Mock environment from h.load
+---@param count integer
+---@param itemsPerCall? integer
+---@return integer[] itemCounts
+---@return number[] times Mission time of each call
+local function itemsInEachCall(env, count, itemsPerCall)
+    local items, itemCounts, times = {}, {}, {}
+    for i = 1, count do
+        items[i] = i
+    end
+    BatchScheduler:processArray({
+        name = "test",
+        array = items,
+        itemsPerCall = itemsPerCall,
+        callback = function()
+            local now = timer.getTime()
+            if times[#times] ~= now then
+                times[#times + 1] = now
+                itemCounts[#itemCounts + 1] = 0
+            end
+            itemCounts[#itemCounts] = itemCounts[#itemCounts] + 1
+        end,
+    })
+    env.advance(10)
+    return itemCounts, times
+end
+
+h.test("processArray runs one item per call by default", function()
+    local env = h.load()
+    h.eq(table.concat(itemsInEachCall(env, 4), ","), "1,1,1,1")
+end)
+
+h.test("processArray splits the array by itemsPerCall", function()
+    local env = h.load()
+    h.eq(table.concat(itemsInEachCall(env, 7, 3), ","), "3,3,1")
+    h.eq(table.concat(itemsInEachCall(env, 6, 3), ","), "3,3")
+end)
+
+h.test("processArray waits longer than a frame between calls", function()
+    local SLOW_FRAME_SECONDS = 1 / 30
+    local env = h.load()
+    local _, times = itemsInEachCall(env, 3)
+    h.ok(times[2] - times[1] > SLOW_FRAME_SECONDS, "second call due in the same frame")
+    h.ok(times[3] - times[2] > SLOW_FRAME_SECONDS, "third call due in the same frame")
+end)
+
 h.test("processArray completes immediately for an empty array", function()
     h.load()
     local completed = false
