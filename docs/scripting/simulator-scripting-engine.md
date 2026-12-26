@@ -288,11 +288,16 @@ ED hasn't documented these messages. They appear during freezes from many causes
 
 Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation with two functions:
 
-- `BatchScheduler:processArray` calls a callback for each array item, stops when the per-frame time budget is spent, and reschedules itself for the next frame until done.
-- `BatchScheduler:runSequence` runs async steps in order. Each step receives a `done(err)` callback and the next step starts on the following frame.
+- `BatchScheduler:processArray` calls a callback for each item in an array. It processes a few items, waits, and then processes the next few, until every item is processed. The `itemsPerCall` parameter sets how many items it processes before each wait. The default is 1.
+- `BatchScheduler:runSequence` runs asynchronous steps in order. Each step receives a `done(err)` function and calls it when the step finishes. The scheduler then waits before it starts the next step.
+
+Both functions wait 0.05 seconds by default. Set `BatchScheduler.config.callInterval` to change the wait. It must be longer than a simulation frame, which lasts about 0.017 seconds at 60 frames per second (FPS), 0.006 seconds at 180 FPS, and 0.042 seconds at 24 FPS. Otherwise, the game may run several batches in the same frame, because it runs every scheduled function whose time has passed.
+
+This example spawns one group at a time, then logs the number of groups:
 
 ```lua
 BatchScheduler:processArray({
+    name = "groupSpawn",
     array = groupsToSpawn,
     callback = function(groupData, index, context)
         coalition.addGroup(context.country, Group.Category.GROUND, groupData)

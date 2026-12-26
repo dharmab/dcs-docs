@@ -10,6 +10,8 @@ number timer.getTime()
 
 The `timer.getTime` function returns the mission time in seconds since the mission started. This value pauses when the simulation is paused. The precision is to three decimal places.
 
+Mission time does not advance while a script runs. If a trigger action, event handler, or scheduled function calls `timer.getTime` several times, every call returns the same value. For this reason, `timer.getTime` cannot measure how long a script takes to run.
+
 **Returns:** The mission time as a number in seconds, such as `65.385`.
 
 ```lua
@@ -56,6 +58,18 @@ functionID timer.scheduleFunction(function callback, any argument, number runTim
 ```
 
 The `timer.scheduleFunction` function schedules a function to run at a specific mission time. The callback receives the provided argument and the scheduled time as its parameters. If the callback returns a number, the game reschedules it for that mission time. A function scheduled for a past time runs on the next simulation frame.
+
+In each simulation frame, the game runs every scheduled function whose time has passed. At 60 frames per second (FPS), a frame lasts about 0.017 seconds, so a callback that reschedules itself 0.001 seconds ahead can run about 16 times in one frame. To spread work across frames, reschedule the callback by more than the length of a frame.
+
+The length of a frame is 1 divided by the frame rate. Assume 60 FPS unless you know the frame rate your mission runs at:
+
+| Frame Rate | Frame Length        | Example Delay |
+| ---------- | ------------------- | ------------- |
+| 60 FPS     | About 0.017 seconds | `0.02`        |
+| 180 FPS    | About 0.006 seconds | `0.01`        |
+| 24 FPS     | About 0.042 seconds | `0.05`        |
+
+A delay that is long enough at 24 FPS is also long enough at higher frame rates. At 60 FPS, a delay of `0.05` seconds is about 3 frames. At 180 FPS, it is about 9 frames.
 
 **Parameters:**
 

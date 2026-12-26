@@ -1,10 +1,10 @@
--- Frame budget scheduler
+-- Batch scheduler
 --
--- DCS halts a mission script that exceeds its time limit within a single
--- simulation frame. This module divides long tasks across many frames:
+-- The simulation waits while a mission script runs, so a long task freezes the
+-- game. This module divides long tasks into short calls with time between them:
 -- battlefield generation, drawing the F10 map markings, and the periodic
--- check that spawns and despawns ground units near players. This prevents
--- script termination and keeps server frame times stable.
+-- check that spawns and despawns ground units near players. This keeps server
+-- frame times stable.
 
 -- Guard against multiple script loads
 if _G.BatchSchedulerLoaded then
@@ -13,41 +13,49 @@ if _G.BatchSchedulerLoaded then
 end
 _G.BatchSchedulerLoaded = true
 
----Time-budgeted work processing to avoid triggering DCS Antifreeze.
+---Splits long work into short calls so that it does not freeze the game.
+---
+---Work is split by item count, not by elapsed time. Mission scripts have no
+---clock that advances during a call: timer.getTime() stays the same until the
+---call returns, and DCS removes `os`.
 BatchScheduler = {}
 
 BatchScheduler.config = {
-    frameBudgetMs = 1, -- Max milliseconds per frame
-    minItems = 1, -- Always process at least 1 item
+    -- Seconds of mission time between calls. DCS runs every call that is due in
+    -- a frame, so this must be longer than a frame.
+    callInterval = 0.05,
+    -- Items in each call, unless processArray is given itemsPerCall
+    itemsPerCall = 1,
 }
 
-local MS_PER_SECOND = 1000
-local NEXT_FRAME_MS = 1
-local NEXT_FRAME_SECONDS = NEXT_FRAME_MS / MS_PER_SECOND
 local log = Logging:create("BatchScheduler")
 
 ---@param fn function
-local function scheduleNextFrame(fn)
-    timer.scheduleFunction(fn, nil, timer.getTime() + NEXT_FRAME_SECONDS)
+local function scheduleNextCall(fn)
+    timer.scheduleFunction(fn, nil, timer.getTime() + BatchScheduler.config.callInterval)
 end
 
----Process array items within the frame budget, yielding between frames.
+---Process array items a few at a time, with `config.callInterval` seconds
+---between calls.
 ---
+---`params.itemsPerCall` is the number of items in each call, by default
+---`config.itemsPerCall`. Raise it only for cheap items.
 ---`params.callback` is called for each item. An error in the callback is
 ---logged and the remaining items are still processed. `params.onComplete` is
 ---called when all items are processed. `params.context` is passed to both.
 ---`params.name` identifies the batch in log lines.
----@param params { name: string, array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table }
+---@param params { name: string, array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table, itemsPerCall?: integer }
 function BatchScheduler:processArray(params)
     local array = params.array
     local callback = params.callback
     local onComplete = params.onComplete
     local context = params.context or {}
     local name = params.name
+    local itemsPerCall = params.itemsPerCall or self.config.itemsPerCall
     local index = 1
     local total = #array
     local failed = 0
-    local frames = 0
+    local calls = 0
 
     if total == 0 then
         if onComplete then
@@ -56,16 +64,12 @@ function BatchScheduler:processArray(params)
         return
     end
 
-    ---Process items until the frame budget is spent. Called by
-    ---timer.scheduleFunction.
-    ---@return number? nextTime Next frame, or nil when all items are processed
+    ---Process the next items. Called by timer.scheduleFunction.
+    ---@return number? nextTime Time of the next call, or nil when all items are processed
     local function processBatch()
-        local startTime = timer.getTime() * MS_PER_SECOND
-        local budgetMs = BatchScheduler.config.frameBudgetMs
-        local itemsProcessed = 0
-        frames = frames + 1
+        calls = calls + 1
 
-        while index <= total do
+        for _ = 1, math.min(itemsPerCall, total - index + 1) do
             local ok, err = pcall(callback, array[index], index, context)
             if not ok then
                 failed = failed + 1
@@ -77,23 +81,16 @@ function BatchScheduler:processArray(params)
                 })
             end
             index = index + 1
-            itemsProcessed = itemsProcessed + 1
-
-            -- Check time budget (but always process at least minItems)
-            local elapsed = (timer.getTime() * MS_PER_SECOND) - startTime
-            if itemsProcessed >= BatchScheduler.config.minItems and elapsed >= budgetMs then
-                break
-            end
         end
 
         if index <= total then
-            return timer.getTime() + NEXT_FRAME_SECONDS -- Next frame
+            return timer.getTime() + BatchScheduler.config.callInterval
         else
             log.debug("batch completed", {
                 batch = name,
                 total = total,
                 failed = failed,
-                frames = frames,
+                calls = calls,
             })
             if onComplete then
                 onComplete(context)
@@ -102,10 +99,11 @@ function BatchScheduler:processArray(params)
         end
     end
 
-    timer.scheduleFunction(processBatch, nil, timer.getTime() + NEXT_FRAME_SECONDS)
+    scheduleNextCall(processBatch)
 end
 
----Execute sequential async steps, one step per frame.
+---Execute sequential async steps, with `config.callInterval` seconds between
+---steps.
 ---
 ---Each step calls `done` when it finishes, or `done(err)` to stop the sequence.
 ---A step that raises an error also stops the sequence. `params.onComplete` is
@@ -158,7 +156,7 @@ function BatchScheduler:runSequence(params)
                 end
                 return
             end
-            scheduleNextFrame(runNextStep)
+            scheduleNextCall(runNextStep)
         end
 
         local ok, err = pcall(step.fn, context, done)
@@ -167,7 +165,7 @@ function BatchScheduler:runSequence(params)
         end
     end
 
-    scheduleNextFrame(runNextStep)
+    scheduleNextCall(runNextStep)
 end
 
 log.info("script loaded")
