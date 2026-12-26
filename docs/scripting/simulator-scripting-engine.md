@@ -309,6 +309,8 @@ BatchScheduler:processArray({
 })
 ```
 
+If you write your own scheduler, split the work by number of items. A script cannot stop after a set amount of time, because it cannot measure how long it has been running. [`timer.getTime()`](reference/singletons/timer.md#timergettime) returns the same value until the script finishes, and DCS removes the `os` library, which contains `os.clock()`, from the mission scripting environment by default.
+
 ## Adding Scripts to Missions
 
 The Mission Editor can add scripts to a mission in several ways:
