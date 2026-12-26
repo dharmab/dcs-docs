@@ -288,10 +288,12 @@ ED hasn't documented these messages. They appear during freezes from many causes
 
 Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation with two functions:
 
-- `BatchScheduler:processArray` calls a callback for each array item. It processes `itemsPerCall` items (1 by default), then reschedules itself 0.05 seconds ahead until done.
-- `BatchScheduler:runSequence` runs async steps in order. Each step receives a `done(err)` callback and the next step starts 0.05 seconds after it is called.
+- `BatchScheduler:processArray` calls a callback for each item in an array. It processes a few items, waits, and then processes the next few, until every item is processed. The `itemsPerCall` parameter sets how many items it processes before each wait. The default is 1.
+- `BatchScheduler:runSequence` runs asynchronous steps in order. Each step receives a `done(err)` function and calls it when the step finishes. The scheduler then waits before it starts the next step.
 
-Split work by item count, not by elapsed time. Mission scripts have no clock that advances while they run: [`timer.getTime()`](reference/singletons/timer.md#timergettime) returns the same value for the whole call, and `os.clock()` is not available. The game also runs every scheduled call that is due in a frame, so the delay between calls must be longer than a frame.
+Both functions wait 0.05 seconds by default. Set `BatchScheduler.config.callInterval` to change the wait. It must be longer than a simulation frame, which lasts about 0.017 seconds at 60 frames per second (FPS), 0.006 seconds at 180 FPS, and 0.042 seconds at 24 FPS. Otherwise, the game may run several batches in the same frame, because it runs every scheduled function whose time has passed.
+
+This example spawns one group at a time, then logs the number of groups:
 
 ```lua
 BatchScheduler:processArray({
@@ -306,6 +308,8 @@ BatchScheduler:processArray({
     context = { country = country.id.CJTF_RED },
 })
 ```
+
+If you write your own scheduler, split the work by number of items. A script cannot stop after a set amount of time, because it cannot measure how long it has been running. [`timer.getTime()`](reference/singletons/timer.md#timergettime) returns the same value until the script finishes, and DCS removes the `os` library, which contains `os.clock()`, from the mission scripting environment by default.
 
 ## Adding Scripts to Missions
 
