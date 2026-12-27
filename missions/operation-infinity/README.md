@@ -157,7 +157,7 @@ A carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk
 
 Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Krymsk Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Krymsk aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 are the tankers your aircraft can refuel from.
 
-An E-3A AWACS "Magic" orbits northwest of Krymsk at 30,000 ft with EPLRS datalink enabled. It is datalink only, with no voice. SkyEye GCI also uses the callsign Magic and has voice on 255.3 MHz, 124.1 VHF, and 32.1 FM.
+An E-3A AWACS "Magic" flies a track beside the tankers' at 30,000 ft with EPLRS datalink enabled. It is datalink only, with no voice. SkyEye GCI also uses the callsign Magic and has voice on 255.3 MHz, 124.1 VHF, and 32.1 FM.
 
 ## Multiplayer Notes
 

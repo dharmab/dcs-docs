@@ -841,6 +841,23 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
                         speed_locked = true,
                         task = {
                             id = "ComboTask",
+                            params = { tasks = { { id = "Tanker", params = {} } } },
+                        },
+                    },
+                    -- DCS anchors an Anchored orbit at the waypoint that has the
+                    -- task and ignores the Orbit's `point`, so this waypoint has
+                    -- to be at the ARCP
+                    {
+                        x = track.arcp.x,
+                        y = track.arcp.y,
+                        alt = cfg.altitude,
+                        alt_type = "BARO",
+                        type = "Turning Point",
+                        action = "Turning Point",
+                        speed = cfg.speed,
+                        speed_locked = true,
+                        task = {
+                            id = "ComboTask",
                             params = {
                                 tasks = {
                                     { id = "Tanker", params = {} },

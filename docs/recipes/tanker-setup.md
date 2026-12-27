@@ -46,7 +46,7 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 
 | Pattern                | Use                                                                                                                                                                                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anchored (recommended) | One point, the ARCP, at the end of the hot leg, plus the hot leg heading, leg length, width, and turn direction. See [Orbit Task (Anchored)](#orbit-task-anchored).                                                                         |
+| Anchored (recommended) | One waypoint, the ARCP, at the end of the hot leg, plus the hot leg heading, leg length, width, and turn direction. See [Orbit Task (Anchored)](#orbit-task-anchored).                                                                      |
 | Race-Track             | Also flies straight legs between two points, but the AI picks the turn direction and how wide the turns are, so a turn can swing over land, into other traffic, or toward a carrier. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
 | Circle                 | Do not use for tankers. Receivers have to refuel in a constant turn.                                                                                                                                                                        |
 
@@ -134,7 +134,9 @@ The following example creates a KC-135 tanker on an anchored track at 22,000 fee
 
 ## Route Configuration
 
-Start the route at the start of the hot leg, with all tasks on the first waypoint. The Orbit task's `point` is the ARCP at the end of the hot leg, so the tanker flies the hot leg into the track from its first waypoint, and one waypoint is enough.
+Use two waypoints. Waypoint 1 is the start of the hot leg and has the tanker, beacon, radio, and fuel tasks. Waypoint 2 is the ARCP at the end of the hot leg and has the Orbit task.
+
+> ⚠️ DCS places an Anchored track at the waypoint that has the Orbit task and ignores the task's `point`. If the Orbit task is on waypoint 1, the whole track will be one leg length too far upstream.
 
 ### Route Structure
 
@@ -142,7 +144,7 @@ Start the route at the start of the hot leg, with all tasks on the first waypoin
 ["route"] = {
     ["routeRelativeTOT"] = true,
     ["points"] = {
-        -- Waypoint 1: start of the hot leg, with Tanker/TACAN/Orbit tasks
+        -- Waypoint 1: start of the hot leg
         [1] = {
             ["alt"] = 6706,           -- 22,000 feet in meters
             ["type"] = "Turning Point",
@@ -157,7 +159,27 @@ Start the route at the start of the hot leg, with all tasks on the first waypoin
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- Tanker, TACAN, Frequency, Orbit, Unlimited Fuel tasks here
+                        -- Tanker, TACAN, Frequency, Unlimited Fuel tasks here
+                    },
+                },
+            },
+        },
+        -- Waypoint 2: the ARCP, at the end of the hot leg
+        [2] = {
+            ["alt"] = 6706,
+            ["type"] = "Turning Point",
+            ["action"] = "Turning Point",
+            ["x"] = -120000,
+            ["y"] = 550000,
+            ["speed"] = 154,
+            ["speed_locked"] = true,
+            ["ETA"] = 0,
+            ["ETA_locked"] = false,
+            ["task"] = {
+                ["id"] = "ComboTask",
+                ["params"] = {
+                    ["tasks"] = {
+                        -- Orbit task here
                     },
                 },
             },
@@ -168,15 +190,16 @@ Start the route at the start of the hot leg, with all tasks on the first waypoin
 
 ## Waypoint Tasks
 
-All tasks are assigned on the first waypoint using a `ComboTask` container. The order should be:
+Each waypoint's tasks are in a `ComboTask` container. The first waypoint has these tasks, in this order:
 
 | #   | Task               | Purpose                        |
 | --- | ------------------ | ------------------------------ |
 | 1   | `Tanker`           | Activates tanker functionality |
 | 2   | `ActivateBeacon`   | Enables TACAN beacon           |
 | 3   | `SetFrequency`     | Sets radio frequency           |
-| 4   | `Orbit`            | Defines the patrol pattern     |
-| 5   | `SetUnlimitedFuel` | Prevents fuel depletion        |
+| 4   | `SetUnlimitedFuel` | Prevents fuel depletion        |
+
+The second waypoint, at the ARCP, has only the `Orbit` task.
 
 ### Tanker Task
 
@@ -266,21 +289,21 @@ The `SetFrequency` command sets the radio frequency that players use to request 
 
 ### Orbit Task (Anchored)
 
-The orbit task defines the tanker's track. The Anchored pattern builds the track from one point. The track has two straight legs: the hot leg, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the return leg (the cold leg), flown the opposite way back to the start of the hot leg. `point` is the ARCP (Air Refueling Control Point), at the end of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored Pattern Geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
+The orbit task defines the tanker's track. The Anchored pattern builds the track from the position of the waypoint that has the task. The track has two straight legs: the hot leg, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the return leg (the cold leg), flown the opposite way back to the start of the hot leg. The waypoint is the ARCP (Air Refueling Control Point), at the end of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored Pattern Geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
 
 In the mission editor these are the Hot Leg Brg, Leg length, Width, and Clockwise fields of the Orbit task with the Anchored pattern.
 
-This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown north from waypoint 1 into the ARCP, with the return leg 10 nm to the west. In the mission file `x` is north and `y` is east.
+This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown north from waypoint 1 into the ARCP at waypoint 2, with the return leg 10 nm to the west. In the mission file `x` is north and `y` is east.
 
 ```lua
 {
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "Orbit",
-    ["number"] = 4,
+    ["number"] = 1,
     ["params"] = {
         ["pattern"] = "Anchored",
-        ["point"] = {                 -- ARCP: end of the hot leg, 80 km north of waypoint 1
+        ["point"] = {                 -- ARCP, same as waypoint 2
             ["x"] = -120000,
             ["y"] = 550000,
         },
@@ -294,7 +317,7 @@ This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown n
 },
 ```
 
-Set `point` to the ARCP, at the end of the hot leg. Putting the ARCP at the start of the intended hot leg is a common mistake: the whole track is then one leg length too far upstream.
+Set `point` to the waypoint's position, so the task shows where the track is. DCS does not read it for this pattern.
 
 #### Track Width
 
@@ -332,7 +355,7 @@ local legLength = math.sqrt((B.x - A.x) ^ 2 + (B.y - A.y) ^ 2)
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "Orbit",
-    ["number"] = 4,
+    ["number"] = 1,
     ["params"] = {
         ["pattern"] = "Race-Track",
         ["point"] = {
@@ -358,7 +381,7 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "WrappedAction",
-    ["number"] = 5,
+    ["number"] = 4,
     ["params"] = {
         ["action"] = {
             ["id"] = "SetUnlimitedFuel",
@@ -425,27 +448,8 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
             [4] = {
                 ["enabled"] = true,
                 ["auto"] = false,
-                ["id"] = "Orbit",
-                ["number"] = 4,
-                ["params"] = {
-                    ["pattern"] = "Anchored",
-                    ["point"] = {
-                        ["x"] = -120000,
-                        ["y"] = 550000,
-                    },
-                    ["hotLegDir"] = 0,
-                    ["legLength"] = 80000,
-                    ["width"] = 18520,
-                    ["clockWise"] = false,
-                    ["speed"] = 154,
-                    ["altitude"] = 6706,
-                },
-            },
-            [5] = {
-                ["enabled"] = true,
-                ["auto"] = false,
                 ["id"] = "WrappedAction",
-                ["number"] = 5,
+                ["number"] = 4,
                 ["params"] = {
                     ["action"] = {
                         ["id"] = "SetUnlimitedFuel",
@@ -621,27 +625,8 @@ The KC-130 flies at lower altitudes and speeds, which suits refueling helicopter
                             [4] = {
                                 ["enabled"] = true,
                                 ["auto"] = false,
-                                ["id"] = "Orbit",
-                                ["number"] = 4,
-                                ["params"] = {
-                                    ["pattern"] = "Anchored",
-                                    ["point"] = {             -- ARCP, 60 km north of waypoint 1
-                                        ["x"] = -100000,
-                                        ["y"] = 500000,
-                                    },
-                                    ["hotLegDir"] = 0,
-                                    ["legLength"] = 60000,
-                                    ["width"] = 14816,        -- 8 nm
-                                    ["clockWise"] = false,
-                                    ["speed"] = 154,
-                                    ["altitude"] = 5486,
-                                },
-                            },
-                            [5] = {
-                                ["enabled"] = true,
-                                ["auto"] = false,
                                 ["id"] = "WrappedAction",
-                                ["number"] = 5,
+                                ["number"] = 4,
                                 ["params"] = {
                                     ["action"] = {
                                         ["id"] = "SetUnlimitedFuel",
@@ -668,7 +653,27 @@ The KC-130 flies at lower altitudes and speeds, which suits refueling helicopter
                 ["task"] = {
                     ["id"] = "ComboTask",
                     ["params"] = {
-                        ["tasks"] = {},
+                        ["tasks"] = {
+                            [1] = {
+                                ["enabled"] = true,
+                                ["auto"] = false,
+                                ["id"] = "Orbit",
+                                ["number"] = 1,
+                                ["params"] = {
+                                    ["pattern"] = "Anchored",
+                                    ["point"] = {             -- ARCP, same as this waypoint
+                                        ["x"] = -100000,
+                                        ["y"] = 500000,
+                                    },
+                                    ["hotLegDir"] = 0,
+                                    ["legLength"] = 60000,
+                                    ["width"] = 14816,        -- 8 nm
+                                    ["clockWise"] = false,
+                                    ["speed"] = 154,
+                                    ["altitude"] = 5486,
+                                },
+                            },
+                        },
                     },
                 },
             },
@@ -833,27 +838,8 @@ The Ilyushin Il-78M provides aerial refueling capability for Russian and allied 
                             [4] = {
                                 ["enabled"] = true,
                                 ["auto"] = false,
-                                ["id"] = "Orbit",
-                                ["number"] = 4,
-                                ["params"] = {
-                                    ["pattern"] = "Anchored",
-                                    ["point"] = {             -- ARCP, 80 km north of waypoint 1
-                                        ["x"] = 180000,
-                                        ["y"] = 400000,
-                                    },
-                                    ["hotLegDir"] = 0,
-                                    ["legLength"] = 80000,
-                                    ["width"] = 18520,        -- 10 nm
-                                    ["clockWise"] = false,
-                                    ["speed"] = 154,
-                                    ["altitude"] = 7010,
-                                },
-                            },
-                            [5] = {
-                                ["enabled"] = true,
-                                ["auto"] = false,
                                 ["id"] = "WrappedAction",
-                                ["number"] = 5,
+                                ["number"] = 4,
                                 ["params"] = {
                                     ["action"] = {
                                         ["id"] = "SetUnlimitedFuel",
@@ -880,7 +866,27 @@ The Ilyushin Il-78M provides aerial refueling capability for Russian and allied 
                 ["task"] = {
                     ["id"] = "ComboTask",
                     ["params"] = {
-                        ["tasks"] = {},
+                        ["tasks"] = {
+                            [1] = {
+                                ["enabled"] = true,
+                                ["auto"] = false,
+                                ["id"] = "Orbit",
+                                ["number"] = 1,
+                                ["params"] = {
+                                    ["pattern"] = "Anchored",
+                                    ["point"] = {             -- ARCP, same as this waypoint
+                                        ["x"] = 180000,
+                                        ["y"] = 400000,
+                                    },
+                                    ["hotLegDir"] = 0,
+                                    ["legLength"] = 80000,
+                                    ["width"] = 18520,        -- 10 nm
+                                    ["clockWise"] = false,
+                                    ["speed"] = 154,
+                                    ["altitude"] = 7010,
+                                },
+                            },
+                        },
                     },
                 },
             },
@@ -964,11 +970,11 @@ Before finalizing the tanker setup, verify:
 - [ ] `SetUnlimitedFuel` is enabled to prevent fuel depletion
 - [ ] Orbit pattern is `Anchored` (or `Race-Track` as a fallback, never `Circle`)
 - [ ] Leg length is at least 30-50 nm (55-93 km)
-- [ ] `point` is the ARCP at the end of the hot leg, and `hotLegDir` is in radians
+- [ ] The Orbit task is on a waypoint at the ARCP, at the end of the hot leg, and `hotLegDir` is in radians
 - [ ] `width` is wide enough for shallow turns at the orbit speed (see [Track Width](#track-width))
 - [ ] Altitude is realistic for aircraft type (15,000-25,000 ft typical)
 - [ ] Speed is appropriate for aircraft and expected receivers (~275-350 kts for KC-135 with fast jets, ~180-250 kts when supporting slow aircraft like A-10, ~300 kts for KC-130, ~250 kts for S-3B)
-- [ ] Waypoint 1 altitude/speed matches Orbit task altitude/speed
+- [ ] Altitude and speed of both waypoints match the Orbit task
 - [ ] All `groupId` and `unitId` values are unique within the mission
 
 ## Troubleshooting
