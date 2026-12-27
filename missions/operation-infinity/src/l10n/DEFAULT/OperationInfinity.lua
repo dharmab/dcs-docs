@@ -1576,11 +1576,12 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         local groupName = aircraft.name
         -- The role's en-route task goes in the same ComboTask as the Orbit.
         -- With a bare Orbit pushed over the mission file route, a tanker did
-        -- not answer "Intent to refuel" (server test, 2026-12-12).
+        -- not answer "Intent to refuel" (server test, 2026-12-12). It is also
+        -- on the first waypoint so the aircraft does its job in transit.
         local roleTaskID = aircraft.tankerType and "Tanker" or "AWACS"
 
-        ---Replace the route with one that orbits, once the aircraft is
-        ---airborne. Called by timer.scheduleFunction.
+        ---Replace the route with one that flies to the ARCP and orbits, once
+        ---the aircraft is airborne. Called by timer.scheduleFunction.
         ---@return number? nextTime Time of the next check, or nil once the orbit is set
         local function checkAndSetOrbit()
             local grp = Group.getByName(groupName)
@@ -1606,6 +1607,23 @@ function OperationInfinity:activateSupportAircraft(regionKey)
                                     {
                                         x = pos.x,
                                         y = pos.z,
+                                        alt = orbitAltitude,
+                                        alt_type = "BARO",
+                                        type = "Turning Point",
+                                        action = "Turning Point",
+                                        speed = orbitSpeed,
+                                        speed_locked = true,
+                                        task = {
+                                            id = "ComboTask",
+                                            params = { tasks = { { id = roleTaskID, params = {} } } },
+                                        },
+                                    },
+                                    -- DCS anchors an Anchored orbit at the waypoint where
+                                    -- the task is assigned and ignores the Orbit's
+                                    -- `point`, so this waypoint must be at the ARCP
+                                    {
+                                        x = orbit.arcp.x,
+                                        y = orbit.arcp.y,
                                         alt = orbitAltitude,
                                         alt_type = "BARO",
                                         type = "Turning Point",

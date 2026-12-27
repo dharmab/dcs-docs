@@ -172,13 +172,13 @@ local orbit = {
 - `pattern` values:
   - `"Circle"` orbits around `point`.
   - `"Race-Track"` flies back and forth between `point` and `point2`, turning at each end.
-  - `"Anchored"` flies a fixed oval of set length and width hung off `point`, like an air refueling anchor or holding pattern.
-- `point` (Vec2): Center point for Circle, first leg endpoint for Race-Track, and the anchor point for Anchored. If omitted, the aircraft uses the current waypoint.
+  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint where the task is assigned, like an air refueling anchor or holding pattern.
+- `point` (Vec2): Center point for Circle, or first leg endpoint for Race-Track. If omitted, the aircraft uses the current waypoint. Ignored for Anchored.
 - `point2` (Vec2): Second point for Race-Track.
 - `speed` (number): Orbit speed in m/s. If omitted, about 1.5 times stall speed.
 - `altitude` (number): Orbit altitude in meters.
 - Anchored only:
-  - `hotLegDir` (number): Heading of the hot (inbound) leg in radians, flown toward `point`.
+  - `hotLegDir` (number): Heading of the hot (inbound) leg in radians, flown toward the anchor point.
   - `legLength` (number): Length of each straight leg in meters, not counting the turns.
   - `width` (number): Distance in meters between the hot leg and the return leg, which is also the diameter of the end turns. A narrower width means a steeper bank. See [Track Width](../../../recipes/tanker-setup.md#track-width).
   - `clockWise` (boolean): Turn right (clockwise) instead of left. Defaults to `false`.
@@ -187,13 +187,15 @@ local orbit = {
 
 An Anchored orbit is an oval with two straight legs joined by 180° turns:
 
-- **Hot leg** - The straight leg flown on `hotLegDir`, ending at `point`. The mission editor labels its heading "Hot Leg Brg". On a tanker track this is the leg receivers plan to join on. A holding pattern calls it the inbound leg.
+- **Hot leg** - The straight leg flown on `hotLegDir`, ending at the anchor point. The mission editor labels its heading "Hot Leg Brg". On a tanker track this is the leg receivers plan to join on. A holding pattern calls it the inbound leg.
 - **Return leg** - The parallel straight leg flown the opposite way, back to the start of the hot leg. It lies `width` meters to one side of the hot leg. A holding pattern calls it the outbound leg, and tanker crews call it the cold leg.
-- **ARCP** - The anchor point, `point`, at the end of the hot leg where the aircraft turns onto the return leg.
+- **ARCP** (Air Refueling Control Point) - The tanker term for the anchor point, at the end of the hot leg where the aircraft turns onto the return leg.
 
 DCS AI tankers refuel on either leg, so the hot leg only sets where the track sits and which way it faces.
 
-`point` is the anchor point, which tankers call the ARCP (Air Refueling Control Point). It sits at the **end** of the hot leg, not the start: the aircraft flies the hot leg on `hotLegDir`, reaches `point`, then turns onto the return leg. The oval extends behind `point`, opposite `hotLegDir`. This is the same layout as a holding pattern, where the holding fix is at the end of the inbound leg.[^anchored]
+> ⚠️ The anchor point is the waypoint where the Orbit task is assigned, not `point`. If the task is assigned at the aircraft's current position, the aircraft will orbit there.
+
+The anchor point is at the **end** of the hot leg, not the start: the aircraft flies the hot leg on `hotLegDir`, reaches the anchor point, then turns onto the return leg. The oval extends behind the anchor point, opposite `hotLegDir`. This is the same layout as a holding pattern, where the holding fix is at the end of the inbound leg.[^anchored]
 
 With `clockWise = false` the turns are to the left, so the return leg lies `width` meters to the left of the hot leg. With `clockWise = true` it lies to the right.
 
@@ -205,18 +207,18 @@ hotLegDir = 090° (east), clockWise = false, legLength = 50 nm, width = 20 nm
           ▼                                                 ▲   │ width
           │                                                 │   │ 20 nm
           ╰───────▶──────── hot leg (090°) ────────▶────────●   ┴
-                                                           ARCP (point)
+                                                           ARCP (waypoint)
           ├──────────────── legLength 50 nm ────────────────┤
 ```
 
-To put a tanker's hot leg on a given segment, place `point` at the downstream end of the segment and set `hotLegDir` to the segment's heading.
+To put a tanker's hot leg on a given segment, place the waypoint at the downstream end of the segment and set `hotLegDir` to the segment's heading. This route flies from the aircraft's current position `pos` to the ARCP and orbits there.
 
 ```lua
+local arcp = {x = 100000, y = 200000}       -- end of the hot leg
 local anchored = {
     id = 'Orbit',
     params = {
         pattern = 'Anchored',
-        point = {x = 100000, y = 200000},   -- ARCP: end of the hot leg
         speed = 220,
         altitude = 7620,
         hotLegDir = math.rad(90),            -- hot leg flown east into the ARCP
@@ -225,6 +227,33 @@ local anchored = {
         clockWise = false                    -- left turns, return leg to the north
     }
 }
+
+local function waypoint(position, tasks)
+    return {
+        x = position.x,
+        y = position.y,
+        alt = 7620,
+        alt_type = 'BARO',
+        type = 'Turning Point',
+        action = 'Turning Point',
+        speed = 220,
+        speed_locked = true,
+        task = {id = 'ComboTask', params = {tasks = tasks}}
+    }
+end
+
+local tanker = {id = 'Tanker', params = {}}
+Group.getByName('Texaco'):getController():setTask({
+    id = 'Mission',
+    params = {
+        route = {
+            points = {
+                waypoint(pos, {tanker}),
+                waypoint(arcp, {tanker, anchored})
+            }
+        }
+    }
+})
 ```
 
 [^anchored]: ED Forums, ["I Don't Understand the 'Anchored' Orbit"](https://forum.dcs.world/topic/372349-i-dont-understand-the-anchored-orbit/), with a mission editor screenshot of the Anchored fields (Hot Leg Brg, Leg length, Width, Clockwise) and the resulting pattern on the F10 map.

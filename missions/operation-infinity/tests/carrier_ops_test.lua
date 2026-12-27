@@ -146,11 +146,14 @@ local function rightOf(p, origin, course)
     return -(p.x - origin.x) * math.sin(course) + (p.y - origin.y) * math.cos(course)
 end
 
+-- Orbit parameters of the recovery tanker's last route, and the waypoint where the Orbit is assigned
 local function lastOrbit(env)
     local tasks = env.groupsByName[CarrierOps.config.recoveryTanker.groupName].tasks
-    for _, task in ipairs(tasks[#tasks].params.route.points[1].task.params.tasks) do
-        if task.id == "Orbit" then
-            return task.params
+    for _, point in ipairs(tasks[#tasks].params.route.points) do
+        for _, task in ipairs(point.task.params.tasks) do
+            if task.id == "Orbit" then
+                return task.params, point
+            end
         end
     end
 end
@@ -168,8 +171,11 @@ h.test("recovery tanker anchors beside the into-wind leg, turning toward shore",
     h.ok(not env.logHasEvent("tanker track over land"), "track fell back to the carrier's leg")
 
     local cfg = CarrierOps.config.recoveryTanker
-    local orbit = lastOrbit(env)
+    local orbit, waypoint = lastOrbit(env)
     h.eq(orbit.pattern, "Anchored")
+    -- DCS anchors the orbit at the waypoint, not at the Orbit's point
+    h.near(waypoint.x, orbit.point.x, 1, "orbit waypoint x")
+    h.near(waypoint.y, orbit.point.y, 1, "orbit waypoint y")
     local course = CarrierOps.state.legCourse
     h.ok(angleBetween(orbit.hotLegDir, course) < 0.001, "hot leg not along the carrier's course")
     h.near(orbit.width, 2 * cfg.speed ^ 2 / (9.81 * math.tan(cfg.bank)), 1, "track width is not the turn diameter")

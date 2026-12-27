@@ -609,7 +609,7 @@ end)
 
 h.test("support aircraft activate with unlimited fuel and orbit once airborne", function()
     local env = h.load()
-    h.generate(env, "Normal", "45", "northwest")
+    h.generate(env, "Normal", "180", "northeast")
     for _, aircraft in ipairs(OperationInfinity.config.supportAircraft) do
         local g = env.groupsByName[aircraft.name]
         h.ok(g, "no group " .. aircraft.name)
@@ -618,14 +618,23 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
         g.units[1].inAir = true
     end
     env.advance(60)
-    for _, aircraft in ipairs(OperationInfinity.config.supportAircraft) do
+    for i, aircraft in ipairs(OperationInfinity.config.supportAircraft) do
         local g = env.groupsByName[aircraft.name]
         local mission = g.tasks[#g.tasks]
         h.eq(mission and mission.id, "Mission", aircraft.name .. " route")
-        local tasks = mission.params.route.points[1].task.params.tasks
+        local points = mission.params.route.points
+        local roleTaskID = aircraft.tankerType and "Tanker" or "AWACS"
+        h.eq(#points, 2, aircraft.name .. " waypoints")
+        h.eq(#points[1].task.params.tasks, 1, aircraft.name .. " tasks in transit")
+        h.eq(points[1].task.params.tasks[1].id, roleTaskID, aircraft.name .. " role task in transit")
+        -- DCS anchors the orbit at the waypoint, not at the Orbit's point
+        local arcp = OperationInfinity:getSupportOrbit("northeast", i).arcp
+        h.near(points[2].x, arcp.x, 1, aircraft.name .. " orbit waypoint x")
+        h.near(points[2].y, arcp.y, 1, aircraft.name .. " orbit waypoint y")
+        local tasks = points[2].task.params.tasks
         -- The role task rides with the Orbit; a bare pushed Orbit left the
         -- tanker silent to "Intent to refuel"
-        h.eq(tasks[1].id, aircraft.tankerType and "Tanker" or "AWACS", aircraft.name .. " role task")
+        h.eq(tasks[1].id, roleTaskID, aircraft.name .. " role task")
         if aircraft.tankerType then
             h.eq(g.commands[#g.commands].id, "ActivateBeacon", aircraft.name .. " TACAN re-issued")
         end
