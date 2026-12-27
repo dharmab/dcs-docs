@@ -146,7 +146,7 @@ local function rightOf(p, origin, course)
     return -(p.x - origin.x) * math.sin(course) + (p.y - origin.y) * math.cos(course)
 end
 
--- Orbit parameters of the recovery tanker's last route, and the waypoint that has the Orbit
+-- Orbit parameters of the recovery tanker's last route, and the waypoint where the Orbit is assigned
 local function lastOrbit(env)
     local tasks = env.groupsByName[CarrierOps.config.recoveryTanker.groupName].tasks
     for _, point in ipairs(tasks[#tasks].params.route.points) do

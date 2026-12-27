@@ -46,7 +46,7 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 
 | Pattern                | Use                                                                                                                                                                                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anchored (recommended) | One waypoint, the ARCP, at the end of the hot leg, plus the hot leg heading, leg length, width, and turn direction. See [Orbit Task (Anchored)](#orbit-task-anchored).                                                                      |
+| Anchored (recommended) | Flies straight legs of a set heading, length, width, and turn direction. The hot leg ends at the waypoint where the Orbit task is assigned. See [Orbit Task (Anchored)](#orbit-task-anchored).                                              |
 | Race-Track             | Also flies straight legs between two points, but the AI picks the turn direction and how wide the turns are, so a turn can swing over land, into other traffic, or toward a carrier. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
 | Circle                 | Do not use for tankers. Receivers have to refuel in a constant turn.                                                                                                                                                                        |
 
@@ -134,9 +134,9 @@ The following example creates a KC-135 tanker on an anchored track at 22,000 fee
 
 ## Route Configuration
 
-Use two waypoints. Waypoint 1 is the start of the hot leg and has the tanker, beacon, radio, and fuel tasks. Waypoint 2 is the ARCP at the end of the hot leg and has the Orbit task.
+The route has two waypoints. Waypoint 1 is where the tanker spawns. The tanker, beacon, radio, and fuel tasks are assigned there. Waypoint 2 is the ARCP (Air Refueling Control Point), where the hot leg ends. The Orbit task is assigned there. In this example, waypoint 1 is at the start of the hot leg, so the tanker flies the hot leg first.
 
-> ⚠️ DCS places an Anchored track at the waypoint that has the Orbit task and ignores the task's `point`. If the Orbit task is on waypoint 1, the whole track will be one leg length too far upstream.
+> ⚠️ DCS places an Anchored track at the waypoint where the Orbit task is assigned and ignores the task's `point`. If the Orbit task is assigned at waypoint 1, the whole track will be one leg length too far upstream.
 
 ### Route Structure
 
@@ -190,7 +190,7 @@ Use two waypoints. Waypoint 1 is the start of the hot leg and has the tanker, be
 
 ## Waypoint Tasks
 
-Each waypoint's tasks are in a `ComboTask` container. The first waypoint has these tasks, in this order:
+Each waypoint's tasks are in a `ComboTask` container. Assign these tasks at the first waypoint, in this order:
 
 | #   | Task               | Purpose                        |
 | --- | ------------------ | ------------------------------ |
@@ -199,7 +199,7 @@ Each waypoint's tasks are in a `ComboTask` container. The first waypoint has the
 | 3   | `SetFrequency`     | Sets radio frequency           |
 | 4   | `SetUnlimitedFuel` | Prevents fuel depletion        |
 
-The second waypoint, at the ARCP, has only the `Orbit` task.
+Assign only the `Orbit` task at the second waypoint, which is the ARCP.
 
 ### Tanker Task
 
@@ -289,7 +289,7 @@ The `SetFrequency` command sets the radio frequency that players use to request 
 
 ### Orbit Task (Anchored)
 
-The orbit task defines the tanker's track. The Anchored pattern builds the track from the position of the waypoint that has the task. The track has two straight legs: the hot leg, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the return leg (the cold leg), flown the opposite way back to the start of the hot leg. The waypoint is the ARCP (Air Refueling Control Point), at the end of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored Pattern Geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
+The orbit task defines the tanker's track. The Anchored pattern builds the track from the position of the waypoint where the task is assigned. The track has two straight legs: the hot leg, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the return leg (the cold leg), flown the opposite way back to the start of the hot leg. The waypoint is the ARCP (Air Refueling Control Point), at the end of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored Pattern Geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
 
 In the mission editor these are the Hot Leg Brg, Leg length, Width, and Clockwise fields of the Orbit task with the Anchored pattern.
 
@@ -316,8 +316,6 @@ This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown n
     },
 },
 ```
-
-Set `point` to the waypoint's position, so the task shows where the track is. DCS does not read it for this pattern.
 
 #### Track Width
 
@@ -970,11 +968,14 @@ Before finalizing the tanker setup, verify:
 - [ ] `SetUnlimitedFuel` is enabled to prevent fuel depletion
 - [ ] Orbit pattern is `Anchored` (or `Race-Track` as a fallback, never `Circle`)
 - [ ] Leg length is at least 30-50 nm (55-93 km)
-- [ ] The Orbit task is on a waypoint at the ARCP, at the end of the hot leg, and `hotLegDir` is in radians
+- [ ] Waypoint 2 is at the ARCP, where the hot leg ends
+- [ ] The Orbit task is assigned at waypoint 2, not waypoint 1
+- [ ] `hotLegDir` is in radians
 - [ ] `width` is wide enough for shallow turns at the orbit speed (see [Track Width](#track-width))
 - [ ] Altitude is realistic for aircraft type (15,000-25,000 ft typical)
 - [ ] Speed is appropriate for aircraft and expected receivers (~275-350 kts for KC-135 with fast jets, ~180-250 kts when supporting slow aircraft like A-10, ~300 kts for KC-130, ~250 kts for S-3B)
-- [ ] Altitude and speed of both waypoints match the Orbit task
+- [ ] The altitude of both waypoints matches the Orbit task's `altitude`
+- [ ] The speed of both waypoints matches the Orbit task's `speed`
 - [ ] All `groupId` and `unitId` values are unique within the mission
 
 ## Troubleshooting

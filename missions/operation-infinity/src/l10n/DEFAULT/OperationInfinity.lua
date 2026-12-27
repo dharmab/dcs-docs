@@ -1618,9 +1618,9 @@ function OperationInfinity:activateSupportAircraft(regionKey)
                                             params = { tasks = { { id = roleTaskID, params = {} } } },
                                         },
                                     },
-                                    -- DCS anchors an Anchored orbit at the waypoint that
-                                    -- has the task and ignores the Orbit's `point`, so
-                                    -- this waypoint has to be at the ARCP
+                                    -- DCS anchors an Anchored orbit at the waypoint where
+                                    -- the task is assigned and ignores the Orbit's
+                                    -- `point`, so this waypoint must be at the ARCP
                                     {
                                         x = orbit.arcp.x,
                                         y = orbit.arcp.y,

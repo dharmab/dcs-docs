@@ -844,9 +844,9 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
                             params = { tasks = { { id = "Tanker", params = {} } } },
                         },
                     },
-                    -- DCS anchors an Anchored orbit at the waypoint that has the
-                    -- task and ignores the Orbit's `point`, so this waypoint has
-                    -- to be at the ARCP
+                    -- DCS anchors an Anchored orbit at the waypoint where the task
+                    -- is assigned and ignores the Orbit's `point`, so this
+                    -- waypoint must be at the ARCP
                     {
                         x = track.arcp.x,
                         y = track.arcp.y,

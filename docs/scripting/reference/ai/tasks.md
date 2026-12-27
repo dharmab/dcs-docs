@@ -172,8 +172,8 @@ local orbit = {
 - `pattern` values:
   - `"Circle"` orbits around `point`.
   - `"Race-Track"` flies back and forth between `point` and `point2`, turning at each end.
-  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint that has the task, like an air refueling anchor or holding pattern.
-- `point` (Vec2): Center point for Circle, or first leg endpoint for Race-Track. If omitted, the aircraft uses the current waypoint. Anchored ignores it and uses the waypoint that has the task.
+  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint where the task is assigned, like an air refueling anchor or holding pattern.
+- `point` (Vec2): Center point for Circle, or first leg endpoint for Race-Track. If omitted, the aircraft uses the current waypoint. Ignored for Anchored.
 - `point2` (Vec2): Second point for Race-Track.
 - `speed` (number): Orbit speed in m/s. If omitted, about 1.5 times stall speed.
 - `altitude` (number): Orbit altitude in meters.
@@ -193,11 +193,7 @@ An Anchored orbit is an oval with two straight legs joined by 180° turns:
 
 DCS AI tankers refuel on either leg, so the hot leg only sets where the track sits and which way it faces.
 
-The anchor point is the position of the waypoint that has the Orbit task.
-
-> ⚠️ DCS ignores `point` in an Anchored orbit. Put the task on a waypoint at the ARCP. If the task is on a waypoint at the aircraft's current position, the aircraft will orbit there instead.
-
-This was observed in a Tacview recording from DCS 2.9.34. Five aircraft had the task on a waypoint at their own position and a `point` elsewhere, and every hot leg ended at the waypoint.
+> ⚠️ The anchor point is the waypoint where the Orbit task is assigned, not `point`. If the task is assigned at the aircraft's current position, the aircraft will orbit there.
 
 The anchor point is at the **end** of the hot leg, not the start: the aircraft flies the hot leg on `hotLegDir`, reaches the anchor point, then turns onto the return leg. The oval extends behind the anchor point, opposite `hotLegDir`. This is the same layout as a holding pattern, where the holding fix is at the end of the inbound leg.[^anchored]
 
@@ -215,7 +211,7 @@ hotLegDir = 090° (east), clockWise = false, legLength = 50 nm, width = 20 nm
           ├──────────────── legLength 50 nm ────────────────┤
 ```
 
-To put a tanker's hot leg on a given segment, place the waypoint at the downstream end of the segment and set `hotLegDir` to the segment's heading. This route flies from the aircraft's current position `pos` to the ARCP and orbits there. `point` is set to the same position for readers of the script.
+To put a tanker's hot leg on a given segment, place the waypoint at the downstream end of the segment and set `hotLegDir` to the segment's heading. This route flies from the aircraft's current position `pos` to the ARCP and orbits there.
 
 ```lua
 local arcp = {x = 100000, y = 200000}       -- end of the hot leg
@@ -223,7 +219,6 @@ local anchored = {
     id = 'Orbit',
     params = {
         pattern = 'Anchored',
-        point = arcp,
         speed = 220,
         altitude = 7620,
         hotLegDir = math.rad(90),            -- hot leg flown east into the ARCP
