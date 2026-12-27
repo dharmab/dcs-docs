@@ -59,29 +59,29 @@ OperationInfinity.config = {
     ---@type table<string, DifficultySettings>
     difficulties = {
         TrainingAirToGround = {
-            label = "Training (Air-to-Ground)",
-            description = "ground targets hold fire, no interceptors",
+            label = "Training (A2G)",
+            description = "Ground targets hold fire. Interceptors do not spawn.",
             groundHoldsFire = true,
             interceptors = "none",
             veryHardSAMs = false,
         },
         TrainingAirToAir = {
-            label = "Training (Air-to-Air)",
-            description = "ground targets and interceptors hold fire",
+            label = "Training (A2A)",
+            description = "Ground targets hold fire. Interceptors spawn but hold fire.",
             groundHoldsFire = true,
             interceptors = "holdFire",
             veryHardSAMs = false,
         },
         Normal = {
             label = "Normal",
-            description = "enemies shoot back, no very hard SAMs",
+            description = "Enemies are active. Certain long-range SAMs are disabled.",
             groundHoldsFire = false,
             interceptors = "engage",
             veryHardSAMs = false,
         },
         Hard = {
             label = "Hard",
-            description = "Normal with very hard SAMs",
+            description = "Enemies are active. All SAMs are enabled.",
             groundHoldsFire = false,
             interceptors = "engage",
             veryHardSAMs = true,

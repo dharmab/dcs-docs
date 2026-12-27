@@ -97,12 +97,12 @@ Controllers in SRS External AWACS Mode (EAM) get radios set to the C2, ATC, Stri
 
 The difficulty sets which enemies shoot back.
 
-| Difficulty               | Ground Targets and Air Defenses | Interceptors          | Very Hard SAMs |
-| ------------------------ | ------------------------------- | --------------------- | -------------- |
-| Training (Air-to-Ground) | Hold fire                       | None                  | Replaced       |
-| Training (Air-to-Air)    | Hold fire                       | Launch, but hold fire | Replaced       |
-| Normal                   | Shoot                           | Shoot                 | Replaced       |
-| Hard                     | Shoot                           | Shoot                 | Present        |
+| Difficulty     | Ground Targets and Air Defenses | Interceptors          | Very Hard SAMs |
+| -------------- | ------------------------------- | --------------------- | -------------- |
+| Training (A2G) | Hold fire                       | None                  | Replaced       |
+| Training (A2A) | Hold fire                       | Launch, but hold fire | Replaced       |
+| Normal         | Shoot                           | Shoot                 | Replaced       |
+| Hard           | Shoot                           | Shoot                 | Present        |
 
 A very hard SAM has a long range, and most players can fly neither above its maximum altitude nor below its radar. The SA-10 and SA-11 are very hard SAMs. On every difficulty except Hard, an SA-2 replaces each SA-10, and an SA-6 replaces each SA-11.
 
