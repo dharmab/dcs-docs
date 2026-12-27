@@ -180,7 +180,7 @@ h.test("player on the ground does not draw interceptors", function()
     h.eq(#interceptorGroups(env), 0)
 end)
 
-h.test("Training (Air-to-Ground) never spawns interceptors", function()
+h.test("Training (A2G) never spawns interceptors", function()
     local env = h.load()
     h.generate(env, "TrainingAirToGround", "45", "northwest")
     local target = OperationInfinity.state.battlefield.targetAerodromes[1]
@@ -457,7 +457,7 @@ h.test("interceptors that hold fire launch with weapons hold", function()
     h.eq(rulesOfEngagement(g), AI.Option.Air.val.ROE.WEAPON_HOLD)
 end)
 
-h.test("only Training (Air-to-Air) interceptors hold fire", function()
+h.test("only Training (A2A) interceptors hold fire", function()
     for difficulty, holdFire in pairs({ TrainingAirToAir = true, Normal = false, Hard = false }) do
         local env = h.load()
         h.generate(env, difficulty, "45", "northwest")

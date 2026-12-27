@@ -17,9 +17,8 @@
 -- launch if an intruder is near it or would fly near it in that time, so
 -- interceptors do not take off right under a player.
 --
--- The era decides the aircraft types and their missiles. Training
--- (Air-to-Ground) has no interceptors. On Training (Air-to-Air), interceptors
--- launch but hold fire.
+-- The era decides the aircraft types and their missiles. Training (A2G) has no
+-- interceptors. On Training (A2A), interceptors launch but hold fire.
 --
 -- The maximum number of airborne interceptors scales with the number of
 -- players, weighted by aircraft role. Air superiority fighters have the
