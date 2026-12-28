@@ -179,6 +179,25 @@ h.test("only Post Cold War Su-27s carry jammer pods", function()
     end
 end)
 
+h.test("a flight shares one livery of its aircraft type", function()
+    local env = setup()
+    local mozdok = airfield("Mozdok")
+    local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    AirIntercept.state.era = "Eighties"
+    for aircraftType, liveries in pairs({
+        ["MiG-23MLD"] = UnitTemplates.FighterLiveries["MiG-23MLD"],
+        ["M-2000C"] = UnitTemplates.FighterLiveries["M-2000C"],
+        ["F-16A"] = { "default" },
+    }) do
+        UnitTemplates.Fighters.Eighties.longRangeTypes = { aircraftType }
+        local groupData = AirIntercept:createInterceptorGroup(mozdok, 2, player.object, "longRange")
+        assert(groupData, aircraftType .. " group was not created")
+        local liveryID = groupData.units[1].livery_id
+        h.ok(contains(liveries, liveryID), aircraftType .. " has livery " .. tostring(liveryID))
+        h.eq(groupData.units[2].livery_id, liveryID)
+    end
+end)
+
 h.test("airborne player in a zone draws interceptors", function()
     local env = setup()
     local mozdok = airfield("Mozdok")

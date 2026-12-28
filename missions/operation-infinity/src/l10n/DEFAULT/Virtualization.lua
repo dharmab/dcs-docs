@@ -223,6 +223,7 @@ function Virtualization:buildGroupData(vGroup)
                 unitId = unitID,
                 name = vUnit.name,
                 type = vUnit.type,
+                livery_id = UnitTemplates.GroundLiveries[vUnit.type],
                 skill = vUnit.skill or "Average",
                 x = vUnit.x,
                 y = vUnit.y,

@@ -230,6 +230,10 @@ def replace_patriots(mission: LuaDict, site: BatterySite) -> None:
             dy = ahead * math.sin(heading) + right * math.cos(heading)
             unit["name"] = f"{battery['name']} {name}"
             unit["type"] = unit_type
+            # The Avenger has no green livery
+            unit.pop("livery_id", None)
+            if unit_type.startswith("NASAMS"):
+                unit["livery_id"] = "summer"
             unit["x"] = round(site["x"] + dx, 2)
             unit["y"] = round(site["y"] + dy, 2)
             unit["heading"] = round(heading, 4)
