@@ -13,10 +13,10 @@
 -- airfield is open, the front airfield makes a last stand and launches both
 -- roles.
 --
--- Players flying toward an airfield draw a wave before they reach the
--- intercept zone, so that it meets them on the way in. This wave has one
--- interceptor per player in the package, up to 4, and launches only when no
--- players are in the zone and no interceptors are active.
+-- Two or more players flying toward an airfield draw a wave before they reach
+-- the intercept zone, so that it meets them on the way in. The number of
+-- interceptors is random, and larger packages tend to draw more. The wave
+-- launches only when no players are in the zone and no interceptors are active.
 --
 -- Interceptors take minutes to start, taxi, and take off. An airfield does not
 -- launch if an intruder is near it or would fly near it in that time, so
@@ -198,6 +198,17 @@ AirIntercept.config = {
     -- one to enter the zone. The wave was sized for that player alone, and its
     -- single fighter was shot down before any other interceptors arrived.
     raidRadius = 40 * Measure.nauticalMile,
+    -- Interceptors in the wave against a raid, by number of players. Each list
+    -- entry is equally likely, and larger raids use the last list. This wave
+    -- is in addition to the waves in the zone, which playtests found hard
+    -- enough for one or two players. Do not mix 0 with other sizes: a raid
+    -- that draws 0 draws again at the next check.
+    raidResponseSizes = {
+        { 0 },
+        { 1, 1, 2 },
+        { 2, 2, 3, 4 },
+        { 2, 3, 4, 4 },
+    },
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
@@ -380,14 +391,9 @@ end
 
 ---Get the multiplier for cooldowns and slot delays. A lone intruder gets the
 ---largest, and small groups of players get a larger one than large groups.
----While the zone is empty, a raid of one player counts as a lone intruder.
 ---@return number
 function AirIntercept:cooldownScale()
-    local intruderCount = #self:findZoneIntruders()
-    if intruderCount == 0 then
-        intruderCount = #self:findRaid()
-    end
-    if intruderCount == 1 then
+    if #self:findZoneIntruders() == 1 then
         return self.config.loneIntruderCooldownScale
     end
     if self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
@@ -420,15 +426,14 @@ function AirIntercept:calculateResponseSize(intruderCount)
     return RESPONSE_SIZE_BY_INTRUDERS[intruderCount] or MAX_FLIGHT_SIZE
 end
 
----Get the number of interceptors in a wave against a raid. Larger than
----`AirIntercept:calculateResponseSize`, because the raid draws one wave on its
----way in, and later waves are sized for the players in the zone.
+---Draw a random number of interceptors for a wave against a raid from
+---`config.raidResponseSizes`.
 ---@param raidSize integer Players in the raid
----@return integer flightSize One per player, at most MAX_FLIGHT_SIZE
-function AirIntercept:calculateRaidResponseSize(raidSize)
-    local MAX_FLIGHT_SIZE = 4
-
-    return math.min(raidSize, MAX_FLIGHT_SIZE)
+---@return integer flightSize 0 for a lone player
+function AirIntercept:drawRaidResponseSize(raidSize)
+    local sizesByRaidSize = self.config.raidResponseSizes
+    local sizes = sizesByRaidSize[math.min(raidSize, #sizesByRaidSize)]
+    return sizes[math.random(#sizes)]
 end
 
 ---Read an airbase's ID and reference point. The takeoff waypoint is placed on
@@ -1552,7 +1557,11 @@ function AirIntercept:launchAgainstRaid()
         })
         return
     end
-    local responseSize = self:calculateRaidResponseSize(#raid)
+    local responseSize = self:drawRaidResponseSize(#raid)
+    if responseSize == 0 then
+        log.debug("raid skipped", { reason = "raidTooSmall", airfield = front.name, raidSize = #raid })
+        return
+    end
     log.info("raid detected", {
         airfield = front.name,
         raidSize = #raid,
