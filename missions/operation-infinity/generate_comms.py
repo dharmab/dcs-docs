@@ -29,7 +29,7 @@ Outputs:
 
 Channel lists in comms.json name frequencies. An item "@name" inserts the
 channel list of that name, and "@home" inserts the home block of the
-template's base: "carrier" for templates named "... Stennis Template",
+template's base: "carrier" for templates named "... Stennis",
 "shore" for other templates. Presets after the end of a list keep their
 values in the mission.
 
@@ -71,8 +71,8 @@ HZ_PER_MHZ = 1_000_000
 MODULATIONS = {"AM": 0, "FM": 1}  # DCS modulation enum
 MIN_COLUMN_WIDTH = 3  # the repo's Markdown formatter pads table columns to this
 GROUP_CATEGORIES = ("plane", "helicopter", "vehicle", "ship")
-CARRIER_SUFFIX = " Stennis Template"
-TEMPLATE_SUFFIX = " Template"
+TEMPLATE_PREFIX = "SELECT DYNAMIC ABOVE - "
+CARRIER_SUFFIX = " Stennis"
 PRIMARY_FIRST = "Strike"  # the primary radio is the one with Strike on channel 1
 # TACAN X channels 1-63 start at 962 MHz, 64-126 at 1151 MHz
 TACAN_X_LOW_BASE_MHZ = 962
@@ -302,7 +302,7 @@ def mission_groups(root: TableNode) -> dict[str, TableNode]:
 def templates(groups: dict[str, TableNode]) -> list[Template]:
     result = []
     for name, group in groups.items():
-        if not name.endswith(TEMPLATE_SUFFIX):
+        if not name.startswith(TEMPLATE_PREFIX):
             continue
         base = "carrier" if name.endswith(CARRIER_SUFFIX) else "shore"
         unit = group.table("units").table(1)

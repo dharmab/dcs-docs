@@ -146,7 +146,7 @@ A template group has `dynSpawnTemplate = true` at the group level. `lateActivati
     ["dynSpawnTemplate"] = true,  -- Marks this as a dynamic spawn template
     ["lateActivation"] = true,    -- Keeps the template aircraft from spawning
     ["groupId"] = 1,
-    ["name"] = "F-4E Template",
+    ["name"] = "SELECT DYNAMIC ABOVE - F-4E",
     ["task"] = "CAP",
     ["modulation"] = 0,
     ["communication"] = true,
@@ -157,7 +157,7 @@ A template group has `dynSpawnTemplate = true` at the group level. `lateActivati
     ["units"] = {
         [1] = {
             ["unitId"] = 1,
-            ["name"] = "Aerial-1-1",
+            ["name"] = "SELECT DYNAMIC ABOVE - F-4E-1",
             ["type"] = "F-4E-45MC",
             ["skill"] = "Client",
             ["x"] = -7178.9565429688,
@@ -228,7 +228,7 @@ A template group has `dynSpawnTemplate = true` at the group level. `lateActivati
 
 - Dynamic spawn works only in multiplayer.
 - Supercarrier module behavior is unverified (older notes claim dynamic spawn does not work on it). Carriers in general are supported. See [Enabling Dynamic Spawn on a Ship](#enabling-dynamic-spawn-on-a-ship).
-- Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. This is the intended result, because it encourages players to use dynamic slots.
+- Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. This is the intended result, because it encourages players to use dynamic slots. Give the group and unit names that direct players to the dynamic slots, such as `SELECT DYNAMIC ABOVE - F-4E`.
 - To give an aircraft type custom waypoints or radio presets, give it its own template. A forum thread reports that dynamic spawn can replace the template's radio presets with the aircraft's default frequencies.[^dynspawn-radio]
 - Hot start requires `allowHotStart = true` in the warehouse configuration. Without it, only cold start is available.
 
