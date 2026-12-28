@@ -260,46 +260,30 @@ local function traceback(err)
     return runnerFrames and trace:sub(1, runnerFrames - 1) or trace
 end
 
----Run the tests in each file and exit non-zero on failure. Prints one line per
----file, then the details of every failed test.
+---Run one worker's share of the tests in each file. run.py starts several
+---workers, each with its own Lua interpreter, and prints their results.
+---
+---Tests are dealt to the workers in turn, because most of the run time is in
+---one file. Every worker must therefore register the same tests in the same order.
 ---@param files string[] Test file paths
-function Harness.run(files)
-    -- Show each file name while its tests run, even when output is piped
-    io.stdout:setvbuf("no")
-
-    local passed = 0
-    local failures = {}
-    local runStart = os.clock()
+---@param worker integer 1 to `workerCount`
+---@param workerCount integer
+---@param reportTest fun(file: string, name: string, seconds: number, err: string?) Called after each test. `err` is nil if it passed.
+function Harness.run(files, worker, workerCount, reportTest)
+    local testCount = 0
     for _, path in ipairs(files) do
-        local file = path:match("([^/]+)$")
-        io.write(string.format("%-28s", file))
-        local fileStart = os.clock()
         tests = {}
         dofile(path)
-
-        local fileFailed = 0
         for _, t in ipairs(tests) do
-            local ok, err = xpcall(t.fn, traceback)
-            if ok then
-                passed = passed + 1
-            else
-                fileFailed = fileFailed + 1
-                failures[#failures + 1] = { file = file, name = t.name, err = err }
+            testCount = testCount + 1
+            local isOwnTest = testCount % workerCount == worker - 1
+            if isOwnTest then
+                local start = os.clock()
+                local ok, err = xpcall(t.fn, traceback)
+                reportTest(path:match("([^/]+)$"), t.name, os.clock() - start, not ok and err or nil)
             end
         end
-
-        local failedText = fileFailed > 0 and string.format(", %d FAILED", fileFailed) or ""
-        local seconds = os.clock() - fileStart
-        io.write(string.format("%4d passed%s (%.1fs)\n", #tests - fileFailed, failedText, seconds))
     end
-
-    for _, failure in ipairs(failures) do
-        io.write("\nFAIL ", failure.file, ": ", failure.name, "\n", failure.err, "\n")
-    end
-
-    io.write(string.format("\n%d passed, %d failed (%.1fs)\n", passed, #failures, os.clock() - runStart))
-    resetGlobals()
-    os.exit(#failures == 0 and 0 or 1)
 end
 
 return Harness
