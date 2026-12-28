@@ -108,6 +108,12 @@ AirIntercept = {}
 ---@field duration number Seconds
 ---@field scale number `AirIntercept:cooldownScale()` that duration includes
 
+---The size drawn for the wave against a raid.
+---@class InterceptRaidDraw
+---@field raidSize integer Players in the raid when the size was drawn
+---@field responseSize integer
+---@field expires number Mission time
+
 ---An interceptor group with units that have not died, landed, or been removed.
 ---@class InterceptGroup
 ---@field airfieldName string
@@ -201,14 +207,17 @@ AirIntercept.config = {
     -- Interceptors in the wave against a raid, by number of players. Each list
     -- entry is equally likely, and larger raids use the last list. This wave
     -- is in addition to the waves in the zone, which playtests found hard
-    -- enough for one or two players. Do not mix 0 with other sizes: a raid
-    -- that draws 0 draws again at the next check.
+    -- enough for one or two players.
     raidResponseSizes = {
         { 0 },
-        { 1, 1, 2 },
+        { 0, 1, 1, 2 },
         { 2, 2, 3, 4 },
         { 2, 3, 4, 4 },
     },
+    -- Seconds that a drawn size is kept. Otherwise, a raid that drew 0 would
+    -- draw again at every check until it drew a wave. Longer than a slow
+    -- aircraft takes to fly from the raid range to the zone.
+    raidDrawDuration = 20 * Measure.minute,
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
@@ -266,6 +275,8 @@ AirIntercept.state = {
     ---Meters from an airfield at which inbound players draw a wave before they
     ---enter the zone; 0 to wait until they enter it
     raidRange = 0,
+    ---@type InterceptRaidDraw?
+    raidDraw = nil,
     ---Airfields that launch interceptors, set by `AirIntercept:enable`
     ---@type InterceptAirfield[]
     airfields = {},
@@ -426,14 +437,29 @@ function AirIntercept:calculateResponseSize(intruderCount)
     return RESPONSE_SIZE_BY_INTRUDERS[intruderCount] or MAX_FLIGHT_SIZE
 end
 
----Draw a random number of interceptors for a wave against a raid from
----`config.raidResponseSizes`.
+---Get the number of interceptors in a wave against a raid, drawn at random
+---from `config.raidResponseSizes`. The draw is kept for
+---`config.raidDrawDuration`, or until more players join the raid.
 ---@param raidSize integer Players in the raid
----@return integer flightSize 0 for a lone player
-function AirIntercept:drawRaidResponseSize(raidSize)
+---@return integer flightSize 0 if the raid draws no wave
+function AirIntercept:raidResponseSize(raidSize)
+    local now = timer.getTime()
+    local draw = self.state.raidDraw
+    local canReuseDraw = draw and now < draw.expires and raidSize <= draw.raidSize
+    if draw and canReuseDraw then
+        return draw.responseSize
+    end
+
     local sizesByRaidSize = self.config.raidResponseSizes
     local sizes = sizesByRaidSize[math.min(raidSize, #sizesByRaidSize)]
-    return sizes[math.random(#sizes)]
+    local responseSize = sizes[math.random(#sizes)]
+    self.state.raidDraw = {
+        raidSize = raidSize,
+        responseSize = responseSize,
+        expires = now + self.config.raidDrawDuration,
+    }
+    log.info("raid response drawn", { raidSize = raidSize, responseSize = responseSize })
+    return responseSize
 end
 
 ---Read an airbase's ID and reference point. The takeoff waypoint is placed on
@@ -1557,9 +1583,9 @@ function AirIntercept:launchAgainstRaid()
         })
         return
     end
-    local responseSize = self:drawRaidResponseSize(#raid)
+    local responseSize = self:raidResponseSize(#raid)
     if responseSize == 0 then
-        log.debug("raid skipped", { reason = "raidTooSmall", airfield = front.name, raidSize = #raid })
+        log.debug("raid skipped", { reason = "drewNoInterceptors", airfield = front.name, raidSize = #raid })
         return
     end
     log.info("raid detected", {

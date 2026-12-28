@@ -6,7 +6,7 @@ Operation Infinity is a DCS World mission for 1-12 players that generates a new 
 
 Operation Infinity is a sandbox mission that generates a fresh battlefield every time you play. Pick your difficulty, era, and how long you want to fly, and the mission builds a warzone with frontline firefights, air defenses, convoys, and enemy fighters tailored to your selections. Even with the same settings, exact enemy positions stay unpredictable.
 
-Enemy positions, SAM placements, and patrol routes shift each session, so you can't memorize the threats. The number of enemy fighters also scales with player count and aircraft type. In the farther target areas, expect fighters to launch at groups of two or more players on their way in.
+Enemy positions, SAM placements, and patrol routes shift each session, so you can't memorize the threats. The number of enemy fighters also scales with player count and aircraft type. In the farther target areas, fighters may launch at groups of two or more players on their way in.
 
 No briefings to sit through, no rigid objectives. Just pick an aircraft, get your coordinates, and go hunting.
 
