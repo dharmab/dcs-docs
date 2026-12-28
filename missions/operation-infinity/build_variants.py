@@ -9,7 +9,8 @@ A variant is a start (the airfield where players spawn) combined with
 conditions (time of day and weather). Each combination is written to
 OUTPUT_DIR as a mission directory, named with its airfield and the label of its
 conditions, for example "Operation Infinity - Vaziani - Dawn Clear". Pack a
-directory into a .miz file with tools/pack-mission.
+directory into a .miz file with tools/pack-mission. A variant that is already
+in OUTPUT_DIR is replaced.
 
 src is the variant with the first start and the first conditions. The other
 variants change it:
@@ -217,6 +218,9 @@ def build_variants(output_dir: Path) -> list[Path]:
             apply_briefing(dictionary, name, source_start, start)
 
             directory = output_dir / name
+            # Otherwise, files that were deleted from src would stay in the variant
+            if directory.exists():
+                shutil.rmtree(directory)
             shutil.copytree(SOURCE_DIR, directory)
             write_table(directory / "mission", mission)
             write_table(directory / "warehouses", warehouses)

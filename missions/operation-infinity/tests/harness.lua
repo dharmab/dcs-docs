@@ -40,27 +40,28 @@ local VARIANT_NAMES = {
 }
 Harness.starts = { "Krymsk", "Vaziani" }
 
--- Built on first use and shared by every test
-local variantsDir
+local variantsDir = testsDir .. "/../build/variants"
+local variantsBuilt = false
 
 ---Get the mission directory of a start, as build_variants.py builds it. The
----start's scripts are the same files as in `Harness.scriptsDir`.
+---variants are built once per test run. The start's scripts are the same files
+---as in `Harness.scriptsDir`.
 ---@param start string Key in VARIANT_NAMES
 ---@return string dir
 function Harness.variantDir(start)
-    if not variantsDir then
-        variantsDir = os.tmpname()
-        os.remove(variantsDir)
+    if not variantsBuilt then
+        -- The script and output paths are relative to tools/mission-check
         local command = string.format(
             'uv run --directory "%s/../../../tools/mission-check" python "%s" "%s"',
             testsDir,
             "../../missions/operation-infinity/build_variants.py",
-            variantsDir
+            "../../missions/operation-infinity/build/variants"
         )
         local pipe = assert(io.popen(command))
         local output = pipe:read("*a")
         pipe:close()
         assert(output:find(VARIANT_NAMES[start], 1, true), "build_variants.py failed: " .. command)
+        variantsBuilt = true
     end
     return variantsDir .. "/" .. VARIANT_NAMES[start]
 end
@@ -285,9 +286,6 @@ function Harness.run(files)
         end
     end
 
-    if variantsDir then
-        os.execute('rm -rf "' .. variantsDir .. '"')
-    end
     io.write(string.format("\n%d passed, %d failed\n", #tests - failed, failed))
     resetGlobals()
     os.exit(failed == 0 and 0 or 1)

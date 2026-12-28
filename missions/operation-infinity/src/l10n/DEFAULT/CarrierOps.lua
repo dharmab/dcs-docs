@@ -10,7 +10,8 @@
 -- a racetrack beside each into-wind leg.
 --
 -- Carrier operations begin at mission start, independent of the F10 settings.
--- Missions built without the carrier skip them.
+-- If the mission file has no carrier group, as in the Vaziani missions, this
+-- script does nothing.
 
 -- Guard against multiple script loads
 if _G.CarrierOpsLoaded then
@@ -274,7 +275,7 @@ function CarrierOps:getCarrierMissionData()
     return groupData, MissionFile:getWaypointActions(groupData)
 end
 
----Whether the mission was built with the carrier. Stays true if it is sunk.
+---Whether the mission file has the carrier group.
 ---@return boolean
 function CarrierOps:hasCarrier()
     return self:getCarrierMissionData() ~= nil

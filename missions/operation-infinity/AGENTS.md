@@ -10,7 +10,7 @@ Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM coun
 - What depends on the side of the map (home airbase, regions, tanker tracks) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
 - Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the blue groups to its airfield, turns them 180 degrees around it, and removes the carrier group.
 - Do not write `Krymsk` in scripts outside `Scenarios.lua`. Use `OperationInfinity.config.homeAirbase`.
-- The tests load the built missions, so they need `uv`. Pass `start = "Vaziani"` to `Harness.load` for the reverse mission.
+- The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` to `Harness.load` for the reverse mission.
 - SRS presets are installed once for the server, so every variant has the same comm plan. The Vaziani missions keep the channels of the carrier and its tanker, which are not there.
 
 Not yet checked in a server test: everything in the Vaziani missions, including the parking spots of the templates, which are Krymsk's numbers, and the light level of the dawn missions.

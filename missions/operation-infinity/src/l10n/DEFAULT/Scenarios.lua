@@ -224,9 +224,9 @@ Scenarios.definitions = {
                 allowsSA5 = true,
             },
         },
-        -- The Shell track is at 15,000 ft, and the main Caucasus ridge reaches
-        -- 18,500 ft. These tracks stay south of the ridge, so some are not on
-        -- the direct line to the target area.
+        -- The Caucasus ridge reaches 18,500 ft, and Shell, the lowest tanker, is
+        -- at 15,000 ft. The highest terrain under these tracks, and on Shell's way
+        -- to them, is about 12,300 ft. Check the terrain before moving a track.
         supportRacetracks = {
             -- Mozdok: 15 nm north of Vaziani
             northeast = {
@@ -246,17 +246,19 @@ Scenarios.definitions = {
                 legLength = 60000,
                 hotLegHeading = math.rad(287), -- along the route
             },
-            -- Maykop: 100 nm west of Vaziani, over the lowlands near Kutaisi
+            -- Maykop: 80 nm WNW of Vaziani, on the direct line. At 100 nm, the
+            -- Shell track would be over a 16,000 ft peak.
             northwest = {
-                offset = { x = 24 * Measure.nauticalMile, y = -(102 * Measure.nauticalMile) },
+                offset = { x = 44 * Measure.nauticalMile, y = -(67 * Measure.nauticalMile) },
                 legLength = 80000,
-                hotLegHeading = math.rad(314), -- toward Maykop
+                hotLegHeading = math.rad(303), -- toward Maykop
             },
-            -- Krymsk: 200 nm WNW of Vaziani, off the coast near Sukhumi
+            -- Krymsk: 190 nm WNW of Vaziani, on the direct line. Farther out,
+            -- the tankers would be too close to an SA-5 near Krymsk.
             northwest_coast = {
-                offset = { x = 45 * Measure.nauticalMile, y = -(196 * Measure.nauticalMile) },
+                offset = { x = 86 * Measure.nauticalMile, y = -(169 * Measure.nauticalMile) },
                 legLength = 80000,
-                hotLegHeading = math.rad(312), -- toward Krymsk
+                hotLegHeading = math.rad(297), -- toward Krymsk
             },
         },
     },

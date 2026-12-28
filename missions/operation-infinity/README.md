@@ -12,26 +12,25 @@ No briefings to sit through, no rigid objectives. Just pick an aircraft, get you
 
 ## Setting
 
-You're flying for ISAF against Erusean forces. From Krymsk, ISAF holds the northwest corner of the Caucasus map (Anapa/Krymsk), while Erusea controls Tbilisi, Mozdok, and various military airfields throughout the region. From Vaziani, the sides are reversed: ISAF holds Tbilisi, and you fight from east to west. ISAF is launching air support, interdiction, and SEAD missions in support of ongoing ground operations.
+You're flying for ISAF against Erusean forces in the Caucasus. ISAF is launching air support, interdiction, and SEAD missions from its home airfield in support of ongoing ground operations. Erusea controls the airfields in the target areas.
 
 ## Variants
 
-Each combination of start and conditions is a separate mission file. The server loads one at a time.
+Each combination of a start and conditions is a separate mission file, named `Operation Infinity - <start> - <conditions>.miz`, e.g. `Operation Infinity - Vaziani - Dawn Clear.miz`. The server loads one at a time.
 
-| Mission File                                           | Start                     | Conditions          |
-| ------------------------------------------------------ | ------------------------- | ------------------- |
-| `Operation Infinity - Krymsk - Day Partly Cloudy.miz`  | Krymsk and CVN-74 Stennis | 10:00, a few clouds |
-| `Operation Infinity - Krymsk - Dawn Clear.miz`         | Krymsk and CVN-74 Stennis | 05:25, clear skies  |
-| `Operation Infinity - Vaziani - Day Partly Cloudy.miz` | Vaziani                   | 10:00, a few clouds |
-| `Operation Infinity - Vaziani - Dawn Clear.miz`        | Vaziani                   | 05:08, clear skies  |
+| Start   | ISAF Territory            | Direction of Attack | Carrier        |
+| ------- | ------------------------- | ------------------- | -------------- |
+| Krymsk  | Northwest, around Krymsk  | West to east        | CVN-74 Stennis |
+| Vaziani | Southeast, around Tbilisi | East to west        | None           |
 
-The dawn missions start 30 minutes before sunrise, for about 45 minutes of low light.
-
-The Vaziani missions have no aircraft carrier or recovery tanker. The kneeboard pages and radio presets still list the Stennis (preset 7) and Arco 2-1 (preset 9), which nobody uses there.
+| Conditions        | Start Time                                                   | Weather      |
+| ----------------- | ------------------------------------------------------------ | ------------ |
+| Day Partly Cloudy | 10:00                                                        | A few clouds |
+| Dawn Clear        | 30 minutes before sunrise, for about 45 minutes of low light | Clear skies  |
 
 ## Available Aircraft
 
-The following aircraft are available via Dynamic Spawn at Krymsk or Vaziani:
+The following aircraft are available via Dynamic Spawn at the home airfield:
 
 - F-4E Phantom II
 - F-16C Viper
@@ -62,7 +61,7 @@ The following aircraft are available via Dynamic Spawn at Krymsk or Vaziani:
 - L-39C Albatros
 - L-39ZA Albatros
 
-In the Krymsk missions, the following aircraft can also spawn on the carrier CVN-74 John C. Stennis:
+In missions with a carrier, the following aircraft can also spawn on CVN-74 John C. Stennis:
 
 - F/A-18C Hornet
 - F-14A Tomcat
@@ -121,7 +120,7 @@ The difficulty sets which enemies shoot back.
 
 A very hard SAM has a long range, and most players can fly neither above its maximum altitude nor below its radar. The SA-10 and SA-11 are very hard SAMs. On every difficulty except Hard, an SA-2 replaces each SA-10, and an SA-6 replaces each SA-11.
 
-The SA-5 also counts as very hard, although you can fly under it: its missile cannot engage below about 1,000 ft. It appears on Hard in the 1960s-1970s era, and only in the areas farthest from the start: Kobuleti/Senaki/Kutaisi, Mozdok, and Tbilisi/Vaziani from Krymsk, and Maykop and Krymsk from Vaziani. In the closer areas it could reach the tanker tracks, so an SA-2 replaces it there.
+The SA-5 also counts as very hard, although you can fly under it: its missile cannot engage below about 1,000 ft. It appears on Hard in the 1960s-1970s era, and only in the areas marked in [Target Selection](#target-selection). In the other areas it could reach the tanker tracks, so an SA-2 replaces it there.
 
 On the training difficulties, SAM sites leave their radars on, so you can practice finding and attacking them.
 
@@ -143,23 +142,23 @@ Choose the target area in one of two ways. Select Target by Duration picks a ran
 
 From Krymsk:
 
-| Area                         | Playtime         |
-| ---------------------------- | ---------------- |
-| Maykop Area                  | 45 minutes       |
-| Gudauta/Sukhumi Area         | 45 or 90 minutes |
-| Kobuleti/Senaki/Kutaisi Area | 90 minutes       |
-| Mozdok Area                  | 180 minutes      |
-| Tbilisi/Vaziani Area         | 180 minutes      |
+| Area                         | Playtime         | SA-5 |
+| ---------------------------- | ---------------- | ---- |
+| Maykop Area                  | 45 minutes       | No   |
+| Gudauta/Sukhumi Area         | 45 or 90 minutes | No   |
+| Kobuleti/Senaki/Kutaisi Area | 90 minutes       | Yes  |
+| Mozdok Area                  | 180 minutes      | Yes  |
+| Tbilisi/Vaziani Area         | 180 minutes      | Yes  |
 
 From Vaziani:
 
-| Area                 | Playtime         |
-| -------------------- | ---------------- |
-| Mozdok Area          | 45 minutes       |
-| Senaki/Kutaisi Area  | 45 or 90 minutes |
-| Gudauta/Sukhumi Area | 90 minutes       |
-| Maykop Area          | 180 minutes      |
-| Krymsk Area          | 180 minutes      |
+| Area                 | Playtime         | SA-5 |
+| -------------------- | ---------------- | ---- |
+| Mozdok Area          | 45 minutes       | No   |
+| Senaki/Kutaisi Area  | 45 or 90 minutes | No   |
+| Gudauta/Sukhumi Area | 90 minutes       | No   |
+| Maykop Area          | 180 minutes      | Yes  |
+| Krymsk Area          | 180 minutes      | Yes  |
 
 Use tanker support for the 180-minute areas.
 
@@ -177,7 +176,7 @@ Three tankers fly racetracks between the home airfield and the target area. Each
 - KC-135MPRS "Arco" (basket) at 18,000 ft, 270.1 MHz, TACAN 101X
 - KC-135 "Shell" (slow boom for A-10s) at 15,000 ft, 270.7 MHz, TACAN 102X
 
-In the Krymsk missions, a carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk: CVN-74 John C. Stennis with a Ticonderoga-class cruiser, two Arleigh Burke-class destroyers, and an Oliver Hazard Perry-class frigate. The carrier steams into the wind for about 25 knots over the deck, turning back downwind when it reaches the edge of its operating area. An SH-60B plane guard helicopter flies off the carrier's starboard side.
+In missions with a carrier, its strike group operates in the Black Sea about 50 nm southwest of Krymsk: CVN-74 John C. Stennis with a Ticonderoga-class cruiser, two Arleigh Burke-class destroyers, and an Oliver Hazard Perry-class frigate. The carrier steams into the wind for about 25 knots over the deck, turning back downwind when it reaches the edge of its operating area. An SH-60B plane guard helicopter flies off the carrier's starboard side.
 
 - The carrier uses 254.7 MHz AM, TACAN 74X (STN), ICLS 4, and Link 4 336.0 MHz, and has ACLS.
 - The S-3B "Arco 2-1" (basket recovery tanker) flies a racetrack 8 nm from the carrier's into-wind leg, usually on the shore side, with the hot leg running with the carrier, at 8,000 ft, on 270.3 MHz and TACAN 103X.
