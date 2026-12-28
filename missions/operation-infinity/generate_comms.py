@@ -21,6 +21,8 @@ Outputs:
   their modulation), in comm plan order, except a copy of a frequency for
   radios that cannot tune the original (copyOf) when they can tune the
   original. The files carry no modulation; SRS uses the radio's.
+  cockpitOnly frequencies are not in SRS, so these radios and the cards of
+  Flaming Cliffs aircraft leave them out.
 - srs-presets/awacs-radios-custom.json: the SRS External AWACS Mode (EAM)
   radios. Radio 0 is the intercom; radios 1-10 are the eam radios, each
   starting on its frequency, with the range and modulation of its srsRadio
@@ -88,6 +90,8 @@ class Frequency(TypedDict):
     modulation: Modulation
     # A copy of another frequency for radios that cannot tune it
     copyOf: NotRequired[str]
+    # A DCS radio transmission, which SRS does not play
+    cockpitOnly: NotRequired[bool]
     # ARC-210 preset name, if not the upper-case name
     presetName: NotRequired[str]
 
@@ -510,7 +514,7 @@ def render_card(
         rows = [
             [plan.format(name), name.upper()]
             for name, entry in plan.frequencies.items()
-            if "copyOf" not in entry
+            if "copyOf" not in entry and not entry.get("cockpitOnly", False)
         ]
         add_table(out, ["Freq", "Name"], rows)
         out.append("")
@@ -603,6 +607,8 @@ def preset_frequencies(plan: Plan, radio: SrsRadio) -> list[Frequency]:
         return [plan.frequency(name) for name in names]
     result = []
     for entry in plan.frequencies.values():
+        if entry.get("cockpitOnly", False):
+            continue
         original = entry.get("copyOf")
         redundant = original is not None and tunes(radio, plan.frequency(original))
         if tunes(radio, entry) and not redundant:

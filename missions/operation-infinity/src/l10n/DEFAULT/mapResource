@@ -18,4 +18,6 @@ mapResource = {
     ["ResKey_BattlefieldGeneration"] = "BattlefieldGeneration.lua",
     ["ResKey_CarrierOps"] = "CarrierOps.lua",
     ["ResKey_OperationInfinity"] = "OperationInfinity.lua",
+    ["ResKey_ATIS"] = "ATIS.lua",
+    ["ResKey_ATISRecording"] = "ATIS.ogg",
 }

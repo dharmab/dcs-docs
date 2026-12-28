@@ -59,7 +59,7 @@ Required ship speed:
 
 ### Weather Configuration
 
-Set a nonzero wind at ground level. The `dir` field indicates the direction wind is coming from in degrees.
+Set a nonzero wind at ground level. The `dir` field is the direction the wind blows toward in degrees, the opposite of the direction it comes from.
 
 ```lua
 ["weather"] = {
@@ -67,15 +67,15 @@ Set a nonzero wind at ground level. The `dir` field indicates the direction wind
     ["wind"] = {
         ["atGround"] = {
             ["speed"] = 10,  -- m/s (approximately 19.4 knots)
-            ["dir"] = 45,    -- Wind FROM 045 degrees (northeast)
+            ["dir"] = 225,   -- Wind FROM 045 degrees (northeast)
         },
         ["at2000"] = {
             ["speed"] = 12,
-            ["dir"] = 50,
+            ["dir"] = 230,
         },
         ["at8000"] = {
             ["speed"] = 15,
-            ["dir"] = 55,
+            ["dir"] = 235,
         },
     },
     -- other weather fields...

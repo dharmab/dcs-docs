@@ -21,6 +21,6 @@
 | 14  | 261.1 AM | BLUE 1     |
 | 15  | 261.3 AM | BLUE 2     |
 | 16  | 261.5 AM | BLUE 3     |
-| 17  | 261.7 AM | BLUE 4     |
+| 17  | 254.9 AM | ATIS       |
 | 18  | 243.0 AM | GUARD      |
 | 19  | 262.1 AM | GREEN 1    |

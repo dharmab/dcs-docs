@@ -122,6 +122,7 @@ function Mock.install(options)
     ---@field log string[] env.info, env.warning, and env.error lines
     ---@field messages string[] trigger.action.outText* text
     ---@field markers { id: integer, text: string, pos: Vec3 }[]
+    ---@field transmissions { file: string, position: Vec3, modulation: integer, loop: boolean, frequency: number, power: number, name: string, time: number }[] trigger.action.radioTransmission calls
     ---@field drawings { kind: string, args: any[] }[]
     ---@field menus table[] F10 menu items, as `{ name, parent, fn, arg, groupID }`
     ---@field flags table<string|integer, any> User flags
@@ -141,6 +142,7 @@ function Mock.install(options)
         log = {},
         messages = {},
         markers = {},
+        transmissions = {},
         drawings = {},
         menus = {},
         flags = {},
@@ -983,6 +985,7 @@ function Mock.install(options)
             env.drawings[#env.drawings + 1] = { kind = kind, args = { ... } }
         end
     end
+    namespace(env, "radio", { modulation = { AM = 0, FM = 1 } })
     namespace(env, "trigger", {
         action = {
             outText = message,
@@ -1012,6 +1015,18 @@ function Mock.install(options)
                         return
                     end
                 end
+            end,
+            radioTransmission = function(file, position, modulation, loop, frequency, power, name)
+                env.transmissions[#env.transmissions + 1] = {
+                    file = file,
+                    position = position,
+                    modulation = modulation,
+                    loop = loop,
+                    frequency = frequency,
+                    power = power,
+                    name = name,
+                    time = env.now,
+                }
             end,
             circleToAll = draw("circle"),
             lineToAll = draw("line"),

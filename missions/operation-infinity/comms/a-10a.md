@@ -21,7 +21,6 @@
 | 261.1 AM | BLUE 1      |
 | 261.3 AM | BLUE 2      |
 | 261.5 AM | BLUE 3      |
-| 261.7 AM | BLUE 4      |
 | 262.1 AM | GREEN 1     |
 | 262.3 AM | GREEN 2     |
 | 262.5 AM | GREEN 3     |

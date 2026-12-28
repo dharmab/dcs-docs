@@ -25,6 +25,12 @@
       "presetName": "CVN-74"
     },
     {
+      "name": "ATIS",
+      "mhz": 254.9,
+      "modulation": "AM",
+      "cockpitOnly": true
+    },
+    {
       "name": "Texaco 1-1",
       "mhz": 270.5,
       "modulation": "AM",
@@ -46,7 +52,6 @@
     { "name": "Blue 1", "mhz": 261.1, "modulation": "AM" },
     { "name": "Blue 2", "mhz": 261.3, "modulation": "AM" },
     { "name": "Blue 3", "mhz": 261.5, "modulation": "AM" },
-    { "name": "Blue 4", "mhz": 261.7, "modulation": "AM" },
     { "name": "Green 1", "mhz": 262.1, "modulation": "AM" },
     { "name": "Green 2", "mhz": 262.3, "modulation": "AM" },
     { "name": "Green 3", "mhz": 262.5, "modulation": "AM" },
@@ -81,8 +86,7 @@
       "Red 5",
       "Blue 1",
       "Blue 2",
-      "Blue 3",
-      "Blue 4"
+      "Blue 3"
     ],
     "primary-boom": [
       "Strike",
@@ -91,6 +95,7 @@
       "@home",
       "@boom",
       "@interflight",
+      "ATIS",
       "Guard",
       "Green 1"
     ],
@@ -101,6 +106,7 @@
       "@home",
       "@probe",
       "@interflight",
+      "ATIS",
       "Guard",
       "Green 1"
     ],
@@ -111,6 +117,7 @@
       "@home",
       "@boom",
       "@interflight",
+      "ATIS",
       "Guard",
       "Green 1"
     ],
@@ -121,6 +128,7 @@
       "@home",
       "@probe",
       "@interflight",
+      "ATIS",
       "Guard",
       "Green 1"
     ],
@@ -141,7 +149,8 @@
             "C2",
             "@home",
             "@boom",
-            "@interflight"
+            "@interflight",
+            "ATIS"
           ]
         },
         { "label": "Aux receiver" }
