@@ -504,6 +504,30 @@ UnitTemplates.FighterPayloads = {
     },
 }
 
+---Payloads that replace `FighterPayloads` in the Eighties era.
+UnitTemplates.EightiesFighterPayloads = {
+    -- 2 R-27ER, 2 R-27R, 2 R-27T, 4 R-73. No source found shows the Sorbtsiya
+    -- jammer pods on a Su-27 in the 1980s.
+    ["Su-27"] = {
+        pylons = {
+            [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [2] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [3] = { CLSID = "{88DAC840-9F75-4531-8689-B46E64E42E53}" },
+            [4] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [5] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
+            [6] = { CLSID = "{9B25D316-0434-4954-868F-D51DB1A38DF0}" },
+            [7] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
+            [8] = { CLSID = "{88DAC840-9F75-4531-8689-B46E64E42E53}" },
+            [9] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [10] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+        },
+        fuel = 9400,
+        flare = 96,
+        chaff = 96,
+        gun = 100,
+    },
+}
+
 ---@type TemplateEntry[]
 UnitTemplates.LogisticsConvoy = {
     { type = "Ural-375", count = 4 },

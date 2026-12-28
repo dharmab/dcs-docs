@@ -908,6 +908,9 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
     local fighterTypes = UnitTemplates:getFighterTypes(era, role)
     local aircraftType = fighterTypes[math.random(#fighterTypes)]
     local payload = UnitTemplates.FighterPayloads[aircraftType]
+    if era == "Eighties" then
+        payload = UnitTemplates.EightiesFighterPayloads[aircraftType] or payload
+    end
     local skill = UnitTemplates:getRandomSkill()
     local rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_FREE
     if self.state.holdFire then

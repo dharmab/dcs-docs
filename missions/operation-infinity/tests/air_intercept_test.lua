@@ -156,6 +156,29 @@ h.test("every enemy fighter type has a payload", function()
     end
 end)
 
+h.test("only Post Cold War Su-27s carry jammer pods", function()
+    local env = setup()
+    local mozdok = airfield("Mozdok")
+    local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    local jammerPods = {
+        ["{44EE8698-89F9-48EE-AF36-5FD31896A82F}"] = true,
+        ["{44EE8698-89F9-48EE-AF36-5FD31896A82A}"] = true,
+    }
+    for era, expectedPods in pairs({ Eighties = 0, PostColdWar = 2 }) do
+        AirIntercept.state.era = era
+        UnitTemplates.Fighters[era].longRangeTypes = { "Su-27" }
+        local groupData = AirIntercept:createInterceptorGroup(mozdok, 1, player.object, "longRange")
+        assert(groupData, era .. " group was not created")
+        local pods = 0
+        for _, store in pairs(groupData.units[1].payload.pylons) do
+            if jammerPods[store.CLSID] then
+                pods = pods + 1
+            end
+        end
+        h.eq(pods, expectedPods, era .. " jammer pods")
+    end
+end)
+
 h.test("airborne player in a zone draws interceptors", function()
     local env = setup()
     local mozdok = airfield("Mozdok")
