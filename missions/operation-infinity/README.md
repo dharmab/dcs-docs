@@ -107,7 +107,7 @@ Each aircraft has a radio preset card on its kneeboard:
 - [L-39C Albatros](comms/l-39c.md)
 - [L-39ZA Albatros](comms/l-39za.md)
 
-The home airfield broadcasts ATIS on 254.9 MHz AM, preset 18 on the main radio. It gives the mission's start time in Zulu (local time minus 4 hours), the wind, visibility, clouds, temperature, dew point, altimeter setting, and runways. Krymsk and Vaziani use both directions of the runway. At Batumi, land on runway 13, in from the sea, and depart on runway 31, out to sea. Listen on a cockpit radio, because SRS does not carry it. Flaming Cliffs aircraft cannot receive it.
+The home airfield broadcasts ATIS on 254.9 MHz AM, preset 18 on the main radio. It plays only on cockpit radios, not in SRS or Flaming Cliffs aircraft.
 
 Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), which the SRS server pushes to players who opt in.
 
