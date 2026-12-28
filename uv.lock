@@ -126,6 +126,7 @@ dev = [
     { name = "ruff" },
     { name = "structlog" },
     { name = "ty" },
+    { name = "types-lupa" },
 ]
 
 [package.metadata]
@@ -144,6 +145,7 @@ dev = [
     { name = "ruff" },
     { name = "structlog", specifier = ">=26.1.0" },
     { name = "ty", specifier = ">=1.0.0" },
+    { name = "types-lupa", specifier = ">=2.9.0.20261220" },
 ]
 
 [[package]]
@@ -675,6 +677,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/c1/9125ccaa9fdb2bf01ed2049021cb38c3719f34975f50ef30b7e20fa12dec/ty-1.0.0-py3-none-win32.whl", hash = "sha256:12810598e01b77bfc450c46b0d80d6163743911265b15214c3367abdf4d42707", size = 14534799, upload-time = "2026-12-01T16:47:24.771Z" },
     { url = "https://files.pythonhosted.org/packages/68/b0/ecb8aa569131c81e9e0df99908cf578de47015550f1da377979f412940b0/ty-1.0.0-py3-none-win_amd64.whl", hash = "sha256:3766baad89e2de310bbcf641b1af6cd018c037ecddcfaf0cc65652ee48f12642", size = 15389185, upload-time = "2026-12-01T16:47:26.951Z" },
     { url = "https://files.pythonhosted.org/packages/ee/4c/bd2c62051747eaeec24cc9183dfd8f1e314c225bd4a4f56f4d79885974e1/ty-1.0.0-py3-none-win_arm64.whl", hash = "sha256:03a67077356e8eb9ecc2bd02d7ecd5782b45d00274d88c1cd707c6d6d7f61128", size = 14636001, upload-time = "2026-12-01T16:47:29.196Z" },
+]
+
+[[package]]
+name = "types-lupa"
+version = "2.9.0.20261220"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ac/bb/f85b57e5aef3fbce68ee5de290a86278fd6b1d24f783a8ca94d151850e80/types_lupa-2.9.0.20261220.tar.gz", hash = "sha256:c9c6b3d14b29741ed9d068a6f1fa40f6dd071b254f33f8c81ae6801634a88a94", size = 10420, upload-time = "2026-12-20T07:17:55.872Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/af/62/daca33042db6637b37dca2caca3cb752c346718d4647141e7c7767d21072/types_lupa-2.9.0.20261220-py3-none-any.whl", hash = "sha256:afa4a6421869c7784c539360b38c12517d79ac0be96186e60863969614274617", size = 17049, upload-time = "2026-12-20T07:17:54.85Z" },
 ]
 
 [[package]]

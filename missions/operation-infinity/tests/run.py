@@ -14,8 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# lupa.lua51 is a compiled module without type stubs
-from lupa.lua51 import LuaRuntime  # ty: ignore[import-not-found]
+from lupa.lua51 import LuaRuntime
 
 TESTS_DIR = Path(__file__).resolve().parent
 MISSION_DIR = TESTS_DIR.parent
@@ -40,15 +39,24 @@ def main() -> None:
         stdout=subprocess.DEVNULL,
     )
 
-    lua = LuaRuntime()
-    # The harness splits paths on "/", which Lua also accepts on Windows
-    lua.globals().package.path = f"{TESTS_DIR.as_posix()}/?.lua"
-    harness = lua.require("harness")
-    harness.scriptFiles = lua.table_from(
-        sorted(path.name for path in SCRIPTS_DIR.glob("*.lua"))
+    script_files = sorted(path.name for path in SCRIPTS_DIR.glob("*.lua"))
+
+    # The type stubs require unpack_returned_tuples. False is lupa's default.
+    lua = LuaRuntime(unpack_returned_tuples=False)
+    # harness.run exits the process with the result of the tests.
+    # The harness splits paths on "/", which Lua also accepts on Windows.
+    lua.execute(
+        """
+        local testsDir, scriptFiles, testFiles = ...
+        package.path = testsDir .. "/?.lua"
+        local harness = require("harness")
+        harness.scriptFiles = scriptFiles
+        harness.run(testFiles)
+        """,
+        TESTS_DIR.as_posix(),
+        lua.table_from(script_files),
+        lua.table_from(path.as_posix() for path in files),
     )
-    # Exits the process with the result of the tests
-    harness.run(lua.table_from(path.as_posix() for path in files))
 
 
 if __name__ == "__main__":

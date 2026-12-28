@@ -2,7 +2,6 @@ LUA_FILES := $(shell git ls-files '*.lua')
 PY_TOOLS := $(patsubst %/pyproject.toml,%,$(wildcard tools/*/pyproject.toml))
 MISSIONS := $(abspath $(wildcard missions/*/src))
 VARIANT_BUILDS := $(wildcard missions/*/build_variants.py)
-LUA_TEST_DIRS := $(wildcard missions/*/tests)
 PY_TEST_TOOLS := $(patsubst %/tests,%,$(wildcard tools/*/tests))
 
 # scipy has no wheels for newer Pythons yet
@@ -44,7 +43,7 @@ lint-lua: ## Lint Lua
 	lua-language-server --check lua-types --configpath=$(CURDIR)/.luarc.json --checklevel=Hint
 
 test-lua: ## Run mission Lua tests
-	set -e; for dir in $(LUA_TEST_DIRS); do uv run python $$dir/run.py; done
+	uv run python missions/operation-infinity/tests/run.py
 
 test-python: ## Run Python tool tests
 	set -e; for dir in $(PY_TEST_TOOLS); do uv run --directory $$dir pytest -q; done
