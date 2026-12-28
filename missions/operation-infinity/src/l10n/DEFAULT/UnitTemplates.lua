@@ -705,13 +705,13 @@ local EXTRA_TENT_CHANCE = 0.5
 ---
 ---Each compound has every fixedVehicles entry and every eraFixedVehicles entry
 ---of the era, with the unit type substitutions platoons use, plus vehicleCount
----(min/max) vehicles that take that many types from a shuffled copy of the
----era's vehicleTypes and park in that many random vehicleSlots.
+---(min/max) vehicles drawn at random from the era's vehicleTypes, at most
+---count of each type, and parked in random vehicleSlots.
 ---@class CompoundTemplate
 ---@field fixedVehicles { type: string, forward: number, right: number }[]
 ---@field eraFixedVehicles? table<Era, { type: string, forward: number, right: number }[]>
 ---@field vehicleCount integer[] { min, max }
----@field vehicleTypes table<Era, { type: string }[]> At least as many types as the maximum vehicleCount
+---@field vehicleTypes table<Era, TemplateEntry[]> The counts add up to at least the maximum vehicleCount
 ---@field vehicleSlots { forward: number, right: number }[]
 ---@field statics { type: string, category: string, shape: string, forward: number, right: number, chance?: number }[]
 
@@ -721,34 +721,19 @@ UnitTemplates.SupplyDepot = {
     vehicleCount = { 4, 8 },
     vehicleTypes = {
         Seventies = {
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "GAZ-66" },
-            { type = "GAZ-66" },
-            { type = "Ural-375 PBU" },
-            { type = "Ural-375 PBU" },
+            { type = "Ural-375", count = 4 },
+            { type = "GAZ-66", count = 2 },
+            { type = "Ural-375 PBU", count = 2 },
         },
         Eighties = {
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "KAMAZ Truck" },
-            { type = "KAMAZ Truck" },
-            { type = "Ural-375 PBU" },
-            { type = "Ural-375 PBU" },
+            { type = "Ural-375", count = 4 },
+            { type = "KAMAZ Truck", count = 2 },
+            { type = "Ural-375 PBU", count = 2 },
         },
         PostColdWar = {
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "KAMAZ Truck" },
-            { type = "KAMAZ Truck" },
-            { type = "Ural-375 PBU" },
-            { type = "Ural-375 PBU" },
+            { type = "Ural-375", count = 4 },
+            { type = "KAMAZ Truck", count = 2 },
+            { type = "Ural-375 PBU", count = 2 },
         },
     },
     vehicleSlots = {
@@ -800,34 +785,24 @@ UnitTemplates.Encampment = {
     vehicleCount = { 3, 6 },
     vehicleTypes = {
         Seventies = {
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "GAZ-66" },
-            { type = "GAZ-66" },
-            { type = "UAZ-469" },
-            { type = "UAZ-469" },
-            { type = "BRDM-2" },
+            { type = "Ural-375", count = 3 },
+            { type = "GAZ-66", count = 2 },
+            { type = "UAZ-469", count = 2 },
+            { type = "BRDM-2", count = 1 },
         },
         Eighties = {
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "GAZ-66" },
-            { type = "GAZ-66" },
-            { type = "KAMAZ Truck" },
-            { type = "UAZ-469" },
-            { type = "UAZ-469" },
-            { type = "BRDM-2" },
+            { type = "Ural-375", count = 2 },
+            { type = "GAZ-66", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "UAZ-469", count = 2 },
+            { type = "BRDM-2", count = 1 },
         },
         PostColdWar = {
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "GAZ-66" },
-            { type = "GAZ-66" },
-            { type = "KAMAZ Truck" },
-            { type = "UAZ-469" },
-            { type = "UAZ-469" },
-            { type = "BRDM-2" },
+            { type = "Ural-375", count = 2 },
+            { type = "GAZ-66", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "UAZ-469", count = 2 },
+            { type = "BRDM-2", count = 1 },
         },
     },
     vehicleSlots = {
@@ -926,31 +901,27 @@ UnitTemplates.RepairPoint = {
     vehicleCount = { 3, 5 },
     vehicleTypes = {
         Seventies = {
-            { type = "T-55" },
-            { type = "Leopard1A3" },
-            { type = "Ural-4320T" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "GAZ-66" },
-            { type = "GAZ-66" },
+            { type = "T-55", count = 1 },
+            { type = "Leopard1A3", count = 1 },
+            { type = "Ural-4320T", count = 1 },
+            { type = "Ural-375", count = 2 },
+            { type = "GAZ-66", count = 2 },
         },
         Eighties = {
-            { type = "T-72B" },
-            { type = "leopard-2A4" },
-            { type = "Ural-4320T" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "KAMAZ Truck" },
-            { type = "GAZ-66" },
+            { type = "T-72B", count = 1 },
+            { type = "leopard-2A4", count = 1 },
+            { type = "Ural-4320T", count = 1 },
+            { type = "Ural-375", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "GAZ-66", count = 1 },
         },
         PostColdWar = {
-            { type = "T-72B" },
-            { type = "Leclerc" },
-            { type = "Ural-4320T" },
-            { type = "Ural-375" },
-            { type = "Ural-375" },
-            { type = "KAMAZ Truck" },
-            { type = "GAZ-66" },
+            { type = "T-72B", count = 1 },
+            { type = "Leclerc", count = 1 },
+            { type = "Ural-4320T", count = 1 },
+            { type = "Ural-375", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "GAZ-66", count = 1 },
         },
     },
     vehicleSlots = {

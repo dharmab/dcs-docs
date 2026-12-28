@@ -1105,7 +1105,7 @@ function BattlefieldGeneration:generatePatrolGroup()
 end
 
 ---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
----fixed vehicle of the era, then poolCount random types from the era's
+---fixed vehicle of the era, then poolCount random vehicles from the era's
 ---vehicleTypes in random vehicleSlots.
 ---@param template CompoundTemplate
 ---@param poolCount integer
@@ -1121,10 +1121,16 @@ local function rollCompoundVehicles(template, poolCount)
             vehicles[#vehicles + 1] = { type = unitType, forward = def.forward, right = def.right }
         end
     end
-    local types = shuffled(template.vehicleTypes[era])
+    local pool = {}
+    for _, def in ipairs(template.vehicleTypes[era]) do
+        for _ = 1, def.count do
+            pool[#pool + 1] = def.type
+        end
+    end
+    local types = shuffled(pool)
     local slots = shuffled(template.vehicleSlots)
     for i = 1, poolCount do
-        vehicles[#vehicles + 1] = { type = types[i].type, forward = slots[i].forward, right = slots[i].right }
+        vehicles[#vehicles + 1] = { type = types[i], forward = slots[i].forward, right = slots[i].right }
     end
     return vehicles
 end
