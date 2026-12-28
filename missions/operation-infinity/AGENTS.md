@@ -65,7 +65,7 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 Dynamic spawn at Krymsk and on the Stennis. Both bases stock each type explicitly and link its template. See `docs/recipes/player-slots.md`.
 
-Template groups have `lateActivation = true`. Players can still select a template group's slot, but its aircraft does not spawn.
+Template groups have `lateActivation = true`. Players can still select a template group's slot, but its aircraft does not spawn. Template groups are named `SELECT DYNAMIC ABOVE - <aircraft>`, with ` Stennis` at the end for carrier templates. `generate_comms.py` finds the templates and their spawn base by these names.
 
 `F-14BU` is a real type string (display name "F-14B(U)").
 
