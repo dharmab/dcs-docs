@@ -1,12 +1,12 @@
-"""Editing DCS Lua data files.
+"""Parsing and editing DCS Lua data files.
 
 ``parse_lua_tree`` parses a file in assignment format (``mission = { ... }``)
 into nodes that record where each value is in the text. ``LuaEditor`` replaces
 scalar values and leaves every other byte of the file unchanged, so the edit
 keeps the file's formatting and the diff shows only the changed values.
 
-To change more than scalar values, get plain dicts and lists with
-``TableNode.data``, and write them with ``format_lua_assignment``. This drops the
+To read a file, or to change more than scalar values, get plain dicts and lists
+with ``TableNode.data``. ``format_lua_assignment`` writes them back without the
 file's comments and formatting.
 """
 
@@ -15,14 +15,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-type LuaKey = str | int
-type Scalar = str | int | float | bool
-type LuaData = Scalar | list[LuaData] | dict[LuaKey, LuaData]
+from .lua import LuaKey, LuaScalar, LuaValue
 
 
 @dataclass
 class ScalarNode:
-    value: Scalar
+    value: LuaScalar
     start: int
     end: int
 
@@ -59,10 +57,10 @@ class TableNode:
             result.append(self.entries[len(result) + 1])
         return result
 
-    def data(self) -> LuaData:
+    def data(self) -> LuaValue:
         """The table as plain Python values. A table keyed 1..n, or an empty
         table, is a list. Other tables are dicts."""
-        values: dict[LuaKey, LuaData] = {
+        values: dict[LuaKey, LuaValue] = {
             key: node.data() if isinstance(node, TableNode) else node.value
             for key, node in self.entries.items()
         }
@@ -123,7 +121,9 @@ class _Parser:
                 self.pos += 1
                 return "".join(chars)
             if char == "\\":
-                escaped = self.text[self.pos + 1]
+                escaped = self.text[self.pos + 1 : self.pos + 2]
+                if not escaped:
+                    raise self.error("unterminated string")
                 if escaped not in _STRING_ESCAPES:
                     raise self.error(f"unsupported escape \\{escaped}")
                 chars.append(_STRING_ESCAPES[escaped])
@@ -186,15 +186,18 @@ class _Parser:
             self.skip()
             if self.text.startswith((",", ";"), self.pos):
                 self.pos += 1
+            elif not self.text.startswith("}", self.pos):
+                raise self.error("expected ',' or '}'")
 
 
 def parse_lua_tree(text: str) -> TableNode:
     """Parse ``name = { ... }`` and return the table's node."""
     parser = _Parser(text)
-    name = _NAME_RE.match(text.lstrip())
+    parser.skip()
+    name = _NAME_RE.match(text, parser.pos)
     if not name:
-        raise ValueError("expected an assignment")
-    parser.pos = text.index(name.group()) + len(name.group())
+        raise parser.error("expected an assignment")
+    parser.pos = name.end()
     parser.expect("=")
     root = parser.table()
     parser.skip()
@@ -203,7 +206,7 @@ def parse_lua_tree(text: str) -> TableNode:
     return root
 
 
-def format_lua_scalar(value: Scalar) -> str:
+def format_lua_scalar(value: LuaScalar) -> str:
     """A Lua literal for value. Whole floats are written without a decimal
     point, as the Mission Editor writes them."""
     if isinstance(value, bool):
@@ -216,7 +219,7 @@ def format_lua_scalar(value: Scalar) -> str:
     return repr(value)
 
 
-def _format_lua_value(value: LuaData, indent: str) -> str:
+def _format_lua_value(value: LuaValue, indent: str) -> str:
     if not isinstance(value, dict | list):
         return format_lua_scalar(value)
     if not value:
@@ -230,7 +233,7 @@ def _format_lua_value(value: LuaData, indent: str) -> str:
     return "{\n" + "".join(lines) + indent + "}"
 
 
-def format_lua_assignment(name: str, table: LuaData) -> str:
+def format_lua_assignment(name: str, table: LuaValue) -> str:
     """Write ``name = { ... }`` from the plain values of ``TableNode.data``."""
     return f"{name} = {_format_lua_value(table, '')}\n"
 
@@ -243,7 +246,7 @@ class LuaEditor:
         self.root = parse_lua_tree(text)
         self.edits: dict[int, tuple[int, str]] = {}
 
-    def set(self, node: ScalarNode, value: Scalar) -> None:
+    def set(self, node: ScalarNode, value: LuaScalar) -> None:
         """Replace node's value. A value equal to the current one, of the same
         Lua type, leaves the text unchanged."""
         same_type = isinstance(value, str) == isinstance(node.value, str) and (

@@ -158,9 +158,9 @@ def _check_warehouse_entry(
 
 
 def normalize_warehouses(warehouses: dict[LuaKey, LuaValue]) -> None:
-    """Key ``airports`` and ``warehouses`` by ID when luadata parsed them as lists.
+    """Key ``airports`` and ``warehouses`` by ID when they were parsed as lists.
 
-    luadata parses a Lua table keyed 1..n as a sequence (a Python list). Warehouse
+    ``TableNode.data`` returns a Lua table keyed 1..n as a Python list. Warehouse
     tables are keyed by airport ID or unit ID, so convert them back.
     """
     for key in ("airports", "warehouses"):
