@@ -38,7 +38,7 @@ New mission designers can start with the [Mission Editor Guide](docs/mission-edi
 | [mission-check](tools/mission-check/)     | Validate a mission directory or `.miz` file                        |
 | [acmi-query](tools/acmi-query/)           | Index and query Tacview ACMI recordings                            |
 | [clsid-export](tools/clsid-export/)       | Generate the weapon CLSID lookup table from Quaggles' Lua datamine |
-| [livery-export](tools/livery-export/)     | Extract livery lists from a DCS install                            |
+| [livery-export](tools/livery-export/)     | List liveries and describe how they look, from a DCS install       |
 | [terrain-geodata](tools/terrain-geodata/) | Export elevation, land cover, and map features from a DCS install  |
 
 ### Running the Tools
