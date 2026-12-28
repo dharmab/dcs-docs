@@ -42,14 +42,9 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 
 ## Orbit Pattern Selection
 
-**Use the Race-Track pattern for tankers.** It flies two straight legs joined by turns. The straight legs make it easier for receivers to join and hold formation during fuel transfer.
+Use the Race-Track pattern for tankers. It flies two straight legs joined by turns, so receivers can join and refuel in level flight. A Circle keeps receivers in a constant turn. See [Orbit Task (Race-Track)](#orbit-task-race-track).
 
-> ⚠️ Never use the Anchored pattern for a tanker. DCS has a bug where the tanker can leave its track while it refuels a player. In a DCS 2.9.34 multiplayer recording, a KC-135MPRS assigned 18,000 ft began a continuous 15° banked turn about 40 seconds after an F/A-18C moved in behind it. It climbed to 26,800 ft, then dove back to its track.
-
-| Pattern    | Use for Tankers                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------- |
-| Race-Track | Yes. Flies straight legs between two points. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
-| Circle     | Never. Receivers have to refuel in a constant turn.                                                 |
+> ⚠️ Never use the Anchored pattern for a tanker. DCS has a bug where the tanker can leave its track and altitude while it refuels a player.
 
 ### Track Orientation
 
