@@ -497,11 +497,11 @@ C-101EB,RAAF Roulettes (Fictional),high-visibility,2abe24f492628a96
 C-101EB,Russia Trainer Fictional,green and tan,ce59d8ff38891f4d
 C-101EB,UK Trainer Fictional,black,2a238022464e7a25
 C-101EB,USAF Trainer Fictional,black,334916ab43e9c892
-C-101EB,XE-25 01 Prototype,high-visibility,0350eacc694aa981
-C-101EB,XE-25 01 Prototype 1978 Farnborough Airshow,high-visibility,e5cc8dbd798de564
-C-101EB,XE25-02 Prototype,high-visibility,cc4dfe4b0e9c9040
-C-101EB,XE25-02 Prototype 1989 TV Commercial,high-visibility,9bf1be813c8514df
-C-101EB,XE25-03 Prototype,high-visibility,ca6b71b114e1be60
+C-101EB,XE-25 01 Prototype,factory,0350eacc694aa981
+C-101EB,XE-25 01 Prototype 1978 Farnborough Airshow,factory,e5cc8dbd798de564
+C-101EB,XE25-02 Prototype,factory,cc4dfe4b0e9c9040
+C-101EB,XE25-02 Prototype 1989 TV Commercial,factory,9bf1be813c8514df
+C-101EB,XE25-03 Prototype,factory,ca6b71b114e1be60
 C-130,Air Algerie L-382 White,white,dec4e6eee202e064
 C-130,Algerian AF Green,woodland,fe03b3b764cc3868
 C-130,Algerian AF H30 White,white,4f5453dd580eb7c4
@@ -544,7 +544,7 @@ C-130J-30,"USAF 314 AW 5728, Little Rock AFB",gray,1161139df566942c
 C-130J-30,"USAF 314 AW 5802, Little Rock AFB",gray,c34dfc95f8d832af
 C-130J-30,"USAF 317 AW, Dyess AFB",gray,886645ca40663321
 C-130J-30,USAF Air Mobility Command,gray,ad94719bb3f3f218
-C-130J-30,"USCG, CGAS Elizabeth City",high-visibility,1c45e718357ae6a5
+C-130J-30,"USCG, CGAS Elizabeth City",coast guard,1c45e718357ae6a5
 C-130J-30,USN Blue Angels Fat Albert,high-visibility,3183244ffa9ee091
 C-130J-30,"VVS 138th OSAP, Levashovo",gray,3690e2f8262280f0
 C-130J-30,"WV ANG 130 AW, McLaughlin ANGB",gray,4592cf459a986cf5
@@ -817,7 +817,7 @@ F-100D,"481st TFS 1965 Tan Son Nhut AB, RVN",bare metal,5b96124cc6121d17
 F-100D,612th TFS 'Super Sabre' Capt. Bob Ward 1970 Phan Rang AB,woodland,5a516cf3ab5d435b
 F-100D,615th TFS 1966 Phan Rang AFB,woodland,58ad210c62032617
 F-100D,82nd ATS QF-100D Tyndall AFB,woodland,f1bb5b48696991ed
-F-100D,Air Force Flight Test Center F-100C (53-1714),high-visibility,a0c52b364d965378
+F-100D,Air Force Flight Test Center F-100C (53-1714),factory,a0c52b364d965378
 F-100D,Air Force Flight Test Center NF-100D (56-2904) Project ZELL,bare metal,a8b0f79526ec55fc
 F-100D,Bare Metal,bare metal,60f2ade154059669
 F-100D,Catfish,woodland,baaa41165b87f9bf
@@ -1716,7 +1716,7 @@ ka-50,Abkhazia 1,blue,a60c09bc5a37f03b
 ka-50,Algerian AF Desert,desert,b91e371a5b3c842c
 ka-50,belgium camo,green and tan,7c978f1648d3c78f
 ka-50,belgium olive,woodland,6242c6dca0f954fe
-ka-50,belgium sar,green and tan,c9fdcd1f85276a80
+ka-50,belgium sar,emergency,c9fdcd1f85276a80
 ka-50,canadian forces,woodland,fa00da7acc3f7e94
 ka-50,denmark camo,woodland,47b1bb3876df55d7
 ka-50,Denmark navy trainer,high-visibility,ee5ee36bd3823839
@@ -1786,7 +1786,7 @@ kamaz truck,summer,woodland,3f9723bd5f629d10
 kamaz truck,winter,winter,195c13b98d751530
 kamaz_tent_civil,blue,civilian,15b89af0fa64b1fd
 kamaz_tent_civil,blue_deep,civilian,ea353c0efe2272eb
-kamaz_tent_civil,emergency,civilian,172291529602758a
+kamaz_tent_civil,emergency,emergency,172291529602758a
 kamaz_tent_civil,orange,civilian,4d1fd92fe0955848
 kamaz_tent_civil,red_blue,civilian,1eeb92b4e1d27a2f
 kamaz_tent_civil,red_blue_white,civilian,1f21295b6a11ce15
@@ -2217,11 +2217,11 @@ MaxxPro_MRAP,autumn,desert,f94246227fda0df6
 MaxxPro_MRAP,spring,desert,64635ed6ea7304b4
 MaxxPro_MRAP,summer,desert,9cd81505f81d9633
 MaxxPro_MRAP,winter,winter,69a9c4a0e452468b
-MB-339A,MB339 'Factory',high-visibility,84a96e5320b8a406
+MB-339A,MB339 'Factory',factory,84a96e5320b8a406
 MB-339A,MB339 'TBird',gray,12c3a50997a7fb31
 MB-339A,MB339A ITALIAN CAMO - EARLY,woodland,064b0bd135e1dea4
 MB-339A,MB339A ITALIAN CAMO - LATE,woodland,52495c4b823923cb
-MB-339A,MB339A ITALIAN FACTORY,high-visibility,84a96e5320b8a406
+MB-339A,MB339A ITALIAN FACTORY,factory,84a96e5320b8a406
 MB-339A,MB339A ITALIAN GRAY,gray,8645d377d09ec0b8
 MB-339A,MB339AA 'ARMADA' - Crippa,green and tan,d2a9b97c8194e900
 MB-339A,MB339AA 'ARMADA' - Yellow Band,green and tan,c678b8e1ccb46b2c
@@ -2257,7 +2257,7 @@ Mi-24P,Russian Air Force,green and tan,5753bd3bc23f779d
 Mi-24P,SyAAF,green and tan,3daef5862f9380ec
 Mi-24P,Ukrainian Army Aviation,green and tan,2b6c7f1d8bc8b15c
 Mi-24P,United Nations,white,ab23f5e2649fa6ef
-Mi-24P,United States Coast Guard Mi-24,high-visibility,f1d3023a87b142b4
+Mi-24P,United States Coast Guard Mi-24,coast guard,f1d3023a87b142b4
 mi-24v,Abkhazia,woodland,31394eca7aa895a7
 mi-24v,Algerian AF Black,high-visibility,f27d81c2f6a850c1
 mi-24v,Algerian AF New Desert,desert,3da87e6cf8c100da
@@ -2325,17 +2325,17 @@ mi-8mt,Russia_Aeroflot,civilian,8b58ffcbfabb7da9
 mi-8mt,Russia_Army_Weather,woodland,aebbfead137d9b4b
 mi-8mt,Russia_FSB,woodland,d3871af0ce0aa86f
 mi-8mt,Russia_Gazprom,civilian,7bddf1ebc4565769
-mi-8mt,Russia_KazanVZ,civilian,2d33c9b1d81ee330
-mi-8mt,Russia_LII_Gromov RA-25546,civilian,3efea0ab98832b8a
+mi-8mt,Russia_KazanVZ,factory,2d33c9b1d81ee330
+mi-8mt,Russia_LII_Gromov RA-25546,factory,3efea0ab98832b8a
 mi-8mt,Russia_MVD_Mozdok,woodland,d118ce5192334797
 mi-8mt,Russia_MVD_Standard,woodland,9daea0d788d0b981
 mi-8mt,Russia_Naryan-Mar,civilian,853bd9b80a674c37
 mi-8mt,Russia_PF_Ambulance,green and tan,9079874c32856c71
-mi-8mt,Russia_Police,civilian,c00fb6e061d6fe20
+mi-8mt,Russia_Police,emergency,c00fb6e061d6fe20
 mi-8mt,Russia_UN,white,0cdf48fdd0a91b11
 mi-8mt,Russia_UTair,civilian,aed5b5945dcee1bf
 mi-8mt,Russia_Vertolety_Russia,woodland,b30ad47bb06e514b
-mi-8mt,Russia_Vertolety_Russia_2,civilian,fbc993c02f3f9eff
+mi-8mt,Russia_Vertolety_Russia_2,factory,fbc993c02f3f9eff
 mi-8mt,Russia_VVS_Grey,gray,ba05f1fabaa32248
 mi-8mt,Russia_VVS_Grey_2,dark gray,53e300621a95ecf7
 mi-8mt,Russia_VVS_MA,woodland,915a40cb3cff3a24
@@ -2450,7 +2450,7 @@ MiG-21Bis,VVS - 116 CBP,woodland,514b6c2f468fdab6
 MiG-21Bis,VVS - 185th GvIAP,woodland,21d1309680a6efc5
 MiG-21Bis,VVS - 234 GvIAP,high-visibility,cb6a59ee529a4881
 MiG-21Bis,VVS - AMT-11 Grey,gray,9844b0b19206cc45
-MiG-21Bis,VVS - Demonstrator,high-visibility,250c7ffe428ef436
+MiG-21Bis,VVS - Demonstrator,factory,250c7ffe428ef436
 MiG-21Bis,VVS - Metal,bare metal,ad22942acab9dd75
 MiG-21Bis,Yugoslavia - Camo,woodland,6e13a028085fcd49
 MiG-21Bis,Yugoslavia - Gray,gray,7617fc739cc316bd
@@ -2533,7 +2533,7 @@ mig-29s,KazAADF old (fictional),gray,61e878de7e0f97bd
 mig-29s,Strizhi,high-visibility,b1000bfa7e58e688
 mig-29s,Swifts,high-visibility,4ec52a489db19188
 mig-31,174 GvIAP_Boris Safonov,gray,f89f12a0b2f8944b
-mig-31,903_White,blue,b780d1834d68d986
+mig-31,903_White,factory,b780d1834d68d986
 mig-31,af standard,gray,0890e38f8cff6793
 mirage 2000-5,ec1_2  spa103 `cigogne de fonck`,unknown,17ca3e5bdf2bb023
 mirage 2000-5,ec1_2  spa12 `cigogne a ailes ouvertes`,unknown,17ca3e5bdf2bb023
@@ -2932,11 +2932,11 @@ P-51D,USAF DEE,high-visibility,95a4515f23a6f7b8
 P-51D,USAF Ferocious Frankie,high-visibility,98ba54705956dbe1
 P-51D,USAF Gentleman Jim,bare metal,4a73eefeb9597212
 P-51D,USAF Miss Velma,bare metal,046972b3f426fdf0
-P-51D,USAF Voodoo AirRace,civilian,ac9b8bfb6aa5e95e
+P-51D,USAF Voodoo AirRace,racing,ac9b8bfb6aa5e95e
 P-51D,USSR Modern,woodland,a1e2a148c564ed96
 P-51D,USSR Old,woodland,dd61f89bf6e0a59b
-P20_drivable,Fire Dept,high-visibility,eb936218a439a216
-P20_drivable,Police,white,686b328fc1f053fe
+P20_drivable,Fire Dept,emergency,eb936218a439a216
+P20_drivable,Police,emergency,686b328fc1f053fe
 P20_drivable,Post Service,white,81bec92fa6388ca1
 P20_drivable,SWAT,gray,3cd7d6027c9cd0b8
 P20_drivable,The Mig Killers,gray,019203265e23c774
@@ -3507,7 +3507,7 @@ su-27,Kubinka AFB (Russian Knights),high-visibility,2683ea739cbcd686
 su-27,Lodeynoye pole AFB (177 IAP),blue,57872504b862156a
 su-27,Lypetsk AFB (Falcons of Russia),high-visibility,e6ca7afb99e5a390
 su-27,Lypetsk AFB (Shark),blue,3d9d96f767052810
-su-27,M Gromov FRI,high-visibility,acaf3f1a972407e7
+su-27,M Gromov FRI,factory,acaf3f1a972407e7
 su-27,Mirgorod AFB (831th brigade),blue,20c8a3cd00f7d567
 su-27,Mirgorod AFB (Digital camo),blue,a4f07032b958a8c3
 su-27,Ozerne AFB (9th brigade),blue,ace09e8b10a23441
@@ -3793,9 +3793,9 @@ uh-1h,Georgian AF Camo,woodland,882fd72f111fded5
 uh-1h,Georgian Air Force,woodland,3128141065274b1f
 uh-1h,Greek Army Aviation,woodland,ed2397a1a616ba15
 uh-1h,Greek Army Aviation Medic,woodland,34a641849a532e4a
-uh-1h,Hellenic Airforce SAR,high-visibility,168e6025cac5a464
+uh-1h,Hellenic Airforce SAR,emergency,168e6025cac5a464
 uh-1h,Israel Army,desert,0444a570b03582d8
-uh-1h,Italy 15B Stormo S.A.R -Soccorso,high-visibility,5ca103e56777bfb5
+uh-1h,Italy 15B Stormo S.A.R -Soccorso,emergency,5ca103e56777bfb5
 uh-1h,Italy E.I. 4B Regg. ALTAIR,woodland,a63b46b96609e8fc
 uh-1h,Italy Marina Militare s.n. 80951 7-20,gray,605e18db96112352
 uh-1h,Luftwaffe,woodland,81c44888f217aa35

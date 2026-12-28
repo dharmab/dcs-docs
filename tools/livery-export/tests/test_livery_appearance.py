@@ -193,6 +193,21 @@ def test_color_name(rgb: tuple[int, int, int], expected: str) -> None:
     assert colors.color_name(lightness, a, b) == expected
 
 
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("USCG, CGAS Elizabeth City", "coast guard"),
+        ("Hellenic Airforce SAR", "emergency"),
+        ("USAF Voodoo AirRace", "racing"),
+        ("XE25-02 Prototype", "factory"),
+        ("Grace Fireballs", "high-visibility"),
+    ],
+)
+def test_guess_bright_scheme(name: str, expected: str) -> None:
+    look = colors.Look({"red": 1.0}, (45, 60, 40), (200, 30, 30), 0, 50)
+    assert colors.guess_scheme(look, "air", name) == expected
+
+
 def _dds(mips: list[tuple[int, int, int]], size: int) -> bytes:
     """Uncompressed DDS file in which each mip level has its own color."""
     header = np.zeros(32, "<u4")

@@ -23,6 +23,10 @@ SCHEMES = {
     "bare metal": "bare-metal finish",
     "high-visibility": "high-visibility scheme",
     "civilian": "civilian colors",
+    "coast guard": "coast guard colors",
+    "emergency": "emergency service colors",
+    "racing": "racing colors",
+    "factory": "factory or test colors",
     "green and tan": "green and tan camouflage",
     "naval gray": "naval gray paint",
     "placeholder": "placeholder texture, not a real paint scheme",
@@ -194,6 +198,18 @@ def measure_all[K](looks: dict[K, list[Thumbnail]], workers: int) -> dict[K, Loo
         return dict(zip(looks, results, strict=True))
 
 
+def _bright_scheme(name: str, default: str) -> str:
+    """Scheme of brightly colored paint, which only the name tells apart."""
+    patterns = {
+        "coast guard": r"coast guard|uscg",
+        "emergency": r"police|\bfire dep|rescue|\bsar\b|s\.a\.r|emergency|ambulance",
+        "racing": r"\brac(e|er|ing)\b|airrace",
+        "factory": r"factory|prototype|demonstrator|flight test",
+    }
+    matches = (s for s, pattern in patterns.items() if re.search(pattern, name))
+    return next(matches, default)
+
+
 def _ground_scheme(look: Look, name: str, usual_brightness: float | None) -> str:
     # How much brighter than its siblings a livery named for winter must be to show snow
     winter_brightness = 6
@@ -208,7 +224,7 @@ def _ground_scheme(look: Look, name: str, usual_brightness: float | None) -> str
     if "placeholder" in name:
         return "placeholder"
     if vivid + blue > 0.22:
-        return "civilian"
+        return _bright_scheme(name, "civilian")
     named_winter = re.search("winter|snow", name)
     if named_winter and look.snow > 0.03:
         return "winter"
@@ -240,7 +256,7 @@ def _air_scheme(look: Look, name: str) -> str:
     vivid = share("red", "orange", "yellow", "purple")
     black, white = share("black"), share("white")
     if vivid > 0.16 or (vivid + blue > 0.4 and vivid > 0.05):
-        return "high-visibility"
+        return _bright_scheme(name, "high-visibility")
     if re.search("bare ?metal|natural metal|aluminum|aluminium|silver", name):
         return "bare metal"
     if black > 0.6:
@@ -305,7 +321,8 @@ def main_colors(look: Look, scheme: str, domain: str) -> list[str]:
     if scheme == "black":
         accents = ("white", "red", "yellow", "blue", "dark blue")
         return ["black", *(name for name in colors if name in accents)]
-    if scheme in ("high-visibility", "civilian"):
+    bright = ("high-visibility", "civilian", "coast guard", "emergency")
+    if scheme in (*bright, "racing", "factory"):
         colors += [n for n, share in shares if share >= 0.05 and n in accent_colors]
         return list(dict.fromkeys(colors))[:5]
     has_snow_color = {"white", "light gray"} & set(colors)

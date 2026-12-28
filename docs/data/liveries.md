@@ -42,10 +42,16 @@ Look up a unit by `unit_types`, not `livery_folder`. The two often differ: `Grad
 | `white`           | Mostly white, such as United Nations vehicles and airliners                  |
 | `black`           | Mostly black                                                                 |
 | `bare metal`      | Unpainted or silver aircraft                                                 |
-| `high-visibility` | Bright military paint: display teams, trainers, rescue, and special markings |
+| `high-visibility` | Bright military paint: display teams, trainers, and special markings         |
 | `civilian`        | Bright civil paint: cars, trucks, trains, ships, and civil aircraft          |
+| `coast guard`     | Coast guard colors                                                           |
+| `emergency`       | Police, fire, and rescue colors                                              |
+| `racing`          | Air racing colors                                                            |
+| `factory`         | Bright paint of a manufacturer, prototype, or test center                    |
 | `placeholder`     | Test texture. Do not use                                                     |
 | `unknown`         | Not determined. `notes` has the reason                                       |
+
+The scheme describes the paint, not who uses the vehicle. For example, a camouflaged ambulance is `woodland`, and a plain gray coast guard helicopter is `dark gray`. Search `livery_id` and `display_name` to find every livery of an operator.
 
 ## Limits
 
