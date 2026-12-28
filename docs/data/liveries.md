@@ -29,22 +29,23 @@ Look up a unit by `unit_types`, not `livery_folder`. The two often differ: `Grad
 
 ## Schemes
 
-| Scheme        | Meaning                                                             |
-| ------------- | ------------------------------------------------------------------- |
-| `desert`      | Sand, tan, khaki, or brown                                          |
-| `woodland`    | Green, olive, or green and brown camouflage                         |
-| `winter`      | Snow or whitewash over another scheme                               |
-| `mixed`       | Green and tan together, with neither clearly dominant               |
-| `gray`        | Light or medium gray, including two-tone gray aircraft              |
-| `dark gray`   | Dark gray                                                           |
-| `blue`        | Blue or blue-gray, including blue camouflage                        |
-| `naval gray`  | Warship paint                                                       |
-| `white`       | Mostly white, such as United Nations vehicles and airliners         |
-| `black`       | Mostly black                                                        |
-| `bare metal`  | Unpainted or silver aircraft                                        |
-| `colorful`    | Display teams, trainers with bright markings, and civilian vehicles |
-| `placeholder` | Test texture. Do not use                                            |
-| `unknown`     | Not determined. `notes` has the reason                              |
+| Scheme            | Meaning                                                                      |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `desert`          | Sand, tan, khaki, or brown                                                   |
+| `woodland`        | Green, olive, or green and brown camouflage                                  |
+| `winter`          | Snow or whitewash over another scheme                                        |
+| `green and tan`   | Green and tan together, with neither clearly dominant                        |
+| `gray`            | Light or medium gray, including two-tone gray aircraft                       |
+| `dark gray`       | Dark gray                                                                    |
+| `blue`            | Blue or blue-gray, including blue camouflage                                 |
+| `naval gray`      | Warship paint                                                                |
+| `white`           | Mostly white, such as United Nations vehicles and airliners                  |
+| `black`           | Mostly black                                                                 |
+| `bare metal`      | Unpainted or silver aircraft                                                 |
+| `high-visibility` | Bright military paint: display teams, trainers, rescue, and special markings |
+| `civilian`        | Bright civil paint: cars, trucks, trains, ships, and civil aircraft          |
+| `placeholder`     | Test texture. Do not use                                                     |
+| `unknown`         | Not determined. `notes` has the reason                                       |
 
 ## Limits
 

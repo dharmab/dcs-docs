@@ -18,8 +18,6 @@ from .units import FolderUnits
 type Key = tuple[str, str]
 type Source = Literal["livery", "model", "none"]
 
-_DOMAIN_ORDER = ("ground", "air", "sea")
-
 
 @dataclass(frozen=True)
 class Row:
@@ -146,7 +144,7 @@ def _notes(subject: Subject, scheme: str, reviewed: bool) -> str:
         notes.append(_unknown_note(subject))
     else:
         ground = subject.units.domain == "ground"
-        if "winter" in livery_id and ground and scheme not in ("winter", "colorful"):
+        if "winter" in livery_id and ground and scheme not in ("winter", "civilian"):
             notes.append("Named winter, but shows little or no snow.")
         if "desert" in livery_id and scheme not in ("desert", "winter"):
             notes.append(f"Named desert, but looks {scheme}.")
@@ -196,6 +194,7 @@ def _guess(subject: Subject, usual_brightness: float | None, siblings: int) -> s
 
 def build(subjects: Iterable[Subject], reviews: dict[Key, Review]) -> Dataset:
     """Describe liveries, using the reviewed scheme while the textures are the same."""
+    domain_order = ("ground", "air", "sea")
     subjects = list(subjects)
     brightness: dict[str, list[float]] = defaultdict(list)
     built_in: dict[str, int] = defaultdict(int)
@@ -218,5 +217,5 @@ def build(subjects: Iterable[Subject], reviews: dict[Key, Review]) -> Dataset:
             scheme = _guess(subject, usual, built_in[folder])
             pending.append(subject)
         rows.append(_row(subject, scheme, reviewed))
-    rows.sort(key=lambda row: (_DOMAIN_ORDER.index(row.domain), *row.key))
+    rows.sort(key=lambda row: (domain_order.index(row.domain), *row.key))
     return Dataset(rows, pending)

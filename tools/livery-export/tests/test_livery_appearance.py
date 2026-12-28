@@ -108,9 +108,9 @@ def test_patch_workflow(
     assert "1.2.3.4. Liveries: 2 (2 ground" in (tmp_path / "page.md").read_text()
 
     # The reviewer corrects a scheme, and the correction survives the next update
-    pending.write_text(pending.read_text().replace("woodland", "mixed"))
+    pending.write_text(pending.read_text().replace("woodland", "green and tan"))
     assert run("accept") == 0
-    reviewed = {"summer": ("mixed", False), "desert": ("desert", False)}
+    reviewed = {"summer": ("green and tan", False), "desert": ("desert", False)}
     assert _schemes(output) == reviewed
     assert run("update") == 0
     assert _schemes(output) == reviewed
@@ -127,7 +127,7 @@ def test_patch_workflow(
     report = capsys.readouterr().out
     assert "Added: 1\n  tank_model: autumn" in report
     assert "Removed: 1\n  tank_model: desert" in report
-    assert "tank_model/summer: mixed -> desert" in report
+    assert "tank_model/summer: green and tan -> desert" in report
     assert "To review: 2" in report
     assert _schemes(output) == {
         "autumn": ("woodland", True),

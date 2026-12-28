@@ -64,10 +64,10 @@ A-10A,Fictional German 3323,gray,1e26ed063234a9cf
 A-10A,Fictional Israel 115 Sqn Flying Dragon,desert,c207670eb86bcc1f
 A-10A,Fictional Italian AM (23Gruppo),gray,01974b95ce0e2dad
 A-10A,Fictional Royal Norwegian Air Force,gray,1b988d6c583bfacc
-A-10A,Fictional Russian Air Force 1,mixed,72827467a2f6aaf4
-A-10A,Fictional Russian Air Force 2,mixed,5b4baac0047678ab
+A-10A,Fictional Russian Air Force 1,green and tan,72827467a2f6aaf4
+A-10A,Fictional Russian Air Force 2,green and tan,5b4baac0047678ab
 A-10A,Fictional Spanish 12nd Wing,desert,6358b85fa58d0998
-A-10A,Fictional Spanish AGA,colorful,33f3c4093fa13fbd
+A-10A,Fictional Spanish AGA,high-visibility,33f3c4093fa13fbd
 A-10A,Fictional Spanish Tritonal,desert,42ad8051f9f6d11a
 A-10A,Fictional Ukraine Air Force 1,woodland,61877b836b24027d
 A-10A,HAF Fictional,woodland,5c0cd97d527d959a
@@ -105,10 +105,10 @@ A-10C,Fictional German 3323,gray,1e26ed063234a9cf
 A-10C,Fictional Israel 115 Sqn Flying Dragon,desert,c207670eb86bcc1f
 A-10C,Fictional Italian AM (23Gruppo),gray,01974b95ce0e2dad
 A-10C,Fictional Royal Norwegian Air Force,gray,1b988d6c583bfacc
-A-10C,Fictional Russian Air Force 1,mixed,72827467a2f6aaf4
-A-10C,Fictional Russian Air Force 2,mixed,5b4baac0047678ab
+A-10C,Fictional Russian Air Force 1,green and tan,72827467a2f6aaf4
+A-10C,Fictional Russian Air Force 2,green and tan,5b4baac0047678ab
 A-10C,Fictional Spanish 12nd Wing,desert,6358b85fa58d0998
-A-10C,Fictional Spanish AGA,colorful,33f3c4093fa13fbd
+A-10C,Fictional Spanish AGA,high-visibility,33f3c4093fa13fbd
 A-10C,Fictional Spanish Tritonal,desert,42ad8051f9f6d11a
 A-10C,Fictional Ukraine Air Force 1,woodland,61877b836b24027d
 A-10C,HAF Fictional,woodland,5c0cd97d527d959a
@@ -125,7 +125,7 @@ A-10CII,"422nd TES Nellis AFB, Nevada (OT)",gray,522344e1278d4124
 A-10CII,"74th FS Moody AFB, Georgia (FT)",gray,da8270e9ac3a164f
 A-10CII,"81st FS Spangdahlem AB, Germany (SP) 1",gray,334483b0c04055c2
 A-10CII,"81st FS Spangdahlem AB, Germany (SP) 2",gray,00759cd4c9b160bc
-A-20G,107 Sqn,mixed,a83fa2d1e0de52b4
+A-20G,107 Sqn,green and tan,a83fa2d1e0de52b4
 A-20G,USAF 645th BS,woodland,7aed3ef5807eba21
 A-20G,USAF 668th BS,woodland,fa74eb2d31afa52d
 A-20G,USSR 1st GMTAP,gray,854dd9713a3471b9
@@ -140,10 +140,10 @@ A6E,VA65-504-1985,gray,952e3d12366f0292
 A6E,VA85-505-1991,gray,0fd0f121b28767ee
 A6E,VMA533-403-1991,gray,9a291ab3a7db8a63
 A6E,VMAAW121-02-1983,gray,01358281f2687f78
-aa8,autumn,colorful,97f882d2064ab07f
-aa8,spring,colorful,567469d74e14012a
-aa8,summer,colorful,34aa5f0c61d87c8e
-aa8,winter,colorful,1d6a9a691907d3bb
+aa8,autumn,civilian,97f882d2064ab07f
+aa8,spring,civilian,567469d74e14012a
+aa8,summer,civilian,34aa5f0c61d87c8e
+aa8,winter,civilian,1d6a9a691907d3bb
 aav7,autumn,woodland,f974901575e39eec
 aav7,desert,desert,6380e24bc5bfbedd
 aav7,spring,woodland,e2635ef23b54c048
@@ -198,12 +198,12 @@ AH-64D_BLK_II,The Air Pirates 1-211th ARB,woodland,310a56d5b54fa614
 AH-64D_BLK_II,UAE Armed Forces - OD,woodland,63b20886dbdc6500
 AH-64D_BLK_II,Wolfpack 1-82 ARB,woodland,18ac41750f85a84f
 AJS37,37,unknown,0f7ea6ee605007fd
-AJS37,37402,colorful,756d27aee75deef4
+AJS37,37402,high-visibility,756d27aee75deef4
 AJS37,BareMetal,bare metal,efd580e7ba7dcc42
 AJS37,F7 Skaraborg,woodland,f3bfdecd8fb0b21f
 AJS37,SE-DXNv4,white,9531ef2f035fd915
-AJS37,SF-37 Akktu Stakki - F21,colorful,7fbefb378fcd8563
-AJS37,THE SHOW MUST GO ON,colorful,dfaa3ff3933df84a
+AJS37,SF-37 Akktu Stakki - F21,high-visibility,7fbefb378fcd8563
+AJS37,THE SHOW MUST GO ON,high-visibility,dfaa3ff3933df84a
 ALBATROS,Clean,naval gray,225b21e71b2a2cab
 ALBATROS,Weathered,naval gray,8e3b0c22c77359a1
 An-26B,Abkhazian AF,woodland,9633769cc4084eb4
@@ -285,9 +285,9 @@ B-1B,B-1B_GreenGray_Camo,woodland,cf9c29c69aab2d8d
 B-1B,usaf standard,gray,78d676dbf04da4c2
 b-52h,usaf standard,gray,95c37a3676daa8fd
 B600_drivable,civil version,gray,b82b3485356e662d
-Bedford_MWD,2TAFAmbulance,colorful,bf0f6bd251744450
+Bedford_MWD,2TAFAmbulance,woodland,bf0f6bd251744450
 Bedford_MWD,autumn,woodland,e401fe09f5248f0f
-Bedford_MWD,RAFAmbulance,colorful,e3c1f69c2153578e
+Bedford_MWD,RAFAmbulance,blue,e3c1f69c2153578e
 Bedford_MWD,spring,woodland,e401fe09f5248f0f
 Bedford_MWD,summer,woodland,cd9d4118ae0880cc
 Bedford_MWD,winter,winter,f17289c4c6f2093d
@@ -300,7 +300,7 @@ Bf-109K-4,Bf-109 K4 9.JG27 (W10+I),gray,6aeabce6cbbc71d1
 Bf-109K-4,Bf-109 K4 9.JG77,gray,748b55c90bba7ff3
 Bf-109K-4,Bf-109 K4 Croatia,gray,4bd54f2d0cae1f91
 Bf-109K-4,Bf-109 K4 Dogfight BLUE,blue,9aee705b78a4b8ae
-Bf-109K-4,Bf-109 K4 Dogfight RED,colorful,eb5459dba399432a
+Bf-109K-4,Bf-109 K4 Dogfight RED,high-visibility,eb5459dba399432a
 Bf-109K-4,Bf-109 K4 G10 of Tibor Tobak RHAF,gray,4036c2b8a50596dc
 Bf-109K-4,Bf-109 K4 IAF S-199,woodland,daf8c6ed648aab2d
 Bf-109K-4,Bf-109 K4 IIIJG27,gray,0cd8668af0a411f1
@@ -309,7 +309,7 @@ Bf-109K-4,Bf-109 K4 Irmgard,gray,f7fec3ccd592e7a8
 Bf-109K-4,Bf-109 K4 Jagdgeschwader 53,gray,cce19e5fa528b423
 Bf-109K-4,Bf-109 K4 Jagdgeschwader 77,gray,27b9ff7f4d707e5d
 Bf-109K-4,Bf-109 K4 Legion Condor Spain 1939,gray,c568200f89ce6660
-Bf-109K-4,Bf-109 K4 RAF VD 358 E-2,colorful,3eb5e70b6df898bf
+Bf-109K-4,Bf-109 K4 RAF VD 358 E-2,high-visibility,3eb5e70b6df898bf
 Bf-109K-4,Bf-109 K4 red7 EADS,gray,b99d1e4fb866ee48
 Bf-109K-4,Bf-109 K4 Stab JG52,gray,aa5d9aa87bd02b68
 Bf-109K-4,Bf-109 K4 Swiss E-3a J-374 1940,gray,1a63acb442cf7bd5
@@ -400,7 +400,7 @@ brdm-2_malyutka,GDR_winter,winter,3c56fd4a7cfd7c7d
 brdm-2_malyutka,spring,woodland,53d888857faaf1d2
 brdm-2_malyutka,summer,woodland,81337ca55fadb922
 brdm-2_malyutka,winter,winter,861e3c9a8f7b7687
-Brummbar_Late,autumn,mixed,29deb247a0f98bb2
+Brummbar_Late,autumn,green and tan,29deb247a0f98bb2
 Brummbar_Late,spring,desert,29deb247a0f98bb2
 Brummbar_Late,summer,desert,29deb247a0f98bb2
 Brummbar_Late,winter,desert,29deb247a0f98bb2
@@ -420,7 +420,7 @@ BTR-70,GDR_winter,winter,9413bc76f41e8933
 BTR-70,spring,woodland,9dea8c6e77d39ec6
 BTR-70,summer,woodland,7a626f5bb071379e
 BTR-70,winter,winter,9e2bf00c70016510
-BTR-80,autumn,mixed,73c2e0874c942998
+BTR-80,autumn,green and tan,73c2e0874c942998
 BTR-80,Desert,desert,ee23cc6602559f67
 BTR-80,Green autumn,woodland,e5f958955eff1bad
 BTR-80,Green spring,woodland,5e2918dcfa1a41e2
@@ -434,10 +434,10 @@ BTR-80,Military Police Autumn,woodland,9f58d763e9e6fdca
 BTR-80,Military Police Spring,woodland,881114ef139ac0fa
 BTR-80,Military Police Summer,woodland,f2d10235c6070b17
 BTR-80,Military Police Winter,winter,a54e9646ef08ec6f
-BTR-80,spring,mixed,f133939240ce6cf6
-BTR-80,summer,mixed,8378857a812b656d
+BTR-80,spring,green and tan,f133939240ce6cf6
+BTR-80,summer,green and tan,8378857a812b656d
 BTR-80,winter,winter,865c35f5b22eaebe
-BTR-82A,autumn,mixed,0831f6f8fb9e3e09
+BTR-82A,autumn,green and tan,0831f6f8fb9e3e09
 BTR-82A,Desert,desert,e8c9fd40b62bf936
 BTR-82A,Desert2,desert,5b34de4e9f6f08b3
 BTR-82A,Green autumn,woodland,fdd041aea2d184c5
@@ -452,8 +452,8 @@ BTR-82A,Military Police Autumn,woodland,76d8a7bbf97134f4
 BTR-82A,Military Police Spring,woodland,8932f02d840060d2
 BTR-82A,Military Police Summer,woodland,1bf3f4814084a4af
 BTR-82A,Military Police Winter,winter,0f22287368ea58bb
-BTR-82A,spring,mixed,ab8565a025fa9451
-BTR-82A,summer,mixed,a20fd08c758933e2
+BTR-82A,spring,green and tan,ab8565a025fa9451
+BTR-82A,summer,green and tan,a20fd08c758933e2
 BTR-82A,winter,winter,50901ff23589b6af
 btr_d,autumn,woodland,ee984d8bf585e27c
 btr_d,desert,desert,d173df6a38e10f02
@@ -466,12 +466,12 @@ btr_d,summer,woodland,ee984d8bf585e27c
 btr_d,winter,woodland,b13f2bc7d4999a73
 C-101CC,AVIODEV Skin,gray,95840aa3f927d9c7
 C-101CC,CLAEX Desert Camu Skin - Centro Logistico de Armamento y Experimentacion,desert,f2574fe2b7862756
-C-101CC,CLAEX Green Camu Skin - Centro Logistico de Armamento y Experimentacion,mixed,0b954c010ec37d5b
+C-101CC,CLAEX Green Camu Skin - Centro Logistico de Armamento y Experimentacion,green and tan,0b954c010ec37d5b
 C-101CC,Georgia Combat Fictional Green,woodland,23694be2d727b862
 C-101CC,Georgia Combat Fictional Spots,woodland,60625f334099c040
 C-101CC,Georgia Combat Fictional Wolf,woodland,7f8cc50e7a38f49f
-C-101CC,Honduras - Air Force Comayagua Coronel Jose Enrique Soto Cano Air Base Skin 1,mixed,bfd2f16c8c4234f3
-C-101CC,Honduras - Air Force Comayagua Coronel Jose Enrique Soto Cano Air Base Skin 2,mixed,4042bf9cbc563163
+C-101CC,Honduras - Air Force Comayagua Coronel Jose Enrique Soto Cano Air Base Skin 1,green and tan,bfd2f16c8c4234f3
+C-101CC,Honduras - Air Force Comayagua Coronel Jose Enrique Soto Cano Air Base Skin 2,green and tan,4042bf9cbc563163
 C-101CC,I Brigada Aerea - Chile Early Agressor Nº410 N.1 A-36 HALCON,gray,daec4d3f3c7baa45
 C-101CC,I Brigada Aerea - Chile Early Agressor Nº411 N.1 A-36 HALCON,gray,0a7886b7add9c718
 C-101CC,I Brigada Aerea - Chile Early Green N.1 A-36 HALCON,gray,c096cc96fa8f7d82
@@ -482,26 +482,26 @@ C-101CC,I Brigada Aerea - Grupo de Aviacion N.3  A-36 HALCON,gray,363a7d160069b1
 C-101CC,Royal jordanian Air Force,desert,ec69119adcede3c4
 C-101CC,Russia Combat Fictional,blue,25cae0bb377f0bb0
 C-101CC,USAF Agressor Fictional,blue,75b5f43ec7631f61
-C-101EB,74 squadron Matacan,colorful,709ce39ddffeb226
-C-101EB,AGA (Spanish Air School),colorful,568acdd9c3257aa6
-C-101EB,AGA (Spanish Air School) 1980,colorful,47e7a72fc22629b2
-C-101EB,AGA (Spanish Air School) 1985,colorful,47e7a72fc22629b2
-C-101EB,CLAEX - Centro Logístico de Armamento y Experimentación,colorful,0d078b6fe01dc12d
-C-101EB,default,colorful,7b65c9aebae94d62
+C-101EB,74 squadron Matacan,high-visibility,709ce39ddffeb226
+C-101EB,AGA (Spanish Air School),high-visibility,568acdd9c3257aa6
+C-101EB,AGA (Spanish Air School) 1980,high-visibility,47e7a72fc22629b2
+C-101EB,AGA (Spanish Air School) 1985,high-visibility,47e7a72fc22629b2
+C-101EB,CLAEX - Centro Logístico de Armamento y Experimentación,high-visibility,0d078b6fe01dc12d
+C-101EB,default,high-visibility,7b65c9aebae94d62
 C-101EB,France Trainer Fictional,gray,a17fd9f9e66e2335
 C-101EB,Georgia Trainer Fictional,woodland,c26b6891271ab846
-C-101EB,Patrulla Aguila 25 Aniversario,colorful,eb8d623239ec2637
-C-101EB,Patrulla Aguila 30 Aniversario,colorful,69d2b4948b595016
-C-101EB,Patrulla Aguila Spanish AGA,colorful,721eddeb67249afd
-C-101EB,RAAF Roulettes (Fictional),colorful,2abe24f492628a96
-C-101EB,Russia Trainer Fictional,mixed,ce59d8ff38891f4d
+C-101EB,Patrulla Aguila 25 Aniversario,high-visibility,eb8d623239ec2637
+C-101EB,Patrulla Aguila 30 Aniversario,high-visibility,69d2b4948b595016
+C-101EB,Patrulla Aguila Spanish AGA,high-visibility,721eddeb67249afd
+C-101EB,RAAF Roulettes (Fictional),high-visibility,2abe24f492628a96
+C-101EB,Russia Trainer Fictional,green and tan,ce59d8ff38891f4d
 C-101EB,UK Trainer Fictional,black,2a238022464e7a25
 C-101EB,USAF Trainer Fictional,black,334916ab43e9c892
-C-101EB,XE-25 01 Prototype,colorful,0350eacc694aa981
-C-101EB,XE-25 01 Prototype 1978 Farnborough Airshow,colorful,e5cc8dbd798de564
-C-101EB,XE25-02 Prototype,colorful,cc4dfe4b0e9c9040
-C-101EB,XE25-02 Prototype 1989 TV Commercial,colorful,9bf1be813c8514df
-C-101EB,XE25-03 Prototype,colorful,ca6b71b114e1be60
+C-101EB,XE-25 01 Prototype,high-visibility,0350eacc694aa981
+C-101EB,XE-25 01 Prototype 1978 Farnborough Airshow,high-visibility,e5cc8dbd798de564
+C-101EB,XE25-02 Prototype,high-visibility,cc4dfe4b0e9c9040
+C-101EB,XE25-02 Prototype 1989 TV Commercial,high-visibility,9bf1be813c8514df
+C-101EB,XE25-03 Prototype,high-visibility,ca6b71b114e1be60
 C-130,Air Algerie L-382 White,white,dec4e6eee202e064
 C-130,Algerian AF Green,woodland,fe03b3b764cc3868
 C-130,Algerian AF H30 White,white,4f5453dd580eb7c4
@@ -520,7 +520,7 @@ C-130,Royal Air Force,woodland,b83e5e7b7892433f
 C-130,Royal Danish Air Force,gray,382f2fe400645e12
 C-130,Royal Netherlands Air Force,gray,72a32f975d4a5ac8
 C-130,Royal Norwegian Air Force,gray,03f2fd0ebe2aad0c
-C-130,Spanish Air Force,mixed,116daef366f29652
+C-130,Spanish Air Force,green and tan,116daef366f29652
 C-130,Turkish Air Force,gray,9c1eff294dd70dc6
 C-130,US Air Force,gray,a3347c1be94d1b57
 C-130J-30,Air China,woodland,3a4f394c506c0047
@@ -544,13 +544,13 @@ C-130J-30,"USAF 314 AW 5728, Little Rock AFB",gray,1161139df566942c
 C-130J-30,"USAF 314 AW 5802, Little Rock AFB",gray,c34dfc95f8d832af
 C-130J-30,"USAF 317 AW, Dyess AFB",gray,886645ca40663321
 C-130J-30,USAF Air Mobility Command,gray,ad94719bb3f3f218
-C-130J-30,"USCG, CGAS Elizabeth City",colorful,1c45e718357ae6a5
-C-130J-30,USN Blue Angels Fat Albert,colorful,3183244ffa9ee091
+C-130J-30,"USCG, CGAS Elizabeth City",high-visibility,1c45e718357ae6a5
+C-130J-30,USN Blue Angels Fat Albert,high-visibility,3183244ffa9ee091
 C-130J-30,"VVS 138th OSAP, Levashovo",gray,3690e2f8262280f0
 C-130J-30,"WV ANG 130 AW, McLaughlin ANGB",gray,4592cf459a986cf5
 c-17a,usaf standard,gray,f300d36827f5e6a2
 C-47,C-47A,woodland,1b537890368de488
-CastleClass_01,Dumbarton,colorful,0fb84bb6c718cf89
+CastleClass_01,Dumbarton,naval gray,0fb84bb6c718cf89
 CCKW_353,autumn,woodland,6c9496960d7b1a19
 CCKW_353,spring,woodland,6c9496960d7b1a19
 CCKW_353,summer,woodland,7c94bdb8108c27ec
@@ -687,7 +687,7 @@ CHAP_Ural4320_ZU232,Winter,winter,4fbc8fe7bba652fc
 CHAP_UralTyphoon,Desert,desert,dc1e5cb2aa4d0cb1
 CHAP_UralTyphoon,Summer,woodland,5aeb5ba88c8c2ca4
 CHAP_UralTyphoon,Winter,winter,a830d6a6fcae0a78
-CHAP_ZIL131,Civilian,colorful,89025e8a6cf8f5d7
+CHAP_ZIL131,Civilian,civilian,89025e8a6cf8f5d7
 CHAP_ZIL131,Desert,desert,e706710f8f0939c2
 CHAP_ZIL131,Summer,woodland,d937ae4f2b02daeb
 CHAP_ZIL131,Summer Camo,woodland,134d534f1d859841
@@ -702,7 +702,7 @@ CHAP_ZIL131_Kung,Winter,winter,e8acc55490c0f0d4
 CHAP_ZTQ15,Desert camo,desert,4ce1c89c9da8076d
 CHAP_ZTQ15,Summer camo,woodland,68d106eec8240073
 CHAP_ZTQ15,Winter,winter,f7dffef27823fc99
-Chieftain_mk3,Cam_Autumn,mixed,a30e6548bdc2a126
+Chieftain_mk3,Cam_Autumn,desert,a30e6548bdc2a126
 Chieftain_mk3,Cam_Spring,desert,a30e6548bdc2a126
 Chieftain_mk3,Cam_Summer,desert,a30e6548bdc2a126
 Chieftain_mk3,Cam_Winter,winter,f3086b4b69d050e8
@@ -710,33 +710,33 @@ Chieftain_mk3,Desert_Autumn,desert,247891f2bcbc8005
 Chieftain_mk3,Desert_Spring,desert,247891f2bcbc8005
 Chieftain_mk3,Desert_Summer,desert,247891f2bcbc8005
 Chieftain_mk3,Desert_Winter,winter,38d351aacbe46013
-Christen Eagle II,C-FTIJ,colorful,b791aea03814bdf2
-Christen Eagle II,G-KLAW,colorful,f69a4bb62e9973c0
-Christen Eagle II,LV-X352,colorful,4bc52be9a1db2484
-Christen Eagle II,MAG3,colorful,e0da031663a65f15
-Christen Eagle II,N104GF,colorful,efddb9f9a8465709
-Christen Eagle II,N14KH,colorful,d5fc22f31b881631
-Christen Eagle II,N229HP,colorful,4f90e75359fbf9fa
-Christen Eagle II,N22XS,colorful,9013c94382d17320
-Christen Eagle II,N24AL,colorful,18ca2a0fbce29677
-Christen Eagle II,N2FC,colorful,9547c98ddbaca94f
-Christen Eagle II,N31PA,colorful,22437a1af0db81e0
-Christen Eagle II,N38RC,colorful,5f8b491877a95603
-Christen Eagle II,N49AE,colorful,b9edc9dd072d8f04
-Christen Eagle II,N56CE,colorful,25917f0ba95c6ebc
+Christen Eagle II,C-FTIJ,civilian,b791aea03814bdf2
+Christen Eagle II,G-KLAW,civilian,f69a4bb62e9973c0
+Christen Eagle II,LV-X352,civilian,4bc52be9a1db2484
+Christen Eagle II,MAG3,civilian,e0da031663a65f15
+Christen Eagle II,N104GF,civilian,efddb9f9a8465709
+Christen Eagle II,N14KH,civilian,d5fc22f31b881631
+Christen Eagle II,N229HP,civilian,4f90e75359fbf9fa
+Christen Eagle II,N22XS,civilian,9013c94382d17320
+Christen Eagle II,N24AL,civilian,18ca2a0fbce29677
+Christen Eagle II,N2FC,civilian,9547c98ddbaca94f
+Christen Eagle II,N31PA,civilian,22437a1af0db81e0
+Christen Eagle II,N38RC,civilian,5f8b491877a95603
+Christen Eagle II,N49AE,civilian,b9edc9dd072d8f04
+Christen Eagle II,N56CE,civilian,25917f0ba95c6ebc
 Christen Eagle II,N78JP,white,7c4510959d540437
-Christen Eagle II,N828DM,colorful,2b3fcf8926ca7ed4
-Christen Eagle II,N83FC,colorful,ca1faf449c6d61e2
-Christen Eagle II,N83TS,colorful,7f6fae00bf84fc67
-Christen Eagle II,N8EC,colorful,0a5e5ea1f19ab2e5
-Christen Eagle II,NX110GM,colorful,96dbee6c7895d5ce
+Christen Eagle II,N828DM,civilian,2b3fcf8926ca7ed4
+Christen Eagle II,N83FC,civilian,ca1faf449c6d61e2
+Christen Eagle II,N83TS,civilian,7f6fae00bf84fc67
+Christen Eagle II,N8EC,civilian,0a5e5ea1f19ab2e5
+Christen Eagle II,NX110GM,civilian,96dbee6c7895d5ce
 Christen Eagle II,Top Gun F-14A,gray,5b5dc4adebf6cece
-Christen Eagle II,Top Gun MiG-28,colorful,a113516e1d2bc339
-Christen Eagle II,TrackIR,colorful,73231aec1c973c94
-Christen Eagle II,VARS,colorful,1b995e5716ae1b6d
-Christen Eagle II,Virtual Vultures,colorful,aaf5535ea1618df0
-Christen Eagle II,WW1 Red Baron,colorful,ab4e7a1fcc4ce321
-Christen Eagle II,WW1 SE5a,colorful,9e402500d0cc9164
+Christen Eagle II,Top Gun MiG-28,civilian,a113516e1d2bc339
+Christen Eagle II,TrackIR,civilian,73231aec1c973c94
+Christen Eagle II,VARS,civilian,1b995e5716ae1b6d
+Christen Eagle II,Virtual Vultures,civilian,aaf5535ea1618df0
+Christen Eagle II,WW1 Red Baron,civilian,ab4e7a1fcc4ce321
+Christen Eagle II,WW1 SE5a,civilian,9e402500d0cc9164
 Churchill_VII,autumn,woodland,428a8e82111988c6
 Churchill_VII,spring,woodland,428a8e82111988c6
 Churchill_VII,summer,woodland,428a8e82111988c6
@@ -774,50 +774,50 @@ Elefant_SdKfz_184,autumn,desert,df974fd452cf2daa
 Elefant_SdKfz_184,spring,desert,df974fd452cf2daa
 Elefant_SdKfz_184,summer,desert,df974fd452cf2daa
 Elefant_SdKfz_184,winter,winter,7f218ad52875de5a
-es44ah,autumn,colorful,49c5ec9f91519f77
-es44ah,blue,colorful,6fe9ab6c6f96f3f7
-es44ah,noflag,colorful,d11292bbf5df3104
-es44ah,orange,colorful,260c8766e3d5c2d7
-es44ah,spring,colorful,49c5ec9f91519f77
-es44ah,summer,colorful,49c5ec9f91519f77
-es44ah,winter,colorful,1a57508a1d8ea711
-es44ah,winter_blue,colorful,3395cdd5bdea4421
-es44ah,winter_noflag,colorful,9f607b9ef83f8727
-es44ah,winter_orange,colorful,91c19a08f9acf8af
+es44ah,autumn,civilian,49c5ec9f91519f77
+es44ah,blue,civilian,6fe9ab6c6f96f3f7
+es44ah,noflag,civilian,d11292bbf5df3104
+es44ah,orange,civilian,260c8766e3d5c2d7
+es44ah,spring,civilian,49c5ec9f91519f77
+es44ah,summer,civilian,49c5ec9f91519f77
+es44ah,winter,civilian,1a57508a1d8ea711
+es44ah,winter_blue,civilian,3395cdd5bdea4421
+es44ah,winter_noflag,civilian,9f607b9ef83f8727
+es44ah,winter_orange,civilian,91c19a08f9acf8af
 Essex,default,naval gray,f2090d94c6437d19
 evr_p14_awr,autumn,woodland,a8e0304fd00e3f1f
 evr_p14_awr,spring,desert,a8e0304fd00e3f1f
 evr_p14_awr,summer,desert,a8e0304fd00e3f1f
 evr_p14_awr,winter,winter,60f5024f6fcf6d4d
-F-100D,111.Filo 'Panter' (Panther) Eskisehir AB 1964,colorful,83de3bd554b6b51a
-F-100D,112Filo 'Seytan' (Devil) Eskisehir AB 1964,colorful,8959a5fba9f51763
-F-100D,113Filo 'Korsan' (Pirate) Eskisehir AB 1964,colorful,0234a515ea7bde6f
+F-100D,111.Filo 'Panter' (Panther) Eskisehir AB 1964,high-visibility,83de3bd554b6b51a
+F-100D,112Filo 'Seytan' (Devil) Eskisehir AB 1964,high-visibility,8959a5fba9f51763
+F-100D,113Filo 'Korsan' (Pirate) Eskisehir AB 1964,high-visibility,0234a515ea7bde6f
 F-100D,"20th TFW RAF Wethersfield, UK",bare metal,5b89ba7084c18943
 F-100D,306th TFS 'Miss K' 1970 Tuy Hoa RVN,woodland,167dd4cd0756df01
 F-100D,"307th TFS 1966 Tuy Hoa AB, RVN",bare metal,56a6cd61e8f652a7
 F-100D,308th TFS 'Mary Jane' 1970 Tuy Hoa RVN,woodland,9d91309d935ecba5
 F-100D,308th TFS Tuy Hoa AB,woodland,e05eb838e1342560
 F-100D,309th TFS 'Cong Killer' 1969 Tuy Hoa RVN,woodland,3412ab412f6acf74
-F-100D,309th TFS 'William Tell Weapons Meet' 1958,colorful,f8742d5619942823
-F-100D,3600th ADT 'Thunderbird 1' Nellis AFB,colorful,1c5fff0d7a19add1
-F-100D,3600th ADT 'Thunderbird 2' Nellis AFB,colorful,245834a05b2e4150
-F-100D,3600th ADT 'Thunderbird 3' Nellis AFB,colorful,3d72a013ecfd3eae
-F-100D,3600th ADT 'Thunderbird 4' Nellis AFB,colorful,226d29a88d9a6949
-F-100D,3600th ADT 'Thunderbird 5' Nellis AFB,colorful,f0a3e6de1d263f88
-F-100D,3600th ADT 'Thunderbird 6' Nellis AFB,colorful,e9f7ac724cd0485e
-F-100D,3600th ADT 'Thunderbird 7' Nellis AFB,colorful,ec5e5e4b6d1063ed
-F-100D,3600th ADT 'Thunderbird 8' Nellis AFB,colorful,cd254ea0a9322252
-F-100D,36th FW USAFE SkyBlazers Leader,colorful,71f15b53f01cb6e3
-F-100D,36th FW USAFE SkyBlazers Left Wing,colorful,fd0c8cbe02ba59ae
-F-100D,36th FW USAFE SkyBlazers Right Wing,colorful,7f9c0892d5795ba1
-F-100D,36th FW USAFE SkyBlazers Slot,colorful,625caad7e90a411a
+F-100D,309th TFS 'William Tell Weapons Meet' 1958,high-visibility,f8742d5619942823
+F-100D,3600th ADT 'Thunderbird 1' Nellis AFB,high-visibility,1c5fff0d7a19add1
+F-100D,3600th ADT 'Thunderbird 2' Nellis AFB,high-visibility,245834a05b2e4150
+F-100D,3600th ADT 'Thunderbird 3' Nellis AFB,high-visibility,3d72a013ecfd3eae
+F-100D,3600th ADT 'Thunderbird 4' Nellis AFB,high-visibility,226d29a88d9a6949
+F-100D,3600th ADT 'Thunderbird 5' Nellis AFB,high-visibility,f0a3e6de1d263f88
+F-100D,3600th ADT 'Thunderbird 6' Nellis AFB,high-visibility,e9f7ac724cd0485e
+F-100D,3600th ADT 'Thunderbird 7' Nellis AFB,high-visibility,ec5e5e4b6d1063ed
+F-100D,3600th ADT 'Thunderbird 8' Nellis AFB,high-visibility,cd254ea0a9322252
+F-100D,36th FW USAFE SkyBlazers Leader,high-visibility,71f15b53f01cb6e3
+F-100D,36th FW USAFE SkyBlazers Left Wing,high-visibility,fd0c8cbe02ba59ae
+F-100D,36th FW USAFE SkyBlazers Right Wing,high-visibility,7f9c0892d5795ba1
+F-100D,36th FW USAFE SkyBlazers Slot,high-visibility,625caad7e90a411a
 F-100D,"416th TFS 1966 Bein Hoa AB, RVN",bare metal,468d070ce1061fc7
 F-100D,416th TFS Phu Cat AB,desert,39309693c8e22434
 F-100D,"481st TFS 1965 Tan Son Nhut AB, RVN",bare metal,5b96124cc6121d17
 F-100D,612th TFS 'Super Sabre' Capt. Bob Ward 1970 Phan Rang AB,woodland,5a516cf3ab5d435b
 F-100D,615th TFS 1966 Phan Rang AFB,woodland,58ad210c62032617
 F-100D,82nd ATS QF-100D Tyndall AFB,woodland,f1bb5b48696991ed
-F-100D,Air Force Flight Test Center F-100C (53-1714),colorful,a0c52b364d965378
+F-100D,Air Force Flight Test Center F-100C (53-1714),high-visibility,a0c52b364d965378
 F-100D,Air Force Flight Test Center NF-100D (56-2904) Project ZELL,bare metal,a8b0f79526ec55fc
 F-100D,Bare Metal,bare metal,60f2ade154059669
 F-100D,Catfish,woodland,baaa41165b87f9bf
@@ -838,7 +838,7 @@ F-100D,USAF 493rd TFS FW-316,bare metal,a873fd5feeb5ef50
 F-100D,USAF DEAN CUTTER CUTSHALL FW-948,bare metal,5bd1a648c6fa65f3
 F-104G,AMI 3º Stormo 132º Gruppo,gray,bbe615f58dea8f22
 F-104G,AMI 3º Stormo 28º Gruppo,gray,d86a592f9419e9fd
-F-104G,AMI 3º Stormo EXHIBITION WITCH,colorful,b6e7854c6aeea62f
+F-104G,AMI 3º Stormo EXHIBITION WITCH,high-visibility,b6e7854c6aeea62f
 F-104G,BAF 10th Wing Bierset Air Base,woodland,6d555494c0c0b082
 F-104G,Default Bare Metal Skin,bare metal,61c2e764bd33b066
 F-104G,HAF 116 Combat Wing Araxos,woodland,1776b857eee278f7
@@ -846,8 +846,8 @@ F-104G,JASDF 7th Air Wing,dark gray,86a9329a9fdcf1e9
 F-104G,Luftwaffe Jagdbombergeschwader 32 Skin 1,gray,419353a2c17fa34e
 F-104G,Luftwaffe Jagdbombergeschwader 32 Skin 2,gray,efe96d9f35e2828a
 F-104G,Luftwaffe Jagdbombergeschwader 34 Green Camuflage,woodland,92634ac17b1d5b2a
-F-104G,Marinefliegergeschwader 2 (MFG 2) Vikings Aerobatic Team,colorful,cd1ceb876827bc1c
-F-104G,N104RB Red Baron,colorful,445770d3a52bed72
+F-104G,Marinefliegergeschwader 2 (MFG 2) Vikings Aerobatic Team,high-visibility,cd1ceb876827bc1c
+F-104G,N104RB Red Baron,civilian,445770d3a52bed72
 F-104G,PAF 9th Squadron,woodland,cac927509447a934
 F-104G,"RCAF 448 Squadron – Cold Lake, Alberta",woodland,f3a749850b8331df
 F-104G,RDAF Eskadrille 726 (726 Squadron) at Aalborg Air Base,woodland,c1648a29eb1b2d26
@@ -857,7 +857,7 @@ F-104G,RNoAF 331 Squadron (331 Skvadron) based at Bodø Air Base,woodland,8b15f0
 F-104G,ROCAF 43rd Squadron (Tactical Fighter Squadron),gray,4193de745d6c2184
 F-104G,SPA Escuadron 104 Torrejon Air Base,gray,1466881406ba8bfb
 F-104G,TuAF 9 Ana Jet Üssü (9th Main Jet Base),woodland,df5d2d8daa84c5f3
-F-104G,"USAF 3205th Drone Squadron, Eglin AFB, Florida",colorful,27c0e8764c4db50c
+F-104G,"USAF 3205th Drone Squadron, Eglin AFB, Florida",high-visibility,27c0e8764c4db50c
 F-104G,USAF 435th and 476th Tactical Fighter Squadrons at Da Nang and Udorn,woodland,f1d41c1daeec2699
 F-104G,USAF 479th Fighter Squadron,gray,187a1594528a3aba
 F-104G,West German Marineflieger MFG 1,gray,44f801b745f8b396
@@ -1161,15 +1161,15 @@ F-4E-45MC,IIAF-USAF,desert,b313b669f3171f2a
 F-4E-45MC,IRIAF-3-6564,desert,1d2725c6aff7b36e
 F-4E-45MC,IRIAF-3-6643,desert,36e74fc5a2072834
 F-4E-45MC,IRIAF-3-6673,desert,69e8bfb1bb953d39
-F-4E-45MC,JASDF-07-8428,colorful,874820e816466228
+F-4E-45MC,JASDF-07-8428,high-visibility,874820e816466228
 F-4E-45MC,JASDF-57-6371,woodland,55f12af6657b50da
 F-4E-45MC,JASDF-57-8367-301st,gray,11f4d4959366c1cd
 F-4E-45MC,JASDF-57-8368,gray,0a79573d1ed81b54
 F-4E-45MC,JASDF-67-8380,gray,291f02d767739141
-F-4E-45MC,JASDF-77-8399,colorful,a928078743408295
+F-4E-45MC,JASDF-77-8399,high-visibility,a928078743408295
 F-4E-45MC,JASDF-87-8312-3WG,blue,4c5045143fe995dd
-F-4E-45MC,JASDF-87-8312-3WG-BlackPanthers50th,colorful,f88d21fc8f488ef4
-F-4E-45MC,JASDF-87-8409-ADTW-GifuAB2017,colorful,60df0e3d3eab98d8
+F-4E-45MC,JASDF-87-8312-3WG-BlackPanthers50th,high-visibility,f88d21fc8f488ef4
+F-4E-45MC,JASDF-87-8409-ADTW-GifuAB2017,high-visibility,60df0e3d3eab98d8
 F-4E-45MC,JV67-287_SEAW_469TFS,woodland,c2c9821f0f1ebc32
 F-4E-45MC,JV67-288_SEAW_469TFS,woodland,537b34de896a855c
 F-4E-45MC,MY68-328_E1_68FS,woodland,ad2911a8c2c47cdd
@@ -1187,13 +1187,13 @@ F-4E-45MC,RS68-517_SEA_526TFS,woodland,ec3754bbb55e2a20
 F-4E-45MC,SAF-C12_30 ALA-12,woodland,64a83f066c13cc74
 F-4E-45MC,SL68-303_H1_110ANG,gray,f021c663094f5001
 F-4E-45MC,TH68-450_H1_457FS,gray,db99615b5934ea6d
-F-4E-45MC,Thunderbird1,colorful,a6bb2371971a4d5b
-F-4E-45MC,Thunderbird2,colorful,b3f42458e339ab0c
-F-4E-45MC,Thunderbird3,colorful,edbcb7a00a904214
-F-4E-45MC,Thunderbird4,colorful,3f357167f7c1f298
-F-4E-45MC,Thunderbird5,colorful,e2b7e8bc871d57fa
-F-4E-45MC,Thunderbird6,colorful,07c87a180f875a79
-F-4E-45MC,Thunderbird7,colorful,a481c37d783ce282
+F-4E-45MC,Thunderbird1,high-visibility,a6bb2371971a4d5b
+F-4E-45MC,Thunderbird2,high-visibility,b3f42458e339ab0c
+F-4E-45MC,Thunderbird3,high-visibility,edbcb7a00a904214
+F-4E-45MC,Thunderbird4,high-visibility,3f357167f7c1f298
+F-4E-45MC,Thunderbird5,high-visibility,e2b7e8bc871d57fa
+F-4E-45MC,Thunderbird6,high-visibility,07c87a180f875a79
+F-4E-45MC,Thunderbird7,high-visibility,a481c37d783ce282
 F-4E-45MC,TuAF-66-0312_H2_KaraSahin,black,bd1f69897eda2b2d
 F-4E-45MC,TUAF-67-0268-H2,gray,af58461ae868ad09
 F-4E-45MC,TuAF-67-0285-SEA,woodland,3d029a28a275c3b9
@@ -1208,19 +1208,19 @@ F-5E,Aggressor Marine Scheme,blue,0e3377c40c302ebb
 F-5E,Aggressor Snake Scheme,desert,e58b0f38944046bd
 F-5E,USA standard,gray,232662d4265a08c5
 F-5E-3,"3rd Main Jet Base Group Command, Turkey",gray,7781bc4fd619e5a8
-F-5E-3,"5th fs Merzifon air base, Turkey",mixed,b0dcebb02a6dfd1b
+F-5E-3,"5th fs Merzifon air base, Turkey",green and tan,b0dcebb02a6dfd1b
 F-5E-3,Aggressor Desert Scheme,desert,f46066cb38eebf0a
 F-5E-3,Aggressor Marine Scheme,blue,611a15eaecb48a05
 F-5E-3,Aggressor Snake Scheme,desert,3f8059b41b3aa2c5
 F-5E-3,Aggressor VFC-13 11,desert,d7f7c8c299f61cc4
 F-5E-3,Aggressor VFC-13 21,gray,7fa5742d3caa0a6b
 F-5E-3,black 'Mig-28',black,0b3aa54a58d60ed1
-F-5E-3,BR FAB 4828,mixed,9886fad53a4f0b35
+F-5E-3,BR FAB 4828,green and tan,9886fad53a4f0b35
 F-5E-3,BR FAB 4834,woodland,7b598bc7e41f663d
 F-5E-3,BR FAB 4841,woodland,156a834547c850a2
-F-5E-3,BR FAB 4846,colorful,0700a577b2bfd6c1
-F-5E-3,CH J-3001 Variante 1986,colorful,1764611228047cad
-F-5E-3,CH J-3001 Variante 1996,colorful,b768ab6e7f540af8
+F-5E-3,BR FAB 4846,high-visibility,0700a577b2bfd6c1
+F-5E-3,CH J-3001 Variante 1986,high-visibility,1764611228047cad
+F-5E-3,CH J-3001 Variante 1996,high-visibility,b768ab6e7f540af8
 F-5E-3,CH J-3001 Variante 2000,gray,48405d2ce4ed0c41
 F-5E-3,CH J-3008,gray,dc15aca512345378
 F-5E-3,CH J-3025,gray,9ece31ae407b225d
@@ -1233,7 +1233,7 @@ F-5E-3,CH J-3073 2017,gray,0874ba702e100d7d
 F-5E-3,CH J-3074,gray,d7c48af994b70815
 F-5E-3,CH J-3079,gray,7fc789e59bb18661
 F-5E-3,CH J-3098,gray,9c0d6ad14337f7f5
-F-5E-3,CH Patrouille Suisse J-3088,colorful,f38b0a77ec39fe2a
+F-5E-3,CH Patrouille Suisse J-3088,high-visibility,f38b0a77ec39fe2a
 F-5E-3,CH Swiss Generic,gray,fdb8c35eb525b822
 F-5E-3,Fi 11th FS Lapland Air Command,woodland,b7b59ec9eb96a0f5
 F-5E-3,GB No.29 Squadron RAF,woodland,b7e39a879ac4dd10
@@ -1252,7 +1252,7 @@ F-5E-3,ROCAF 7th Fighter Group,gray,68e1145b5f9037b7
 F-5E-3,SA Royal Saudi Air Force,desert,8f7025c3cb0bff84
 F-5E-3,SP Spanish Air Force 21-51,desert,223fdb5cfef8015b
 F-5E-3,SP Spanish Air Force 464-48,gray,5caf93d9c1aa5606
-F-5E-3,TR Turkish Stars,colorful,c2b7a35e0dfa48b2
+F-5E-3,TR Turkish Stars,high-visibility,c2b7a35e0dfa48b2
 F-5E-3,TW NGRC 5315,gray,c5c850f2c803cbde
 F-5E-3,TW ROCAF 7thFG(M),gray,3a86d08d84b8c64a
 F-5E-3,US Aggressor VFC-111 01,gray,904ab0ef18c68c85
@@ -1267,7 +1267,7 @@ F-5E-3,US Aggressor VMFT-401 02 2011,gray,6e7a5bc0cb82f199
 F-5E-3,US USAF Grape 31,blue,2e8dd746d03f42f7
 F-5E-3,USA standard,gray,5513d0f7ba98dd71
 F-5E-3,USAF 'Southeast Asia',woodland,c5ff9840320220d0
-f-86f sabre,Canada Air Force,colorful,0064e24b18149f16
+f-86f sabre,Canada Air Force,high-visibility,0064e24b18149f16
 f-86f sabre,default livery,bare metal,410af1bb8ddbce52
 f-86f sabre,HAF 341sqn,bare metal,2afdb23b7cc4002e
 f-86f sabre,HAF 342sqn,bare metal,ae2b21c5d2e99880
@@ -1278,7 +1278,7 @@ f-86f sabre,US Air Force,bare metal,9e8dcab112a1be5a
 f-86f sabre,US Air Force (code FU-178),bare metal,a7e2476b53813956
 f-86f sabre,US Air Force (ex-USAF F-86A Sabre),bare metal,7f6708983175cc9c
 f-86f sabre,US Air Force (Green),woodland,4e17c286b63d00da
-f-86f sabre,US Air Force (Skyblazers),colorful,4c01ed24778aaabf
+f-86f sabre,US Air Force (Skyblazers),high-visibility,4c01ed24778aaabf
 f-86f sabre,US Air Force (Squadron 39),bare metal,3454f98183857de1
 F4U-1D,1942 Grey v1,gray,13471c85dae4a980
 F4U-1D,1942 Grey v2,gray,b13c5b0217154ec7
@@ -1292,7 +1292,7 @@ F4U-1D,1943 Tri-Color v4,blue,5a589dcc866f9a43
 F4U-1D,1943 Tri-Color v5,blue,b722fc5ad79377c1
 F4U-1D,Japan v1,woodland,e070335e8fc6e606
 F4U-1D,Japan v2,woodland,4522c3386d3433f6
-F4U-1D,Lucky Gallon,colorful,401f20ef3cbd5a53
+F4U-1D,Lucky Gallon,high-visibility,401f20ef3cbd5a53
 F4U-1D,No Carrier Markings,blue,08bbbe241e41fcbe
 F4U-1D,No Carrier Markings Clean,blue,d905c5ed922148c7
 F4U-1D,No Markings,blue,05e70249a2238f91
@@ -1338,11 +1338,11 @@ f_a-18c,VFA-94,gray,5b3e079fccf6022e
 f_a-18c,VFC-12,blue,a3aeec94761f3844
 FA-18C_hornet,Australian 75th Squadron,gray,75ff6bae66b602a4
 FA-18C_hornet,Australian 77th Squadron,gray,fdece312f0c9eb2a
-FA-18C_hornet,Blue Angels Jet Team,colorful,99ca6831a2f12b59
-FA-18C_hornet,Canada 150 Demo Jet,colorful,8401677334d0b1e6
+FA-18C_hornet,Blue Angels Jet Team,high-visibility,99ca6831a2f12b59
+FA-18C_hornet,Canada 150 Demo Jet,high-visibility,8401677334d0b1e6
 FA-18C_hornet,Canada 409th Squadron,gray,dadb9bca9a9a51dd
 FA-18C_hornet,Canada 425th Squadron,gray,f496debb51a62b78
-FA-18C_hornet,Canada NORAD 60 Demo Jet,colorful,70293c95254417b8
+FA-18C_hornet,Canada NORAD 60 Demo Jet,high-visibility,70293c95254417b8
 FA-18C_hornet,default livery,gray,848ed36adb3a5824
 FA-18C_hornet,Fictional Israel Air Force,desert,287ffc4014b09a3c
 FA-18C_hornet,Fictional Russia Air Force,blue,5e785febbd4292c8
@@ -1407,7 +1407,7 @@ FA-18C_hornet,VMFAT-101,gray,82a865b940335ffd
 FA-18C_hornet,VMFAT-101 high visibility,gray,9955442e2847418f
 FA-18C_hornet,VMFAT-101 high visibility 2005,gray,e46d8d364b59da1f
 FA-18C_hornet,VX-23,gray,8af11494ee7534f4
-FA-18C_hornet,VX-31 CoNA,colorful,92671b6b4518f337
+FA-18C_hornet,VX-31 CoNA,high-visibility,92671b6b4518f337
 FA-18C_hornet,VX-9,gray,a6e77f15113ba80e
 flak18,autumn,dark gray,28876607a0690f23
 flak18,spring,dark gray,28876607a0690f23
@@ -1461,10 +1461,10 @@ FW-190A8,Black 13 Schwarze Katze from JG1,gray,7ef63b305a65354b
 FW-190A8,Captured_RA,woodland,15a277e1049016f9
 FW-190A8,Factory skin,gray,eb2b99de409963cf
 FW-190A8,Fictional IJN 256th Kokutai Rai-153,woodland,8de44ff984a10ca7
-FW-190A8,Fictional IJN Carrier Akagi AI-103,mixed,504f63d7ead6ea4c
-FW-190A8,Fictional IJN Carrier Akagi AI-151,mixed,12bb635e2831b6ea
-FW-190A8,Fictional IJN Carrier Soryu BI-112,mixed,a37b7482b70b4273
-FW-190A8,Fictional IJN OTU Tsukuba Tsu-102,colorful,86cd5b13afde6b6a
+FW-190A8,Fictional IJN Carrier Akagi AI-103,green and tan,504f63d7ead6ea4c
+FW-190A8,Fictional IJN Carrier Akagi AI-151,green and tan,12bb635e2831b6ea
+FW-190A8,Fictional IJN Carrier Soryu BI-112,green and tan,a37b7482b70b4273
+FW-190A8,Fictional IJN OTU Tsukuba Tsu-102,high-visibility,86cd5b13afde6b6a
 FW-190A8,Fw 190 A-8 Czech Avia S.90,woodland,8da4c6f117246f31
 FW-190A8,FW-190A8,gray,81dfa1dd9c71ad7c
 FW-190A8,FW-190A8 JG26 Priller,gray,d217640ba3fa2eb1
@@ -1473,21 +1473,21 @@ FW-190A8,FW-190A8 RHAF,gray,b91956d128b96e57
 FW-190A8,FW-190A8 Yellow 4,gray,088aa3f6ca37e4b0
 FW-190A8,FW-190A8_2.JG 54,gray,cb17234f9c07c0cf
 FW-190A8,FW-190A8_2.JG 54_Hans Dortenmann,gray,0a06c0eacdb1df7d
-FW-190A8,FW-190A8_RAF,colorful,114fa9225e839a65
+FW-190A8,FW-190A8_RAF,high-visibility,114fa9225e839a65
 FW-190A8,Fw190_Alfred_Bindseil,gray,3f01dbcea5f38c7e
 FW-190A8,Fw190_Ewald_Preisz,gray,82b1e478f7628c58
 FW-190A8,Fw190_Fuselage_D_JG301,woodland,4bc1d6f003ecce1c
 FW-190A8,Inspired by JG2 skin of early Fw 190A,gray,5ed07131af271c69
 FW-190A8,JG3 White nose Wulf,gray,3332b461615631b0
-FW-190A8,RoAF-Grupul7,colorful,06ea430853a80bd5
+FW-190A8,RoAF-Grupul7,high-visibility,06ea430853a80bd5
 FW-190A8,"Turkish Air Force, 5th FR (1942)",gray,8f058f3941210a73
 FW-190D9,FW-190D9_13.JG 51_Heinz Marquardt,woodland,a617a7b0f196652a
 FW-190D9,FW-190D9_5JG301,woodland,00f1e99acb4d5ae9
 FW-190D9,FW-190D9_Black 4 of Stab IIJG 6,gray,6d835a7958fe4291
-FW-190D9,FW-190D9_GB,colorful,9ad3348a7d0eba92
+FW-190D9,FW-190D9_GB,high-visibility,9ad3348a7d0eba92
 FW-190D9,FW-190D9_IV.JG 26_Hans Dortenmann,gray,a8477979f346689d
 FW-190D9,FW-190D9_JG54,gray,798e9b23b8b4ca1a
-FW-190D9,FW-190D9_Red,colorful,0f338dcb49d1f272
+FW-190D9,FW-190D9_Red,high-visibility,0f338dcb49d1f272
 FW-190D9,FW-190D9_USA,woodland,396a91a4ae7d3fea
 FW-190D9,FW-190D9_USSR,gray,88ca16cbdffbd31f
 gaz-3308,desert,desert,d690854aea480982
@@ -1500,12 +1500,12 @@ gaz-66,RUS_winter,winter,c814d7e796dc89d2
 gaz-66,spring,woodland,8701fea5025efbd7
 gaz-66,summer,woodland,37ef21bab9637269
 gaz-66,winter,winter,c814d7e796dc89d2
-gaz-66_civil,orange,colorful,a1f74df4f6f2610d
+gaz-66_civil,orange,civilian,a1f74df4f6f2610d
 gaz-66_civil,summer,woodland,3ae3490c2ba4915b
-gaz-66_civil,white,colorful,be085a88e0d81f97
-gaz-66_civil,white_red,colorful,9f943c54159a1f28
-gaz-66_civil,yellow,colorful,156ee69461bf2cac
-gaz-66_civil,yellow_white,colorful,151f397d1ebdcf9e
+gaz-66_civil,white,civilian,be085a88e0d81f97
+gaz-66_civil,white_red,civilian,9f943c54159a1f28
+gaz-66_civil,yellow,civilian,156ee69461bf2cac
+gaz-66_civil,yellow_white,civilian,151f397d1ebdcf9e
 gaz-66_searchlight,autumn,woodland,37ef21bab9637269
 gaz-66_searchlight,desert,desert,bbd19cc59ea413b3
 gaz-66_searchlight,spring,woodland,8701fea5025efbd7
@@ -1522,36 +1522,36 @@ German_tank_wagon,summer,dark gray,725bd154eeb41210
 German_tank_wagon,winter,winter,8c24fb95e0efc315
 H-6J,Iraq AF,desert,988406fb16bd9347
 H-6J,PLANAF Standard,gray,ac99d156fa2bd384
-HandyWind,Baltic_Cove,colorful,021bef876253f435
-HandyWind,Baltic_Wind,colorful,2cbe8ebf1aedea95
-HandyWind,Handy_Wind,colorful,be3740f9b6377f91
-HandyWind,NoName,colorful,1e2cc0c91a416f6a
+HandyWind,Baltic_Cove,civilian,021bef876253f435
+HandyWind,Baltic_Wind,civilian,2cbe8ebf1aedea95
+HandyWind,Handy_Wind,civilian,be3740f9b6377f91
+HandyWind,NoName,civilian,1e2cc0c91a416f6a
 HarborTug,Harbor Tug Black,naval gray,2eee4de3956dd700
-HarborTug,Harbor Tug Blue,colorful,b8772d8b8d38d6d8
+HarborTug,Harbor Tug Blue,civilian,b8772d8b8d38d6d8
 HarborTug,Harbor Tug Green,naval gray,474a62f369a2b5bb
-HarborTug,Harbor Tug Red,colorful,e98bbb99811e2925
+HarborTug,Harbor Tug Red,civilian,e98bbb99811e2925
 Hawk,1018 - United Arab Emirates,desert,21982b74f46d5c9d
-Hawk,"12th FTW, Randolph AFB, Texas (RA)",colorful,dda3506d14eae887
+Hawk,"12th FTW, Randolph AFB, Texas (RA)",high-visibility,dda3506d14eae887
 Hawk,"1st RS, Beale AFB, California (BB)",black,16ac8795140f6774
 Hawk,"25th FTS, Vance AFB, Oklahoma (VN)",gray,3ff7565b9a42e000
 Hawk,"509th BS, Whitman AFB, Missouri (WM)",dark gray,d68a6e61c3817e31
 Hawk,"88th FTS, Sheppard AFB, Texas (EN)",white,4f3e9447f3d5bba7
 Hawk,Finland HW-329 Green Brown,woodland,0c12836568906345
 Hawk,Finland HW-341 Grey,gray,018d2f440760e93c
-Hawk,Finland HW-373 Ex-Swiss Air Force,colorful,be9c1886e9b53ca2
-Hawk,"NAS Meridian, Mississippi Seven (VT-7)",colorful,ef498d863a2c616d
-Hawk,Swiss U-1251 - White,colorful,0e1e0ddf2ab9c98c
-Hawk,Swiss U-1252 - Normal,colorful,16bf631a310ad2ee
-Hawk,Swiss U-1268 - ByeByeHawk,colorful,8c540f3ca97f295d
-Hawk,Swiss U-1270 - Wallis,colorful,9a909f8148e74d57
+Hawk,Finland HW-373 Ex-Swiss Air Force,high-visibility,be9c1886e9b53ca2
+Hawk,"NAS Meridian, Mississippi Seven (VT-7)",high-visibility,ef498d863a2c616d
+Hawk,Swiss U-1251 - White,high-visibility,0e1e0ddf2ab9c98c
+Hawk,Swiss U-1252 - Normal,high-visibility,16bf631a310ad2ee
+Hawk,Swiss U-1268 - ByeByeHawk,high-visibility,8c540f3ca97f295d
+Hawk,Swiss U-1270 - Wallis,high-visibility,9a909f8148e74d57
 Hawk,USAF Aggressor 269,blue,a1617af142bbd39f
 Hawk,XX100 - TFC,black,9f892b9166175495
 Hawk,XX159 - 2004 RAF Hawk Display,black,a6047733ae9afcb7
 Hawk,XX159 - FRADU Royal Navy Anniversary,black,aa4be20c4c4d0b6a
 Hawk,XX175 - FRADU Royal Navy,black,2f08185c692cdb30
-Hawk,XX178 - 1994 RAF Hawk Display,colorful,c963e7b3d0964ed3
-Hawk,XX179 - Red Arrows 1979-2007,colorful,7ffd3c249ada3247
-Hawk,XX179 - Red Arrows 2008-2012,colorful,3da09493103382ae
+Hawk,XX178 - 1994 RAF Hawk Display,high-visibility,c963e7b3d0964ed3
+Hawk,XX179 - Red Arrows 1979-2007,high-visibility,7ffd3c249ada3247
+Hawk,XX179 - Red Arrows 2008-2012,high-visibility,3da09493103382ae
 Hawk,XX189 - 100Sqn,black,bd2455bf46bd6e03
 Hawk,XX201 - 2010 RAF Hawk Display,black,99896a2e0c90c817
 Hawk,XX218 - 208Sqn,black,96cd1b8bdc2ed735
@@ -1588,7 +1588,7 @@ HEMTT_C-RAM_Phalanx,woodland_autumn,woodland,cb5e80b7d769173a
 HEMTT_C-RAM_Phalanx,woodland_spring,woodland,cb5e80b7d769173a
 HEMTT_C-RAM_Phalanx,woodland_summer,woodland,6fd71e8aeb0dd7f5
 HEMTT_C-RAM_Phalanx,woodland_winter,winter,c1c8e5e961f0564c
-HL_B8M1,autumn,colorful,0bdc080a5956b2f6
+HL_B8M1,autumn,desert,0bdc080a5956b2f6
 HL_B8M1,spring,desert,0bdc080a5956b2f6
 HL_B8M1,summer,desert,0bdc080a5956b2f6
 HL_B8M1,winter,winter,0bdc080a5956b2f6
@@ -1630,7 +1630,7 @@ I-16,Japan,gray,e8b922df3991a55e
 I-16,Red Army Camo,woodland,d5e63b4af0fcedbd
 I-16,Red Army Standard,woodland,24a0d1cf43339e7e
 I-16,Red Army Winter,woodland,a6827924a7a247b0
-I-16,Red Five Demo,colorful,b47172497cf903d5
+I-16,Red Five Demo,high-visibility,b47172497cf903d5
 I-16,Silver Demo,bare metal,5f1e47798ffe310c
 I-16,Silver-black Demo,bare metal,ca522be42f4238b9
 I-16,Spain Nationalists,woodland,9fcd14feba8fba4f
@@ -1669,16 +1669,16 @@ J-11A,PLAAF 7th AD,gray,992cd470e7eaf03f
 J-11A,PLAAF 7th AD (Reworked),gray,a91759824d2e6066
 J-11A,PLAAF Ghost Gray (Fictional),gray,9900bc39ef031847
 J-11A,PLAAF OPFOR 'Desert' (Fictional),desert,983176ec0383996c
-J-11A,PLAAF OPFOR 'Jungle' (Fictional),mixed,e6796c6ea689f225
+J-11A,PLAAF OPFOR 'Jungle' (Fictional),green and tan,e6796c6ea689f225
 J-11A,Sky Hunter,unknown,92dd29e23ad5fbbc
 J-11A,USAF 65th Aggressor SQN 'Desert' (Fictional),desert,632dffab619c48a9
 J-11A,USAF 65th Aggressor SQN 'Gray' (Fictional),gray,20d5dbc6aebd8db1
 J-11A,USN Aggressor VFC-13 'Ferris' (Fictional),gray,c75d965252dbb908
-Jagdpanther_G1,autumn,mixed,08f44bdbc4d5b88d
+Jagdpanther_G1,autumn,green and tan,08f44bdbc4d5b88d
 Jagdpanther_G1,spring,desert,08f44bdbc4d5b88d
 Jagdpanther_G1,summer,desert,08f44bdbc4d5b88d
 Jagdpanther_G1,winter,desert,08f44bdbc4d5b88d
-Jagdpanzer_IV,autumn,mixed,848f497b0840deb2
+Jagdpanzer_IV,autumn,green and tan,848f497b0840deb2
 Jagdpanzer_IV,spring,desert,848f497b0840deb2
 Jagdpanzer_IV,summer,desert,848f497b0840deb2
 Jagdpanzer_IV,winter,desert,848f497b0840deb2
@@ -1694,7 +1694,7 @@ JF-17,PAF Black Panthers,gray,1fdc231925bb9558
 JF-17,PAF Black Panthers (B2V1),gray,dcf6fa6b796d0d4a
 JF-17,PAF Black Panthers (B2V2),gray,60ac6315ebaecf2b
 JF-17,PAF Black Panthers (Reworked),gray,7a18abb7098b64cc
-JF-17,PAF Black Panthers 07-101,colorful,2484b1eb9f15dcca
+JF-17,PAF Black Panthers 07-101,high-visibility,2484b1eb9f15dcca
 JF-17,PAF Black Spiders (default),gray,7a3d09780ba3d095
 JF-17,PAF Black Spiders (Web Camo),gray,ff07ca14bd5e2181
 JF-17,PAF Black Spiders 07-101 (Fictional),gray,c3f03f8a58ab5956
@@ -1713,17 +1713,17 @@ ka-27,China PLANAF,gray,b662d7a1b3acaf9f
 ka-27,standard,gray,3c1532f329c4d1a4
 ka-27,ukraine camo 1,gray,d5021324cf004079
 ka-50,Abkhazia 1,blue,a60c09bc5a37f03b
-ka-50,Algerian AF Desert,mixed,b91e371a5b3c842c
-ka-50,belgium camo,mixed,7c978f1648d3c78f
+ka-50,Algerian AF Desert,desert,b91e371a5b3c842c
+ka-50,belgium camo,green and tan,7c978f1648d3c78f
 ka-50,belgium olive,woodland,6242c6dca0f954fe
-ka-50,belgium sar,mixed,c9fdcd1f85276a80
+ka-50,belgium sar,green and tan,c9fdcd1f85276a80
 ka-50,canadian forces,woodland,fa00da7acc3f7e94
 ka-50,denmark camo,woodland,47b1bb3876df55d7
-ka-50,Denmark navy trainer,colorful,ee5ee36bd3823839
+ka-50,Denmark navy trainer,high-visibility,ee5ee36bd3823839
 ka-50,France Armee de Terre 1,woodland,381e56186477e077
 ka-50,France Armee de Terre 2,woodland,641e0d2704d34d72
 ka-50,France Armee de Terre Desert,desert,c56624becc21fe42
-ka-50,georgia camo,mixed,7d07583b8c1eabc8
+ka-50,georgia camo,green and tan,7d07583b8c1eabc8
 ka-50,german 8320,woodland,bd12de724a678a04
 ka-50,german 8332,dark gray,62f0e92ae3951765
 ka-50,Greek Army Aviation,woodland,44a680e76da2d6fd
@@ -1740,27 +1740,27 @@ ka-50,norway camo,woodland,25460c46f5fedd59
 ka-50,Russia Demo #024,dark gray,03fded982471eb31
 ka-50,Russia Demo #22 `Black Shark`,gray,3fa0e6b0c245d4a1
 ka-50,Russia Demo `Werewolf`,desert,00bcdbdcd0bac1bd
-ka-50,Russia DOSAAF,colorful,058635ec275483fc
+ka-50,Russia DOSAAF,high-visibility,058635ec275483fc
 ka-50,Russia fictional desert scheme,desert,6fba88f945cf8397
 ka-50,Russia Fictional Olive Grey,woodland,1506f5c52860e841
 ka-50,Russia Fictional Snow Splatter,winter,7fcff87c878aa9a7
 ka-50,Russia Fictional Swedish,woodland,b80ca66b9a6d0755
 ka-50,Russia Fictional Tropic Green,woodland,1a3a811db30ce84a
 ka-50,Russia New Year,black,a6b944678fc3d2c8
-ka-50,Russia Standard Army,mixed,ada7c7a4b3e4a5a0
-ka-50,Russia Standard Army (Worn),mixed,707bc6609b330aeb
+ka-50,Russia Standard Army,green and tan,ada7c7a4b3e4a5a0
+ka-50,Russia Standard Army (Worn),green and tan,707bc6609b330aeb
 ka-50,Russia Worn Black,black,3535000354d4f116
-ka-50,South Ossetia 1,mixed,75465ab50e634cc3
+ka-50,South Ossetia 1,woodland,75465ab50e634cc3
 ka-50,Spain SAA Arido,desert,b5d563b8a5274e57
 ka-50,Spain SAA Boscoso,woodland,aa2391e3fe6e18dd
 ka-50,Spain SAA Standard,dark gray,8183009cdd676c01
-ka-50,Turkey Fictional,mixed,69df0a2d567fd17f
+ka-50,Turkey Fictional,green and tan,69df0a2d567fd17f
 ka-50,Turkey Fictional 1,woodland,39bddbf0ce6ac898
 ka-50,Turkey fictional desert scheme,desert,0a926f6f0ec0add5
 ka-50,Turkey Fictional Light Gray,winter,5ec53431fef338a5
 ka-50,uk camo,woodland,36898869dd1202b6
-ka-50,ukraine camo 1,mixed,caab3ed3ca9e2a4b
-ka-50,ukraine camo 1 dirt,mixed,2dac163ae9111206
+ka-50,ukraine camo 1,green and tan,caab3ed3ca9e2a4b
+ka-50,ukraine camo 1 dirt,green and tan,2dac163ae9111206
 ka-50,Ukraine Demo,blue,79a7c6b7c4ad06a0
 ka-50,us army,dark gray,1984925b90eb97d5
 ka-50,us marines 1,gray,85abe00ee6401a60
@@ -1784,12 +1784,12 @@ kamaz truck,RUS_winter,winter,195c13b98d751530
 kamaz truck,spring,woodland,3f9723bd5f629d10
 kamaz truck,summer,woodland,3f9723bd5f629d10
 kamaz truck,winter,winter,195c13b98d751530
-kamaz_tent_civil,blue,colorful,15b89af0fa64b1fd
-kamaz_tent_civil,blue_deep,colorful,ea353c0efe2272eb
-kamaz_tent_civil,emergency,colorful,172291529602758a
-kamaz_tent_civil,orange,colorful,4d1fd92fe0955848
-kamaz_tent_civil,red_blue,colorful,1eeb92b4e1d27a2f
-kamaz_tent_civil,red_blue_white,colorful,1f21295b6a11ce15
+kamaz_tent_civil,blue,civilian,15b89af0fa64b1fd
+kamaz_tent_civil,blue_deep,civilian,ea353c0efe2272eb
+kamaz_tent_civil,emergency,civilian,172291529602758a
+kamaz_tent_civil,orange,civilian,4d1fd92fe0955848
+kamaz_tent_civil,red_blue,civilian,1eeb92b4e1d27a2f
+kamaz_tent_civil,red_blue_white,civilian,1f21295b6a11ce15
 kamaz_tent_civil,summer,woodland,1cab910abf08d7e9
 kamaz_tent_civil,white,white,6703eebc5289b2c3
 kc-10a,usaf standard,unknown,
@@ -1849,16 +1849,16 @@ L-39C,Czech Air Force CLV,gray,e0e8df81a21f3a03
 L-39C,Czechoslovakia Air Force,woodland,040274fd585a5074
 L-39C,DDR Luftwaffe,woodland,5125930b13ee4eee
 L-39C,DDR Luftwaffe Early,woodland,a74c2530a116c913
-L-39C,France EC24 Fictional,colorful,c55a4c254c793eb8
+L-39C,France EC24 Fictional,high-visibility,c55a4c254c793eb8
 L-39C,German Bundeswehr 28+53,blue,d1018dedd1764054
-L-39C,Russ Jet Team,colorful,644546dacf6143ad
+L-39C,Russ Jet Team,civilian,644546dacf6143ad
 L-39C,Russian Air Force,woodland,a94755150e85d080
 L-39C,Russian Air Force Navy,woodland,bd0c0ccd291d6d69
-L-39C,Russian Air Force Old,mixed,43dee424426e6c2d
+L-39C,Russian Air Force Old,green and tan,43dee424426e6c2d
 L-39C,Slovak Air Force,gray,969e554f1f0e3e63
 L-39C,Ukraine Air Force UKHW,woodland,30c2f0e4d312a6cc
 L-39ZA,Algerian AF NL-44,desert,ac50f4efd729dc86
-L-39ZA,Algerian AF Tiger NL-36,colorful,8f06e69aa790bb79
+L-39ZA,Algerian AF Tiger NL-36,high-visibility,8f06e69aa790bb79
 L-39ZA,Czech Air Force,gray,5f62872a27d6eb5d
 L-39ZA,Czechoslovakia Air Force,woodland,146f4ce9b1e28d9e
 L-39ZA,Russian Air Force,woodland,82f4c202c413b202
@@ -1875,7 +1875,7 @@ La-7,Red Army Green Camo,woodland,99f797869a5eb23c
 La-7,Red Army Grey Camo,gray,70782d80b0a6b3f2
 La-7,Red Army Kostylev,gray,4764b7acef61fc98
 La-7,Red Army Kozhedub,gray,18663dbbf8c24739
-La-7,Red Army Red,colorful,82dbdba2ebc3d6b7
+La-7,Red Army Red,high-visibility,82dbdba2ebc3d6b7
 La-7,Red Army Winter Camo,winter,5ac0f2430add2549
 La_Combattante_II,EGP_601,naval gray,3dc491f57902d35f
 La_Combattante_II,EGP_602,naval gray,3dc491f57902d35f
@@ -1933,18 +1933,18 @@ lav-25,sand,desert,13f7abc63127e0cd
 lav-25,spring,woodland,4eceeaba4d1be76c
 lav-25,summer,woodland,4eceeaba4d1be76c
 lav-25,winter,winter,e095b3acb1a2e298
-laz-695,Autumn,colorful,a5c9584203f4c828
-laz-695,ORANGE_Autumn,colorful,2bcc3c34206d956f
-laz-695,ORANGE_Spring,colorful,2bcc3c34206d956f
-laz-695,ORANGE_Summer,colorful,c9a57398937dcad8
-laz-695,ORANGE_Winter,colorful,cf0af0f42f9e06db
-laz-695,RED_Autumn,colorful,a8aa2cb0fc657f0b
-laz-695,RED_Spring,colorful,a8aa2cb0fc657f0b
-laz-695,RED_Summer,colorful,dec23f5b30ff5d0b
-laz-695,RED_Winter,colorful,bb7a37e3ec47074f
-laz-695,Spring,colorful,a5c9584203f4c828
-laz-695,Summer,colorful,c811facdbaec5997
-laz-695,Winter,colorful,a4cb824bf963a388
+laz-695,Autumn,civilian,a5c9584203f4c828
+laz-695,ORANGE_Autumn,civilian,2bcc3c34206d956f
+laz-695,ORANGE_Spring,civilian,2bcc3c34206d956f
+laz-695,ORANGE_Summer,civilian,c9a57398937dcad8
+laz-695,ORANGE_Winter,civilian,cf0af0f42f9e06db
+laz-695,RED_Autumn,civilian,a8aa2cb0fc657f0b
+laz-695,RED_Spring,civilian,a8aa2cb0fc657f0b
+laz-695,RED_Summer,civilian,dec23f5b30ff5d0b
+laz-695,RED_Winter,civilian,bb7a37e3ec47074f
+laz-695,Spring,civilian,a5c9584203f4c828
+laz-695,Summer,civilian,c811facdbaec5997
+laz-695,Winter,civilian,a4cb824bf963a388
 Leclerc,desert,desert,321415c4532641c9
 LeFH_18-40-105,autumn,woodland,02c445d1abc6d44e
 LeFH_18-40-105,spring,woodland,02c445d1abc6d44e
@@ -1997,9 +1997,9 @@ leopard-2a4,FIN_autumn,woodland,b6a380b79f9f5c76
 leopard-2a4,FIN_spring,woodland,15963b3adfb49dbc
 leopard-2a4,FIN_summer,woodland,ffae48e246dc08e8
 leopard-2a4,FIN_winter,winter,9ab3c81fb98e773c
-leopard-2a4,HEL_autumn,mixed,ae1e271b8dde7c91
-leopard-2a4,HEL_spring,mixed,db3055be5f5f2f94
-leopard-2a4,HEL_summer,mixed,4baf2c0b9839c51d
+leopard-2a4,HEL_autumn,green and tan,ae1e271b8dde7c91
+leopard-2a4,HEL_spring,green and tan,db3055be5f5f2f94
+leopard-2a4,HEL_summer,green and tan,4baf2c0b9839c51d
 leopard-2a4,HEL_winter,winter,dbe8379dc8a4065d
 leopard-2a4,spring,woodland,56f0ccc3d75041eb
 leopard-2a4,summer,woodland,1831d2114f54e107
@@ -2041,10 +2041,10 @@ leopard1a3,GRC_winter,woodland,395dfc9f51cd90b2
 leopard1a3,spring,woodland,be1989cd1ee10044
 leopard1a3,summer,woodland,be1989cd1ee10044
 leopard1a3,winter,winter,2040b33f7f59e78c
-LIAZ_677,autumn,colorful,04b2ffe51f53eda1
-LIAZ_677,spring,colorful,04b2ffe51f53eda1
-LIAZ_677,summer,colorful,b1f44316696ef8d2
-LIAZ_677,winter,colorful,68571096af3e0272
+LIAZ_677,autumn,civilian,04b2ffe51f53eda1
+LIAZ_677,spring,civilian,04b2ffe51f53eda1
+LIAZ_677,summer,civilian,b1f44316696ef8d2
+LIAZ_677,winter,civilian,68571096af3e0272
 m 818,autumn,woodland,bca6dcc5d26ba3e5
 m 818,spring,woodland,bca6dcc5d26ba3e5
 m 818,summer,woodland,15bc35e184386637
@@ -2054,7 +2054,7 @@ M-1 Abrams,Desert_autumn,desert,9dff19e278e76351
 M-1 Abrams,Desert_spring,desert,b7627f62f98d052e
 M-1 Abrams,Desert_summer,desert,527298ef9210f851
 M-1 Abrams,Desert_winter,winter,7694a05438509232
-M-1 Abrams,spring,mixed,15395e9f0c441b4a
+M-1 Abrams,spring,green and tan,15395e9f0c441b4a
 M-1 Abrams,summer,woodland,3ed7c807b12e3d36
 M-1 Abrams,winter,winter,45f8ec0ed142fa7e
 m-109,autumn,woodland,60997571698d5a28
@@ -2146,7 +2146,7 @@ M1A2C_SEP_V3,Desert_autumn,desert,453f249a2faf8335
 M1A2C_SEP_V3,Desert_spring,desert,905dee7d2daf2b61
 M1A2C_SEP_V3,Desert_summer,desert,f3374d9a5b5fcd23
 M1A2C_SEP_V3,Desert_winter,winter,ace584928b9df90a
-M1A2C_SEP_V3,spring,mixed,ca26fcba06f47c7b
+M1A2C_SEP_V3,spring,green and tan,ca26fcba06f47c7b
 M1A2C_SEP_V3,summer,woodland,db836934b27d4872
 M1A2C_SEP_V3,winter,winter,537b3e829dbd47be
 M2A1-105,autumn,woodland,e9f5d03778a12a8b
@@ -2165,7 +2165,7 @@ M45_Quadmount,autumn,woodland,c112a6d059e27dbf
 M45_Quadmount,spring,desert,c112a6d059e27dbf
 M45_Quadmount,summer,woodland,f5644428529412eb
 M45_Quadmount,winter,woodland,9e3c8684df182220
-m48 chaparral,autumn,mixed,6c3e9d93adb72ee7
+m48 chaparral,autumn,green and tan,6c3e9d93adb72ee7
 m48 chaparral,desert,desert,9dcf1913a9e635a0
 m48 chaparral,ISR_autumn,desert,6c3e9d93adb72ee7
 m48 chaparral,ISR_spring,desert,6c3e9d93adb72ee7
@@ -2217,66 +2217,66 @@ MaxxPro_MRAP,autumn,desert,f94246227fda0df6
 MaxxPro_MRAP,spring,desert,64635ed6ea7304b4
 MaxxPro_MRAP,summer,desert,9cd81505f81d9633
 MaxxPro_MRAP,winter,winter,69a9c4a0e452468b
-MB-339A,MB339 'Factory',colorful,84a96e5320b8a406
+MB-339A,MB339 'Factory',high-visibility,84a96e5320b8a406
 MB-339A,MB339 'TBird',gray,12c3a50997a7fb31
 MB-339A,MB339A ITALIAN CAMO - EARLY,woodland,064b0bd135e1dea4
 MB-339A,MB339A ITALIAN CAMO - LATE,woodland,52495c4b823923cb
-MB-339A,MB339A ITALIAN FACTORY,colorful,84a96e5320b8a406
+MB-339A,MB339A ITALIAN FACTORY,high-visibility,84a96e5320b8a406
 MB-339A,MB339A ITALIAN GRAY,gray,8645d377d09ec0b8
-MB-339A,MB339AA 'ARMADA' - Crippa,mixed,d2a9b97c8194e900
-MB-339A,MB339AA 'ARMADA' - Yellow Band,mixed,c678b8e1ccb46b2c
+MB-339A,MB339AA 'ARMADA' - Crippa,green and tan,d2a9b97c8194e900
+MB-339A,MB339AA 'ARMADA' - Yellow Band,green and tan,c678b8e1ccb46b2c
 MB-339A,MB339AD 'UAE',desert,b449ed43cb28d7f4
 MB-339A,MB339AG 'GHANA',desert,619aa5182cd35aff
 MB-339A,MB339AM 'MALAYSIA',desert,744bac14d9b32595
 MB-339A,MB339AN 'NIGERIA',desert,123986aa7146a90b
 MB-339A,MB339AP 'PERU',gray,866045c3084eaa9c
-MB-339APAN,MB339NAT 'Al Fursan',colorful,5692b495293997c0
-MB-339APAN,MB339PAN 'Frecce Tricolori',colorful,59177f2edfea4d60
+MB-339APAN,MB339NAT 'Al Fursan',high-visibility,5692b495293997c0
+MB-339APAN,MB339PAN 'Frecce Tricolori',high-visibility,59177f2edfea4d60
 mcv-80,autumn,woodland,d8788960605109ac
 mcv-80,desert,desert,0762d2ba94838bd3
 mcv-80,spring,woodland,d8788960605109ac
 mcv-80,summer,woodland,d8788960605109ac
 mcv-80,winter,winter,eb1390d50d6ffd49
-Mi-24P,262nd_SHQ_USSR,mixed,d9d0d7426be7b996
-Mi-24P,AF 440 OVP,mixed,8e4492b548eba5da
-Mi-24P,AF Bagram OVE autumn 1988,mixed,24faf99012a374ad
-Mi-24P,AF Standard3 Old,mixed,9e64220513287c6d
-Mi-24P,AF Syzran AFB,mixed,dcabcf305dd308c1
-Mi-24P,AF Torzhok AFB,mixed,bf6a3a0acd95425d
-Mi-24P,AF USSR,mixed,d7ac0828507f785d
+Mi-24P,262nd_SHQ_USSR,green and tan,d9d0d7426be7b996
+Mi-24P,AF 440 OVP,green and tan,8e4492b548eba5da
+Mi-24P,AF Bagram OVE autumn 1988,green and tan,24faf99012a374ad
+Mi-24P,AF Standard3 Old,green and tan,9e64220513287c6d
+Mi-24P,AF Syzran AFB,woodland,dcabcf305dd308c1
+Mi-24P,AF Torzhok AFB,high-visibility,bf6a3a0acd95425d
+Mi-24P,AF USSR,woodland,d7ac0828507f785d
 Mi-24P,Azerbaijan Army 1993,gray,5a9f2ba4dc5854fa
-Mi-24P,Bulgarian Air Force 129,mixed,9dd6f46ed726f58a
-Mi-24P,Czech Republic,mixed,b6e3a5320194302a
-Mi-24P,Egyptian Air Force,mixed,b6d44088b2cb952d
-Mi-24P,GDR Mi-24P,mixed,09beb26fbc6069d9
-Mi-24P,Georgian Air Force,mixed,8666ced00dda8256
-Mi-24P,IQAF,mixed,61698162c1288a7f
-Mi-24P,Polish 49PSB,mixed,1d1f7b13691b49ee
+Mi-24P,Bulgarian Air Force 129,woodland,9dd6f46ed726f58a
+Mi-24P,Czech Republic,woodland,b6e3a5320194302a
+Mi-24P,Egyptian Air Force,green and tan,b6d44088b2cb952d
+Mi-24P,GDR Mi-24P,green and tan,09beb26fbc6069d9
+Mi-24P,Georgian Air Force,green and tan,8666ced00dda8256
+Mi-24P,IQAF,green and tan,61698162c1288a7f
+Mi-24P,Polish 49PSB,woodland,1d1f7b13691b49ee
 Mi-24P,Polish 56BLot,woodland,3c6e3b3a2009c140
-Mi-24P,Russian Air Force,mixed,5753bd3bc23f779d
-Mi-24P,SyAAF,mixed,3daef5862f9380ec
-Mi-24P,Ukrainian Army Aviation,mixed,2b6c7f1d8bc8b15c
-Mi-24P,United Nations,mixed,ab23f5e2649fa6ef
-Mi-24P,United States Coast Guard Mi-24,colorful,f1d3023a87b142b4
-mi-24v,Abkhazia,mixed,31394eca7aa895a7
-mi-24v,Algerian AF Black,colorful,f27d81c2f6a850c1
+Mi-24P,Russian Air Force,green and tan,5753bd3bc23f779d
+Mi-24P,SyAAF,green and tan,3daef5862f9380ec
+Mi-24P,Ukrainian Army Aviation,green and tan,2b6c7f1d8bc8b15c
+Mi-24P,United Nations,white,ab23f5e2649fa6ef
+Mi-24P,United States Coast Guard Mi-24,high-visibility,f1d3023a87b142b4
+mi-24v,Abkhazia,woodland,31394eca7aa895a7
+mi-24v,Algerian AF Black,high-visibility,f27d81c2f6a850c1
 mi-24v,Algerian AF New Desert,desert,3da87e6cf8c100da
-mi-24v,Algerian AF Old Desert,mixed,14e88061a251b758
-mi-24v,Russia_FSB,mixed,90ec762202cd174b
-mi-24v,Russia_MVD,mixed,0649d96d180857ab
-mi-24v,South Ossetia,mixed,05035b4422587de7
-mi-24v,standard,mixed,c48f4e74ca200d69
-mi-24v,standard 1,mixed,46f5554f3a058aab
-mi-24v,standard 2 (faded and sun-bleached),mixed,805f48ec86b43e85
-mi-24v,ukraine,mixed,a7fc8694c84730d7
+mi-24v,Algerian AF Old Desert,desert,14e88061a251b758
+mi-24v,Russia_FSB,woodland,90ec762202cd174b
+mi-24v,Russia_MVD,woodland,0649d96d180857ab
+mi-24v,South Ossetia,woodland,05035b4422587de7
+mi-24v,standard,green and tan,c48f4e74ca200d69
+mi-24v,standard 1,woodland,46f5554f3a058aab
+mi-24v,standard 2 (faded and sun-bleached),green and tan,805f48ec86b43e85
+mi-24v,ukraine,woodland,a7fc8694c84730d7
 mi-24v,Ukraine UN,white,26307fee8cd7d13f
-mi-24w,standard,mixed,c48f4e74ca200d69
-mi-24w,standard 1,mixed,46f5554f3a058aab
-mi-24w,standard 2 (faded and sun-bleached),mixed,805f48ec86b43e85
-mi-24w,ukraine,mixed,a7fc8694c84730d7
+mi-24w,standard,green and tan,c48f4e74ca200d69
+mi-24w,standard 1,woodland,46f5554f3a058aab
+mi-24w,standard 2 (faded and sun-bleached),green and tan,805f48ec86b43e85
+mi-24w,ukraine,woodland,a7fc8694c84730d7
 Mi-26,7th Separate Brigade of AA (Kalinov),woodland,894defd1da7053d2
-Mi-26,Algerian Air Force SL-22,mixed,70e1882ffe68ab5b
-Mi-26,China Flying Dragon Aviation,colorful,7fce0d86defc71b5
+Mi-26,Algerian Air Force SL-22,desert,70e1882ffe68ab5b
+Mi-26,China Flying Dragon Aviation,civilian,7fce0d86defc71b5
 Mi-26,RF Air Force,woodland,717169a61919abf9
 Mi-26,Russia_FSB,woodland,116e913fc49833d3
 Mi-26,Russia_MVD,woodland,e1f0d4dec813caef
@@ -2321,32 +2321,32 @@ mi-8mt,Netherlands ARMY,gray,8f1ce4f2fa7982d3
 mi-8mt,Netherlands NAVY,gray,6f077aae46125f0e
 mi-8mt,Norway,gray,9bafd9377899cdc6
 mi-8mt,placeholder,placeholder,553e84a93d7d85eb
-mi-8mt,Russia_Aeroflot,colorful,8b58ffcbfabb7da9
+mi-8mt,Russia_Aeroflot,civilian,8b58ffcbfabb7da9
 mi-8mt,Russia_Army_Weather,woodland,aebbfead137d9b4b
 mi-8mt,Russia_FSB,woodland,d3871af0ce0aa86f
-mi-8mt,Russia_Gazprom,colorful,7bddf1ebc4565769
-mi-8mt,Russia_KazanVZ,colorful,2d33c9b1d81ee330
-mi-8mt,Russia_LII_Gromov RA-25546,colorful,3efea0ab98832b8a
+mi-8mt,Russia_Gazprom,civilian,7bddf1ebc4565769
+mi-8mt,Russia_KazanVZ,civilian,2d33c9b1d81ee330
+mi-8mt,Russia_LII_Gromov RA-25546,civilian,3efea0ab98832b8a
 mi-8mt,Russia_MVD_Mozdok,woodland,d118ce5192334797
 mi-8mt,Russia_MVD_Standard,woodland,9daea0d788d0b981
-mi-8mt,Russia_Naryan-Mar,colorful,853bd9b80a674c37
-mi-8mt,Russia_PF_Ambulance,mixed,9079874c32856c71
-mi-8mt,Russia_Police,colorful,c00fb6e061d6fe20
+mi-8mt,Russia_Naryan-Mar,civilian,853bd9b80a674c37
+mi-8mt,Russia_PF_Ambulance,green and tan,9079874c32856c71
+mi-8mt,Russia_Police,civilian,c00fb6e061d6fe20
 mi-8mt,Russia_UN,white,0cdf48fdd0a91b11
-mi-8mt,Russia_UTair,colorful,aed5b5945dcee1bf
+mi-8mt,Russia_UTair,civilian,aed5b5945dcee1bf
 mi-8mt,Russia_Vertolety_Russia,woodland,b30ad47bb06e514b
-mi-8mt,Russia_Vertolety_Russia_2,colorful,fbc993c02f3f9eff
+mi-8mt,Russia_Vertolety_Russia_2,civilian,fbc993c02f3f9eff
 mi-8mt,Russia_VVS_Grey,gray,ba05f1fabaa32248
 mi-8mt,Russia_VVS_Grey_2,dark gray,53e300621a95ecf7
 mi-8mt,Russia_VVS_MA,woodland,915a40cb3cff3a24
 mi-8mt,Russia_VVS_Standard,woodland,050a4cf2649200ac
-mi-8mt,Russia_VVS_Standard_2,mixed,eaa46b63fe9b08d0
+mi-8mt,Russia_VVS_Standard_2,green and tan,eaa46b63fe9b08d0
 mi-8mt,South Ossetia,woodland,3ce7655c21b622da
 mi-8mt,Spain,woodland,c32497e514e1c203
 mi-8mt,Standard,woodland,aa687d00a823bb04
 mi-8mt,Turkey,woodland,50155dae966ea50d
 mi-8mt,Ukraine,woodland,f77e93a48d0ced90
-mi-8mt,United Kingdom,colorful,96d310ab824663f7
+mi-8mt,United Kingdom,high-visibility,96d310ab824663f7
 mi-8mt,USA_AFG,desert,49d768d4317f6869
 MiG-15bis,Algerian AF  1962,bare metal,dc8529c81fb15e09
 MiG-15bis,China Volunteer Air Force,bare metal,4ea4a03d3ece1b7c
@@ -2361,25 +2361,25 @@ MiG-15bis,Polish_Air Force,bare metal,ee7e227ad08e436c
 MiG-15bis,USSR_Air Forces,bare metal,73ec5f6f92107372
 MiG-15bis,USSR_Air Forces Old,bare metal,c1e64f766d023602
 MiG-15bis,USSR_Pepelyaev,bare metal,b00dd656c17cae4e
-MiG-15bis,USSR_Red,colorful,199f03dd631c99f0
+MiG-15bis,USSR_Red,high-visibility,199f03dd631c99f0
 MiG-19P,Bulgaria,bare metal,f047546c30fa5e04
 MiG-19P,Cuba,bare metal,9ae6ec9539938787
 MiG-19P,CZechoslovakia,bare metal,d1ca014de9bc1578
 MiG-19P,DDR - Fictional,desert,15fa832d6db4262f
 MiG-19P,default,bare metal,5d704847d92ad683
-MiG-19P,IAP,colorful,3e41cc260a6c707a
+MiG-19P,IAP,high-visibility,3e41cc260a6c707a
 MiG-19P,PLAAF,bare metal,b474d9c8ebd7a96d
 MiG-19P,PLAAF CAMO,blue,d32536027729cd34
 MiG-19P,Poland 39 PLM,bare metal,7bc23b271868a073
 MiG-19P,Poland 62 PLM,bare metal,02bbe5724fada96f
 MiG-19P,Romania - 66th Fighter Division,bare metal,8340524aef589eb4
 MiG-19P,Snow - Fictional,winter,d75cf57512947645
-MiG-19P,USSR_2,colorful,60bfce00272f361e
+MiG-19P,USSR_2,high-visibility,60bfce00272f361e
 MiG-21Bis,Afghanistan (1),woodland,b8995f9b857dba56
 MiG-21Bis,Afghanistan (2),woodland,22e261ac27d92d38
 MiG-21Bis,Algeria,desert,05731294f0990689
-MiG-21Bis,Angola - C314,mixed,a3bf581f19b00ba9
-MiG-21Bis,Angola - C41,mixed,9b8e67db5ce1cecc
+MiG-21Bis,Angola - C314,green and tan,a3bf581f19b00ba9
+MiG-21Bis,Angola - C41,green and tan,9b8e67db5ce1cecc
 MiG-21Bis,Argentina (1),woodland,833d148c0f8000c3
 MiG-21Bis,Argentina (2),blue,588f65759df5eb6f
 MiG-21Bis,Bare Metal,bare metal,254ff5e9559b0c01
@@ -2390,9 +2390,9 @@ MiG-21Bis,Croatia - 1st FS 1992,gray,1a959b6bafdf062d
 MiG-21Bis,Croatia - 21st FS,woodland,68dd6507dd00563f
 MiG-21Bis,Cuba - 1990s,woodland,847154105c8f5533
 MiG-21Bis,Cuba - Metal,bare metal,a0adec253c580491
-MiG-21Bis,Cuba - UM 5010 IS,mixed,d37b5b8c2bbeb6cb
+MiG-21Bis,Cuba - UM 5010 IS,blue,d37b5b8c2bbeb6cb
 MiG-21Bis,DPRK - 2014 - 34,woodland,ac384205f5b4b7f9
-MiG-21Bis,DPRK - 2016 - 42,mixed,2fbb8539be7523dc
+MiG-21Bis,DPRK - 2016 - 42,gray,2fbb8539be7523dc
 MiG-21Bis,Draken International,gray,cabe66cc8fc7776f
 MiG-21Bis,Egypt - Grey 1982,desert,dd80b006bc340e1f
 MiG-21Bis,Egypt - Tan 1982,desert,acbd1a5e45337dd6
@@ -2404,8 +2404,8 @@ MiG-21Bis,Germany East - JG-2 Tan,woodland,f2573338dc52c73d
 MiG-21Bis,Germany East - JG-3 Green,woodland,bfe14aba89f3a1a8
 MiG-21Bis,Germany East - JG-8,woodland,06c4550e2c06c519
 MiG-21Bis,Germany East - JG-8 Brown,woodland,264148471c3bca88
-MiG-21Bis,HuAF 31st AB (Turul Sqn),colorful,9f473be2b312428f
-MiG-21Bis,HuAF 47th AB (Griff Sqn),mixed,43427332ee00f39b
+MiG-21Bis,HuAF 31st AB (Turul Sqn),high-visibility,9f473be2b312428f
+MiG-21Bis,HuAF 47th AB (Griff Sqn),green and tan,43427332ee00f39b
 MiG-21Bis,HuAF 47th AB - 6115 (Griff Sqn),woodland,b7624a24fe11877e
 MiG-21Bis,HuAF 47th AB - Early,woodland,901eb62acfe62808
 MiG-21Bis,HuAF Grey,gray,bc91e0d4d90e001c
@@ -2415,12 +2415,12 @@ MiG-21Bis,India - 101st Sqn (2),bare metal,61c268791f4578ca
 MiG-21Bis,India - 15th Sqn,bare metal,c98f797bda499b2a
 MiG-21Bis,Iran - 51st Sqn,desert,d71352b6f78f8029
 MiG-21Bis,Iran - Standard,desert,30359be9591108d4
-MiG-21Bis,Iraq - 17th Sqn (1),mixed,b5069a08773d290d
-MiG-21Bis,Iraq - 17th Sqn (2),mixed,52b4a6b13b6c5abc
+MiG-21Bis,Iraq - 17th Sqn (1),desert,b5069a08773d290d
+MiG-21Bis,Iraq - 17th Sqn (2),green and tan,52b4a6b13b6c5abc
 MiG-21Bis,Iraq - 9th Sqn,blue,4251f6b5a9a0a7c1
-MiG-21Bis,JASDF,mixed,d39b61f6b61b10e4
+MiG-21Bis,JASDF,green and tan,d39b61f6b61b10e4
 MiG-21Bis,Libya - 2017,gray,76ba2c3dd20d1d00
-MiG-21Bis,Libya - Early,mixed,01c9661badd058fc
+MiG-21Bis,Libya - Early,green and tan,01c9661badd058fc
 MiG-21Bis,Northeria - 32nd FS,gray,030b51a6c6151010
 MiG-21Bis,PLAAF - Sky Blue,blue,1ca58394acab275c
 MiG-21Bis,PLAAF - Splinter,blue,0861134b8a5fa720
@@ -2431,26 +2431,26 @@ MiG-21Bis,Poland - Metal,bare metal,ec66705f5b7810c2
 MiG-21Bis,RAF - 111th Sqn,gray,c37d6fe6d42387d9
 MiG-21Bis,RAF - 11th Sqn,woodland,8d580b91fce26211
 MiG-21Bis,Romania - Gray,gray,1fe997c64fa8fd51
-MiG-21Bis,Romania - Lancer A,colorful,3e8bea957bfe1044
+MiG-21Bis,Romania - Lancer A,high-visibility,3e8bea957bfe1044
 MiG-21Bis,Romania - Lancer C,blue,31271c03536deaac
 MiG-21Bis,Serbia - 101st LAE,gray,924c803c370400fc
 MiG-21Bis,Slovakia - 1998,gray,c77a534b2711fb50
 MiG-21Bis,Southeria,gray,66969d4c52c4a0c9
 MiG-21Bis,Sweden - 16th Air Wing,woodland,ec402a64230ca29d
 MiG-21Bis,Sweden - M90,woodland,eba32010c473eb8d
-MiG-21Bis,Syria (1),mixed,f00692635e792ba9
-MiG-21Bis,Syria (2),mixed,46ae9d808f72f45e
+MiG-21Bis,Syria (1),green and tan,f00692635e792ba9
+MiG-21Bis,Syria (2),green and tan,46ae9d808f72f45e
 MiG-21Bis,Ukraine (1),woodland,924b9aff81001c8d
 MiG-21Bis,Ukraine (2),woodland,ec0ebb0cb8bbce78
 MiG-21Bis,VPAF - 921st Sao Do - 5040,woodland,2478076bbe61de29
 MiG-21Bis,VPAF - 927th Fighter Regiment Metal,bare metal,e7c92a44414c8a95
-MiG-21Bis,VPAF - 927th Lam Son - 6122,mixed,17efddbaeb39bcdb
+MiG-21Bis,VPAF - 927th Lam Son - 6122,green and tan,17efddbaeb39bcdb
 MiG-21Bis,VVS - 115 GvIAP,woodland,aa75a32b9965ebd1
 MiG-21Bis,VVS - 116 CBP,woodland,514b6c2f468fdab6
 MiG-21Bis,VVS - 185th GvIAP,woodland,21d1309680a6efc5
-MiG-21Bis,VVS - 234 GvIAP,colorful,cb6a59ee529a4881
+MiG-21Bis,VVS - 234 GvIAP,high-visibility,cb6a59ee529a4881
 MiG-21Bis,VVS - AMT-11 Grey,gray,9844b0b19206cc45
-MiG-21Bis,VVS - Demonstrator,colorful,250c7ffe428ef436
+MiG-21Bis,VVS - Demonstrator,high-visibility,250c7ffe428ef436
 MiG-21Bis,VVS - Metal,bare metal,ad22942acab9dd75
 MiG-21Bis,Yugoslavia - Camo,woodland,6e13a028085fcd49
 MiG-21Bis,Yugoslavia - Gray,gray,7617fc739cc316bd
@@ -2492,14 +2492,14 @@ mig-29a,Air Force Standard,gray,54e744f9158d0623
 mig-29a,Air Force Ukraine Standard,blue,e7a6aefcbc93994a
 mig-29a,Domna 120th AR,gray,0e91a8bce3ae3f18
 mig-29a,IRIAF Blue-Grey,blue,a8653c7cb30fcd1e
-mig-29a,IRIAF Sand-Blue,mixed,e2dbfbbab7cf9a3e
+mig-29a,IRIAF Sand-Blue,blue,e2dbfbbab7cf9a3e
 mig-29a,Kazakhstan Air Defense Forces,blue,a58a2d596d3524ae
 mig-29a,Kazakhstan KazAADF 2008,gray,220fe00ae64fb269
 mig-29a,Mary-1 Agressors,gray,203e23858e1c7345
 mig-29a,Polish 41st Sqn Standard1,gray,de02c204a62b485c
 mig-29a,Polish 41st Sqn Standard2,gray,8e4ae71cdedcfd1f
-mig-29a,Strizhi,colorful,2e4609557f2748bd
-mig-29a,Strizhi (W),colorful,91d72dc1ef98d7e4
+mig-29a,Strizhi,high-visibility,2e4609557f2748bd
+mig-29a,Strizhi (W),high-visibility,91d72dc1ef98d7e4
 mig-29a,SyAAF,gray,bd62adb20a20d910
 mig-29a,Vasylkiv 40th BrTA,gray,8d71b50ed4d243e5
 mig-29g,luftwaffe gray-1,gray,b439c5c17c04ac35
@@ -2513,10 +2513,10 @@ mig-29k,sea2,unknown,
 mig-29k,standard,unknown,
 mig-29k,tiger,unknown,
 mig-29k,ukrainian,unknown,
-mig-29s,115 GvIAP_Termez,mixed,a7b49c93c2ba7e62
+mig-29s,115 GvIAP_Termez,green and tan,a7b49c93c2ba7e62
 mig-29s,1521th Air base_Mary-1,gray,090dd8af144c65fd
 mig-29s,28 GvIAP_Andreapol,gray,cb82741e28e1d212
-mig-29s,31 GvIAP_Zernograd,colorful,300c955da36fde2f
+mig-29s,31 GvIAP_Zernograd,high-visibility,300c955da36fde2f
 mig-29s,426th Air Group_Erebuni,gray,3893fd703ebcc5ed
 mig-29s,773 IAP_Damgarten,woodland,29060b10030e0a83
 mig-29s,Air Force Standard,gray,1079bb1dbabe3fd7
@@ -2525,13 +2525,13 @@ mig-29s,Algerian AF FC-16,gray,bc815850df2decae
 mig-29s,Belarusian Air Force,gray,96e10d058c87443d
 mig-29s,Egyptian Air Force,gray,d61c0286b5d10baf
 mig-29s,Egyptian Air Force Desert,desert,0e54e0c16b6b0a21
-mig-29s,Falcons of Russia,colorful,5c87a3a2c2c89363
+mig-29s,Falcons of Russia,high-visibility,5c87a3a2c2c89363
 mig-29s,KazAADF new (fictional digital),blue,992fb6f0d1d1b78b
 mig-29s,KazAADF new (fictional),blue,74dedce6473ec1c6
 mig-29s,KazAADF new faded (fictional),blue,d20c159e237d67f3
 mig-29s,KazAADF old (fictional),gray,61e878de7e0f97bd
-mig-29s,Strizhi,colorful,b1000bfa7e58e688
-mig-29s,Swifts,colorful,4ec52a489db19188
+mig-29s,Strizhi,high-visibility,b1000bfa7e58e688
+mig-29s,Swifts,high-visibility,4ec52a489db19188
 mig-31,174 GvIAP_Boris Safonov,gray,f89f12a0b2f8944b
 mig-31,903_White,blue,b780d1834d68d986
 mig-31,af standard,gray,0890e38f8cff6793
@@ -2553,20 +2553,20 @@ Mirage-F1B,EC 3 33 Lorraine 60 ans des FAFL,blue,d489bf86f54a5cc2
 Mirage-F1B,EC 3 33 Lorraine 60 ans du D Day,blue,da6a8513d3b8613d
 Mirage-F1B,EC 3 33 Lorraine BA 112 Reims,blue,71089d4080e55f34
 Mirage-F1B,USA company,blue,0d1e2083ec51bb36
-Mirage-F1BD,Mirage F1B Libyan Air Force,mixed,22f78bd184ad4f63
+Mirage-F1BD,Mirage F1B Libyan Air Force,green and tan,22f78bd184ad4f63
 Mirage-F1BE,Aerges Blue,blue,faf3c2cf996a1ca0
-Mirage-F1BE,Aerges Camo,mixed,517d5646166a2de4
+Mirage-F1BE,Aerges Camo,green and tan,517d5646166a2de4
 Mirage-F1BE,Aerges NATO grey,gray,4e7b173c6ff5cff3
 Mirage-F1BE,ALA 11 Qatar Skin (DDA) Manises,desert,aa493de48eed732e
 Mirage-F1BE,ALA 14 Blue Skin (BE) Albacete,blue,80b7b3323f38829f
-Mirage-F1BE,ALA 14 Camu Lagarto 1975-1990 Albacete,mixed,78ea8595a9685360
-Mirage-F1BE,ALA 14 Camu Lagarto 1975-1990 Albacete SQ 141,mixed,1f355526e5effa19
-Mirage-F1BE,ALA 14 Camu Lagarto 1975-1990 Albacete SQ 142,mixed,81e44ab8951fa8c0
+Mirage-F1BE,ALA 14 Camu Lagarto 1975-1990 Albacete,green and tan,78ea8595a9685360
+Mirage-F1BE,ALA 14 Camu Lagarto 1975-1990 Albacete SQ 141,green and tan,1f355526e5effa19
+Mirage-F1BE,ALA 14 Camu Lagarto 1975-1990 Albacete SQ 142,green and tan,81e44ab8951fa8c0
 Mirage-F1BE,ALA 14 NATO Skin 1 (BE) Albacete,gray,a35a17b3add845a1
 Mirage-F1BE,ALA 14 NATO Skin 2 (BM) Albacete,gray,60bf93ca72c1eb45
 Mirage-F1BE,ALA 14 Qatar Skin (DDA) Albacete,desert,bb45924b4943411a
 Mirage-F1BE,ALA 46 Blue Skin (BE) Gando,blue,63004e8976ecfd87
-Mirage-F1BE,ALA 46 Camu Lagarto 1975-1990 Gando SQ 462,mixed,f7b7e52f26efa55b
+Mirage-F1BE,ALA 46 Camu Lagarto 1975-1990 Gando SQ 462,green and tan,f7b7e52f26efa55b
 Mirage-F1BE,BA 118 Mont-de-Marsan,blue,9d359975acfbf5fb
 Mirage-F1BE,EC 1 30 Alsace BA 132 Colmar Meyenheim,blue,57a3677d73630f8c
 Mirage-F1BE,EC 3 33 Lorraine 60 ans des FAFL,blue,fb956644dcda6e9b
@@ -2584,7 +2584,7 @@ Mirage-F1BE,IRIAF 3-6406 _ 2021 Dark Blue,blue,a2af3f4c4624de47
 Mirage-F1BE,IRIAF 3-6407 _ 1990-2010s Desert,desert,7f35426000a24762
 Mirage-F1BE,Jordan Air Force (DDA),gray,e5738d9abe7f893e
 Mirage-F1BE,Mirage F1B Iraq Air Force,desert,47a47384a7ca23ae
-Mirage-F1BE,Mirage F1B Libyan Air Force,mixed,22f78bd184ad4f63
+Mirage-F1BE,Mirage F1B Libyan Air Force,green and tan,22f78bd184ad4f63
 Mirage-F1BE,Qatar Mirage F1 DDA,desert,2d715c2eddfc407b
 Mirage-F1BE,USA company,blue,0d1e2083ec51bb36
 Mirage-F1BE,USA Draken Company,desert,0f131fb8a8188bf5
@@ -2611,12 +2611,12 @@ Mirage-F1CE,3 Squadron Delivery CE,desert,1a8b265496515dda
 Mirage-F1CE,3 Squadron Le Spectre CE,gray,55ea7a2131312546
 Mirage-F1CE,3 Squadron Retired CE,gray,ab6c44f754391327
 Mirage-F1CE,Aerges Blue,blue,04eafffd1ee81358
-Mirage-F1CE,Aerges Camo,mixed,cbfdd20161258bcb
+Mirage-F1CE,Aerges Camo,green and tan,cbfdd20161258bcb
 Mirage-F1CE,Aerges NATO grey,gray,7a524717502cf51d
 Mirage-F1CE,ALA 11 Qatar Skin (EDA) Manises,desert,53cad4e0bb8bbd8d
-Mirage-F1CE,ALA 14 Camu Lagarto 1975-1990,mixed,9f64519d179c0a11
-Mirage-F1CE,ALA 14 Camu Lagarto 1975-1990 SQ 141,mixed,faba6fa604752d14
-Mirage-F1CE,ALA 14 Camu Lagarto 1975-1990 SQ 142,mixed,fbe55c1fff803e18
+Mirage-F1CE,ALA 14 Camu Lagarto 1975-1990,green and tan,9f64519d179c0a11
+Mirage-F1CE,ALA 14 Camu Lagarto 1975-1990 SQ 141,green and tan,faba6fa604752d14
+Mirage-F1CE,ALA 14 Camu Lagarto 1975-1990 SQ 142,green and tan,fbe55c1fff803e18
 Mirage-F1CE,ALA 14 NATO Skin 1 (CE),gray,6397477c2be33963
 Mirage-F1CE,ALA 14 NATO Skin 1 (CE) 1990,gray,1a9d832f3b693b5f
 Mirage-F1CE,ALA 14 Qatar Skin (EDA) Albacete,desert,a721f3d7cdce669a
@@ -2628,17 +2628,17 @@ Mirage-F1CE,IRIAF 3-6202 _ 2013 Gray (EQ Variant),gray,2478d59a90a4e2c9
 Mirage-F1CE,IRIAF 3-6202 _ 2021 Blue (EQ Variant),blue,04d273fe14110381
 Mirage-F1CE,IRIAF 3-6205 _ 2010s Asia Minor (EQ Variant),desert,924011a77062e1e6
 Mirage-F1CE,Jordan Air Force (FICTIONAL C VERSION),desert,59cb95ca509590a2
-Mirage-F1CE,Kuwait Air Force (FICTIONAL C VERSION),mixed,53e410a545adb737
-Mirage-F1CE,Libyan Air Force (FICTIONAL EQ VERSION),mixed,47764fd1e961425f
+Mirage-F1CE,Kuwait Air Force (FICTIONAL C VERSION),green and tan,53e410a545adb737
+Mirage-F1CE,Libyan Air Force (FICTIONAL EQ VERSION),green and tan,47764fd1e961425f
 Mirage-F1CE,Qatar Mirage F1 EDA,desert,26a6be01a35427d1
 Mirage-F1CE,USA AGGRESSOR Colour (CE),desert,ba3492c4083c8d00
 Mirage-F1CE,USA AGGRESSOR Grey (CE),gray,4c8be0a2a89619df
-Mirage-F1CE,VI Escadre de chasse Atlas,mixed,0ba4e78925ff4d57
+Mirage-F1CE,VI Escadre de chasse Atlas,green and tan,0ba4e78925ff4d57
 Mirage-F1CG,114th Combat Wing Tanagra AB,blue,cd1bf9ce32ba70f6
-Mirage-F1CH,VI Escadre de chasse Atlas,mixed,0ba4e78925ff4d57
+Mirage-F1CH,VI Escadre de chasse Atlas,green and tan,0ba4e78925ff4d57
 Mirage-F1CJ,Jordan Air Force,desert,59cb95ca509590a2
 Mirage-F1CJ,Jordan Air Force Blue Scheme,blue,b977be4364cb1dbe
-Mirage-F1CK,Kuwait Air Force,mixed,53e410a545adb737
+Mirage-F1CK,Kuwait Air Force,green and tan,53e410a545adb737
 Mirage-F1CK,Kuwait Air Force Grey Scheme,gray,8481f49f86a26faf
 Mirage-F1CR,ER 2 33 Savoie 100 ans de reco,gray,1a94e1524799ada7
 Mirage-F1CR,ER 233 Savoie BA 118 Mont de Marsan,dark gray,4fe9d990fcb6655f
@@ -2658,12 +2658,12 @@ Mirage-F1DDA,ALA 11 Qatar Skin (DDA) Manises,desert,aa493de48eed732e
 Mirage-F1DDA,ALA 14 Qatar Skin (DDA) Albacete,desert,bb45924b4943411a
 Mirage-F1DDA,Jordan Air Force (DDA),gray,e5738d9abe7f893e
 Mirage-F1DDA,Qatar Mirage F1 DDA,desert,2d715c2eddfc407b
-Mirage-F1ED,Libyan Air Force,mixed,9fe341c54965dcdd
+Mirage-F1ED,Libyan Air Force,green and tan,9fe341c54965dcdd
 Mirage-F1EDA,ALA 11 Qatar Skin (EDA) Manises,desert,53cad4e0bb8bbd8d
 Mirage-F1EDA,ALA 14 Qatar Skin (EDA) Albacete,desert,a721f3d7cdce669a
 Mirage-F1EDA,Qatar Mirage F1 EDA,desert,26a6be01a35427d1
 Mirage-F1EE,Aerges Blue,blue,c48f486f439902fb
-Mirage-F1EE,Aerges Camo,mixed,d18f4560780c1606
+Mirage-F1EE,Aerges Camo,green and tan,d18f4560780c1606
 Mirage-F1EE,Aerges NATO grey,gray,479d3ac06b775198
 Mirage-F1EE,ALA 14 Blue Skin (EE) Albacete,blue,ab22a8b0e4051a9f
 Mirage-F1EE,ALA 14 NATO Skin 1 (EE),gray,85fe9507efd4d496
@@ -2693,7 +2693,7 @@ Mirage-F1EE,IRIAF 3-6215 _ 2021 Blue (EQ Variant),blue,c4ba865ecb115dfa
 Mirage-F1EE,USA Company Grey (M-EE),gray,9ef1181a3f2a86e4
 Mirage-F1EE,USA Company Skin (M-EE),desert,629b01ec35fcb9e8
 Mirage-F1EE,USA Company Skin 2 (M-EE),desert,f41146cdd385b70e
-Mirage-F1EH,VI Escadre de chasse Atlas,mixed,8538d12e6b1e9d05
+Mirage-F1EH,VI Escadre de chasse Atlas,green and tan,8538d12e6b1e9d05
 Mirage-F1EQ,Iraq Air Force,desert,db476029070eb66c
 Mirage-F1EQ,Iraq Air Force Blue Scheme,blue,02c7ef28ba08cfcb
 Mirage-F1EQ,IRIAF 3-6202 _ 2013 Gray,gray,559037033ee90292
@@ -2710,7 +2710,7 @@ Mirage-F1EQ,IRIAF 3-6215 _ 1990-2010s Desert,desert,2d950de299e9c932
 Mirage-F1EQ,IRIAF 3-6215 _ 2021 Blue,blue,3f50219b092351c4
 Mirage-F1JA,Ecuador Air Force 21st Combat Wing Taura Air base,woodland,0797e0608916ae9e
 Mirage-F1M-CE,Aerges Blue,blue,b17674cde9f1e807
-Mirage-F1M-CE,Aerges Camo,mixed,28c315838cd9548d
+Mirage-F1M-CE,Aerges Camo,green and tan,28c315838cd9548d
 Mirage-F1M-CE,Aerges NATO grey,gray,661f41917b1f85d8
 Mirage-F1M-CE,ALA 14 NATO Skin 1 (M-CE),gray,b7b642a776ec53dc
 Mirage-F1M-CE,ALA 14 NATO Skin 2 (M-CE),gray,db70bea71e8bfec4
@@ -2720,7 +2720,7 @@ Mirage-F1M-CE,ALA 14 NATO Skin 2 (M-CE) Tiger Ocean 08,gray,1c4547ad8e144dc2
 Mirage-F1M-CE,USA AGGRESSOR Colour (M-CE),desert,ba3492c4083c8d00
 Mirage-F1M-CE,USA AGGRESSOR Grey (M-CE),gray,4c8be0a2a89619df
 Mirage-F1M-EE,Aerges Blue,blue,bbd0fe91a9e6b761
-Mirage-F1M-EE,Aerges Camo,mixed,e98bb432044e9cd2
+Mirage-F1M-EE,Aerges Camo,green and tan,e98bb432044e9cd2
 Mirage-F1M-EE,Aerges NATO grey,gray,af1d5f5f9c61efc3
 Mirage-F1M-EE,ALA 14 NATO Skin 1 (M-EE),gray,7bfe715985a0686f
 Mirage-F1M-EE,ALA 14 NATO Skin 2 (M-EE),gray,0fbce1bad7410136
@@ -2745,9 +2745,9 @@ mlrs,winter,winter,cfaa06e26cdd0cac
 Molniya,952,naval gray,8d06634bf2618e56
 Molniya,953,naval gray,8d06634bf2618e56
 Molniya,954,naval gray,8d06634bf2618e56
-MosquitoFBMkVI,25th Bombardment Group F,colorful,ef359b92f739fa13
-MosquitoFBMkVI,25th Bombardment Group P,colorful,9198939761bb3c5a
-MosquitoFBMkVI,25th Bombardment Group Z,colorful,4b6db46d31b7f77a
+MosquitoFBMkVI,25th Bombardment Group F,high-visibility,ef359b92f739fa13
+MosquitoFBMkVI,25th Bombardment Group P,high-visibility,9198939761bb3c5a
+MosquitoFBMkVI,25th Bombardment Group Z,high-visibility,4b6db46d31b7f77a
 MosquitoFBMkVI,305Sqn July,gray,c54cc07067f0e92d
 MosquitoFBMkVI,305Sqn June,gray,eeb73edea07d3156
 MosquitoFBMkVI,605 Sqn,black,dfad8bcce5a677f7
@@ -2880,12 +2880,12 @@ P-47D-30,61st_FS_1944,woodland,e90a283a115fd45f
 P-47D-30,61st_FS_8th_AF_HVZ,woodland,727d94ab54b7ba23
 P-47D-30,61st_FS_D_day,woodland,a87a8774cb8d47e1
 P-47D-30,79thFG 86thFS The Trojan Warhorse,woodland,caa37249035782dc
-P-47D-30,Eagle Dynamics Commemorative,colorful,4ec9ca26d3918326
+P-47D-30,Eagle Dynamics Commemorative,high-visibility,4ec9ca26d3918326
 P-47D-30,Lend-Lease,woodland,5a8e04731ba572ca
 P-47D-30,Lt_Col_Benjamin_Mayo,woodland,5a511688e049bb1d
 P-47D-30,Lt_Col_Gabreski_1944,woodland,94713652a23d4dc8
 P-47D-30,Lt_Col_Gabreski_D_day,woodland,914df46648848c21
-P-47D-30,Maj_Howard_Park_1945,colorful,3e0937fbf2947cc9
+P-47D-30,Maj_Howard_Park_1945,high-visibility,3e0937fbf2947cc9
 P-47D-30,RAF Thunderbolt,woodland,e21a8d1f452f2f34
 P-47D-30,TONY 5th Emergency Rescue Squadron,woodland,49f9f8b36697ca47
 P-47D-30,"USAAF 509th FS, 405th FG, ETO 1944, Chief Ski-U-Mah D28",woodland,b643ef77e4faba4f
@@ -2894,10 +2894,10 @@ P-47D-30,USAF Standard,woodland,a9ecde256047b5ef
 P-47D-30,USSR-Blue-scheme,blue,3e5ac7e45acb1120
 P-47D-30,WarChief,woodland,1725c33d5fe1540d
 P-51D,Bare Metal,bare metal,f27640f7d3afc581
-P-51D,Canada RAF 442 Sqdn,colorful,8f5607be57d3040a
-P-51D,Dogfight Blue,colorful,e865d4b778804ad7
-P-51D,Dogfight Red,colorful,2b6c5b314080b4db
-P-51D,Germany Training Staffel,colorful,3f4fdc5ceb4784d3
+P-51D,Canada RAF 442 Sqdn,high-visibility,8f5607be57d3040a
+P-51D,Dogfight Blue,high-visibility,e865d4b778804ad7
+P-51D,Dogfight Red,high-visibility,2b6c5b314080b4db
+P-51D,Germany Training Staffel,high-visibility,3f4fdc5ceb4784d3
 P-51D,Hellenic Airforce Green,woodland,3acf04816bb8c90a
 P-51D,Israeli Air Force,bare metal,ee08852342b6af6b
 P-51D,Italia Air Force,woodland,31f3e752761877b2
@@ -2910,32 +2910,32 @@ P-51D,RAF 19 Sqdn Jun 44,woodland,598a84d02e73f306
 P-51D,RAF 306 Sqdn Jun 44,woodland,641e3767c263567a
 P-51D,RAF 315 Sqdn Jun 44,woodland,aec1ca9517ad5d91
 P-51D,RAF 65 Sqdn Jun 44,woodland,63487b01ff331c83
-P-51D,Russia Blueback,colorful,ddbdc0782ab8759c
-P-51D,Russia DOSAAF,colorful,df384cf6a42a11df
+P-51D,Russia Blueback,high-visibility,ddbdc0782ab8759c
+P-51D,Russia DOSAAF,high-visibility,df384cf6a42a11df
 P-51D,Russia Green Black,blue,f3c0d8c4a2e8356d
 P-51D,Russia SRI VVS USSR 1942,woodland,f9cda9f77bb803b7
-P-51D,SPAIN Roberto,colorful,befcf9fdb3e5b939
+P-51D,SPAIN Roberto,high-visibility,befcf9fdb3e5b939
 P-51D,Ukraine Modern,woodland,31ccff8601e4196f
 P-51D,Ukraine Old,woodland,7d18f32dc99e181f
 P-51D,"USAF 302nd FS, RED TAILS",bare metal,d92bc297ee5f0b8f
-P-51D,"USAF 344th FS, IRON ASS",colorful,ddc4006f4cb8f908
+P-51D,"USAF 344th FS, IRON ASS",high-visibility,ddc4006f4cb8f908
 P-51D,USAF 363rd FS,woodland,129b3cf516277ec5
 P-51D,"USAF 363rd FS, 357th FG DESERT RAT",woodland,7cb8fe305f9faf50
 P-51D,USAF 364th FS,bare metal,e7d83a8eccac2f1b
 P-51D,"USAF 364th FS, HURRY HOME HONEY",bare metal,2023563c7a5edd78
-P-51D,USAF 375th FS,colorful,3c3d3f1116006508
-P-51D,USAF 485th FS,colorful,37a049dfaae8e80d
-P-51D,"USAF 485th FS, MOONBEAM McSWINE",colorful,41bd6a35f325535c
+P-51D,USAF 375th FS,high-visibility,3c3d3f1116006508
+P-51D,USAF 485th FS,high-visibility,37a049dfaae8e80d
+P-51D,"USAF 485th FS, MOONBEAM McSWINE",high-visibility,41bd6a35f325535c
 P-51D,USAF 84th FS,bare metal,ec49b86ff399c8ae
 P-51D,USAF Big Beautiful Doll,bare metal,a433345edd1ada3e
-P-51D,USAF DEE,colorful,95a4515f23a6f7b8
-P-51D,USAF Ferocious Frankie,colorful,98ba54705956dbe1
+P-51D,USAF DEE,high-visibility,95a4515f23a6f7b8
+P-51D,USAF Ferocious Frankie,high-visibility,98ba54705956dbe1
 P-51D,USAF Gentleman Jim,bare metal,4a73eefeb9597212
 P-51D,USAF Miss Velma,bare metal,046972b3f426fdf0
-P-51D,USAF Voodoo AirRace,colorful,ac9b8bfb6aa5e95e
+P-51D,USAF Voodoo AirRace,civilian,ac9b8bfb6aa5e95e
 P-51D,USSR Modern,woodland,a1e2a148c564ed96
 P-51D,USSR Old,woodland,dd61f89bf6e0a59b
-P20_drivable,Fire Dept,colorful,eb936218a439a216
+P20_drivable,Fire Dept,high-visibility,eb936218a439a216
 P20_drivable,Police,white,686b328fc1f053fe
 P20_drivable,Post Service,white,81bec92fa6388ca1
 P20_drivable,SWAT,gray,3cd7d6027c9cd0b8
@@ -2984,11 +2984,11 @@ perry,Vandegrift,naval gray,1710f0e2f82d1318
 PLZ05,generic desert,desert,b20c31a76fd0f0f4
 PLZ05,generic jungle,woodland,c6eb8d07addc729d
 PLZ05,irgc,desert,7cac8cd2c0f61022
-Pz_IV_H,autumn,mixed,845d6d5433088f83
+Pz_IV_H,autumn,green and tan,845d6d5433088f83
 Pz_IV_H,spring,desert,845d6d5433088f83
 Pz_IV_H,summer,desert,845d6d5433088f83
 Pz_IV_H,winter,desert,845d6d5433088f83
-Pz_V_G,autumn,mixed,196fe65dea0a296f
+Pz_V_G,autumn,green and tan,196fe65dea0a296f
 Pz_V_G,spring,desert,196fe65dea0a296f
 Pz_V_G,summer,desert,196fe65dea0a296f
 Pz_V_G,winter,desert,196fe65dea0a296f
@@ -3161,17 +3161,17 @@ SA342L,NATO_Drab_UK,woodland,28646011d00824d9
 SA342L,NATO_Drab_US,woodland,6cebaa1c8dc24fff
 SA342L,SRB Air Force Green,woodland,543bc8641fe8ff62
 SA342L,SWE_FOA,woodland,10b659bddb764fe0
-SA342L,SYR Airforce ST,mixed,397c146dfb9efdb0
-SA342L,UK Army BATUS,mixed,9ddbade9340bde9f
-SA342L,UK Army BATUS Orange,colorful,4707df364f5a536b
+SA342L,SYR Airforce ST,green and tan,397c146dfb9efdb0
+SA342L,UK Army BATUS,green and tan,9ddbade9340bde9f
+SA342L,UK Army BATUS Orange,high-visibility,4707df364f5a536b
 SA342L,UK Army GB,woodland,84a013931f881e9a
 SA342L,UK Army GB UN,woodland,db99504496bb818d
 SA342L,UK Army GG,woodland,de513d7a9cb13f7d
 SA342L,UK Army Granby,desert,4d01680e640b1be1
 SA342L,UK Marines GB,woodland,28dea16a5600493a
 SA342L,UK Marines GG,woodland,7057e289da4020fe
-SA342L,UK Navy Red,colorful,8c756877ac29412e
-SA342L,UK RAF Red,colorful,07f610768d8f12b0
+SA342L,UK Navy Red,high-visibility,8c756877ac29412e
+SA342L,UK RAF Red,high-visibility,07f610768d8f12b0
 SA342L,US Marines Grey,gray,afadb9acea702727
 SA342L,YUG Air Force GB,woodland,4fcd1d630e1a42b9
 SA342M,CYP Air Force Sand,desert,b6097703b97a1727
@@ -3196,17 +3196,17 @@ SA342M,NATO_Drab_UK,woodland,28646011d00824d9
 SA342M,NATO_Drab_US,woodland,6cebaa1c8dc24fff
 SA342M,SRB Air Force Green,woodland,543bc8641fe8ff62
 SA342M,SWE_FOA,woodland,10b659bddb764fe0
-SA342M,SYR Airforce ST,mixed,397c146dfb9efdb0
-SA342M,UK Army BATUS,mixed,9ddbade9340bde9f
-SA342M,UK Army BATUS Orange,colorful,4707df364f5a536b
+SA342M,SYR Airforce ST,green and tan,397c146dfb9efdb0
+SA342M,UK Army BATUS,green and tan,9ddbade9340bde9f
+SA342M,UK Army BATUS Orange,high-visibility,4707df364f5a536b
 SA342M,UK Army GB,woodland,84a013931f881e9a
 SA342M,UK Army GB UN,woodland,db99504496bb818d
 SA342M,UK Army GG,woodland,de513d7a9cb13f7d
 SA342M,UK Army Granby,desert,4d01680e640b1be1
 SA342M,UK Marines GB,woodland,28dea16a5600493a
 SA342M,UK Marines GG,woodland,7057e289da4020fe
-SA342M,UK Navy Red,colorful,8c756877ac29412e
-SA342M,UK RAF Red,colorful,07f610768d8f12b0
+SA342M,UK Navy Red,high-visibility,8c756877ac29412e
+SA342M,UK RAF Red,high-visibility,07f610768d8f12b0
 SA342M,US Marines Grey,gray,afadb9acea702727
 SA342M,YUG Air Force GB,woodland,4fcd1d630e1a42b9
 SA342Minigun,CYP Air Force Sand,desert,b6097703b97a1727
@@ -3231,17 +3231,17 @@ SA342Minigun,NATO_Drab_UK,woodland,28646011d00824d9
 SA342Minigun,NATO_Drab_US,woodland,6cebaa1c8dc24fff
 SA342Minigun,SRB Air Force Green,woodland,543bc8641fe8ff62
 SA342Minigun,SWE_FOA,woodland,10b659bddb764fe0
-SA342Minigun,SYR Airforce ST,mixed,397c146dfb9efdb0
-SA342Minigun,UK Army BATUS,mixed,9ddbade9340bde9f
-SA342Minigun,UK Army BATUS Orange,colorful,4707df364f5a536b
+SA342Minigun,SYR Airforce ST,green and tan,397c146dfb9efdb0
+SA342Minigun,UK Army BATUS,green and tan,9ddbade9340bde9f
+SA342Minigun,UK Army BATUS Orange,high-visibility,4707df364f5a536b
 SA342Minigun,UK Army GB,woodland,84a013931f881e9a
 SA342Minigun,UK Army GB UN,woodland,db99504496bb818d
 SA342Minigun,UK Army GG,woodland,de513d7a9cb13f7d
 SA342Minigun,UK Army Granby,desert,4d01680e640b1be1
 SA342Minigun,UK Marines GB,woodland,28dea16a5600493a
 SA342Minigun,UK Marines GG,woodland,7057e289da4020fe
-SA342Minigun,UK Navy Red,colorful,8c756877ac29412e
-SA342Minigun,UK RAF Red,colorful,07f610768d8f12b0
+SA342Minigun,UK Navy Red,high-visibility,8c756877ac29412e
+SA342Minigun,UK RAF Red,high-visibility,07f610768d8f12b0
 SA342Minigun,US Marines Grey,gray,afadb9acea702727
 SA342Minigun,YUG Air Force GB,woodland,4fcd1d630e1a42b9
 SA342Mistral,Combat,woodland,bfc77bf86965fa8b
@@ -3254,9 +3254,9 @@ SA342Mistral,Israel Fictional,desert,0fe9addbd523d911
 SA342Mistral,Portuguese Modern Fictional,black,9ff9bc188c705c36
 SA342Mistral,Russia Fictional,woodland,e8c367e4d349b602
 SA342Mistral,Serbia Fictional,woodland,b600202fcf587619
-SA342Mistral,Syria Fictional,mixed,002b7fb5993b0d7c
-SA342Mistral,Tiger Meet,colorful,1699f33bc9632325
-SA342Mistral,Tiger Meet 2,colorful,5a79ed01ddc83d91
+SA342Mistral,Syria Fictional,green and tan,002b7fb5993b0d7c
+SA342Mistral,Tiger Meet,high-visibility,1699f33bc9632325
+SA342Mistral,Tiger Meet 2,high-visibility,5a79ed01ddc83d91
 SA342Mistral,Training,woodland,e9fc5af631f7a30d
 SA342Mistral,Training EALAT,woodland,a2f69df538fecb88
 SA342Mistral,UK Fictional,woodland,a34e3f09094b64f3
@@ -3314,17 +3314,17 @@ SCUD_B,IRQ_winter,winter,25cb8da98845cc5d
 SCUD_B,spring,woodland,7f5c3262dcf9f431
 SCUD_B,summer,woodland,9937f39a3436fd33
 SCUD_B,winter,winter,85eef49d85e23a41
-Sd_Kfz_234_2_Puma,autumn,mixed,4757541eef9f3872
+Sd_Kfz_234_2_Puma,autumn,green and tan,4757541eef9f3872
 Sd_Kfz_234_2_Puma,spring,desert,4757541eef9f3872
 Sd_Kfz_234_2_Puma,summer,desert,e3f0de56a285ecee
 Sd_Kfz_234_2_Puma,winter,winter,aeab6d7f39931406
-sd_kfz_251,autumn,mixed,0e0bc4f05300384c
+sd_kfz_251,autumn,green and tan,0e0bc4f05300384c
 sd_kfz_251,spring,desert,0e0bc4f05300384c
-sd_kfz_251,summer,mixed,1f10c37d7141a124
+sd_kfz_251,summer,green and tan,1f10c37d7141a124
 sd_kfz_251,winter,winter,b97aa948402ea542
-Sd_Kfz_2_Kettenkrad,autumn,mixed,a129c32dd9f12ce0
+Sd_Kfz_2_Kettenkrad,autumn,green and tan,a129c32dd9f12ce0
 Sd_Kfz_2_Kettenkrad,spring,woodland,a129c32dd9f12ce0
-Sd_Kfz_2_Kettenkrad,summer,mixed,14ea00bc528016f7
+Sd_Kfz_2_Kettenkrad,summer,green and tan,14ea00bc528016f7
 Sd_Kfz_2_Kettenkrad,winter,winter,65e1d11864a414e1
 Sd_Kfz_7,autumn,dark gray,8aef2e945ea9dac8
 Sd_Kfz_7,spring,dark gray,8aef2e945ea9dac8
@@ -3421,7 +3421,7 @@ Stinger comm,GRC_autumn,woodland,00cf3c775ccf5715
 Stinger comm,GRC_spring,woodland,00cf3c775ccf5715
 Stinger comm,GRC_summer,woodland,00cf3c775ccf5715
 Stinger comm,GRC_winter,woodland,00cf3c775ccf5715
-Stinger comm,multicam,mixed,dbd681ae40e1a8cf
+Stinger comm,multicam,green and tan,dbd681ae40e1a8cf
 Stinger manpad dsr,GRC_autumn,woodland,a10dbe9251765ee1
 Stinger manpad dsr,GRC_spring,woodland,4b01f60465849961
 Stinger manpad dsr,GRC_summer,woodland,4b01f60465849961
@@ -3464,7 +3464,7 @@ su-24m,Syrian Air Force,gray,8c7ca0b866ad9ed8
 su-24m,Ukrainian Air Force Standard,gray,fe2aeced84021c91
 su-24mr,af standard,gray,bf444594d013401a
 su-24mr,Algerian AF KG-93,desert,21fd4c18729a99db
-Su-25,`Scorpion` demo scheme (native),mixed,4116a8d58753ff12
+Su-25,`Scorpion` demo scheme (native),green and tan,4116a8d58753ff12
 Su-25,broken camo scheme #1 (native). 299th oshap,woodland,6cc6cb10c2b90229
 Su-25,broken camo scheme #2 (native). 452th shap,woodland,8d9e7069e21c74bb
 Su-25,default,woodland,f31ae8178ef16b88
@@ -3475,7 +3475,7 @@ Su-25,field camo scheme #3 (worn-out). 960th shap,woodland,a758fe56703e4896
 Su-25,forest camo scheme #1 (native),woodland,98e147e0c31b9b19
 Su-25,petal camo scheme #1 (native). 299th brigade,woodland,7581551590d66151
 Su-25,petal camo scheme #2 (native). 299th brigade,woodland,2e17ef875cceaa7f
-Su-25,Scorpion,mixed,edffd721751fb830
+Su-25,Scorpion,green and tan,edffd721751fb830
 Su-25,USSR Air Force Forest Camo 1981–1987,woodland,041a21a0fc7a4776
 su-25t,af standard,woodland,de0995748bf73cbc
 su-25t,af standard 1,woodland,96f3436edd57a676
@@ -3502,12 +3502,12 @@ su-27,HAF AEGEAN GHOST,gray,ace6baccd6776fb8
 su-27,Hotilovo AFB,blue,b86019ccac972d3b
 su-27,Kazakhstan Air Defense Forces,blue,e712ca37547e9c9a
 su-27,Kilpyavr AFB (Maresyev),blue,818a54fa2a3cf2ad
-su-27,Kubinka AFB (Russian Knights Old),colorful,a6feaca7745a507d
-su-27,Kubinka AFB (Russian Knights),colorful,2683ea739cbcd686
+su-27,Kubinka AFB (Russian Knights Old),high-visibility,a6feaca7745a507d
+su-27,Kubinka AFB (Russian Knights),high-visibility,2683ea739cbcd686
 su-27,Lodeynoye pole AFB (177 IAP),blue,57872504b862156a
-su-27,Lypetsk AFB (Falcons of Russia),colorful,e6ca7afb99e5a390
+su-27,Lypetsk AFB (Falcons of Russia),high-visibility,e6ca7afb99e5a390
 su-27,Lypetsk AFB (Shark),blue,3d9d96f767052810
-su-27,M Gromov FRI,colorful,acaf3f1a972407e7
+su-27,M Gromov FRI,high-visibility,acaf3f1a972407e7
 su-27,Mirgorod AFB (831th brigade),blue,20c8a3cd00f7d567
 su-27,Mirgorod AFB (Digital camo),blue,a4f07032b958a8c3
 su-27,Ozerne AFB (9th brigade),blue,ace09e8b10a23441
@@ -3561,7 +3561,7 @@ T-72B3,spring,desert,3cc22bb082a44659
 T-72B3,summer,woodland,37307f6f960203ad
 T-72B3,winter,winter,f2dd6a833598262e
 T-80B,Desert_summer,desert,45638df41b8bd833
-T-80B,summer,mixed,c62fd2c24c2e400f
+T-80B,summer,green and tan,c62fd2c24c2e400f
 t-80ud,autumn,woodland,bb774a2ec40535c2
 t-80ud,desert,desert,cd87564098bd501c
 t-80ud,Iran - 01,desert,df3f4319659384db
@@ -3624,11 +3624,11 @@ ticonderog,PortRoyal,naval gray,b65d1a9cab2058e1
 ticonderog,Shiloh,naval gray,b65d1a9cab2058e1
 ticonderog,VellaGulf,naval gray,b65d1a9cab2058e1
 ticonderog,Viksburg,naval gray,b65d1a9cab2058e1
-Tiger_I,autumn,mixed,1df916c0d120feaf
+Tiger_I,autumn,green and tan,1df916c0d120feaf
 Tiger_I,spring,desert,1df916c0d120feaf
 Tiger_I,summer,desert,1df916c0d120feaf
 Tiger_I,winter,desert,1df916c0d120feaf
-Tiger_II,autumn,mixed,7371c36fcc62f728
+Tiger_II,autumn,green and tan,7371c36fcc62f728
 Tiger_II,spring,desert,7371c36fcc62f728
 Tiger_II,summer,desert,7371c36fcc62f728
 Tiger_II,winter,desert,7371c36fcc62f728
@@ -3784,7 +3784,7 @@ uh-1h,[Civilian] Standard,woodland,a4546c051cf9079a
 uh-1h,[Civilian] VIP,gray,ed371f0e03f449f7
 uh-1h,Algerian AF BV-32,woodland,e1ea5f5051de56af
 uh-1h,Army Standard,woodland,8247ed47a2ce1a5e
-uh-1h,Australia RAAF 171 Sqn,mixed,3bd6d3880bb2ecd1
+uh-1h,Australia RAAF 171 Sqn,green and tan,3bd6d3880bb2ecd1
 uh-1h,Australia RAAF 1968,woodland,25dabff1a809ee06
 uh-1h,Australia Royal Navy,gray,de28d49f5732fc5a
 uh-1h,Canadian Force,woodland,dd04f6f3bb482316
@@ -3793,9 +3793,9 @@ uh-1h,Georgian AF Camo,woodland,882fd72f111fded5
 uh-1h,Georgian Air Force,woodland,3128141065274b1f
 uh-1h,Greek Army Aviation,woodland,ed2397a1a616ba15
 uh-1h,Greek Army Aviation Medic,woodland,34a641849a532e4a
-uh-1h,Hellenic Airforce SAR,colorful,168e6025cac5a464
+uh-1h,Hellenic Airforce SAR,high-visibility,168e6025cac5a464
 uh-1h,Israel Army,desert,0444a570b03582d8
-uh-1h,Italy 15B Stormo S.A.R -Soccorso,colorful,5ca103e56777bfb5
+uh-1h,Italy 15B Stormo S.A.R -Soccorso,high-visibility,5ca103e56777bfb5
 uh-1h,Italy E.I. 4B Regg. ALTAIR,woodland,a63b46b96609e8fc
 uh-1h,Italy Marina Militare s.n. 80951 7-20,gray,605e18db96112352
 uh-1h,Luftwaffe,woodland,81c44888f217aa35
@@ -3807,10 +3807,10 @@ uh-1h,Royal Netherlands AF,woodland,c943b9c8f0e23545
 uh-1h,Spanish Army,woodland,60674c1817308e34
 uh-1h,Spanish UN,gray,817d668de82bf07b
 uh-1h,Turkish Air Force,woodland,02e0a7e701cca3aa
-uh-1h,Ukrainian Army,mixed,df436f3784fff30f
+uh-1h,Ukrainian Army,green and tan,df436f3784fff30f
 uh-1h,US ARMY 1972,woodland,88c5044ba54fd168
 uh-1h,US DOS,woodland,ca23093a25f6d958
-uh-1h,US Ft. Rucker,colorful,8ed204029bdbc581
+uh-1h,US Ft. Rucker,high-visibility,8ed204029bdbc581
 uh-1h,US NAVY,gray,b4e02b54dfdd417f
 uh-1h,USA Red Flag,gray,f661ae75c7ce4e7e
 uh-1h,USA UN,gray,bffce173daa0ec1d
@@ -3850,14 +3850,14 @@ ural-apa,autumn,woodland,ca993b3c47e5a488
 ural-apa,spring,woodland,ca993b3c47e5a488
 ural-apa,summer,woodland,e536f04b03b8c05e
 ural-apa,winter,winter,2a73397c2fdf7db4
-ural_4230_civil_b,blue,colorful,8d9511189170e22b
-ural_4230_civil_b,orange,colorful,8d888c078779073c
+ural_4230_civil_b,blue,civilian,8d9511189170e22b
+ural_4230_civil_b,orange,civilian,8d888c078779073c
 ural_4230_civil_b,sand,desert,74e1c832bf3e1cfa
 ural_4230_civil_b,summer,woodland,1c6e1a434ef7d1b9
-ural_4230_civil_t,blue,colorful,67f9c1da84f004a6
+ural_4230_civil_t,blue,civilian,67f9c1da84f004a6
 ural_4230_civil_t,camo,woodland,f8c0b6871f295d53
 ural_4230_civil_t,desert,desert,c2cbb93130ace079
-ural_4230_civil_t,orange,colorful,429f2841afb184c3
+ural_4230_civil_t,orange,civilian,429f2841afb184c3
 ural_4230_civil_t,sand,woodland,c2cbb93130ace079
 ural_4230_civil_t,sand2,desert,6182c59a07dfc33c
 ural_4230_civil_t,summer,woodland,472439650ff02864
@@ -3866,8 +3866,8 @@ ural_atmz-5,spring,woodland,3676e5b9e8743734
 ural_atmz-5,summer,woodland,3676e5b9e8743734
 ural_atmz-5,winter,winter,3d10b0a76fc8384d
 ural_atz5_civil,autumn,woodland,065aa7c9b5d271dc
-ural_atz5_civil,blue,colorful,800ca150a6274067
-ural_atz5_civil,green,colorful,12cb6e4410024595
+ural_atz5_civil,blue,civilian,800ca150a6274067
+ural_atz5_civil,green,civilian,12cb6e4410024595
 ural_atz5_civil,sand,desert,a4f43c55416c4607
 ural_atz5_civil,spring,woodland,065aa7c9b5d271dc
 ural_atz5_civil,summer,woodland,065aa7c9b5d271dc
@@ -3910,12 +3910,12 @@ vulcan,USA_spring,gray,5f2edbbe4edc8384
 vulcan,USA_summer,gray,5f2edbbe4edc8384
 vulcan,USA_winter,winter,72841908915d8c40
 vulcan,winter,woodland,aca6cdb2977eb2cf
-wellcarnsc,autumn,colorful,1eecdc356c8392f3
-wellcarnsc,nobrand,colorful,bdcc90e660466d8e
-wellcarnsc,spring,colorful,1eecdc356c8392f3
-wellcarnsc,summer,colorful,1eecdc356c8392f3
-wellcarnsc,winter,colorful,c22ab9ae3077e3aa
-wellcarnsc,winter_nobrand,colorful,c8b9fa52f53d9e12
+wellcarnsc,autumn,civilian,1eecdc356c8392f3
+wellcarnsc,nobrand,civilian,bdcc90e660466d8e
+wellcarnsc,spring,civilian,1eecdc356c8392f3
+wellcarnsc,summer,civilian,1eecdc356c8392f3
+wellcarnsc,winter,civilian,c22ab9ae3077e3aa
+wellcarnsc,winter_nobrand,civilian,c8b9fa52f53d9e12
 Wespe124,autumn,desert,e4149a464673d56d
 Wespe124,spring,desert,e4149a464673d56d
 Wespe124,summer,desert,e4149a464673d56d
@@ -3937,11 +3937,11 @@ Yak-40,Georgian Airlines,white,f1a751b2fd598a95
 Yak-40,Olympic Airways,white,c4ebcd7cfa801c1d
 Yak-40,Ukranian,white,1a53a8e76a729d1c
 Yak-52,Bare_Metall,bare metal,987e7645bd1855fa
-Yak-52,DOSAAF_RF,colorful,f60210c01301dcd6
-Yak-52,DOSAAF_USSR,colorful,9ab8fa2c44d10976
-Yak-52,Pobeda,colorful,52adc9f52e199606
-Yak-52,The First Flight,colorful,c540cd9555a1e226
-Yak-52,The Yakovlevs,colorful,abb3d5408821ff9e
+Yak-52,DOSAAF_RF,high-visibility,f60210c01301dcd6
+Yak-52,DOSAAF_USSR,high-visibility,9ab8fa2c44d10976
+Yak-52,Pobeda,high-visibility,52adc9f52e199606
+Yak-52,The First Flight,civilian,c540cd9555a1e226
+Yak-52,The Yakovlevs,civilian,abb3d5408821ff9e
 ZBD04A,desert,desert,f5c8c725849a6cfd
 ZBD04A,generic desert,desert,650df0ae39e329e5
 ZBD04A,generic jungle,woodland,9139741d35cc2231
@@ -3956,8 +3956,8 @@ zil-131 kung,RUS_winter,winter,abf95e6a39a5205f
 zil-131 kung,spring,woodland,4ace87c25d6353e1
 zil-131 kung,summer,woodland,4ace87c25d6353e1
 zil-131 kung,winter,winter,abf95e6a39a5205f
-zil-131_civil,blue,colorful,18e3435ae15d1c73
-zil-131_civil,orange,colorful,2cb983e8d44c6b54
+zil-131_civil,blue,civilian,18e3435ae15d1c73
+zil-131_civil,orange,civilian,2cb983e8d44c6b54
 zil-131_civil,sand,desert,9328c2bcb02a390e
 zil-131_civil,summer,woodland,752d997df35e519a
 zil-131_civil,white,white,349485fa16f7375b

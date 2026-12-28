@@ -21,16 +21,14 @@ SCHEMES = {
     "white": "white scheme",
     "black": "black scheme",
     "bare metal": "bare-metal finish",
-    "colorful": "high-visibility or civilian colors",
-    "mixed": "mixed green and tan camouflage",
+    "high-visibility": "high-visibility scheme",
+    "civilian": "civilian colors",
+    "green and tan": "green and tan camouflage",
     "naval gray": "naval gray paint",
     "placeholder": "placeholder texture, not a real paint scheme",
 }
 UNKNOWN = "unknown"
 
-_SAMPLES = 6000
-_MIN_SAMPLES = 60
-_MAX_TEXTURES = 8
 # Pixels darker than this CIELAB lightness are gaps and shadows, not paint
 _SHADOW = 14
 _GREENS = (
@@ -41,19 +39,6 @@ _GREENS = (
     "pale green",
     "gray-green",
 )
-_ACCENTS = {
-    "red",
-    "orange",
-    "yellow",
-    "blue",
-    "dark blue",
-    "light blue",
-    "purple",
-    "white",
-    "green",
-}
-# How much brighter than its siblings a livery named for winter must be to show snow
-_WINTER_BRIGHTNESS = 6
 
 
 @dataclass(frozen=True)
@@ -152,9 +137,10 @@ def body_textures(
     refs: Iterable[FileRef], thumbnails: dict[FileRef, Thumbnail]
 ) -> list[Thumbnail]:
     """The largest textures, without small ones that hold only details."""
+    max_textures = 8
     found = [thumbnails[ref] for ref in refs if ref in thumbnails]
     found.sort(key=lambda t: -t.area)
-    return [t for t in found if t.area >= found[0].area / 8][:_MAX_TEXTURES]
+    return [t for t in found if t.area >= found[0].area / 8][:max_textures]
 
 
 def paint_pixels(pixels: np.ndarray) -> np.ndarray:
@@ -172,12 +158,14 @@ def paint_pixels(pixels: np.ndarray) -> np.ndarray:
 
 def measure(textures: Sequence[Thumbnail]) -> Look:
     """Measure textures together, each weighted by its full size."""
+    sample_count = 6000
+    min_samples = 60
     rng = np.random.default_rng(0)
     total = sum(t.area for t in textures)
     samples = []
     for texture in textures:
         paint = paint_pixels(texture.pixels)
-        count = max(_MIN_SAMPLES, int(_SAMPLES * texture.area / total))
+        count = max(min_samples, int(sample_count * texture.area / total))
         samples.append(paint[rng.integers(0, len(paint), count)])
     rgb = np.concatenate(samples).astype(float)
     lab = to_lab(rgb)
@@ -207,6 +195,8 @@ def measure_all[K](looks: dict[K, list[Thumbnail]], workers: int) -> dict[K, Loo
 
 
 def _ground_scheme(look: Look, name: str, usual_brightness: float | None) -> str:
+    # How much brighter than its siblings a livery named for winter must be to show snow
+    winter_brightness = 6
     share = look.share
     lightness, a, b = look.lab
     chroma = float(np.hypot(a, b))
@@ -218,7 +208,7 @@ def _ground_scheme(look: Look, name: str, usual_brightness: float | None) -> str
     if "placeholder" in name:
         return "placeholder"
     if vivid + blue > 0.22:
-        return "colorful"
+        return "civilian"
     named_winter = re.search("winter|snow", name)
     if named_winter and look.snow > 0.03:
         return "winter"
@@ -227,7 +217,7 @@ def _ground_scheme(look: Look, name: str, usual_brightness: float | None) -> str
     if share("white") > 0.35:
         return "white"
     brighter = usual_brightness is not None and (
-        look.bright - usual_brightness >= _WINTER_BRIGHTNESS
+        look.bright - usual_brightness >= winter_brightness
     )
     if named_winter and brighter:
         return "winter"
@@ -250,7 +240,7 @@ def _air_scheme(look: Look, name: str) -> str:
     vivid = share("red", "orange", "yellow", "purple")
     black, white = share("black"), share("white")
     if vivid > 0.16 or (vivid + blue > 0.4 and vivid > 0.05):
-        return "colorful"
+        return "high-visibility"
     if re.search("bare ?metal|natural metal|aluminum|aluminium|silver", name):
         return "bare metal"
     if black > 0.6:
@@ -260,7 +250,7 @@ def _air_scheme(look: Look, name: str) -> str:
     if light_earth > 0.28 and _hue(a, b) < 100 and lightness > 42 and green < 0.3:
         return "desert"
     if light_earth > 0.2 and green + olive > 0.2 and lightness > 40:
-        return "mixed"
+        return "green and tan"
     if white > 0.2 and green + black > 0.2 and re.search("snow|winter|arctic", name):
         return "winter"
     if blue > 0.2:
@@ -289,6 +279,17 @@ def guess_scheme(
 
 def main_colors(look: Look, scheme: str, domain: str) -> list[str]:
     """Up to five color names, largest first."""
+    accent_colors = {
+        "red",
+        "orange",
+        "yellow",
+        "blue",
+        "dark blue",
+        "light blue",
+        "purple",
+        "white",
+        "green",
+    }
     shares = sorted(
         (
             (name, share)
@@ -304,8 +305,8 @@ def main_colors(look: Look, scheme: str, domain: str) -> list[str]:
     if scheme == "black":
         accents = ("white", "red", "yellow", "blue", "dark blue")
         return ["black", *(name for name in colors if name in accents)]
-    if scheme == "colorful":
-        colors += [n for n, share in shares if share >= 0.05 and n in _ACCENTS]
+    if scheme in ("high-visibility", "civilian"):
+        colors += [n for n, share in shares if share >= 0.05 and n in accent_colors]
         return list(dict.fromkeys(colors))[:5]
     has_snow_color = {"white", "light gray"} & set(colors)
     if scheme == "winter" and domain == "ground" and not has_snow_color:
