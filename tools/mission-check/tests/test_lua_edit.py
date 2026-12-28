@@ -63,6 +63,17 @@ def test_parse_exponent(lua: str, expected: float) -> None:
     assert value.value == expected
 
 
+def test_parse_keeps_exponents_in_strings() -> None:
+    lua = (
+        'mission = { ["a"] = "x 1e5 \\" 2e3", ["b"] = \'3e2\', ["DictKey_1e5"] = 1e5 }'
+    )
+    assert parse_lua_tree(lua).data() == {
+        "a": 'x 1e5 " 2e3',
+        "b": "3e2",
+        "DictKey_1e5": 1e5,
+    }
+
+
 def test_parse_comments_around_the_table() -> None:
     root = parse_lua_tree("-- before\nx = { 1 } -- end of x\n")
     assert root.data() == [1]
