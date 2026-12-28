@@ -21,7 +21,9 @@ SCHEMES = {
     "white": "white scheme",
     "black": "black scheme",
     "bare metal": "bare-metal finish",
-    "high-visibility": "high-visibility scheme",
+    "deployment": "bright unit markings",
+    "display": "aerobatic or display colors",
+    "trainer": "trainer colors",
     "civilian": "civilian colors",
     "coast guard": "coast guard colors",
     "emergency": "emergency service colors",
@@ -205,6 +207,8 @@ def _bright_scheme(name: str, default: str) -> str:
         "emergency": r"police|\bfire dep|rescue|\bsar\b|s\.a\.r|emergency|ambulance",
         "racing": r"\brac(e|er|ing)\b|airrace",
         "factory": r"factory|prototype|demonstrator|flight test",
+        "display": r"\bteam\b|display|aerobatic|thunderbird|blue angels|anniversary",
+        "trainer": r"train|school|dosaaf",
     }
     matches = (s for s, pattern in patterns.items() if re.search(pattern, name))
     return next(matches, default)
@@ -256,7 +260,7 @@ def _air_scheme(look: Look, name: str) -> str:
     vivid = share("red", "orange", "yellow", "purple")
     black, white = share("black"), share("white")
     if vivid > 0.16 or (vivid + blue > 0.4 and vivid > 0.05):
-        return _bright_scheme(name, "high-visibility")
+        return _bright_scheme(name, "deployment")
     if re.search("bare ?metal|natural metal|aluminum|aluminium|silver", name):
         return "bare metal"
     if black > 0.6:
@@ -321,8 +325,8 @@ def main_colors(look: Look, scheme: str, domain: str) -> list[str]:
     if scheme == "black":
         accents = ("white", "red", "yellow", "blue", "dark blue")
         return ["black", *(name for name in colors if name in accents)]
-    bright = ("high-visibility", "civilian", "coast guard", "emergency")
-    if scheme in (*bright, "racing", "factory"):
+    bright = ("deployment", "display", "trainer", "civilian", "coast guard")
+    if scheme in (*bright, "emergency", "racing", "factory"):
         colors += [n for n, share in shares if share >= 0.05 and n in accent_colors]
         return list(dict.fromkeys(colors))[:5]
     has_snow_color = {"white", "light gray"} & set(colors)

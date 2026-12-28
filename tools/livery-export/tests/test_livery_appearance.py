@@ -200,7 +200,9 @@ def test_color_name(rgb: tuple[int, int, int], expected: str) -> None:
         ("Hellenic Airforce SAR", "emergency"),
         ("USAF Voodoo AirRace", "racing"),
         ("XE25-02 Prototype", "factory"),
-        ("Grace Fireballs", "high-visibility"),
+        ("Blue Angels Jet Team", "display"),
+        ("Russia DOSAAF", "trainer"),
+        ("Grace Fireballs", "deployment"),
     ],
 )
 def test_guess_bright_scheme(name: str, expected: str) -> None:
