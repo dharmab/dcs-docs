@@ -132,6 +132,7 @@ The [units/](units/) directory contains equipment and capability data.
 | [units/ground.md](units/ground.md)               | Ground vehicles, armor, artillery, air defense, infantry |
 | [units/sea.md](units/sea.md)                     | Ships, carriers, submarines                              |
 | [units/weapons.md](units/weapons.md)             | Missiles, bombs, rockets                                 |
+| [data/liveries.md](data/liveries.md)             | Colors and camouflage of every vehicle livery            |
 
 ## Factions
 
