@@ -172,7 +172,7 @@ local orbit = {
 - `pattern` values:
   - `"Circle"` orbits around `point`.
   - `"Race-Track"` flies back and forth between `point` and `point2`, turning at each end.
-  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint where the task is assigned, like a holding pattern. Never use it for tankers (see [Anchored Pattern Geometry](#anchored-pattern-geometry)).
+  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint where the task is assigned, like a holding pattern. This pattern is buggy when a tanker is refueling aircraft.
 - `point` (Vec2): Center point for Circle, or first leg endpoint for Race-Track. If omitted, the aircraft uses the current waypoint. Ignored for Anchored.
 - `point2` (Vec2): Second point for Race-Track.
 - `speed` (number): Orbit speed in m/s. If omitted, about 1.5 times stall speed.
