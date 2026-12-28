@@ -30,6 +30,7 @@ Harness.scripts = {
     "BattlefieldGeneration",
     "CarrierOps",
     "OperationInfinity",
+    "ATIS",
 }
 
 ---Airfields of the starts in variants.json, in order. Each is also the key of

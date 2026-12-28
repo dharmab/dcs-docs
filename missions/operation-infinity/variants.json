@@ -10,6 +10,9 @@
       },
       "elevation": 20,
       "sunrise": "05:55",
+      "landingRunways": ["04", "22"],
+      "departureRunways": ["04", "22"],
+      "magneticVariation": 5.9,
       "spawnText": "Players spawn at Krymsk airbase or on the carrier CVN-74 John C. Stennis",
       "carrierArea": {
         "x": -70000,
@@ -25,6 +28,9 @@
       },
       "elevation": 464,
       "sunrise": "05:38",
+      "landingRunways": ["13", "31"],
+      "departureRunways": ["13", "31"],
+      "magneticVariation": 5.5,
       "spawnText": "Players spawn at Vaziani airbase",
       "alliedAirdromeIds": [29],
       "patriotSites": {
@@ -49,6 +55,9 @@
       },
       "elevation": 10,
       "sunrise": "05:52",
+      "landingRunways": ["13"],
+      "departureRunways": ["31"],
+      "magneticVariation": 5.3,
       "spawnText": "Players spawn at Batumi airbase or on the carrier CVN-74 John C. Stennis",
       "alliedAirdromeIds": [24],
       "carrierArea": {
@@ -65,16 +74,19 @@
   "conditions": [
     {
       "label": "Day Partly Cloudy",
+      "dewPoint": 12,
       "startTime": "10:00"
     },
     {
       "label": "Dawn Clear",
+      "dewPoint": 16,
       "minutesBeforeSunrise": 30,
       "weatherName": "Clear dawn",
       "clearSkies": true
     },
     {
       "label": "Day Light Rain",
+      "dewPoint": 13,
       "startTime": "10:00",
       "weatherName": "Light rain",
       "temperature": 16,
@@ -86,6 +98,7 @@
     },
     {
       "label": "Winter Clear",
+      "dewPoint": -10,
       "date": {
         "Month": 1,
         "Day": 15
@@ -97,6 +110,7 @@
     },
     {
       "label": "Winter Light Snow",
+      "dewPoint": -6,
       "date": {
         "Month": 1,
         "Day": 15

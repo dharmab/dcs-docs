@@ -584,7 +584,7 @@ The compiled strings refer to each other by trigger index, such as `mission.trig
 | `at2000`   | table | Wind at 2000m {speed, dir}     |
 | `at8000`   | table | Wind at 8000m {speed, dir}     |
 
-Speed is in m/s, direction is in degrees (where wind is coming FROM).
+Speed is in m/s, direction is in degrees (where the wind is blowing TOWARD).
 
 ### weather.clouds
 

@@ -107,6 +107,8 @@ Each aircraft has a radio preset card on its kneeboard:
 - [L-39C Albatros](comms/l-39c.md)
 - [L-39ZA Albatros](comms/l-39za.md)
 
+The home airfield broadcasts ATIS on 254.9 MHz AM, preset 18 on the main radio. It plays only on cockpit radios, not in SRS or Flaming Cliffs aircraft.
+
 Flaming Cliffs aircraft have no in-game presets. Their SRS radios can get the comm plan as named channels from the preset files in [srs-presets](srs-presets/README.md), which the SRS server pushes to players who opt in.
 
 Controllers in SRS External AWACS Mode (EAM) get radios set to the C2, ATC, Strike, and tactical frequencies, with the comm plan as named channels. See [srs-presets](srs-presets/README.md).

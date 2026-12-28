@@ -20,6 +20,7 @@ The plan includes VHF and FM alternates for ground-controlled intercept (GCI) an
 | Ground                   | 254.3           | Taxi and ground movement. Optional, for multiple controllers.                  |
 | Radar                    | 254.5           | Departure, approach, and flight following. Optional, for multiple controllers. |
 | Carrier                  | 254.7           | Marshal, approach, and landing signal officer (LSO)                            |
+| ATIS                     | 254.9           | Recorded airfield information. See [ATIS](#atis).                              |
 | **Strike**               |                 |                                                                                |
 | Strike                   | 255.1           | Package-wide coordination                                                      |
 | **Flight Tactical**      |                 |                                                                                |
@@ -151,6 +152,14 @@ Use the second radio for SkyEye, so players talk on radio 1 and listen to GCI on
 - On a VHF/FM-only radio, put SkyEye on channel 1: 124.1 VHF if the radio tunes VHF, otherwise 32.1 FM. Follow it with the FM flight tactical channels.
 
 Dynamic spawn templates apply their presets only at a base whose warehouse stock links the template with `linkDynTempl`. See [player-slots.md](player-slots.md).
+
+### ATIS
+
+In a mission with static weather, a recording can broadcast the airfield information. Play it with [`trigger.action.radioTransmission`](../scripting/reference/singletons/trigger.md#triggeractionradiotransmission).
+
+- Players hear it only on cockpit radios. SRS does not play DCS radio transmissions, so leave the ATIS frequency out of SRS presets. Flaming Cliffs aircraft cannot tune it.
+- Players who join after a transmission starts may not hear it, even if it loops. Start a new transmission for each repetition.
+- Put the ATIS on the last channel that every aircraft has, in place of a flight tactical channel.
 
 ### AI AWACS
 

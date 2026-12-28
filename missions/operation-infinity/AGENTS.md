@@ -6,11 +6,12 @@ Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM coun
 
 `src` is one mission: the Krymsk start in daytime. `build_variants.py` builds it and every other combination of the starts and conditions in `variants.json`. `scripts/deploy_operation_infinity.py` installs all of them.
 
-- For new weather, a new season, or a new time of day, add an entry to `conditions` in `variants.json`. For rain or snow, keep the cloud base as high as is plausible, so that aircraft can still see targets.
+- For new weather, a new season, or a new time of day, add an entry to `conditions` in `variants.json`. Its `dewPoint` is only for the ATIS. For rain or snow, keep the cloud base as high as is plausible, so that aircraft can still see targets.
 - What depends on the start (home airbase, regions, tanker tracks, carrier area) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
 - Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the aircraft to its airfield, the Patriot batteries to its `patriotSites` (or replaces them with NASAMS at its `nasamsSite`), and the carrier group to its `carrierArea`. Without a `carrierArea`, it removes the carrier group.
 - For a new start, add an entry to `starts` in `variants.json` and a scenario to `Scenarios.lua`. The tests read the starts from `variants.json`. The center of `opArea` in the scenario must be the same as `carrierArea`.
 - Do not write `Krymsk` in scripts outside `Scenarios.lua`. Use `OperationInfinity.config.homeAirbase`.
+- Each variant has its own ATIS recording. After a change to a start, conditions, or the weather in `src/mission`, run `uv run python generate_atis.py`. It needs Windows, for its speech synthesizer, and `ffmpeg`. After a change to the voice or its speed, add `--all`. `make check-atis` fails if a recording is stale. The runways do not depend on the wind: `landingRunways` and `departureRunways` in `variants.json` set them.
 - The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` or another airfield to `Harness.load` for its mission.
 - SRS presets are installed once for the server, so every variant has the same comm plan. The Vaziani missions keep the channels of the carrier and its tanker, which are not there.
 
@@ -105,6 +106,10 @@ After changing `comms.json`:
 2. Run `uv run python render_kneeboard.py` to re-render the kneeboard pages. Nothing checks that pages are current. Rendering on a different OS than last time rewrites every page.
 
 Scripts read comms values from the mission file at runtime. The briefing and the welcome message have no comms values. They point to the kneeboard.
+
+The ATIS is on ch18 of the primary radio. It is a DCS radio transmission, so it is not in SRS: `cockpitOnly` in `comms.json` leaves it out of the SRS presets and the Flaming Cliffs cards. `ATIS.lua` has its own copy of the frequency, which `tests/atis_test.lua` compares with the presets.
+
+Not yet checked in a server test: whether players hear the ATIS, including players who join late, and whether its wind matches the wind at each airfield.
 
 ## Factions
 

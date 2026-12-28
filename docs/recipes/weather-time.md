@@ -127,21 +127,21 @@ Lower pressure indicates stormy conditions. Higher pressure indicates fair weath
 
 ## Wind
 
-Wind is configured in three altitude bands. Each band has a speed in meters per second and a direction in degrees, which is the direction the wind blows FROM.
+Wind is configured in three altitude bands. Each band has a speed in meters per second and a direction in degrees, which is the direction the wind blows TOWARD. This is the opposite of the meteorological direction in weather reports: `dir = 90` is wind from 270°.
 
 ```lua
 ["wind"] = {
     ["atGround"] = {
         ["speed"] = 5,    -- 5 m/s (~10 knots)
-        ["dir"] = 270,    -- From the west
+        ["dir"] = 90,     -- Toward the east, so from the west
     },
     ["at2000"] = {
         ["speed"] = 10,   -- 10 m/s (~20 knots)
-        ["dir"] = 260,
+        ["dir"] = 80,
     },
     ["at8000"] = {
         ["speed"] = 15,   -- 15 m/s (~30 knots)
-        ["dir"] = 250,
+        ["dir"] = 70,
     },
 },
 ```

@@ -21,6 +21,7 @@ variants change it:
   scripts read the start from the coalition of the airfields (see
   Scenarios.lua).
 - Conditions set the date, the start time, the temperature, and the clouds.
+- Each variant has its own ATIS recording, from generate_atis.py.
 """
 
 import argparse
@@ -38,6 +39,9 @@ MISSION_DIR = Path(__file__).resolve().parent
 SOURCE_DIR = MISSION_DIR / "src"
 VARIANTS_FILE = MISSION_DIR / "variants.json"
 DICTIONARY = Path("l10n") / "DEFAULT" / "dictionary"
+# Recordings from generate_atis.py, and the path of a variant's own in its mission
+ATIS_DIR = MISSION_DIR / "atis"
+ATIS_RECORDING = Path("l10n") / "DEFAULT" / "ATIS.ogg"
 
 CARRIER_TEMPLATE_SUFFIX = " Stennis"
 RECOVERY_TANKER = "Arco 2"
@@ -80,6 +84,12 @@ class Start(TypedDict):
     elevation: float  # meters
     # Local time (UTC+4) of sunrise at the airfield on the date in src
     sunrise: str
+    # Runways in the ATIS. Batumi has the sea on one side and mountains on the
+    # other, so aircraft land from the sea and depart toward it.
+    landingRunways: list[str]
+    departureRunways: list[str]
+    # Degrees east, for the wind in the ATIS
+    magneticVariation: float
     # Sentence about spawn bases in the briefing
     spawnText: str
     # Other airfields that change from red to blue
@@ -117,6 +127,9 @@ class Conditions(TypedDict):
 
     # Time of day and weather, for the mission's name
     label: str
+    # Degrees Celsius at sea level, for the ATIS. DCS has no dew point, so this is
+    # a plausible one for the temperature and weather.
+    dewPoint: int
     startTime: NotRequired[str]
     # Not with date, because the sunrise of a start is for the date in src
     minutesBeforeSunrise: NotRequired[int]
@@ -161,6 +174,10 @@ def seconds(clock: str) -> int:
 
 def variant_name(variants: Variants, start: Start, conditions: Conditions) -> str:
     return f"{variants['name']} - {start['airfield']} - {conditions['label']}"
+
+
+def atis_recording(start: Start, conditions: Conditions) -> Path:
+    return ATIS_DIR / f"{start['airfield']} - {conditions['label']}.ogg"
 
 
 def tables_with_position(value: Any) -> Iterator[LuaDict]:
@@ -353,6 +370,9 @@ def build_variants(output_dir: Path) -> list[Path]:
             write_table(directory / "mission", mission)
             write_table(directory / "warehouses", warehouses)
             write_table(directory / DICTIONARY, dictionary)
+            shutil.copyfile(
+                atis_recording(start, conditions), directory / ATIS_RECORDING
+            )
             if "carrierArea" not in start:
                 for page in directory.glob(CARRIER_KNEEBOARD_PAGES):
                     page.unlink()
