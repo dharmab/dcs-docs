@@ -522,6 +522,56 @@ h.test("the SA-5 spawns only on Hard in regions outside its range of the tanker 
     end
 end)
 
+-- DCS ignores an unknown livery, so a typo is only visible in the game
+h.test("liveries exist and have the intended schemes", function()
+    h.load()
+    local schemes = {}
+    for line in h.readFile(h.missionDir .. "/../../../docs/data/liveries.csv"):gmatch("[^\r\n]+") do
+        -- Quoted fields can contain commas. No livery used here has a quoted ID.
+        line = line:gsub('"[^"]*"', "")
+        local unitTypes, liveryID, scheme = line:match("^[^,]*,[^,]*,([^,]*),([^,]*),[^,]*,([^,]*),")
+        for unitType in (unitTypes or ""):gmatch("[^;]+") do
+            schemes[unitType .. "/" .. liveryID] = scheme
+        end
+    end
+    local groundSchemes = { ["woodland"] = true, ["green and tan"] = true }
+    for unitType, liveryID in pairs(UnitTemplates.GroundLiveries) do
+        local key = unitType .. "/" .. liveryID
+        h.ok(UnitTemplates.RoleTags[unitType], unitType .. " is not a ground unit type")
+        h.ok(groundSchemes[schemes[key]], key .. " is " .. tostring(schemes[key]))
+    end
+    local fighterSchemes = {
+        ["woodland"] = true,
+        ["green and tan"] = true,
+        ["desert"] = true,
+        ["dark gray"] = true,
+        ["black"] = true,
+    }
+    -- Types with no livery in those schemes
+    local grayTypes = { ["MiG-25PD"] = true, ["MiG-29A"] = true, ["Su-27"] = true }
+    for aircraftType, liveries in pairs(UnitTemplates.FighterLiveries) do
+        for _, liveryID in ipairs(liveries) do
+            local key = aircraftType .. "/" .. liveryID
+            local isAllowed = fighterSchemes[schemes[key]] or (grayTypes[aircraftType] and schemes[key] == "gray")
+            h.ok(isAllowed, key .. " is " .. tostring(schemes[key]))
+        end
+    end
+end)
+
+h.test("generated ground units spawn with their liveries", function()
+    local env = h.load()
+    h.generate(env, "Normal", "45", "northwest")
+    spawnEverything(env)
+    for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, vGroup in ipairs(groups) do
+            local groupData = Virtualization:buildGroupData(vGroup)
+            for _, unit in ipairs(groupData and groupData.units or {}) do
+                h.eq(unit.livery_id, UnitTemplates.GroundLiveries[unit.type], unit.name .. " livery")
+            end
+        end
+    end
+end)
+
 -- First era of each ground unit type that does not fit every era
 local FIRST_ERAS = {
     ["M-1 Abrams"] = "Eighties",

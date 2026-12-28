@@ -1029,6 +1029,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
         payload = UnitTemplates.EightiesFighterPayloads[aircraftType] or payload
     end
     local skill = UnitTemplates:getRandomSkill()
+    local liveryID = UnitTemplates:getRandomFighterLivery(aircraftType)
     local rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_FREE
     if self.state.holdFire then
         rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_HOLD
@@ -1066,7 +1067,7 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
             heading = heading,
             psi = -heading,
             onboard_num = string.format("%03d", unitID % ONBOARD_NUMBER_RANGE),
-            livery_id = "default",
+            livery_id = liveryID,
             payload = payload or self.config.defaultPayload,
         }
 
@@ -1172,6 +1173,7 @@ function AirIntercept:spawnInterceptors(part, targetUnit)
     local groupLog = airfieldLog.with({ group = groupData.name })
     groupLog.info("interceptors launching", {
         aircraftType = groupData.units[1].type,
+        livery = groupData.units[1].livery_id,
         role = part.role,
         reason = part.reason,
         skill = groupData.units[1].skill,

@@ -314,6 +314,134 @@ UnitTemplates.Fighters = {
     },
 }
 
+---Woodland and green liveries of both sides' ground units by unit type. The
+---mission is set in July, so most are summer liveries. A type that is not
+---listed has no such livery in docs/data/liveries.csv, and keeps the paint of
+---its model.
+---@type table<string, string>
+UnitTemplates.GroundLiveries = {
+    ["T-55"] = "summer",
+    ["T-80B"] = "summer",
+    ["T-80UD"] = "summer",
+    ["T-90"] = "Summer",
+    Leopard1A3 = "summer",
+    ["leopard-2A4"] = "summer",
+    ["Leopard-2A5"] = "summer",
+    ["Leopard-2"] = "summer",
+    ["M-60"] = "summer",
+    ["M-1 Abrams"] = "summer",
+    ["BMP-1"] = "summer",
+    ["BMP-2"] = "summer",
+    ["BMP-3"] = "Summer",
+    Marder = "summer",
+    ["M-2 Bradley"] = "summer",
+    ["BTR-60"] = "summer",
+    ["BTR-70"] = "summer",
+    ["BTR-80"] = "Green summer",
+    MTLB = "summer",
+    ["M-113"] = "summer",
+    ["BRDM-2"] = "summer",
+    ["BRDM-2_malyutka"] = "summer",
+    VAB_Mephisto = "woodland_Summer",
+    ["ZSU-23-4 Shilka"] = "summer",
+    ZSU_57_2 = "summer",
+    Gepard = "summer",
+    Vulcan = "summer",
+    ["ZU-23 Emplacement"] = "GRC_summer",
+    ["ZU-23 Emplacement Closed"] = "GRC_summer",
+    ["S-60_Type59_Artillery"] = "default",
+    ["Strela-10M3"] = "summer",
+    ["Strela-1 9P31"] = "summer",
+    ["Osa 9A33 ln"] = "GRC_summer",
+    ["Tor 9A331"] = "summer",
+    ["2S6 Tunguska"] = "summer",
+    ["M6 Linebacker"] = "summer",
+    ["p-19 s-125 sr"] = "summer",
+    P14_SR = "autumn",
+    ["SA-11 Buk SR 9S18M1"] = "summer",
+    ["S-300PS 64H6E sr"] = "summer",
+    ["S-300PS 40B6MD sr"] = "summer",
+    ["snr s-125 tr"] = "summer",
+    SNR_75V = "summer",
+    RPC_5N62V = "Green_Summer",
+    ["S-300PS 40B6M tr"] = "summer",
+    ["Kub 1S91 str"] = "summer",
+    ["5p73 s-125 ln"] = "summer",
+    S_75M_Volhov = "summer",
+    ["S-200_Launcher"] = "Green_Summer",
+    ["Kub 2P25 ln"] = "summer",
+    ["S-300PS 5P85C ln"] = "summer",
+    ["S-300PS 5P85D ln"] = "summer",
+    ["SA-11 Buk CC 9S470M1"] = "summer",
+    ["S-300PS 54K6 cp"] = "summer",
+    ["1L13 EWR"] = "summer",
+    ["55G6 EWR"] = "summer",
+    ["SAU Akatsia"] = "summer",
+    ["SAU Msta"] = "summer",
+    ["SAU Gvozdika"] = "summer",
+    ["Grad-URAL"] = "summer",
+    ["Uragan_BM-27"] = "summer",
+    Smerch_HE = "summer",
+    ["Ural-4320T"] = "summer",
+    ["GAZ-66"] = "summer",
+    ["KAMAZ Truck"] = "summer",
+    ["M 818"] = "summer",
+    CHAP_M1083 = "Summer",
+    ["ATZ-10"] = "summer",
+}
+
+---Liveries of Erusean fighters by aircraft type: woodland, green, tan, or dark
+---where docs/data/liveries.csv has one. The MiG-25PD, MiG-29A, and Su-27 have
+---none, so theirs are gray. A type that is not listed uses the default livery.
+---@type table<string, string[]>
+UnitTemplates.FighterLiveries = {
+    ["MiG-21Bis"] = {
+        "VVS - 115 GvIAP",
+        "VVS - 185th GvIAP",
+        "Germany East - JG-3 Green",
+        "Germany East - JG-8 Brown",
+        "Bulgaria - 1-3 IAE",
+        "Libya - Early",
+    },
+    ["F-5E-3"] = {
+        "GB No.29 Squadron RAF",
+        "USAF 'Southeast Asia'",
+        "IR IRIAF Azarakhsh",
+        "IR IRIAF Camo",
+    },
+    ["F-4E"] = { "IRIAF Asia Minor" },
+    ["Mirage-F1CE"] = {
+        "Aerges Camo",
+        "ALA 14 Camu Lagarto 1975-1990",
+        "Ecuador Air Force 21st Combat Wing Taura Air base",
+        "VI Escadre de chasse Atlas",
+    },
+    ["MiG-23MLD"] = { "Algerian Air Force" },
+    ["MiG-25PD"] = { "af standard" },
+    ["MiG-29A"] = { "SyAAF" },
+    ["Su-27"] = { "HAF AEGEAN GHOST" },
+    ["M-2000C"] = {
+        "Peru052",
+        "UAE Air Force",
+    },
+    ["MiG-29S"] = {
+        "115 GvIAP_Termez",
+        "773 IAP_Damgarten",
+        "Egyptian Air Force Desert",
+    },
+    ["F-16C_50"] = { "18th AGRS BDU Splinter" },
+    ["FA-18C_hornet"] = {
+        "Fictional UK Air Force",
+        "Fictional Israel Air Force",
+        "NAWDC brown",
+    },
+    ["F-15C"] = { "65th Aggressor SQN (WA) MiG" },
+    ["J-11A"] = {
+        "PLAAF OPFOR 'Jungle' (Fictional)",
+        "PLAAF OPFOR 'Desert' (Fictional)",
+    },
+}
+
 ---Fighter pilot skills, picked at random per flight.
 UnitTemplates.FighterSkills = { "Good", "High", "Excellent" }
 
@@ -1392,6 +1520,17 @@ function UnitTemplates:getFighterTypes(era, role)
         end
     end
     return types
+end
+
+---Pick a random livery for a flight of Erusean fighters.
+---@param aircraftType string
+---@return string liveryID "default" if the type has no entry in `UnitTemplates.FighterLiveries`
+function UnitTemplates:getRandomFighterLivery(aircraftType)
+    local liveries = self.FighterLiveries[aircraftType]
+    if not liveries then
+        return "default"
+    end
+    return liveries[math.random(#liveries)]
 end
 
 ---@return string skill
