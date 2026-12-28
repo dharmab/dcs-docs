@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 
 from ..diagnostics import DiagnosticCollector
-from ..lua import LuaValue, parse_lua_assignment
+from ..lua import LuaValue
+from ..lua_edit import parse_lua_tree
 
 REQUIRED_FILES = ["mission", "warehouses"]
 # The Mission Editor always writes these, but some shipped missions lack them
@@ -34,7 +35,7 @@ def check_files(mission_dir: Path, diag: DiagnosticCollector) -> dict[str, LuaVa
             parsed[rel] = content.strip()
             continue
         try:
-            parsed[rel] = parse_lua_assignment(content)
+            parsed[rel] = parse_lua_tree(content).data()
         except Exception as exc:
             diag.fail(rel, f"failed to parse Lua: {exc}")
     return parsed

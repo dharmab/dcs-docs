@@ -46,7 +46,7 @@ _TYPE_TESTS = {
     "integer": is_integer,
     "string": lambda v: isinstance(v, str),
     "boolean": lambda v: isinstance(v, bool),
-    # luadata parses a table keyed 1..n (or empty) as a list, others as a dict
+    # A table keyed 1..n (or empty) is parsed as a list, others as a dict
     "table": lambda v: isinstance(v, dict | list),
 }
 

@@ -26,8 +26,13 @@ def test_optional_file_may_be_missing(
     assert run_checks(mission_dir) == 0, capsys.readouterr().out
 
 
-def test_unparseable_lua(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    "text", ["options = { [ }", 'options = { ["a"] = 1 ["b"] = 2 }']
+)
+def test_unparseable_lua(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
+) -> None:
     mission_dir = write_mission_dir(tmp_path)
-    (mission_dir / "options").write_text("options = { [ }", encoding="utf-8")
+    (mission_dir / "options").write_text(text, encoding="utf-8")
     assert run_checks(mission_dir) == 1
     assert "options: failed to parse Lua" in capsys.readouterr().out

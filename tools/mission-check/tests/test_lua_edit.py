@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from mission_check.lua import LuaValue
 from mission_check.lua_edit import (
-    LuaData,
     LuaEditor,
     format_lua_assignment,
     format_lua_scalar,
@@ -43,6 +43,29 @@ def test_parse_keys_and_values() -> None:
     assert len(channels.sequence()) == 2
     assert [channels.scalar(k).value for k in (1, 2)] == [255.1, 243]
     assert root.scalar("text").value == 'a\nb "q"'
+
+
+@pytest.mark.parametrize(
+    ("lua", "expected"),
+    [
+        ("3.055902197933e-11", 3.055902197933e-11),
+        ("1e5", 1e5),
+        ("1E5", 1e5),
+        ("-2.5e+3", -2.5e3),
+        ("2.e-3", 2e-3),
+        (".5e1", 5.0),
+        ("1.7976931348623157e308", 1.7976931348623157e308),
+    ],
+)
+def test_parse_exponent(lua: str, expected: float) -> None:
+    value = parse_lua_tree(f'mission = {{ ["heading"] = {lua}, }}').scalar("heading")
+    assert isinstance(value.value, float)
+    assert value.value == expected
+
+
+def test_parse_comments_around_the_table() -> None:
+    root = parse_lua_tree("-- before\nx = { 1 } -- end of x\n")
+    assert root.data() == [1]
 
 
 def test_unchanged_text_round_trips() -> None:
@@ -87,8 +110,21 @@ def test_rejects_trailing_text() -> None:
         parse_lua_tree("x = {} y")
 
 
+@pytest.mark.parametrize(
+    "text", ['x = { ["a"] = 1 ["b"] = 2 }', "x = { {} {} }", 'x = { "a" "b" }']
+)
+def test_rejects_missing_separator(text: str) -> None:
+    with pytest.raises(ValueError, match="expected ',' or '}'"):
+        parse_lua_tree(text)
+
+
+def test_rejects_text_that_ends_inside_a_string() -> None:
+    with pytest.raises(ValueError, match="unterminated string"):
+        parse_lua_tree('x = { "a\\')
+
+
 def test_format_lua_assignment_round_trips() -> None:
-    table: LuaData = {
+    table: LuaValue = {
         "text": 'say "hi"\nC:\\n',
         "flag": True,
         "number": -7178.96,

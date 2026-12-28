@@ -6,10 +6,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import luadata
 import pytest
 
 from mission_check.cli import main
+from mission_check.lua_edit import format_lua_assignment
 
 
 def make_aircraft_unit(unit_id: int, name: str, **overrides: Any) -> dict[str, Any]:
@@ -113,7 +113,7 @@ def make_dictionary() -> dict[str, str]:
 
 def write_lua(path: Path, name: str, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"{name} = {luadata.serialize(data)}\n", encoding="utf-8")
+    path.write_text(format_lua_assignment(name, data), encoding="utf-8")
 
 
 def write_mission_dir(
