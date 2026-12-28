@@ -13,6 +13,11 @@
 -- airfield is open, the front airfield makes a last stand and launches both
 -- roles.
 --
+-- Players flying toward an airfield draw a wave before they reach the
+-- intercept zone, so that it meets them on the way in. This wave has one
+-- interceptor per player in the package, up to 4, and launches only when no
+-- players are in the zone and no interceptors are active.
+--
 -- Interceptors take minutes to start, taxi, and take off. An airfield does not
 -- launch if an intruder is near it or would fly near it in that time, so
 -- interceptors do not take off right under a player.
@@ -188,6 +193,11 @@ AirIntercept.config = {
     -- player down 100 seconds later.
     departureLeadTime = 5 * Measure.minute,
     minTakeoffSeparation = 20 * Measure.nauticalMile,
+    -- Players this close to the player leading a raid are part of it. In a
+    -- playtest (2026-12-27), two of three players were 8 nm behind the first
+    -- one to enter the zone. The wave was sized for that player alone, and its
+    -- single fighter was shot down before any other interceptors arrived.
+    raidRadius = 40 * Measure.nauticalMile,
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
@@ -242,6 +252,9 @@ AirIntercept.state = {
     ---@type Era?
     era = nil,
     holdFire = false,
+    ---Meters from an airfield at which inbound players draw a wave before they
+    ---enter the zone; 0 to wait until they enter it
+    raidRange = 0,
     ---Airfields that launch interceptors, set by `AirIntercept:enable`
     ---@type InterceptAirfield[]
     airfields = {},
@@ -367,9 +380,14 @@ end
 
 ---Get the multiplier for cooldowns and slot delays. A lone intruder gets the
 ---largest, and small groups of players get a larger one than large groups.
+---While the zone is empty, a raid of one player counts as a lone intruder.
 ---@return number
 function AirIntercept:cooldownScale()
-    if #self:findZoneIntruders() == 1 then
+    local intruderCount = #self:findZoneIntruders()
+    if intruderCount == 0 then
+        intruderCount = #self:findRaid()
+    end
+    if intruderCount == 1 then
         return self.config.loneIntruderCooldownScale
     end
     if self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
@@ -402,6 +420,17 @@ function AirIntercept:calculateResponseSize(intruderCount)
     return RESPONSE_SIZE_BY_INTRUDERS[intruderCount] or MAX_FLIGHT_SIZE
 end
 
+---Get the number of interceptors in a wave against a raid. Larger than
+---`AirIntercept:calculateResponseSize`, because the raid draws one wave on its
+---way in, and later waves are sized for the players in the zone.
+---@param raidSize integer Players in the raid
+---@return integer flightSize One per player, at most MAX_FLIGHT_SIZE
+function AirIntercept:calculateRaidResponseSize(raidSize)
+    local MAX_FLIGHT_SIZE = 4
+
+    return math.min(raidSize, MAX_FLIGHT_SIZE)
+end
+
 ---Read an airbase's ID and reference point. The takeoff waypoint is placed on
 ---the reference point, because a route point that is not on the airdrome makes
 ---DCS air-start the group.
@@ -424,14 +453,25 @@ function AirIntercept:resolveAirfield(name, depth)
     }
 end
 
+---Check whether a position is in an exclusion, where players never draw
+---interceptors.
+---@param pos Vec2
+---@return boolean
+function AirIntercept:isExcluded(pos)
+    for _, exclusion in ipairs(self.state.zone.exclusions) do
+        if Spatial:getDistance2D(pos, exclusion.center) < exclusion.radius then
+            return true
+        end
+    end
+    return false
+end
+
 ---Check whether a position is in the intercept zone.
 ---@param pos Vec2
 ---@return boolean inZone True if pos is inside a zone circle and outside every exclusion
 function AirIntercept:isInZone(pos)
-    for _, exclusion in ipairs(self.state.zone.exclusions) do
-        if Spatial:getDistance2D(pos, exclusion.center) < exclusion.radius then
-            return false
-        end
+    if self:isExcluded(pos) then
+        return false
     end
     for _, circle in ipairs(self.state.zone.circles) do
         if Spatial:getDistance2D(pos, circle.center) < circle.radius then
@@ -441,22 +481,34 @@ function AirIntercept:isInZone(pos)
     return false
 end
 
----Find the airborne blue players in the intercept zone.
+---Find the airborne blue players outside every exclusion.
 ---@return InterceptIntruder[]
-function AirIntercept:findZoneIntruders()
-    local intruders = {}
+function AirIntercept:findAirbornePlayers()
+    local airborne = {}
     for _, player in ipairs(coalition.getPlayers(coalition.side.BLUE)) do
         local isAirborne = player and player:isExist() and player:inAir()
         if isAirborne then
             local position = Spatial:toVec2(player:getPoint())
-            if self:isInZone(position) then
-                intruders[#intruders + 1] = {
+            if not self:isExcluded(position) then
+                airborne[#airborne + 1] = {
                     unit = player,
                     x = position.x,
                     y = position.y,
                     velocity = Spatial:toVec2(player:getVelocity()),
                 }
             end
+        end
+    end
+    return airborne
+end
+
+---Find the airborne blue players in the intercept zone.
+---@return InterceptIntruder[]
+function AirIntercept:findZoneIntruders()
+    local intruders = {}
+    for _, player in ipairs(self:findAirbornePlayers()) do
+        if self:isInZone(player) then
+            intruders[#intruders + 1] = player
         end
     end
     return intruders
@@ -482,6 +534,40 @@ function AirIntercept:nearestAirfield(pos)
         end
     end
     return nearest
+end
+
+---Find the package of players flying toward a launch airfield. The lead is the
+---player nearest an open airfield, among those within `state.raidRange` of it
+---and getting closer to it. Every player within `config.raidRadius` of the lead
+---is in the raid.
+---@return InterceptIntruder[] raid Empty if no player is inbound
+---@return InterceptAirfield? front The airfield nearest the lead; nil if no player is inbound
+---@return InterceptIntruder? lead
+function AirIntercept:findRaid()
+    local players = self:findAirbornePlayers()
+    local lead, front, leadDistance = nil, nil, self.state.raidRange
+    for _, player in ipairs(players) do
+        local airfield = self:nearestAirfield(player)
+        if airfield then
+            local toAirfield = { x = airfield.position.x - player.x, y = airfield.position.y - player.y }
+            -- Players on their way home do not draw a wave
+            local isInbound = toAirfield.x * player.velocity.x + toAirfield.y * player.velocity.y > 0
+            local distance = Spatial:getDistance2D(player, airfield.position)
+            if isInbound and distance < leadDistance then
+                lead, front, leadDistance = player, airfield, distance
+            end
+        end
+    end
+
+    local raid = {}
+    if lead then
+        for _, player in ipairs(players) do
+            if Spatial:getDistance2D(player, lead) <= self.config.raidRadius then
+                raid[#raid + 1] = player
+            end
+        end
+    end
+    return raid, front, lead
 end
 
 ---Get the distance from an airfield to the nearest intruder.
@@ -1448,10 +1534,40 @@ function AirIntercept:releaseSlot(groupName, unitName)
     end
 end
 
+---Launch a wave against a raid that has not reached the intercept zone. Does
+---nothing while any interceptor is active, so a raid draws one wave on its way
+---in.
+function AirIntercept:launchAgainstRaid()
+    local raid, front, lead = self:findRaid()
+    if not front or not lead then
+        return
+    end
+    local activeCount = self:activeInterceptorCount()
+    if activeCount > 0 then
+        log.debug("raid skipped", {
+            reason = "interceptorsActive",
+            airfield = front.name,
+            raidSize = #raid,
+            activeInterceptors = activeCount,
+        })
+        return
+    end
+    local responseSize = self:calculateRaidResponseSize(#raid)
+    log.info("raid detected", {
+        airfield = front.name,
+        raidSize = #raid,
+        responseSize = responseSize,
+        target = lead.unit:getName(),
+        leadDistanceNm = Measure.toNauticalMiles(Spatial:getDistance2D(lead, front.position)),
+    })
+    self:launchWave(front, raid, responseSize, lead.unit)
+end
+
 ---Scheduled function: request a wave against the intruders of each launch
 ---airfield that is the nearest one to an airborne blue player in the
 ---intercept zone. `AirIntercept:planLaunch` chooses the airfields that
----launch it.
+---launch it. While the zone is empty, request a wave against an inbound raid
+---instead.
 ---@return number nextTime
 function AirIntercept:checkAirfields()
     local nextTime = timer.getTime() + self.config.checkInterval
@@ -1461,6 +1577,10 @@ function AirIntercept:checkAirfields()
 
     local zoneIntruders = self:findZoneIntruders()
     self:shortenTimers(#zoneIntruders)
+    if #zoneIntruders == 0 then
+        self:launchAgainstRaid()
+        return nextTime
+    end
 
     -- Each intruder is assigned to the launch airfield nearest to it, and
     -- each airfield's wave targets the intruders assigned to it.
@@ -1499,12 +1619,13 @@ end
 
 ---Start launching interceptors from the named airfields against airborne
 ---players in the zone.
----@param options { era: Era, holdFire?: boolean } holdFire makes interceptors fly toward players without shooting
+---@param options { era: Era, holdFire?: boolean, raidRange?: number } holdFire makes interceptors fly toward players without shooting. raidRange is the distance in meters from an airfield at which inbound players draw a wave before they enter the zone; without it, they draw none until they enter.
 ---@param airfieldNames string[] Airbases that launch interceptors, from the front to the rear
 ---@param zone InterceptZone
 function AirIntercept:enable(options, airfieldNames, zone)
     self.state.era = options.era
     self.state.holdFire = options.holdFire == true
+    self.state.raidRange = options.raidRange or 0
     self.state.zone = zone
     self.state.airfields = {}
     for depth, name in ipairs(airfieldNames) do
@@ -1524,6 +1645,7 @@ function AirIntercept:enable(options, airfieldNames, zone)
     log.info("air intercept enabled", {
         era = options.era,
         holdFire = self.state.holdFire,
+        raidRangeNm = Measure.toNauticalMiles(self.state.raidRange),
         launchAirfields = airfieldNames,
         zoneCircles = #zone.circles,
         zoneExclusions = #zone.exclusions,

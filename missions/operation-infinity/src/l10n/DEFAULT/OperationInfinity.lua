@@ -132,6 +132,13 @@ OperationInfinity.config = {
             ["Patriot ln"] = 100000,
             ["NASAMS_LN_C"] = 15000,
         },
+        -- Players flying toward an Erusean airfield draw interceptors at this
+        -- distance from it, before they reach a target. Shorter in regions
+        -- where a support aircraft's ARCP is near the airfields, so players
+        -- are at least supportSeparation past the ARCP first. Otherwise,
+        -- players who are refueling would draw interceptors to the tankers.
+        maxRaidRange = 150 * Measure.nauticalMile,
+        supportSeparation = 20 * Measure.nauticalMile,
     },
 
     -- Frontline generation parameters
@@ -687,6 +694,23 @@ function OperationInfinity:getInterceptAirfields()
     return names
 end
 
+---Get the distance from an interceptor airfield at which inbound players draw
+---interceptors. See `config.airIntercept.maxRaidRange`.
+---@param airfieldNames string[] Airbases that launch interceptors
+---@return number meters
+function OperationInfinity:getRaidRange(airfieldNames)
+    local config = self.config.airIntercept
+    local range = config.maxRaidRange
+    for i in ipairs(self.config.supportAircraft) do
+        local arcp = self:getSupportOrbit(self.state.battlefield.regionKey, i).arcp
+        for _, name in ipairs(airfieldNames) do
+            local distance = Spatial:getDistance2D(arcp, self.state.aerodromes[name])
+            range = math.min(range, distance - config.supportSeparation)
+        end
+    end
+    return math.max(range, 0)
+end
+
 ---Build the intercept zone: a circle around each frontline platoon and each
 ---placed target, minus the range of each ISAF SAM launcher. Approach
 ---route targets do not draw interceptors.
@@ -1003,13 +1027,15 @@ function OperationInfinity:generateBattlefield()
                         if difficultySettings.interceptors == "none" then
                             log.info("interceptors skipped", { difficulty = OperationInfinity.state.difficulty })
                         else
+                            local airfieldNames = OperationInfinity:getInterceptAirfields()
                             AirIntercept:init()
                             AirIntercept:enable(
                                 {
                                     era = OperationInfinity.state.era,
                                     holdFire = difficultySettings.interceptors == "holdFire",
+                                    raidRange = OperationInfinity:getRaidRange(airfieldNames),
                                 },
-                                OperationInfinity:getInterceptAirfields(),
+                                airfieldNames,
                                 OperationInfinity:buildInterceptZone()
                             )
                         end
