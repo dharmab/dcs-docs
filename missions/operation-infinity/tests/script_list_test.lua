@@ -23,18 +23,9 @@ local function eqList(actual, expected, what)
 end
 
 h.test("every Lua file in l10n/DEFAULT is a mission script", function()
-    local onDisk = {}
-    local listing = assert(io.popen('ls "' .. h.scriptsDir .. '"'))
-    for file in listing:lines() do
-        if file:match("%.lua$") then
-            onDisk[#onDisk + 1] = file
-        end
-    end
-    listing:close()
-    table.sort(onDisk)
     local expected = expectedFiles()
     table.sort(expected)
-    eqList(onDisk, expected, "l10n/DEFAULT")
+    eqList(h.scriptFiles, expected, "l10n/DEFAULT")
 end)
 
 h.test("mapResource maps each script's resource key to its file", function()

@@ -4,7 +4,6 @@ MISSIONS := $(abspath $(wildcard missions/*/src))
 VARIANT_BUILDS := $(wildcard missions/*/build_variants.py)
 LUA_TEST_DIRS := $(wildcard missions/*/tests)
 PY_TEST_TOOLS := $(patsubst %/tests,%,$(wildcard tools/*/tests))
-LUA ?= luajit
 
 # scipy has no wheels for newer Pythons yet
 export UV_PYTHON := 3.14
@@ -44,12 +43,8 @@ lint-lua: ## Lint Lua
 	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Hint; done
 	lua-language-server --check lua-types --configpath=$(CURDIR)/.luarc.json --checklevel=Hint
 
-# DCS uses Lua 5.1. Newer lua releases break 5.1 code, so the tests run on
-# luajit by default, which implements 5.1 and is in Homebrew. luajit also
-# accepts some Lua 5.2 syntax, such as goto, that 5.1 rejects; lint-lua checks
-# against 5.1 and reports that syntax. CI sets LUA=lua5.1 to run on stock 5.1.
 test-lua: ## Run mission Lua tests
-	set -e; for dir in $(LUA_TEST_DIRS); do $(LUA) $$dir/run.lua $$dir/*_test.lua; done
+	set -e; for dir in $(LUA_TEST_DIRS); do uv run python $$dir/run.py; done
 
 test-python: ## Run Python tool tests
 	set -e; for dir in $(PY_TEST_TOOLS); do uv run --directory $$dir pytest -q; done
