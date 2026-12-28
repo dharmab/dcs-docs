@@ -320,6 +320,17 @@ local function checkLog(env)
     h.eq(#unknown, 0, "scripts used APIs missing from dcs_mock.lua: " .. table.concat(unknown, ", "))
 end
 
+-- With this seed on macOS, the first five tries at a required artillery battery
+-- find no position. math.random uses the C library's rand(), so on another
+-- operating system the seed generates a different battlefield.
+h.test("places the required targets when several tries find no position", function()
+    local seed = 32735
+    local env = h.load({ seed = seed, start = "Vaziani" })
+    h.generate(env, "Normal", "180", "northwest_coast", "Eighties")
+    checkRequiredTargets("seed " .. seed)
+    h.ok(not env.logHasEvent("required target not placed"), "a required target was not placed")
+end)
+
 local combos = h.regionPlaytimes()
 for _, combo in ipairs(combos) do
     for _, settings in ipairs(SETTINGS) do
