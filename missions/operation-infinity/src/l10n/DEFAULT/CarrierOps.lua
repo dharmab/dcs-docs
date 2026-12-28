@@ -741,7 +741,8 @@ end
 
 ---Compute the recovery tanker's track beside the leg from legStart to legEnd.
 ---The hot leg runs with the carrier on the shore side, or on the seaward side
----if the shore side is over land.
+---if the shore side is over land. The recovery tanker is a naval aircraft that
+---works with the carrier, so it stays over water. The regional tankers do not.
 ---@param legStart Vec2
 ---@param legEnd Vec2
 ---@return RecoveryTrack
