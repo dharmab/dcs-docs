@@ -127,13 +127,21 @@ On the training difficulties, SAM sites leave their radars on, so you can practi
 
 ## Eras
 
-The era sets the air defenses and interceptors. The other ground units are the same in every era.
+The era sets the ground units, air defenses, and interceptors.
 
 | Era           | Theme                | SAM Sites                            | Interceptors                                        | Interceptor Missiles                   |
 | ------------- | -------------------- | ------------------------------------ | --------------------------------------------------- | -------------------------------------- |
 | 1960s-1970s   | 1960s to mid-1970s   | SA-2, SA-3, SA-5, SA-6, SA-8         | MiG-21, F-5E, F-4E, Mirage F1                       | Early infrared and semi-active radar   |
 | 1980s         | 1970s to early 1990s | SA-2, SA-3, SA-6, SA-8, SA-10, SA-11 | MiG-23, MiG-25, MiG-29A, F-16A, Mirage 2000C, Su-27 | Infrared and semi-active radar         |
 | Post Cold War | 1990s to 2000s       | SA-6, SA-10, SA-11, SA-15            | MiG-29S, F-16C, F/A-18C, F-15C, Su-27, J-11A        | Infrared, semi-active and active radar |
+
+ISAF ground forces use US equipment. Erusean ground forces mix Soviet, French, and German designs, including the Leopard 1, which Italy also used. The table lists the main types. Trucks and other support vehicles are similar in every era.
+
+| Era           | ISAF Ground Units                    | Erusean Armor                                                                             | Erusean Artillery              | Erusean Short-Range Air Defenses                           |
+| ------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| 1960s-1970s   | M60, M113, M163 Vulcan               | Leopard 1, T-55, Marder, BMP-1, BTR-60                                                    | 2S1, 2S3, BM-21                | ZU-23, S-60, ZSU-57-2, ZSU-23-4, SA-9                      |
+| 1980s         | M1 Abrams, M2 Bradley, M163 Vulcan   | Leopard 1, Leopard 2A4, T-72B, T-80B, Marder, BMP-1, BMP-2, BTR-70, BTR-80                | 2S1, 2S3, BM-21, BM-27         | ZU-23, ZSU-23-4, Gepard, SA-9, SA-13, Roland, SA-18        |
+| Post Cold War | M1 Abrams, M2 Bradley, M6 Linebacker | T-72B, Leclerc, Leopard 2A5 and 2A6, T-80U, T-90 (uncommon), Marder, BMP-2, BMP-3, BTR-80 | 2S3, 2S19, BM-21, BM-27, BM-30 | ZU-23, ZSU-23-4, Gepard, SA-9, SA-13, SA-19, Roland, SA-18 |
 
 > ℹ️ In the areas without the SA-5, Normal and Hard are the same in the 1960s-1970s era.
 

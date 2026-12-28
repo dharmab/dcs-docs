@@ -111,7 +111,7 @@ end
 
 -- Compound vehicles and statics are on open ground and off the road
 local COMPOUND_ROAD_CLEARANCE_METERS = 15
-local function checkCompoundPlacement(env)
+local function checkCompoundPlacement(env, era)
     local templatesByPrefix = {
         Depot = UnitTemplates.SupplyDepot,
         Encampment = UnitTemplates.Encampment,
@@ -136,7 +136,8 @@ local function checkCompoundPlacement(env)
         local template = templatesByPrefix[prefix]
         if template then
             -- A compound with a SHORAD escort has one vehicle fewer
-            local fixedCount = #template.fixedVehicles
+            local eraFixedVehicles = template.eraFixedVehicles and template.eraFixedVehicles[era] or {}
+            local fixedCount = #template.fixedVehicles + #eraFixedVehicles
             local minVehicles = fixedCount + template.vehicleCount[1] - 1
             local maxVehicles = fixedCount + template.vehicleCount[2]
             local hasVehicleCount = #vGroup.units >= minVehicles and #vGroup.units <= maxVehicles
@@ -246,7 +247,7 @@ local function checkAirDefenseFacing()
 end
 
 -- Ground unit types on the ISAF faction lists, read from the docs so the
--- check follows them
+-- check follows them, and in the ISAF platoons of every era
 local function isafGroundTypes()
     local types = {}
     for _, year in ipairs({ "2004", "2005" }) do
@@ -254,6 +255,12 @@ local function isafGroundTypes()
         local groundSection = doc:match("## Ground Units\n(.-)\n## ")
         for unitType in groundSection:gmatch("%- %[([^%]]+)%]") do
             types[unitType] = true
+        end
+    end
+    for era, template in pairs(UnitTemplates.ISAFPlatoon) do
+        types[UnitTemplates.ISAFAmmoTruck[era]] = true
+        for _, def in ipairs(template) do
+            types[def.type] = true
         end
     end
     return types
@@ -326,7 +333,7 @@ for _, combo in ipairs(combos) do
                 h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
                 h.ok(countEWRs() > 0, "no EWR in " .. name .. " seed " .. seed)
-                checkCompoundPlacement(env)
+                checkCompoundPlacement(env, era)
                 checkTargetSeparation(env)
                 checkTargetSHORAD(era)
                 checkUnitSpacing()
@@ -384,7 +391,9 @@ h.test("every ground unit type in UnitTemplates is a DCS type", function()
             used[alternative] = true
         end
     end
-    used[UnitTemplates.ISAFAmmoTruck] = true
+    for _, truckType in pairs(UnitTemplates.ISAFAmmoTruck) do
+        used[truckType] = true
+    end
     used[UnitTemplates.AmmoTruck] = true
     for unitType in pairs(used) do
         h.ok(known[unitType], unitType .. " is not a type in docs/units/ground.md")
@@ -502,25 +511,102 @@ h.test("the SA-5 spawns only on Hard in regions outside its range of the tanker 
     end
 end)
 
-h.test("the Seventies have no equipment from later eras", function()
-    local laterTypes = {
-        "Gepard",
-        "Strela-10M3",
-        "2S6 Tunguska",
-        "Tor 9A331",
-        "SA-18 Igla manpad",
-        "Soldier stinger",
-        "1L13 EWR",
-        "55G6 EWR",
+-- First era of each ground unit type that does not fit every era
+local FIRST_ERAS = {
+    ["M-1 Abrams"] = "Eighties",
+    ["M-2 Bradley"] = "Eighties",
+    ["leopard-2A4"] = "Eighties",
+    ["T-72B"] = "Eighties",
+    ["T-80B"] = "Eighties",
+    ["BMP-2"] = "Eighties",
+    ["BTR-80"] = "Eighties",
+    ["TPZ"] = "Eighties",
+    ["VAB_Mephisto"] = "Eighties",
+    ["Gepard"] = "Eighties",
+    ["Strela-10M3"] = "Eighties",
+    ["Roland ADS"] = "Eighties",
+    ["SA-18 Igla manpad"] = "Eighties",
+    ["Uragan_BM-27"] = "Eighties",
+    ["KAMAZ Truck"] = "Eighties",
+    ["1L13 EWR"] = "Eighties",
+    ["M6 Linebacker"] = "PostColdWar",
+    ["CHAP_M1083"] = "PostColdWar",
+    ["Leclerc"] = "PostColdWar",
+    ["Leopard-2A5"] = "PostColdWar",
+    ["Leopard-2"] = "PostColdWar",
+    ["T-80UD"] = "PostColdWar",
+    ["T-90"] = "PostColdWar",
+    ["BMP-3"] = "PostColdWar",
+    ["2S6 Tunguska"] = "PostColdWar",
+    ["Tor 9A331"] = "PostColdWar",
+    ["SAU Msta"] = "PostColdWar",
+    ["Smerch_HE"] = "PostColdWar",
+    ["55G6 EWR"] = "PostColdWar",
+}
+local ERA_ORDER = { Seventies = 1, Eighties = 2, PostColdWar = 3 }
+
+-- Generation runs only see the types their seeds roll, so walk every template
+-- of the era and the substitutes of its types
+h.test("no era has ground equipment from a later era", function()
+    h.load()
+    local groundTemplates = {
+        "ISAFPlatoon",
+        "EruseaPlatoons",
+        "SHORAD",
+        "AirbaseSHORAD",
+        "EWRs",
+        "LogisticsConvoy",
+        "ArtilleryBatteries",
+        "SupplyDepot",
+        "Encampment",
+        "RepairPoint",
+        "ScatteredPatrols",
+        "Checkpoint",
+        "ArmorPatrols",
     }
-    for seed = 1, 5 do
-        local env = h.load({ seed = seed })
-        h.generate(env, "Hard", "180", "southeast", "Seventies")
-        for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
-            for _, group in ipairs(groups) do
-                for _, unit in ipairs(group.units) do
-                    for _, laterType in ipairs(laterTypes) do
-                        h.ok(unit.type ~= laterType, group.name .. " has " .. unit.type)
+    for era, eraOrder in pairs(ERA_ORDER) do
+        local used = { [UnitTemplates.ISAFAmmoTruck[era]] = true, [UnitTemplates.AmmoTruck] = true }
+        local function collect(t)
+            local isOtherEra = t.eras and not t.eras[era]
+            if isOtherEra then
+                return
+            end
+            local isUnit = type(t.type) == "string" and t.category == nil
+            if isUnit then
+                used[t.type] = true
+                for _, substitute in ipairs(UnitTemplates.Substitutions[t.type] or {}) do
+                    used[substitute] = true
+                end
+            end
+            for key, value in pairs(t) do
+                local isOtherEraKey = ERA_ORDER[key] and key ~= era
+                if type(value) == "table" and not isOtherEraKey then
+                    collect(value)
+                end
+            end
+        end
+        for _, name in ipairs(groundTemplates) do
+            h.ok(UnitTemplates[name], "no template " .. name)
+            collect(UnitTemplates[name])
+        end
+        for unitType in pairs(used) do
+            local firstEra = FIRST_ERAS[unitType]
+            h.ok(not firstEra or ERA_ORDER[firstEra] <= eraOrder, era .. " has " .. unitType)
+        end
+    end
+end)
+
+h.test("generated groups have no equipment from a later era", function()
+    for era, eraOrder in pairs(ERA_ORDER) do
+        for seed = 1, 5 do
+            local env = h.load({ seed = seed })
+            h.generate(env, "Hard", "180", "southeast", era)
+            for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+                for _, group in ipairs(groups) do
+                    for _, unit in ipairs(group.units) do
+                        local firstEra = FIRST_ERAS[unit.type]
+                        local fitsEra = not firstEra or ERA_ORDER[firstEra] <= eraOrder
+                        h.ok(fitsEra, era .. ": " .. group.name .. " has " .. unit.type)
                     end
                 end
             end

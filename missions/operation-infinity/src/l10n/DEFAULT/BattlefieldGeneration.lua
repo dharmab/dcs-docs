@@ -452,7 +452,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     local formation = Formations:getRandomFormationType()
 
     -- Find valid terrain for the ISAF platoon, facing the Erusea platoon
-    local isafTemplate = Formations:randomizeTemplate(UnitTemplates.ISAFPlatoon)
+    local isafTemplate = Formations:randomizeTemplate(UnitTemplates.ISAFPlatoon[state.era])
     local isafValidPos, isafUnits = Terrain:findValidLayout(isafPos, PLATOON_SEARCH_RADIUS_METERS, function(candidate)
         local facing = math.atan2(eruseaValidPos.y - candidate.y, eruseaValidPos.x - candidate.x)
         local units = Formations:buildPlatoonUnits(isafTemplate, candidate, {
@@ -462,7 +462,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         })
         Formations:addAmmoTrucks(
             units,
-            UnitTemplates.ISAFAmmoTruck,
+            UnitTemplates.ISAFAmmoTruck[state.era],
             facing,
             PLATOON_AMMO_TRUCK_REACH_METERS,
             PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
@@ -495,8 +495,8 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
             eruseaSearchRadius = ENEMY_SPREAD_SEARCH_RADIUS_METERS
         end
 
-        local baseEruseaTemplate = UnitTemplates.EruseaPlatoon[state.era]
-        local eruseaTemplate = Formations:randomizeTemplate(baseEruseaTemplate)
+        local eraPlatoons = UnitTemplates.EruseaPlatoons[state.era]
+        local eruseaTemplate = Formations:randomizeTemplate(eraPlatoons[math.random(#eraPlatoons)])
         local eruseaSpreadPos, eruseaUnits = Terrain:findValidLayout(
             eruseaSearchPos,
             eruseaSearchRadius,
@@ -952,7 +952,7 @@ function BattlefieldGeneration:generateArtilleryBattery()
 
     -- Artillery batteries are homogenous - no unit type substitution. Guns
     -- vary in count but are never missing, so a battery always has guns.
-    local battery = UnitTemplates:getRandomArtilleryBattery()
+    local battery = UnitTemplates:getRandomArtilleryBattery(state.era)
     local gunConfig = {
         countVariance = Formations.config.countVariance,
         missingUnitChance = 0,
@@ -1105,18 +1105,23 @@ function BattlefieldGeneration:generatePatrolGroup()
 end
 
 ---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
----fixedVehicles entry, then poolCount random types from vehicleTypes in random
----vehicleSlots.
+---fixed vehicle of the era, then poolCount random types from the era's
+---vehicleTypes in random vehicleSlots.
 ---@param template CompoundTemplate
 ---@param poolCount integer
 ---@return { type: string, forward: number, right: number }[] vehicles Layout entries
 local function rollCompoundVehicles(template, poolCount)
+    local era = OperationInfinity.state.era
+    ---@cast era -nil
+    local eraFixedVehicles = template.eraFixedVehicles and template.eraFixedVehicles[era] or {}
     local vehicles = {}
-    for _, def in ipairs(template.fixedVehicles) do
-        local unitType = UnitTemplates:getSubstitute(def.type)
-        vehicles[#vehicles + 1] = { type = unitType, forward = def.forward, right = def.right }
+    for _, fixedVehicles in ipairs({ template.fixedVehicles, eraFixedVehicles }) do
+        for _, def in ipairs(fixedVehicles) do
+            local unitType = UnitTemplates:getSubstitute(def.type)
+            vehicles[#vehicles + 1] = { type = unitType, forward = def.forward, right = def.right }
+        end
     end
-    local types = shuffled(template.vehicleTypes)
+    local types = shuffled(template.vehicleTypes[era])
     local slots = shuffled(template.vehicleSlots)
     for i = 1, poolCount do
         vehicles[#vehicles + 1] = { type = types[i].type, forward = slots[i].forward, right = slots[i].right }
@@ -1484,7 +1489,7 @@ local APPROACH_ROUTE_TARGET_TYPES = {
         type = "armor",
         countKey = "armorCount",
         roll = function()
-            local template = UnitTemplates:getRandomArmorPatrol()
+            local template = UnitTemplates:getRandomArmorPatrol(OperationInfinity.state.era)
             local formation = Formations:getRandomFormationType()
             local facing = math.random() * Measure.tau
             return "Armor",
