@@ -57,7 +57,7 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 - Point the hot leg along the expected flow of receiver traffic, such as toward the target area, so receivers leave the tanker heading where they need to go
 - Consider a track perpendicular to the threat axis so receivers refuel close to their operating area
 - A typical leg length of 30-50 nm provides adequate time for refueling on each leg
-- Keep both sides of the track clear of hazards (land, a carrier's pattern, the threat axis), because DCS picks the turn direction
+- Keep both sides of the track clear of enemy air defenses and other traffic, such as a carrier's pattern, because DCS picks the turn direction
 
 ## Mission File Structure
 
