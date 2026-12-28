@@ -1,6 +1,20 @@
 # Operation Infinity - Agent Notes
 
-Player-facing overview is in `README.md`. Tunables (difficulties, eras, regions, SAM counts, support aircraft, durations) are in `OperationInfinity.config` in `src/l10n/DEFAULT/OperationInfinity.lua`. Read the code for numbers rather than trusting docs.
+Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM counts, support aircraft, durations) are in `OperationInfinity.config` in `src/l10n/DEFAULT/OperationInfinity.lua`. Read the code for numbers rather than trusting docs.
+
+## Variants
+
+`src` is one mission: the Krymsk start in daytime. `build_variants.py` builds it and every other combination of the starts and conditions in `variants.json`. `scripts/deploy_operation_infinity.py` installs all of them.
+
+- For new weather or a new time of day, add an entry to `conditions` in `variants.json`.
+- What depends on the start (home airbase, regions, tanker tracks, carrier area) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
+- Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the aircraft to its airfield, the Patriot batteries to its `patriotSites` (or replaces them with NASAMS at its `nasamsSite`), and the carrier group to its `carrierArea`. Without a `carrierArea`, it removes the carrier group.
+- For a new start, add an entry to `starts` in `variants.json`, a scenario to `Scenarios.lua`, and its name to `VARIANT_NAMES` and `Harness.starts` in `tests/harness.lua`. The center of `opArea` in the scenario must be the same as `carrierArea`.
+- Do not write `Krymsk` in scripts outside `Scenarios.lua`. Use `OperationInfinity.config.homeAirbase`.
+- The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` or another airfield to `Harness.load` for its mission.
+- SRS presets are installed once for the server, so every variant has the same comm plan. The Vaziani missions keep the channels of the carrier and its tanker, which are not there.
+
+Not yet checked in a server test: everything in the Vaziani and Batumi missions, including the parking spots of the templates, which are Krymsk's numbers, and the light level of the dawn missions.
 
 ## Scripts
 
@@ -37,7 +51,7 @@ The carrier group, its escorts, and the support aircraft keep their Mission Edit
 
 ## Tests
 
-`tests/` runs the scripts offline under LuaJIT (Lua 5.1, like DCS): `make test-lua` from the repository root, or `luajit tests/run.lua tests/*_test.lua` from this directory. `generation_test.lua` runs seeds 1-3 for every region and playtime on the difficulty and era pairs in `SETTINGS`. Set `GENERATION_SEEDS=N` to run seeds 1-N.
+`tests/` runs the scripts offline under LuaJIT (Lua 5.1, like DCS): `make test-lua` from the repository root, or `luajit tests/run.lua tests/*_test.lua` from this directory. `generation_test.lua` runs seeds 1-3 for every start, region, and playtime on the difficulty and era pairs in `SETTINGS`. Set `GENERATION_SEEDS=N` to run seeds 1-N.
 
 Scripts run without `io`, `lfs`, `os`, `require`, `loadlib`, and `package`, as in DCS. Test code reads script globals through `_G`.
 
@@ -63,7 +77,7 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 ## Player Slots
 
-Dynamic spawn at Krymsk and on the Stennis. Both bases stock each type explicitly and link its template. See `docs/recipes/player-slots.md`.
+Dynamic spawn at the home airfield and, in missions with the carrier, on the Stennis. Both bases stock each type explicitly and link its template. See `docs/recipes/player-slots.md`.
 
 Template groups have `lateActivation = true`. Players can still select a template group's slot, but its aircraft does not spawn. Template groups are named `SELECT DYNAMIC ABOVE - <aircraft>`, with ` Stennis` at the end for carrier templates. `generate_comms.py` finds the templates and their spawn base by these names.
 
@@ -92,7 +106,7 @@ Scripts read comms values from the mission file at runtime. The briefing and the
 ## Gotchas
 
 - The S-3B recovery tanker (`Arco 2`) shares the Arco callsign because DCS has only three tanker callsigns. It is not in `supportAircraft`. `CarrierOps` re-tasks it beside each into-wind leg.
-- The `supportAircraft` groups air-start over Krymsk when activated. From parking stands 01-04 they never spawned (server test, 2026-11-22).
+- The `supportAircraft` groups air-start over the home airfield when activated. From parking stands 01-04 they never spawned (server test, 2026-11-22).
 - Carrier radio, TACAN, ICLS, and Link 4 are set on waypoint 1 and must be re-applied after every route change.
 
 ## Not Implemented

@@ -1,9 +1,13 @@
-"""Editing scalar values in a DCS Lua data file in place.
+"""Editing DCS Lua data files.
 
 ``parse_lua_tree`` parses a file in assignment format (``mission = { ... }``)
 into nodes that record where each value is in the text. ``LuaEditor`` replaces
 scalar values and leaves every other byte of the file unchanged, so the edit
 keeps the file's formatting and the diff shows only the changed values.
+
+To change more than scalar values, get plain dicts and lists with
+``TableNode.data``, and write them with ``format_lua_assignment``. This drops the
+file's comments and formatting.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from dataclasses import dataclass, field
 
 type LuaKey = str | int
 type Scalar = str | int | float | bool
+type LuaData = Scalar | list[LuaData] | dict[LuaKey, LuaData]
 
 
 @dataclass
@@ -53,6 +58,17 @@ class TableNode:
         while len(result) + 1 in self.entries:
             result.append(self.entries[len(result) + 1])
         return result
+
+    def data(self) -> LuaData:
+        """The table as plain Python values. A table keyed 1..n, or an empty
+        table, is a list. Other tables are dicts."""
+        values: dict[LuaKey, LuaData] = {
+            key: node.data() if isinstance(node, TableNode) else node.value
+            for key, node in self.entries.items()
+        }
+        if len(self.sequence()) == len(values):
+            return [values[i] for i in range(1, len(values) + 1)]
+        return values
 
 
 type Node = ScalarNode | TableNode
@@ -198,6 +214,25 @@ def format_lua_scalar(value: Scalar) -> str:
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
     return repr(value)
+
+
+def _format_lua_value(value: LuaData, indent: str) -> str:
+    if not isinstance(value, dict | list):
+        return format_lua_scalar(value)
+    if not value:
+        return "{}"
+    entries = value.items() if isinstance(value, dict) else enumerate(value, 1)
+    inner = indent + "    "
+    lines = [
+        f"{inner}[{format_lua_scalar(key)}] = {_format_lua_value(child, inner)},\n"
+        for key, child in entries
+    ]
+    return "{\n" + "".join(lines) + indent + "}"
+
+
+def format_lua_assignment(name: str, table: LuaData) -> str:
+    """Write ``name = { ... }`` from the plain values of ``TableNode.data``."""
+    return f"{name} = {_format_lua_value(table, '')}\n"
 
 
 class LuaEditor:

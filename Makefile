@@ -1,6 +1,7 @@
 LUA_FILES := $(shell git ls-files '*.lua')
 PY_TOOLS := $(patsubst %/pyproject.toml,%,$(wildcard tools/*/pyproject.toml))
 MISSIONS := $(abspath $(wildcard missions/*/src))
+VARIANT_BUILDS := $(wildcard missions/*/build_variants.py)
 LUA_TEST_DIRS := $(wildcard missions/*/tests)
 PY_TEST_TOOLS := $(patsubst %/tests,%,$(wildcard tools/*/tests))
 LUA ?= luajit
@@ -81,11 +82,13 @@ check-comms: ## Check the mission, comms cards, and SRS presets match comms.json
 check-missions: ## Validate mission sources
 	set -e; for dir in $(MISSIONS); do uv run --directory tools/mission-check check-mission check --strict $$dir; done
 
-# Smoke test: pack each mission to a temporary .miz and validate the archive
-pack-missions: ## Pack and validate each mission
+# Smoke test: build every variant of each mission, pack it to a temporary .miz,
+# and validate the archive
+pack-missions: ## Pack and validate every variant of each mission
 	set -e; out=$$(mktemp -d); trap 'rm -rf "$$out"' EXIT; \
-	for dir in $(MISSIONS); do \
-		miz="$$out/$$(basename $$(dirname $$dir)).miz"; \
-		uv run --directory tools/pack-mission pack-mission $$dir "$$miz"; \
+	for build in $(VARIANT_BUILDS); do uv run python $$build "$$out/variants"; done; \
+	for dir in "$$out"/variants/*; do \
+		miz="$$out/$$(basename "$$dir").miz"; \
+		uv run --directory tools/pack-mission pack-mission "$$dir" "$$miz"; \
 		uv run --directory tools/mission-check check-mission check --strict "$$miz"; \
 	done

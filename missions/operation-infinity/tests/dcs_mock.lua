@@ -11,15 +11,17 @@ local DEFAULT_LIFE = 100
 local AUTO_ID_START = 1000000
 
 -- Approximate airbase reference points (DCS x, z) and airdrome IDs.
--- Positions are town coordinates from docs/data/terrains/Caucasus/places.csv.
+-- Positions are town coordinates from docs/data/terrains/Caucasus/places.csv,
+-- except Kutaisi, whose airport is 18 km west of the town.
 local AIRBASES = {
     { name = "Krymsk", id = 15, x = -10950, z = 295962 },
     { name = "Maykop-Khanskaya", id = 16, x = -34262, z = 463600 },
     { name = "Sukhumi-Babushara", id = 20, x = -204927, z = 552530 },
     { name = "Gudauta", id = 21, x = -197070, z = 521864 },
+    { name = "Batumi", id = 22, x = -355829, z = 617266 },
     { name = "Senaki-Kolkhi", id = 23, x = -276848, z = 646568 },
     { name = "Kobuleti", id = 24, x = -331566, z = 638804 },
-    { name = "Kutaisi", id = 25, x = -272918, z = 700541 },
+    { name = "Kutaisi", id = 25, x = -284977, z = 683978 },
     { name = "Mozdok", id = 28, x = -87449, z = 837905 },
     { name = "Tbilisi-Lochini", id = 29, x = -309472, z = 884649 },
     { name = "Vaziani", id = 31, x = -311545, z = 904352 },
@@ -111,6 +113,7 @@ end
 function Mock.install(options)
     options = options or {}
     local terrain = assert(options.terrain, "Mock.install needs options.terrain")
+    assert(options.airports, "Mock.install needs options.airports")
 
     ---Mock state, with test helpers such as `env.advance`.
     ---@class MockEnv
@@ -822,6 +825,12 @@ function Mock.install(options)
 
         function airbase:getID()
             return a.id
+        end
+
+        function airbase:getCoalition()
+            local airport = options.airports[a.id]
+            local side = airport and airport.coalition or "NEUTRAL"
+            return coalition.side[side]
         end
 
         function airbase:getPoint()

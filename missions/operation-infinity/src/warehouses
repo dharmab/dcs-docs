@@ -92,6 +92,14 @@ warehouses = {
             ["unlimitedFuel"] = true,
             ["unlimitedMunitions"] = true,
         },
+        -- Batumi (RED)
+        [22] = {
+            ["coalition"] = "RED",
+            ["supplier"] = true,
+            ["unlimitedAircrafts"] = true,
+            ["unlimitedFuel"] = true,
+            ["unlimitedMunitions"] = true,
+        },
         -- Senaki-Kolkhi (RED)
         [23] = {
             ["coalition"] = "RED",

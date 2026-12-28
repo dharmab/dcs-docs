@@ -1,4 +1,5 @@
--- Full battlefield generation across every difficulty, era, region, and playtime
+-- Full battlefield generation across every start, difficulty, era, region, and
+-- playtime
 local h = require("harness")
 
 -- Every era on Hard, which has every SAM type, and every other difficulty once
@@ -227,7 +228,7 @@ local function checkTargetSHORAD(era)
     end
 end
 
--- Erusean air defense units face the ISAF side: toward Krymsk, give or take
+-- Erusean air defense units face the ISAF side: toward the home airfield, give or take
 -- the frontline's angle and per-unit variance
 local function checkAirDefenseFacing()
     local home = OperationInfinity.state.homeAirbase
@@ -316,10 +317,11 @@ local combos = h.regionPlaytimes()
 for _, combo in ipairs(combos) do
     for _, settings in ipairs(SETTINGS) do
         local difficulty, era = settings.difficulty, settings.era
-        local name = string.format("%s %s min on %s in %s", combo.region, combo.playtime, difficulty, era)
+        local name = string.format("%s to %s %s min on %s in %s", combo.start, combo.region, combo.playtime, difficulty,
+            era)
         h.test(name .. " generates a consistent battlefield", function()
             for _, seed in ipairs(SEEDS) do
-                local env = h.load({ seed = seed })
+                local env = h.load({ seed = seed, start = combo.start })
                 h.generate(env, difficulty, combo.playtime, combo.region, era)
                 h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
@@ -480,8 +482,8 @@ h.test("the SA-5 spawns only on Hard in regions outside its range of the tanker 
     local MAX_SITE_DISTANCE_METERS = 21500
     for _, combo in ipairs(combos) do
         for _, difficulty in ipairs({ "Normal", "Hard" }) do
-            local label = combo.region .. " " .. difficulty
-            local env = h.load()
+            local label = combo.start .. " to " .. combo.region .. " " .. difficulty
+            local env = h.load({ start = combo.start })
             h.generate(env, difficulty, combo.playtime, combo.region, "Seventies")
             local allowsSA5 = OperationInfinity.state.battlefield.region.allowsSA5 == true
             local expected = (allowsSA5 and difficulty == "Hard") and 1 or 0
@@ -566,7 +568,7 @@ end)
 -- Run one generation with every terrain slope reported as slopeDegrees
 local function generateWithSlope(slopeDegrees)
     local combo = combos[1]
-    local env = h.load()
+    local env = h.load({ start = combo.start })
     ---@diagnostic disable-next-line: duplicate-set-field
     Terrain.calculateMaxSlope = function()
         return slopeDegrees
@@ -588,22 +590,29 @@ h.test("first EWR is placed without terrain checks when no ground is valid", fun
 end)
 
 h.test("every region has a target aerodrome menu item", function()
-    local env = h.load()
-    for _, region in pairs(OperationInfinity.config.aerodromeRegions) do
-        local found = false
-        for _, m in ipairs(env.menus) do
-            if m.name == region.name and m.fn then
-                found = true
+    for _, start in ipairs(h.starts) do
+        local env = h.load({ start = start })
+        for _, region in pairs(OperationInfinity.config.aerodromeRegions) do
+            local found = false
+            for _, m in ipairs(env.menus) do
+                if m.name == region.name and m.fn then
+                    found = true
+                end
             end
+            h.ok(found, start .. ": no menu item for " .. region.name)
         end
-        h.ok(found, "no menu item for " .. region.name)
     end
 end)
 
 h.test("every playtime in the menu has a region", function()
-    h.load()
-    for _, playtime in ipairs({ "45", "90", "180" }) do
-        h.ok(OperationInfinity:selectRegionForPlaytime(playtime), "no region for " .. playtime)
+    for _, start in ipairs(h.starts) do
+        h.load({ start = start })
+        local playtimeMenu = OperationInfinity.config.playtimeMenu
+        h.eq(#playtimeMenu, 3, start .. " playtimes")
+        for _, playtime in ipairs(playtimeMenu) do
+            local selected = OperationInfinity:selectRegionForPlaytime(playtime.key)
+            h.ok(selected, start .. ": no region for " .. playtime.key)
+        end
     end
 end)
 

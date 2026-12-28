@@ -727,7 +727,7 @@ h.test("Maykop draws interceptors from Maykop and the Patriot range around Kryms
     h.ok(#zone.circles > 0, "no zone circles")
     h.ok(#zone.exclusions > 0, "no Patriot exclusions")
     for _, exclusion in ipairs(zone.exclusions) do
-        h.eq(exclusion.radius, OperationInfinity.config.airIntercept.patriotRange, "exclusion radius")
+        h.eq(exclusion.radius, OperationInfinity.config.airIntercept.launcherRanges["Patriot ln"], "exclusion radius")
     end
     h.ok(not AirIntercept:isInZone(OperationInfinity.state.homeAirbase), "Krymsk is in the intercept zone")
 
