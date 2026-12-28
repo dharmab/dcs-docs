@@ -46,8 +46,7 @@ OperationInfinity = {}
 ---@field interceptors "none"|"holdFire"|"engage"
 ---@field veryHardSAMs boolean False replaces the types in `UnitTemplates.VeryHardSAMSubstitutes`
 
--- The side of the map the mission was built for
-local scenario = Scenarios:select()
+local scenario = Scenarios.selected
 
 OperationInfinity.config = {
     homeAirbase = scenario.homeAirbase,
@@ -123,14 +122,16 @@ OperationInfinity.config = {
 
     -- Enemy fighter response (AirIntercept). Airborne players within
     -- targetRadius of a target or frontline platoon draw interceptors, unless
-    -- they are inside the range of an ISAF Patriot launcher.
+    -- they are inside the range of an ISAF SAM launcher.
     airIntercept = {
         -- Covers BVR missile and stand-off weapon launch ranges
         targetRadius = 40 * Measure.nauticalMile,
-        patriotLauncherType = "Patriot ln",
-        -- ThreatRange of "Patriot ln" in Quaggles' DCS Lua Datamine
-        -- (_G/db/Units/Cars/Car/Patriot ln.lua)
-        patriotRange = 100000,
+        -- Meters, by unit type: ThreatRange in Quaggles' DCS Lua Datamine
+        -- (_G/db/Units/Cars/Car/Patriot ln.lua and NASAMS_LN_C.lua)
+        launcherRanges = {
+            ["Patriot ln"] = 100000,
+            ["NASAMS_LN_C"] = 15000,
+        },
     },
 
     -- Frontline generation parameters
@@ -687,7 +688,7 @@ function OperationInfinity:getInterceptAirfields()
 end
 
 ---Build the intercept zone: a circle around each frontline platoon and each
----placed target, minus the range of each ISAF Patriot launcher. Approach
+---placed target, minus the range of each ISAF SAM launcher. Approach
 ---route targets do not draw interceptors.
 ---@return InterceptZone
 function OperationInfinity:buildInterceptZone()
@@ -713,13 +714,14 @@ function OperationInfinity:buildInterceptZone()
     local exclusions = {}
     for _, group in ipairs(coalition.getGroups(coalition.side.BLUE, Group.Category.GROUND)) do
         for _, unit in ipairs(group:getUnits()) do
-            if unit:getTypeName() == config.patriotLauncherType then
-                exclusions[#exclusions + 1] = { center = Spatial:toVec2(unit:getPoint()), radius = config.patriotRange }
+            local range = config.launcherRanges[unit:getTypeName()]
+            if range then
+                exclusions[#exclusions + 1] = { center = Spatial:toVec2(unit:getPoint()), radius = range }
             end
         end
     end
     if #exclusions == 0 then
-        log.warning("intercept zone without exclusions", { launcherType = config.patriotLauncherType })
+        log.warning("intercept zone without exclusions", { reason = "noSAMLaunchers" })
     end
 
     return { circles = circles, exclusions = exclusions }
@@ -1186,9 +1188,12 @@ function OperationInfinity:getSupportAssetText()
     local RECOVERY_TANKER_KIAS = 250
 
     local regionKey = self.state.battlefield.regionKey
+    local noTankers = regionKey and self.config.aerodromeRegions[regionKey].noTankers
     local lines = {}
     for i, aircraft in ipairs(self.config.supportAircraft) do
-        if aircraft.tankerType then
+        if not aircraft.tankerType then
+            lines[#lines + 1] = string.format("  %s (%s)", aircraft.name, aircraft.role)
+        elseif not noTankers then
             local line = string.format(
                 "  %s (%s): %s, %d ft, %d KIAS",
                 aircraft.name,
@@ -1202,11 +1207,11 @@ function OperationInfinity:getSupportAssetText()
                 line = line .. ", ARCP " .. arcp .. " " .. self.config.homeAirbase
             end
             lines[#lines + 1] = line
-        else
-            lines[#lines + 1] = string.format("  %s (%s)", aircraft.name, aircraft.role)
         end
     end
-    if regionKey then
+    if noTankers then
+        lines[#lines + 1] = "  No tankers fly from " .. self.config.homeAirbase .. " for this nearby target area"
+    elseif regionKey then
         local orbit = self:getSupportOrbit(regionKey, 1)
         lines[#lines + 1] = string.format(
             "  Tanker tracks: hot leg %03dT ends at the ARCP, %d nm legs",
@@ -1399,6 +1404,133 @@ function OperationInfinity:getSupportOrbit(regionKey, index)
     }
 end
 
+---Activate one support aircraft and send it to its track.
+---@param regionKey string
+---@param index integer Index in `config.supportAircraft`
+function OperationInfinity:activateSupportGroup(regionKey, index)
+    local aircraft = self.config.supportAircraft[index]
+    local aircraftLog = log.with({ group = aircraft.name })
+    -- Activate late activation group (spawns the aircraft)
+    local group = Group.getByName(aircraft.name)
+    if group then
+        group:activate()
+        -- The mission can run 8 hours; without this the aircraft go
+        -- bingo, RTB and are never replaced
+        group:getController():setCommand({ id = "SetUnlimitedFuel", params = { value = true } })
+        aircraftLog.info("support aircraft activated")
+    else
+        aircraftLog.warning("support aircraft not found")
+    end
+
+    -- Each aircraft's track is shifted right of the previous one; altitude
+    -- separation comes from each aircraft's own altitudeFt block
+    local orbit = self:getSupportOrbit(regionKey, index)
+
+    local orbitAltitude, orbitSpeed = supportOrbitAltitudeAndSpeed(aircraft)
+
+    -- Not an Anchored orbit: in DCS 2.9.34 Arco left an Anchored orbit while
+    -- refueling a player, circling and climbing from 18,000 to 26,800 ft
+    local orbitTask = {
+        id = "Orbit",
+        params = {
+            pattern = "Race-Track",
+            point = orbit.arcp,
+            point2 = orbit.legStart,
+            altitude = orbitAltitude,
+            speed = orbitSpeed,
+        },
+    }
+    local groupName = aircraft.name
+    -- The role's en-route task goes in the same ComboTask as the Orbit.
+    -- With a bare Orbit pushed over the mission file route, a tanker did
+    -- not answer "Intent to refuel" (server test, 2026-12-12). It is also
+    -- on the first waypoint so the aircraft does its job in transit.
+    local roleTaskID = aircraft.tankerType and "Tanker" or "AWACS"
+
+    ---Replace the route with one that flies to the ARCP and orbits, once
+    ---the aircraft is airborne. Called by timer.scheduleFunction.
+    ---@return number? nextTime Time of the next check, or nil once the orbit is set
+    local function checkAndSetOrbit()
+        local grp = Group.getByName(groupName)
+        if not grp or not grp:isExist() then
+            return timer.getTime() + ORBIT_CHECK_INTERVAL -- Group not ready yet, retry
+        end
+
+        local unit = grp:getUnit(1)
+        if not unit or not unit:isExist() then
+            return timer.getTime() + ORBIT_CHECK_INTERVAL -- Unit not ready yet, retry
+        end
+
+        -- Check if airborne (inAir returns true when not on ground)
+        if unit:inAir() then
+            local ctrl = grp:getController()
+            if ctrl then
+                local pos = unit:getPoint()
+                ctrl:setTask({
+                    id = "Mission",
+                    params = {
+                        route = {
+                            points = {
+                                {
+                                    x = pos.x,
+                                    y = pos.z,
+                                    alt = orbitAltitude,
+                                    alt_type = "BARO",
+                                    type = "Turning Point",
+                                    action = "Turning Point",
+                                    speed = orbitSpeed,
+                                    speed_locked = true,
+                                    task = {
+                                        id = "ComboTask",
+                                        params = { tasks = { { id = roleTaskID, params = {} } } },
+                                    },
+                                },
+                                -- The orbit starts at the ARCP
+                                {
+                                    x = orbit.arcp.x,
+                                    y = orbit.arcp.y,
+                                    alt = orbitAltitude,
+                                    alt_type = "BARO",
+                                    type = "Turning Point",
+                                    action = "Turning Point",
+                                    speed = orbitSpeed,
+                                    speed_locked = true,
+                                    task = {
+                                        id = "ComboTask",
+                                        params = { tasks = { { id = roleTaskID, params = {} }, orbitTask } },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                })
+                -- A new route can drop the beacon, so re-issue the one on
+                -- the first waypoint in the mission file
+                local groupData = MissionFile:getGroup(groupName)
+                local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
+                if beacon then
+                    ctrl:setCommand({ id = "ActivateBeacon", params = beacon })
+                end
+                aircraftLog.info("orbit set", { roleTask = roleTaskID, beacon = beacon ~= nil })
+            end
+            return nil -- Done, stop polling
+        else
+            return timer.getTime() + ORBIT_CHECK_INTERVAL -- Not airborne yet
+        end
+    end
+
+    -- Start polling after an initial delay; the groups air-start over the home airbase
+    timer.scheduleFunction(checkAndSetOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
+
+    aircraftLog.info("orbit planned", {
+        altitudeFeet = aircraft.altitudeFt,
+        iasKnots = aircraft.iasKnots,
+        tasKnots = Measure.toKnots(orbitSpeed),
+        arcp = Logging.position(orbit.arcp),
+        legNauticalMiles = Measure.toNauticalMiles(orbit.legLength),
+    })
+end
+
 ---Activate support aircraft with unlimited fuel and send them to their
 ---orbits for the region.
 ---@param regionKey string
@@ -1411,127 +1543,13 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         hotLegDegrees = Measure.toHeadingDegrees(racetrack.hotLegHeading),
     })
 
+    local noTankers = self.config.aerodromeRegions[regionKey].noTankers
     for i, aircraft in ipairs(self.config.supportAircraft) do
-        local aircraftLog = log.with({ group = aircraft.name })
-        -- Activate late activation group (spawns the aircraft)
-        local group = Group.getByName(aircraft.name)
-        if group then
-            group:activate()
-            -- The mission can run 8 hours; without this the aircraft go
-            -- bingo, RTB and are never replaced
-            group:getController():setCommand({ id = "SetUnlimitedFuel", params = { value = true } })
-            aircraftLog.info("support aircraft activated")
+        if aircraft.tankerType and noTankers then
+            log.info("tanker not needed", { group = aircraft.name, region = regionKey })
         else
-            aircraftLog.warning("support aircraft not found")
+            self:activateSupportGroup(regionKey, i)
         end
-
-        -- Each aircraft's track is shifted right of the previous one; altitude
-        -- separation comes from each aircraft's own altitudeFt block
-        local orbit = self:getSupportOrbit(regionKey, i)
-
-        local orbitAltitude, orbitSpeed = supportOrbitAltitudeAndSpeed(aircraft)
-
-        -- Not an Anchored orbit: in DCS 2.9.34 Arco left an Anchored orbit while
-        -- refueling a player, circling and climbing from 18,000 to 26,800 ft
-        local orbitTask = {
-            id = "Orbit",
-            params = {
-                pattern = "Race-Track",
-                point = orbit.arcp,
-                point2 = orbit.legStart,
-                altitude = orbitAltitude,
-                speed = orbitSpeed,
-            },
-        }
-        local groupName = aircraft.name
-        -- The role's en-route task goes in the same ComboTask as the Orbit.
-        -- With a bare Orbit pushed over the mission file route, a tanker did
-        -- not answer "Intent to refuel" (server test, 2026-12-12). It is also
-        -- on the first waypoint so the aircraft does its job in transit.
-        local roleTaskID = aircraft.tankerType and "Tanker" or "AWACS"
-
-        ---Replace the route with one that flies to the ARCP and orbits, once
-        ---the aircraft is airborne. Called by timer.scheduleFunction.
-        ---@return number? nextTime Time of the next check, or nil once the orbit is set
-        local function checkAndSetOrbit()
-            local grp = Group.getByName(groupName)
-            if not grp or not grp:isExist() then
-                return timer.getTime() + ORBIT_CHECK_INTERVAL -- Group not ready yet, retry
-            end
-
-            local unit = grp:getUnit(1)
-            if not unit or not unit:isExist() then
-                return timer.getTime() + ORBIT_CHECK_INTERVAL -- Unit not ready yet, retry
-            end
-
-            -- Check if airborne (inAir returns true when not on ground)
-            if unit:inAir() then
-                local ctrl = grp:getController()
-                if ctrl then
-                    local pos = unit:getPoint()
-                    ctrl:setTask({
-                        id = "Mission",
-                        params = {
-                            route = {
-                                points = {
-                                    {
-                                        x = pos.x,
-                                        y = pos.z,
-                                        alt = orbitAltitude,
-                                        alt_type = "BARO",
-                                        type = "Turning Point",
-                                        action = "Turning Point",
-                                        speed = orbitSpeed,
-                                        speed_locked = true,
-                                        task = {
-                                            id = "ComboTask",
-                                            params = { tasks = { { id = roleTaskID, params = {} } } },
-                                        },
-                                    },
-                                    -- The orbit starts at the ARCP
-                                    {
-                                        x = orbit.arcp.x,
-                                        y = orbit.arcp.y,
-                                        alt = orbitAltitude,
-                                        alt_type = "BARO",
-                                        type = "Turning Point",
-                                        action = "Turning Point",
-                                        speed = orbitSpeed,
-                                        speed_locked = true,
-                                        task = {
-                                            id = "ComboTask",
-                                            params = { tasks = { { id = roleTaskID, params = {} }, orbitTask } },
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                    })
-                    -- A new route can drop the beacon, so re-issue the one on
-                    -- the first waypoint in the mission file
-                    local groupData = MissionFile:getGroup(groupName)
-                    local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
-                    if beacon then
-                        ctrl:setCommand({ id = "ActivateBeacon", params = beacon })
-                    end
-                    aircraftLog.info("orbit set", { roleTask = roleTaskID, beacon = beacon ~= nil })
-                end
-                return nil -- Done, stop polling
-            else
-                return timer.getTime() + ORBIT_CHECK_INTERVAL -- Not airborne yet
-            end
-        end
-
-        -- Start polling after an initial delay; the groups air-start over the home airbase
-        timer.scheduleFunction(checkAndSetOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
-
-        aircraftLog.info("orbit planned", {
-            altitudeFeet = aircraft.altitudeFt,
-            iasKnots = aircraft.iasKnots,
-            tasKnots = Measure.toKnots(orbitSpeed),
-            arcp = Logging.position(orbit.arcp),
-            legNauticalMiles = Measure.toNauticalMiles(orbit.legLength),
-        })
     end
 end
 

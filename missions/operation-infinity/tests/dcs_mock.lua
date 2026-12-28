@@ -18,6 +18,7 @@ local AIRBASES = {
     { name = "Maykop-Khanskaya", id = 16, x = -34262, z = 463600 },
     { name = "Sukhumi-Babushara", id = 20, x = -204927, z = 552530 },
     { name = "Gudauta", id = 21, x = -197070, z = 521864 },
+    { name = "Batumi", id = 22, x = -355829, z = 617266 },
     { name = "Senaki-Kolkhi", id = 23, x = -276848, z = 646568 },
     { name = "Kobuleti", id = 24, x = -331566, z = 638804 },
     { name = "Kutaisi", id = 25, x = -284977, z = 683978 },

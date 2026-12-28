@@ -2,7 +2,7 @@
 --
 -- Erusean airfields near the target area launch interceptors against blue
 -- aircraft in the intercept zone. The intercept zone covers the frontline and
--- the target area, excluding the engagement range of ISAF Patriot batteries.
+-- the target area, excluding the engagement range of ISAF SAM batteries.
 --
 -- Intruders are assigned to the open airfield nearest them, the front
 -- airfield. Airfields farther from the ISAF home base than the front airfield

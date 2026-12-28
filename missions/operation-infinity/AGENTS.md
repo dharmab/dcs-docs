@@ -7,13 +7,14 @@ Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM coun
 `src` is one mission: the Krymsk start in daytime. `build_variants.py` builds it and every other combination of the starts and conditions in `variants.json`. `scripts/deploy_operation_infinity.py` installs all of them.
 
 - For new weather or a new time of day, add an entry to `conditions` in `variants.json`.
-- What depends on the side of the map (home airbase, regions, tanker tracks) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
-- Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the blue groups to its airfield, turns them 180 degrees around it, and removes the carrier group.
+- What depends on the start (home airbase, regions, tanker tracks, carrier area) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
+- Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the aircraft to its airfield, the Patriot batteries to its `patriotSites` (or replaces them with NASAMS at its `nasamsSite`), and the carrier group to its `carrierArea`. Without a `carrierArea`, it removes the carrier group.
+- For a new start, add an entry to `starts` in `variants.json`, a scenario to `Scenarios.lua`, and its name to `VARIANT_NAMES` and `Harness.starts` in `tests/harness.lua`. The center of `opArea` in the scenario must be the same as `carrierArea`.
 - Do not write `Krymsk` in scripts outside `Scenarios.lua`. Use `OperationInfinity.config.homeAirbase`.
-- The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` to `Harness.load` for the reverse mission.
+- The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` or another airfield to `Harness.load` for its mission.
 - SRS presets are installed once for the server, so every variant has the same comm plan. The Vaziani missions keep the channels of the carrier and its tanker, which are not there.
 
-Not yet checked in a server test: everything in the Vaziani missions, including the parking spots of the templates, which are Krymsk's numbers, and the light level of the dawn missions.
+Not yet checked in a server test: everything in the Vaziani and Batumi missions, including the parking spots of the templates, which are Krymsk's numbers, and the light level of the dawn missions.
 
 ## Scripts
 
@@ -76,7 +77,7 @@ Place groups with `Terrain:findValidLayout`, which checks every unit's position,
 
 ## Player Slots
 
-Dynamic spawn at the home airfield and, from Krymsk, on the Stennis. Both bases stock each type explicitly and link its template. See `docs/recipes/player-slots.md`.
+Dynamic spawn at the home airfield and, in missions with the carrier, on the Stennis. Both bases stock each type explicitly and link its template. See `docs/recipes/player-slots.md`.
 
 Template groups have `lateActivation = true`. Players can still select a template group's slot, but its aircraft does not spawn. Template groups are named `SELECT DYNAMIC ABOVE - <aircraft>`, with ` Stennis` at the end for carrier templates. `generate_comms.py` finds the templates and their spawn base by these names.
 

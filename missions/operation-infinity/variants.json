@@ -4,23 +4,69 @@
     {
       "airfield": "Krymsk",
       "airdromeId": 15,
-      "position": { "x": -6580, "y": 294380 },
+      "position": {
+        "x": -6580,
+        "y": 294380
+      },
       "elevation": 20,
       "sunrise": "05:55",
-      "spawnText": "Players spawn at Krymsk airbase or on the carrier CVN-74 John C. Stennis"
+      "spawnText": "Players spawn at Krymsk airbase or on the carrier CVN-74 John C. Stennis",
+      "carrierArea": {
+        "x": -70000,
+        "y": 225000
+      }
     },
     {
       "airfield": "Vaziani",
       "airdromeId": 31,
-      "position": { "x": -318765, "y": 903308 },
+      "position": {
+        "x": -318765,
+        "y": 903308
+      },
       "elevation": 464,
       "sunrise": "05:38",
       "spawnText": "Players spawn at Vaziani airbase",
-      "alliedAirdromeIds": [29]
+      "alliedAirdromeIds": [29],
+      "patriotSites": {
+        "Patriot Alpha": {
+          "x": -322945,
+          "y": 909563,
+          "heading": 295
+        },
+        "Patriot Bravo": {
+          "x": -314695,
+          "y": 910743,
+          "heading": 295
+        }
+      }
+    },
+    {
+      "airfield": "Batumi",
+      "airdromeId": 22,
+      "position": {
+        "x": -355829,
+        "y": 617266
+      },
+      "elevation": 10,
+      "sunrise": "05:52",
+      "spawnText": "Players spawn at Batumi airbase or on the carrier CVN-74 John C. Stennis",
+      "alliedAirdromeIds": [24],
+      "carrierArea": {
+        "x": -340000,
+        "y": 525000
+      },
+      "nasamsSite": {
+        "x": -356600,
+        "y": 616600,
+        "heading": 15
+      }
     }
   ],
   "conditions": [
-    { "label": "Day Partly Cloudy", "startTime": "10:00" },
+    {
+      "label": "Day Partly Cloudy",
+      "startTime": "10:00"
+    },
     {
       "label": "Dawn Clear",
       "minutesBeforeSunrise": 30,

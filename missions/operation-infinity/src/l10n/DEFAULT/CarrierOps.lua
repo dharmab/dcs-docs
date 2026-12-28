@@ -36,15 +36,11 @@ CarrierOps = {}
 local log = Logging:create("CarrierOps")
 
 
+-- nil in missions without the carrier
+local carrierScenario = Scenarios.selected.carrier
+
 CarrierOps.config = {
-    -- Operating area: a circle of open water SW of Anapa (~50 nm from Krymsk)
-    opArea = {
-        x = -70000,
-        y = 225000,
-        radius = 30000,
-        -- Turn back this far inside the circle edge
-        margin = 2000,
-    },
+    opArea = carrierScenario and carrierScenario.opArea,
 
     carrier = {
         groupName = "CVN-74 Stennis",
@@ -130,8 +126,8 @@ CarrierOps.config = {
 
     -- S-3B recovery tanker: flies a Race-Track orbit parallel to the carrier's
     -- into-wind leg, offset toward the shore so it stays clear of the Case I
-    -- pattern and closer to aircraft arriving from Krymsk. The hot leg runs
-    -- with the carrier.
+    -- pattern and closer to aircraft arriving from the home airbase. The hot
+    -- leg runs with the carrier.
     recoveryTanker = {
         groupName = "Arco 2",
         altitude = 8000 * Measure.foot,
@@ -148,9 +144,9 @@ CarrierOps.config = {
         -- Keep the current track unless the new one moves this much
         retaskDistance = 3 * Measure.nauticalMile,
         retaskAngle = math.rad(10),
-        -- The track goes on the side of the leg nearest this point (Anapa),
-        -- unless that puts it over land
-        shoreReference = { x = -13670, y = 239630 },
+        -- The track goes on the side of the leg nearest this point, unless
+        -- that puts it over land
+        shoreReference = carrierScenario and carrierScenario.shoreReference,
     },
 }
 
@@ -409,6 +405,7 @@ end
 function CarrierOps:startIntoWindLeg(carrierUnit)
     local cfg = self.config.carrier
     local area = self.config.opArea
+    ---@cast area -nil
     local pos = getUnitPosition2D(carrierUnit)
     local windFrom, windSpeed = self:getWindAt(pos)
     local course, speed = self:computeIntoWindLeg(windFrom, windSpeed)
@@ -459,6 +456,7 @@ end
 function CarrierOps:startRepositionLeg(carrierUnit)
     local cfg = self.config.carrier
     local area = self.config.opArea
+    ---@cast area -nil
     local pos = getUnitPosition2D(carrierUnit)
     local axis = self.state.windAxis or cfg.calmCourse
 
@@ -884,6 +882,7 @@ function CarrierOps:validateOpArea()
     local OP_AREA_EDGE_SAMPLES = 16
 
     local area = self.config.opArea
+    ---@cast area -nil
     local samples = OP_AREA_EDGE_SAMPLES
     local dryPoints = 0
     for i = 0, samples - 1 do

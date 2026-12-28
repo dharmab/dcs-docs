@@ -55,21 +55,64 @@ h.test("every region has a support track that is nearer home than the frontline"
     end
 end)
 
-h.test("Patriot batteries are on open ground and protect the home airfield", function()
+h.test("SAM batteries are on open ground and in range of the home airfield", function()
     for _, start in ipairs(h.starts) do
         h.load({ start = start })
         local home = assert(OperationInfinity.state.homeAirbase)
+        local zone = OperationInfinity:buildInterceptZone()
+        h.ok(#zone.exclusions > 0, start .. ": no SAM launchers")
         local units = 0
         for _, group in ipairs(coalition.getGroups(coalition.side.BLUE, Group.Category.GROUND)) do
             for _, unit in ipairs(group:getUnits()) do
                 units = units + 1
                 local pos = Spatial:toVec2(unit:getPoint())
                 h.ok(Terrain:isValidUnitPosition(pos), start .. ": " .. unit:getName() .. " is on forest or water")
-                h.ok(Spatial:getDistance2D(pos, home) < 20000, start .. ": " .. unit:getName() .. " is far from home")
+                -- Half the range, so that they engage before a threat reaches it
+                local maxDistance = zone.exclusions[1].radius / 2
+                local distance = Spatial:getDistance2D(pos, home)
+                h.ok(distance < maxDistance, start .. ": " .. unit:getName() .. " is far from home")
             end
         end
-        h.ok(units > 0, start .. ": no Patriot units")
-        h.eq(#OperationInfinity:buildInterceptZone().exclusions, 12, start .. ": Patriot launchers")
+        h.ok(units > 0, start .. ": no SAM units")
+    end
+end)
+
+h.test("the carrier group and recovery tanker start in the scenario's operating area", function()
+    for _, start in ipairs({ "Krymsk", "Batumi" }) do
+        local env = h.load({ start = start })
+        local area = assert(CarrierOps.config.opArea)
+        local carrier = Spatial:toVec2(CarrierOps:getCarrierUnit():getPoint())
+        h.ok(Spatial:getDistance2D(carrier, area) < area.radius, start .. ": carrier outside its area")
+        h.ok(env.logHasEvent("operating area validated", '"dryPoints":0'), start .. ": area is not open water")
+        local tanker = env.groupsByName[CarrierOps.config.recoveryTanker.groupName].data
+        -- The build moves both by the same distance
+        h.near(tanker.x, area.x, 1, start .. ": recovery tanker x")
+        h.near(tanker.y, area.y, 1, start .. ": recovery tanker y")
+        local track = assert(CarrierOps.state.recoveryTrack)
+        for _, point in ipairs({ track.legStart, track.center, track.arcp }) do
+            h.eq(land.getSurfaceType(point), land.SurfaceType.WATER, start .. ": recovery track surface")
+        end
+    end
+end)
+
+h.test("only the AWACS flies for a region without tankers", function()
+    local env = h.load({ start = "Batumi" })
+    h.generate(env, "Normal", "45", "southwest_coast")
+    for _, aircraft in ipairs(OperationInfinity.config.supportAircraft) do
+        local activated = env.logHasEvent("support aircraft activated", '"group":"' .. aircraft.name .. '"')
+        h.eq(activated, aircraft.tankerType == nil, aircraft.name .. " activated")
+    end
+    local text = OperationInfinity:getSupportAssetText()
+    h.ok(not text:find("Texaco"), "Texaco in:\n" .. text)
+    h.ok(text:find("No tankers"), "no explanation in:\n" .. text)
+    h.ok(text:find("Arco 2%-1"), "no recovery tanker in:\n" .. text)
+end)
+
+h.test("interceptors reach the target area nearest home", function()
+    local env = h.load({ start = "Batumi" })
+    h.generate(env, "Normal", "45", "southwest_coast")
+    for _, target in ipairs(OperationInfinity.state.battlefield.placedTargets) do
+        h.ok(AirIntercept:isInZone(target), "a target is in range of the ISAF SAMs")
     end
 end)
 

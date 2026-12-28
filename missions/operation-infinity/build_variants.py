@@ -15,10 +15,10 @@ in OUTPUT_DIR is replaced.
 src is the variant with the first start and the first conditions. The other
 variants change it:
 
-- A start on the other side of the map moves everything around the home
-  airfield to the new airfield and turns it 180 degrees, so it faces the enemy
-  there. The carrier group stays in the Black Sea behind the enemy, so it is
-  removed. The scripts read the side from the coalition of the airfields (see
+- Another start moves the player and support aircraft to its airfield and the
+  Patriot batteries to its sites, or replaces them with NASAMS. The carrier
+  group moves to its carrier area, or is removed if the start has none. The
+  scripts read the start from the coalition of the airfields (see
   Scenarios.lua).
 - Conditions set the start time and the clouds.
 """
@@ -43,6 +43,18 @@ CARRIER_TEMPLATE_SUFFIX = " Stennis"
 RECOVERY_TANKER = "Arco 2"
 CARRIER_KNEEBOARD_PAGES = "KNEEBOARD/*/IMAGES/*-carrier.png"
 
+# Name, type, and meters ahead and to the right of the command post
+NASAMS_LAYOUT = (
+    ("C2", "NASAMS_Command_Post", 0, 0),
+    ("Radar", "NASAMS_Radar_MPQ64F1", 80, -60),
+    ("LN1", "NASAMS_LN_C", 150, 120),
+    ("LN2", "NASAMS_LN_C", 150, -160),
+    ("LN3", "NASAMS_LN_C", -150, 120),
+    ("LN4", "NASAMS_LN_C", -150, -160),
+    ("Avenger1", "M1097 Avenger", 230, 0),
+    ("Avenger2", "M1097 Avenger", -210, -20),
+)
+
 # Parsed Lua tables have no fixed shape
 type LuaDict = dict[Any, Any]
 
@@ -52,6 +64,13 @@ class Position(TypedDict):
 
     x: float
     y: float
+
+
+class BatterySite(Position):
+    """Position and heading of a battery. The position is the radar of a Patriot
+    battery, or the command post of a NASAMS battery."""
+
+    heading: float  # degrees true
 
 
 class Start(TypedDict):
@@ -65,6 +84,14 @@ class Start(TypedDict):
     spawnText: str
     # Other airfields that change from red to blue
     alliedAirdromeIds: NotRequired[list[int]]
+    # Every start except the first, whose batteries are placed in src, has either
+    # patriotSites, by group name, or a nasamsSite
+    patriotSites: NotRequired[dict[str, BatterySite]]
+    # Replaces the Patriots where their range would cover a target area
+    nasamsSite: NotRequired[BatterySite]
+    # Center of the carrier's operating area, the same as in Scenarios.lua.
+    # Without one, the mission has no carrier.
+    carrierArea: NotRequired[Position]
 
 
 class Conditions(TypedDict):
@@ -120,6 +147,11 @@ def tables_with_position(value: Any) -> Iterator[LuaDict]:
             yield from tables_with_position(child)
 
 
+def is_carrier_aircraft(group: LuaDict) -> bool:
+    name = group["name"]
+    return name == RECOVERY_TANKER or name.endswith(CARRIER_TEMPLATE_SUFFIX)
+
+
 def remove_carrier(mission: LuaDict, warehouses: LuaDict) -> None:
     for country in mission["coalition"]["blue"]["country"]:
         # The carrier and its escorts are the only ships
@@ -127,28 +159,27 @@ def remove_carrier(mission: LuaDict, warehouses: LuaDict) -> None:
         planes = country.get("plane")
         if planes:
             planes["group"] = [
-                group
-                for group in planes["group"]
-                if group["name"] != RECOVERY_TANKER
-                and not group["name"].endswith(CARRIER_TEMPLATE_SUFFIX)
+                group for group in planes["group"] if not is_carrier_aircraft(group)
             ]
     # The carrier's is the only warehouse that is not an airfield's
     warehouses["warehouses"] = {}
 
 
-def move_home(mission: LuaDict, old: Start, new: Start) -> None:
-    """Move the blue groups from the old home airfield to the new one, turned
-    180 degrees around the airfield."""
+def move_by(tables: Any, dx: float, dy: float) -> None:
+    for table in tables_with_position(tables):
+        table["x"] = round(table["x"] + dx, 2)
+        table["y"] = round(table["y"] + dy, 2)
+
+
+def move_aircraft(mission: LuaDict, old: Start, new: Start) -> None:
+    """Move the shore-based aircraft from the old home airfield to the new one."""
+    dx = new["position"]["x"] - old["position"]["x"]
+    dy = new["position"]["y"] - old["position"]["y"]
     for country in mission["coalition"]["blue"]["country"]:
-        for table in tables_with_position(country):
-            for axis in ("x", "y"):
-                offset = table[axis] - old["position"][axis]
-                table[axis] = round(new["position"][axis] - offset, 2)
-        for group in country["vehicle"]["group"]:
-            for unit in group["units"]:
-                heading = (unit["heading"] + math.pi) % math.tau
-                unit["heading"] = round(heading, 4)
         for group in country["plane"]["group"]:
+            if is_carrier_aircraft(group):
+                continue
+            move_by(group, dx, dy)
             first_point = group["route"]["points"][0]
             if first_point.get("airdromeId") == old["airdromeId"]:
                 first_point["airdromeId"] = new["airdromeId"]
@@ -157,13 +188,74 @@ def move_home(mission: LuaDict, old: Start, new: Start) -> None:
                     unit["alt"] = new["elevation"]
 
 
+def move_patriots(mission: LuaDict, sites: dict[str, BatterySite]) -> None:
+    """Move each battery to its site, and turn its layout to the site's heading."""
+    for country in mission["coalition"]["blue"]["country"]:
+        # The batteries are the only vehicles
+        for group in country["vehicle"]["group"]:
+            site = sites[group["name"]]
+            old_x, old_y = group["x"], group["y"]
+            heading = math.radians(site["heading"])
+            # Every vehicle of a battery has the same heading
+            turn = heading - group["units"][0]["heading"]
+            for table in tables_with_position(group):
+                dx, dy = table["x"] - old_x, table["y"] - old_y
+                turned_x = dx * math.cos(turn) - dy * math.sin(turn)
+                turned_y = dx * math.sin(turn) + dy * math.cos(turn)
+                table["x"] = round(site["x"] + turned_x, 2)
+                table["y"] = round(site["y"] + turned_y, 2)
+            for unit in group["units"]:
+                unit["heading"] = round(heading, 4)
+
+
+def replace_patriots(mission: LuaDict, site: BatterySite) -> None:
+    """Replace the Patriot batteries with one NASAMS battery."""
+    heading = math.radians(site["heading"])
+    for country in mission["coalition"]["blue"]["country"]:
+        # The batteries are the only vehicles
+        battery = country["vehicle"]["group"][0]
+        country["vehicle"]["group"] = [battery]
+        battery["name"] = "NASAMS Alpha"
+        for table in (battery, battery["route"]["points"][0]):
+            table["x"], table["y"] = site["x"], site["y"]
+        # The Patriot battery has more vehicles, so there are enough unit IDs
+        battery["units"] = battery["units"][: len(NASAMS_LAYOUT)]
+        for unit, layout in zip(battery["units"], NASAMS_LAYOUT, strict=True):
+            name, unit_type, ahead, right = layout
+            dx = ahead * math.cos(heading) - right * math.sin(heading)
+            dy = ahead * math.sin(heading) + right * math.cos(heading)
+            unit["name"] = f"{battery['name']} {name}"
+            unit["type"] = unit_type
+            unit["x"] = round(site["x"] + dx, 2)
+            unit["y"] = round(site["y"] + dy, 2)
+            unit["heading"] = round(heading, 4)
+
+
+def move_carrier(mission: LuaDict, old: Position, new: Position) -> None:
+    """Move the carrier group and its aircraft from the old operating area to the
+    new one."""
+    dx, dy = new["x"] - old["x"], new["y"] - old["y"]
+    for country in mission["coalition"]["blue"]["country"]:
+        move_by(country["ship"], dx, dy)
+        for group in country["plane"]["group"]:
+            if is_carrier_aircraft(group):
+                move_by(group, dx, dy)
+
+
 def apply_start(
     mission: LuaDict, warehouses: LuaDict, source: Start, start: Start
 ) -> None:
     if start is source:
         return
-    remove_carrier(mission, warehouses)
-    move_home(mission, source, start)
+    if "carrierArea" in start:
+        move_carrier(mission, source["carrierArea"], start["carrierArea"])
+    else:
+        remove_carrier(mission, warehouses)
+    move_aircraft(mission, source, start)
+    if "nasamsSite" in start:
+        replace_patriots(mission, start["nasamsSite"])
+    else:
+        move_patriots(mission, start["patriotSites"])
     # The home airfield's entry has the player aircraft. The new home airfield
     # gets it, and the old one gets the new one's red entry.
     airports = warehouses["airports"]
@@ -225,7 +317,7 @@ def build_variants(output_dir: Path) -> list[Path]:
             write_table(directory / "mission", mission)
             write_table(directory / "warehouses", warehouses)
             write_table(directory / DICTIONARY, dictionary)
-            if start is not source_start:
+            if "carrierArea" not in start:
                 for page in directory.glob(CARRIER_KNEEBOARD_PAGES):
                     page.unlink()
             built.append(directory)

@@ -37,8 +37,9 @@ Harness.scripts = {
 local VARIANT_NAMES = {
     Krymsk = "Operation Infinity - Krymsk - Day Partly Cloudy",
     Vaziani = "Operation Infinity - Vaziani - Day Partly Cloudy",
+    Batumi = "Operation Infinity - Batumi - Day Partly Cloudy",
 }
-Harness.starts = { "Krymsk", "Vaziani" }
+Harness.starts = { "Krymsk", "Vaziani", "Batumi" }
 
 local variantsDir = testsDir .. "/../build/variants"
 local variantsBuilt = false
