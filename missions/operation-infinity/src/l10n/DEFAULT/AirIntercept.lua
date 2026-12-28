@@ -908,6 +908,9 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
     local fighterTypes = UnitTemplates:getFighterTypes(era, role)
     local aircraftType = fighterTypes[math.random(#fighterTypes)]
     local payload = UnitTemplates.FighterPayloads[aircraftType]
+    if era == "Eighties" then
+        payload = UnitTemplates.EightiesFighterPayloads[aircraftType] or payload
+    end
     local skill = UnitTemplates:getRandomSkill()
     local rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_FREE
     if self.state.holdFire then
@@ -1012,6 +1015,12 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
                                     3,
                                     AI.Option.Air.id.RADAR_USING,
                                     AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
+                                ),
+                                -- Not ALWAYS_USE, because some missiles home on a jammer
+                                [4] = Tasks:optionTask(
+                                    4,
+                                    AI.Option.Air.id.ECM_USING,
+                                    AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR
                                 ),
                             },
                         },

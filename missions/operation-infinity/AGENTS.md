@@ -51,7 +51,7 @@ The terrain model's height is flat, and it has fewer roads than the 3D terrain, 
 
 `Virtualization.config.redHoldsFire` makes every red ground group hold fire. Register red groups through `Virtualization`. Otherwise, they will shoot on the training difficulties.
 
-Before adding a store to `UnitTemplates.FighterPayloads`, check that the aircraft's `Pylons` table in the DCS Lua Datamine lists it for that station. Nothing in the tests checks this.
+Before adding a store to `UnitTemplates.FighterPayloads` or `UnitTemplates.EightiesFighterPayloads`, check that the aircraft's `Pylons` table in the DCS Lua Datamine lists it for that station. Nothing in the tests checks this.
 
 Not yet checked in a server test: hold fire on red SAM sites and interceptors, the SA-5 site, `P14_SR` and `p-19 s-125 sr` as EWRs, and the fighter payloads.
 

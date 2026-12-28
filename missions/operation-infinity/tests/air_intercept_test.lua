@@ -156,6 +156,29 @@ h.test("every enemy fighter type has a payload", function()
     end
 end)
 
+h.test("only Post Cold War Su-27s carry jammer pods", function()
+    local env = setup()
+    local mozdok = airfield("Mozdok")
+    local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    local jammerPods = {
+        ["{44EE8698-89F9-48EE-AF36-5FD31896A82F}"] = true,
+        ["{44EE8698-89F9-48EE-AF36-5FD31896A82A}"] = true,
+    }
+    for era, expectedPods in pairs({ Eighties = 0, PostColdWar = 2 }) do
+        AirIntercept.state.era = era
+        UnitTemplates.Fighters[era].longRangeTypes = { "Su-27" }
+        local groupData = AirIntercept:createInterceptorGroup(mozdok, 1, player.object, "longRange")
+        assert(groupData, era .. " group was not created")
+        local pods = 0
+        for _, store in pairs(groupData.units[1].payload.pylons) do
+            if jammerPods[store.CLSID] then
+                pods = pods + 1
+            end
+        end
+        h.eq(pods, expectedPods, era .. " jammer pods")
+    end
+end)
+
 h.test("airborne player in a zone draws interceptors", function()
     local env = setup()
     local mozdok = airfield("Mozdok")
@@ -418,11 +441,12 @@ h.test("interceptors start hot at the parking of their airfield", function()
     end
 end)
 
----@return integer? value ROE option set at the first waypoint of an interceptor group
-local function rulesOfEngagement(group)
+---@param optionID integer
+---@return integer? value Option set at the first waypoint of an interceptor group
+local function airOption(group, optionID)
     for _, task in ipairs(group.data.route.points[1].task.params.tasks) do
         local action = task.id == "WrappedAction" and task.params.action
-        if action and action.params.name == AI.Option.Air.id.ROE then
+        if action and action.params.name == optionID then
             return action.params.value
         end
     end
@@ -448,13 +472,19 @@ h.test("interceptors fly to the target weapons free", function()
         engagesAir = engagesAir or isAirEngage
     end
     h.ok(engagesAir, "no EngageTargets Air task")
-    h.eq(rulesOfEngagement(g), AI.Option.Air.val.ROE.WEAPON_FREE)
+    h.eq(airOption(g, AI.Option.Air.id.ROE), AI.Option.Air.val.ROE.WEAPON_FREE)
 end)
 
 h.test("interceptors that hold fire launch with weapons hold", function()
     local env = setup({ holdFire = true })
     local g = mozdokWave(env, 1)
-    h.eq(rulesOfEngagement(g), AI.Option.Air.val.ROE.WEAPON_HOLD)
+    h.eq(airOption(g, AI.Option.Air.id.ROE), AI.Option.Air.val.ROE.WEAPON_HOLD)
+end)
+
+h.test("interceptors jam when a radar locks them", function()
+    local env = setup()
+    local g = mozdokWave(env, 1)
+    h.eq(airOption(g, AI.Option.Air.id.ECM_USING), AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR)
 end)
 
 h.test("only Training (A2A) interceptors hold fire", function()
