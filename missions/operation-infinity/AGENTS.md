@@ -73,7 +73,9 @@ Not yet checked in a server test: hold fire on red SAM sites and interceptors, t
 
 Liveries are in `UnitTemplates.GroundLiveries` (woodland or green, both sides) and `UnitTemplates.FighterLiveries` (woodland, green, tan, or dark, except the gray MiG-25PD, MiG-29A, and Su-27, one per flight). Choose them by `scheme` in `docs/data/liveries.csv`. A new ground unit or fighter type needs an entry if it has such a livery. The Patriot liveries are in `src/mission`, and the NASAMS livery is in `build_variants.py`.
 
-Not yet checked in a server test: the liveries, including whether the types without an entry are green.
+The ground unit types without an entry have green or woodland textures built into their models. Do not use the `PT_76`: DCS does not include its textures.
+
+Not yet checked in a server test: the liveries.
 
 ## Terrain Data
 

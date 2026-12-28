@@ -387,6 +387,7 @@ UnitTemplates.GroundLiveries = {
     ["KAMAZ Truck"] = "summer",
     ["M 818"] = "summer",
     CHAP_M1083 = "Summer",
+    ["ZIL-131 KUNG"] = "summer",
     ["ATZ-10"] = "summer",
 }
 
@@ -851,17 +852,17 @@ UnitTemplates.SupplyDepot = {
         Seventies = {
             { type = "Ural-375", count = 4 },
             { type = "GAZ-66", count = 2 },
-            { type = "Ural-375 PBU", count = 2 },
+            { type = "ZIL-131 KUNG", count = 2 },
         },
         Eighties = {
             { type = "Ural-375", count = 4 },
             { type = "KAMAZ Truck", count = 2 },
-            { type = "Ural-375 PBU", count = 2 },
+            { type = "ZIL-131 KUNG", count = 2 },
         },
         PostColdWar = {
             { type = "Ural-375", count = 4 },
             { type = "KAMAZ Truck", count = 2 },
-            { type = "Ural-375 PBU", count = 2 },
+            { type = "ZIL-131 KUNG", count = 2 },
         },
     },
     vehicleSlots = {
@@ -907,7 +908,7 @@ UnitTemplates.SupplyDepot = {
 ---@type CompoundTemplate
 UnitTemplates.Encampment = {
     fixedVehicles = {
-        { type = "Ural-375 PBU", forward = 2, right = -8 },
+        { type = "ZIL-131 KUNG", forward = 2, right = -8 },
         { type = "UAZ-469", forward = 4, right = 6 },
     },
     vehicleCount = { 3, 6 },
@@ -1204,7 +1205,6 @@ UnitTemplates.ScatteredPatrols = {
                 { { type = "BRDM-2", count = 3 } },
                 { { type = "BTR-60", count = 1 }, { type = "BRDM-2", count = 2 } },
                 { { type = "BRDM-2", count = 1 }, { type = "BRDM-2_malyutka", count = 2 } },
-                { { type = "PT_76", count = 2 } },
             },
             Eighties = {
                 { { type = "BRDM-2", count = 2 } },
@@ -1421,7 +1421,6 @@ UnitTemplates.TypesByRole = {
         "T-80B",
         "T-80UD",
         "T-90",
-        "PT_76",
         "Leclerc",
         "Leopard1A3",
         "leopard-2A4",
@@ -1467,7 +1466,7 @@ UnitTemplates.TypesByRole = {
         "S-300PS 5P85C ln",
         "S-300PS 5P85D ln",
     },
-    CP = { "SA-11 Buk CC 9S470M1", "S-300PS 54K6 cp", "Ural-375 PBU" },
+    CP = { "SA-11 Buk CC 9S470M1", "S-300PS 54K6 cp", "ZIL-131 KUNG" },
     EWR = { "1L13 EWR", "55G6 EWR" },
     Arty = { "SAU Akatsia", "SAU Msta", "SAU Gvozdika" },
     MLRS = { "Grad-URAL", "Uragan_BM-27", "Smerch_HE" },
