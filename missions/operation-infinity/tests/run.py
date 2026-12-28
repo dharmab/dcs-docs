@@ -5,12 +5,17 @@ Run the mission script tests on Lua 5.1, the version DCS uses.
 Usage:
     uv run python run.py [TEST_FILE ...]
 
-Runs every *_test.lua file in this directory by default. The Lua interpreter is
-part of the lupa package (https://github.com/scoder/lupa), so uv installs it.
+Runs every *_test.lua file in this directory by default, on every CPU core. The
+Lua interpreter is part of the lupa package (https://github.com/scoder/lupa), so
+uv installs it.
 """
 
 import argparse
+import os
 import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 from lupa.lua51 import LuaRuntime
@@ -25,13 +30,61 @@ sys.path.insert(0, str(MISSION_DIR))
 from build_variants import build_variants, load_variants, variant_name  # noqa: E402
 
 
-def main() -> None:
+@dataclass
+class TestResult:
+    file: str
+    name: str
+    seconds: float
+    error: str | None
+
+
+def run_worker(
+    files: list[Path], variant_dirs: dict[str, str], worker: int, worker_count: int
+) -> list[TestResult]:
+    """Run one worker's share of the tests. Workers are numbered from 1."""
+    results: list[TestResult] = []
+
+    def report_test(
+        file: str, name: str, seconds: float, error: str | None = None
+    ) -> None:
+        results.append(TestResult(file, name, seconds, error))
+
+    script_files = sorted(path.name for path in SCRIPTS_DIR.glob("*.lua"))
+
+    # The type stubs require unpack_returned_tuples. False is lupa's default.
+    lua = LuaRuntime(unpack_returned_tuples=False)
+    # The harness splits paths on "/", which Lua also accepts on Windows.
+    lua.execute(
+        """
+        local testsDir, scriptFiles, starts, variantDirs, testFiles,
+            worker, workerCount, reportTest = ...
+        package.path = testsDir .. "/?.lua"
+        local harness = require("harness")
+        harness.scriptFiles = scriptFiles
+        harness.starts = starts
+        harness.variantDirs = variantDirs
+        harness.run(testFiles, worker, workerCount, reportTest)
+        """,
+        TESTS_DIR.as_posix(),
+        lua.table_from(script_files),
+        lua.table_from(variant_dirs.keys()),
+        lua.table_from(variant_dirs),
+        lua.table_from(path.as_posix() for path in files),
+        worker,
+        worker_count,
+        report_test,
+    )
+    return results
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(description="Run the mission script tests.")
     parser.add_argument(
         "files", nargs="*", type=Path, help="Test files (default: all of them)"
     )
     args = parser.parse_args()
     files = args.files or sorted(TESTS_DIR.glob("*_test.lua"))
+    start_time = time.monotonic()
 
     build_variants(VARIANTS_DIR)
     variants = load_variants()
@@ -44,29 +97,35 @@ def main() -> None:
         for start in variants["starts"]
     }
 
-    script_files = sorted(path.name for path in SCRIPTS_DIR.glob("*.lua"))
+    worker_count = os.process_cpu_count() or 1
+    with ProcessPoolExecutor(worker_count) as pool:
+        futures = [
+            pool.submit(run_worker, files, variant_dirs, worker, worker_count)
+            for worker in range(1, worker_count + 1)
+        ]
+        results = [result for future in futures for result in future.result()]
 
-    # The type stubs require unpack_returned_tuples. False is lupa's default.
-    lua = LuaRuntime(unpack_returned_tuples=False)
-    # harness.run exits the process with the result of the tests.
-    # The harness splits paths on "/", which Lua also accepts on Windows.
-    lua.execute(
-        """
-        local testsDir, scriptFiles, starts, variantDirs, testFiles = ...
-        package.path = testsDir .. "/?.lua"
-        local harness = require("harness")
-        harness.scriptFiles = scriptFiles
-        harness.starts = starts
-        harness.variantDirs = variantDirs
-        harness.run(testFiles)
-        """,
-        TESTS_DIR.as_posix(),
-        lua.table_from(script_files),
-        lua.table_from(variant_dirs.keys()),
-        lua.table_from(variant_dirs),
-        lua.table_from(path.as_posix() for path in files),
+    for file in files:
+        file_results = [result for result in results if result.file == file.name]
+        failed = sum(result.error is not None for result in file_results)
+        failed_text = f", {failed} FAILED" if failed else ""
+        # The sum over all workers, so it can be more than the time that passed
+        seconds = sum(result.seconds for result in file_results)
+        passed = len(file_results) - failed
+        print(f"{file.name:<28}{passed:4} passed{failed_text} ({seconds:.1f}s)")
+
+    failures = [result for result in results if result.error is not None]
+    for failure in failures:
+        print(f"\nFAIL {failure.file}: {failure.name}\n{failure.error}")
+
+    passed = len(results) - len(failures)
+    elapsed = time.monotonic() - start_time
+    print(
+        f"\n{passed} passed, {len(failures)} failed"
+        f" ({elapsed:.1f}s on {worker_count} cores)"
     )
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
