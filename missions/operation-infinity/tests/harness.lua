@@ -18,6 +18,7 @@ Harness.scripts = {
     "MissionFile",
     "Tasks",
     "Spatial",
+    "Scenarios",
     "BatchScheduler",
     "TerrainData",
     "Terrain",
@@ -30,6 +31,51 @@ Harness.scripts = {
     "CarrierOps",
     "OperationInfinity",
 }
+
+-- Starts in variants.json, by the scenario each selects in Scenarios.lua, with
+-- the name of the mission directory build_variants.py writes for it
+local VARIANT_NAMES = {
+    Krymsk = "Operation Infinity - Krymsk - Day Partly Cloudy",
+    Vaziani = "Operation Infinity - Vaziani - Day Partly Cloudy",
+}
+Harness.starts = { "Krymsk", "Vaziani" }
+
+-- Built on first use and shared by every test
+local variantsDir
+
+---Get the mission directory of a start, as build_variants.py builds it. The
+---start's scripts are the same files as in `Harness.scriptsDir`.
+---@param start string Key in VARIANT_NAMES
+---@return string dir
+function Harness.variantDir(start)
+    if not variantsDir then
+        variantsDir = os.tmpname()
+        os.remove(variantsDir)
+        local command = string.format(
+            'uv run --directory "%s/../../../tools/mission-check" python "%s" "%s"',
+            testsDir,
+            "../../missions/operation-infinity/build_variants.py",
+            variantsDir
+        )
+        local pipe = assert(io.popen(command))
+        local output = pipe:read("*a")
+        pipe:close()
+        assert(output:find(VARIANT_NAMES[start], 1, true), "build_variants.py failed: " .. command)
+    end
+    return variantsDir .. "/" .. VARIANT_NAMES[start]
+end
+
+---Load a DCS data file, such as `mission`, that assigns one global table.
+---@param path string
+---@param name string Global the file assigns
+---@return table
+function Harness.loadDataFile(path, name)
+    local chunk = assert(loadfile(path))
+    local sandbox = {}
+    setfenv(chunk, sandbox)
+    chunk()
+    return assert(sandbox[name], "no " .. name .. " table in " .. path)
+end
 
 Harness.missionDir = missionDir
 Harness.scriptsDir = scriptsDir
@@ -83,8 +129,10 @@ end
 ---Load the mission into a fresh environment and return the mock state.
 ---
 ---`options.seed` is the math.randomseed value (default 1). `options.quiet` keeps
----env.info output out of the console (default true). All options are passed to
----`Mock.install`, with `options.terrain` set to the shared terrain model.
+---env.info output out of the console (default true). `options.start` is the
+---start in variants.json whose mission to load (default "Krymsk"). All options
+---are passed to `Mock.install`, with `options.terrain` set to the shared terrain
+---model and `options.airports` to the airfields in the `warehouses` file.
 ---@param options? table
 ---@return MockEnv env Mock state returned by `Mock.install`
 function Harness.load(options)
@@ -93,8 +141,10 @@ function Harness.load(options)
     math.randomseed(options.seed or 1)
     terrain = terrain or TerrainModel.new(dofile(testsDir .. "/mock_terrain.lua"))
     options.terrain = terrain
+    local dir = Harness.variantDir(options.start or "Krymsk")
+    options.airports = Harness.loadDataFile(dir .. "/warehouses", "warehouses").airports
     local env = Mock.install(options)
-    env.mission = env.loadMission(missionDir .. "/mission")
+    env.mission = env.loadMission(dir .. "/mission")
     local scriptEnv = newScriptEnvironment()
     for _, name in ipairs(Harness.scripts) do
         local chunk = assert(loadfile(scriptsDir .. "/" .. name .. ".lua"))
@@ -124,19 +174,24 @@ function Harness.generate(env, difficulty, playtime, regionKey, era)
     env.advance(600)
 end
 
----List every region and playtime combination offered by the mission, sorted.
----@return { region: string, playtime: string }[]
+---List every region and playtime combination offered from every start, sorted
+---by region and playtime within a start.
+---@return { start: string, region: string, playtime: string }[]
 function Harness.regionPlaytimes()
     local combos = {}
-    Harness.load()
-    for key, region in pairs(OperationInfinity.config.aerodromeRegions) do
-        for _, playtime in ipairs(region.playtimes) do
-            combos[#combos + 1] = { region = key, playtime = playtime }
+    for _, start in ipairs(Harness.starts) do
+        Harness.load({ start = start })
+        local regionKeys = {}
+        for regionKey in pairs(OperationInfinity.config.aerodromeRegions) do
+            regionKeys[#regionKeys + 1] = regionKey
+        end
+        table.sort(regionKeys)
+        for _, regionKey in ipairs(regionKeys) do
+            for _, playtime in ipairs(OperationInfinity.config.aerodromeRegions[regionKey].playtimes) do
+                combos[#combos + 1] = { start = start, region = regionKey, playtime = playtime }
+            end
         end
     end
-    table.sort(combos, function(a, b)
-        return a.region .. a.playtime < b.region .. b.playtime
-    end)
     return combos
 end
 
@@ -230,6 +285,9 @@ function Harness.run(files)
         end
     end
 
+    if variantsDir then
+        os.execute('rm -rf "' .. variantsDir .. '"')
+    end
     io.write(string.format("\n%d passed, %d failed\n", #tests - failed, failed))
     resetGlobals()
     os.exit(failed == 0 and 0 or 1)

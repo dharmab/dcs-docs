@@ -154,45 +154,49 @@ mission = {
                 },
                 [8] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_BatchScheduler",
+                    ["file"] = "ResKey_Scenarios",
                 },
                 [9] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_TerrainData",
+                    ["file"] = "ResKey_BatchScheduler",
                 },
                 [10] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_Terrain",
+                    ["file"] = "ResKey_TerrainData",
                 },
                 [11] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_UnitTemplates",
+                    ["file"] = "ResKey_Terrain",
                 },
                 [12] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_Formations",
+                    ["file"] = "ResKey_UnitTemplates",
                 },
                 [13] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_Virtualization",
+                    ["file"] = "ResKey_Formations",
                 },
                 [14] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_IADS",
+                    ["file"] = "ResKey_Virtualization",
                 },
                 [15] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_AirIntercept",
+                    ["file"] = "ResKey_IADS",
                 },
                 [16] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_BattlefieldGeneration",
+                    ["file"] = "ResKey_AirIntercept",
                 },
                 [17] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_CarrierOps",
+                    ["file"] = "ResKey_BattlefieldGeneration",
                 },
                 [18] = {
+                    ["predicate"] = "a_do_script_file",
+                    ["file"] = "ResKey_CarrierOps",
+                },
+                [19] = {
                     ["predicate"] = "a_do_script_file",
                     ["file"] = "ResKey_OperationInfinity",
                 },
@@ -220,7 +224,7 @@ mission = {
     },
     ["trig"] = {
         ["actions"] = {
-            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Measure\")); a_do_script_file(getValueResourceByKey(\"ResKey_IDs\")); a_do_script_file(getValueResourceByKey(\"ResKey_Names\")); a_do_script_file(getValueResourceByKey(\"ResKey_MissionFile\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasks\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_BatchScheduler\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_Terrain\")); a_do_script_file(getValueResourceByKey(\"ResKey_UnitTemplates\")); a_do_script_file(getValueResourceByKey(\"ResKey_Formations\")); a_do_script_file(getValueResourceByKey(\"ResKey_Virtualization\")); a_do_script_file(getValueResourceByKey(\"ResKey_IADS\")); a_do_script_file(getValueResourceByKey(\"ResKey_AirIntercept\")); a_do_script_file(getValueResourceByKey(\"ResKey_BattlefieldGeneration\")); a_do_script_file(getValueResourceByKey(\"ResKey_CarrierOps\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationInfinity\")); mission.trig.func[1]=nil;",
+            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Measure\")); a_do_script_file(getValueResourceByKey(\"ResKey_IDs\")); a_do_script_file(getValueResourceByKey(\"ResKey_Names\")); a_do_script_file(getValueResourceByKey(\"ResKey_MissionFile\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasks\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_Scenarios\")); a_do_script_file(getValueResourceByKey(\"ResKey_BatchScheduler\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_Terrain\")); a_do_script_file(getValueResourceByKey(\"ResKey_UnitTemplates\")); a_do_script_file(getValueResourceByKey(\"ResKey_Formations\")); a_do_script_file(getValueResourceByKey(\"ResKey_Virtualization\")); a_do_script_file(getValueResourceByKey(\"ResKey_IADS\")); a_do_script_file(getValueResourceByKey(\"ResKey_AirIntercept\")); a_do_script_file(getValueResourceByKey(\"ResKey_BattlefieldGeneration\")); a_do_script_file(getValueResourceByKey(\"ResKey_CarrierOps\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationInfinity\")); mission.trig.func[1]=nil;",
             [2] = "a_end_mission(\"blue\", getValueDictByKey(\"DictKey_missionEnd_1\"), 0); mission.trig.func[2]=nil;",
         },
         ["events"] = {},
@@ -5509,10 +5513,10 @@ mission = {
                     },
                     ["vehicle"] = {
                         ["group"] = {
-                            -- SAM: Patriot Krymsk North (NW of Krymsk, 7.7 km at 305), radar facing 115 degrees
+                            -- SAM: Patriot Alpha (NW of Krymsk, 7.7 km at 305), radar facing 115 degrees
                             [1] = {
                                 ["groupId"] = 34,
-                                ["name"] = "Patriot Krymsk North",
+                                ["name"] = "Patriot Alpha",
                                 ["task"] = "Ground Nothing",
                                 ["hidden"] = false,
                                 ["visible"] = false,
@@ -5523,7 +5527,7 @@ mission = {
                                 ["units"] = {
                                     [1] = {
                                         ["unitId"] = 34,
-                                        ["name"] = "Patriot Krymsk North STR",
+                                        ["name"] = "Patriot Alpha STR",
                                         ["type"] = "Patriot str",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2400,
@@ -5533,7 +5537,7 @@ mission = {
                                     },
                                     [2] = {
                                         ["unitId"] = 35,
-                                        ["name"] = "Patriot Krymsk North ECS",
+                                        ["name"] = "Patriot Alpha ECS",
                                         ["type"] = "Patriot ECS",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2282,
@@ -5543,7 +5547,7 @@ mission = {
                                     },
                                     [3] = {
                                         ["unitId"] = 36,
-                                        ["name"] = "Patriot Krymsk North ICC",
+                                        ["name"] = "Patriot Alpha ICC",
                                         ["type"] = "Patriot cp",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2383,
@@ -5553,7 +5557,7 @@ mission = {
                                     },
                                     [4] = {
                                         ["unitId"] = 37,
-                                        ["name"] = "Patriot Krymsk North EPP",
+                                        ["name"] = "Patriot Alpha EPP",
                                         ["type"] = "Patriot EPP",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2209,
@@ -5563,7 +5567,7 @@ mission = {
                                     },
                                     [5] = {
                                         ["unitId"] = 38,
-                                        ["name"] = "Patriot Krymsk North AMG",
+                                        ["name"] = "Patriot Alpha AMG",
                                         ["type"] = "Patriot AMG",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2372,
@@ -5573,7 +5577,7 @@ mission = {
                                     },
                                     [6] = {
                                         ["unitId"] = 39,
-                                        ["name"] = "Patriot Krymsk North LN1",
+                                        ["name"] = "Patriot Alpha LN1",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2049,
@@ -5583,7 +5587,7 @@ mission = {
                                     },
                                     [7] = {
                                         ["unitId"] = 40,
-                                        ["name"] = "Patriot Krymsk North LN2",
+                                        ["name"] = "Patriot Alpha LN2",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2451,
@@ -5593,7 +5597,7 @@ mission = {
                                     },
                                     [8] = {
                                         ["unitId"] = 41,
-                                        ["name"] = "Patriot Krymsk North LN3",
+                                        ["name"] = "Patriot Alpha LN3",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2814,
@@ -5603,7 +5607,7 @@ mission = {
                                     },
                                     [9] = {
                                         ["unitId"] = 42,
-                                        ["name"] = "Patriot Krymsk North LN4",
+                                        ["name"] = "Patriot Alpha LN4",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -3046,
@@ -5613,7 +5617,7 @@ mission = {
                                     },
                                     [10] = {
                                         ["unitId"] = 43,
-                                        ["name"] = "Patriot Krymsk North LN5",
+                                        ["name"] = "Patriot Alpha LN5",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -1687,
@@ -5623,7 +5627,7 @@ mission = {
                                     },
                                     [11] = {
                                         ["unitId"] = 44,
-                                        ["name"] = "Patriot Krymsk North LN6",
+                                        ["name"] = "Patriot Alpha LN6",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2775,
@@ -5633,7 +5637,7 @@ mission = {
                                     },
                                     [12] = {
                                         ["unitId"] = 45,
-                                        ["name"] = "Patriot Krymsk North Avenger1",
+                                        ["name"] = "Patriot Alpha Avenger1",
                                         ["type"] = "M1097 Avenger",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2696,
@@ -5643,7 +5647,7 @@ mission = {
                                     },
                                     [13] = {
                                         ["unitId"] = 46,
-                                        ["name"] = "Patriot Krymsk North Avenger2",
+                                        ["name"] = "Patriot Alpha Avenger2",
                                         ["type"] = "M1097 Avenger",
                                         ["skill"] = "Excellent",
                                         ["x"] = -2146,
@@ -5674,10 +5678,10 @@ mission = {
                                     },
                                 },
                             },
-                            -- SAM: Patriot Krymsk South (WSW of Krymsk, 8.4 km at 243), radar facing 115 degrees
+                            -- SAM: Patriot Bravo (WSW of Krymsk, 8.4 km at 243), radar facing 115 degrees
                             [2] = {
                                 ["groupId"] = 35,
-                                ["name"] = "Patriot Krymsk South",
+                                ["name"] = "Patriot Bravo",
                                 ["task"] = "Ground Nothing",
                                 ["hidden"] = false,
                                 ["visible"] = false,
@@ -5688,7 +5692,7 @@ mission = {
                                 ["units"] = {
                                     [1] = {
                                         ["unitId"] = 47,
-                                        ["name"] = "Patriot Krymsk South STR",
+                                        ["name"] = "Patriot Bravo STR",
                                         ["type"] = "Patriot str",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10650,
@@ -5698,7 +5702,7 @@ mission = {
                                     },
                                     [2] = {
                                         ["unitId"] = 48,
-                                        ["name"] = "Patriot Krymsk South ECS",
+                                        ["name"] = "Patriot Bravo ECS",
                                         ["type"] = "Patriot ECS",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10532,
@@ -5708,7 +5712,7 @@ mission = {
                                     },
                                     [3] = {
                                         ["unitId"] = 49,
-                                        ["name"] = "Patriot Krymsk South ICC",
+                                        ["name"] = "Patriot Bravo ICC",
                                         ["type"] = "Patriot cp",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10633,
@@ -5718,7 +5722,7 @@ mission = {
                                     },
                                     [4] = {
                                         ["unitId"] = 50,
-                                        ["name"] = "Patriot Krymsk South EPP",
+                                        ["name"] = "Patriot Bravo EPP",
                                         ["type"] = "Patriot EPP",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10459,
@@ -5728,7 +5732,7 @@ mission = {
                                     },
                                     [5] = {
                                         ["unitId"] = 51,
-                                        ["name"] = "Patriot Krymsk South AMG",
+                                        ["name"] = "Patriot Bravo AMG",
                                         ["type"] = "Patriot AMG",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10622,
@@ -5738,7 +5742,7 @@ mission = {
                                     },
                                     [6] = {
                                         ["unitId"] = 52,
-                                        ["name"] = "Patriot Krymsk South LN1",
+                                        ["name"] = "Patriot Bravo LN1",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10299,
@@ -5748,7 +5752,7 @@ mission = {
                                     },
                                     [7] = {
                                         ["unitId"] = 53,
-                                        ["name"] = "Patriot Krymsk South LN2",
+                                        ["name"] = "Patriot Bravo LN2",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10701,
@@ -5758,7 +5762,7 @@ mission = {
                                     },
                                     [8] = {
                                         ["unitId"] = 54,
-                                        ["name"] = "Patriot Krymsk South LN3",
+                                        ["name"] = "Patriot Bravo LN3",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -11064,
@@ -5768,7 +5772,7 @@ mission = {
                                     },
                                     [9] = {
                                         ["unitId"] = 55,
-                                        ["name"] = "Patriot Krymsk South LN4",
+                                        ["name"] = "Patriot Bravo LN4",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -11296,
@@ -5778,7 +5782,7 @@ mission = {
                                     },
                                     [10] = {
                                         ["unitId"] = 56,
-                                        ["name"] = "Patriot Krymsk South LN5",
+                                        ["name"] = "Patriot Bravo LN5",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -9937,
@@ -5788,7 +5792,7 @@ mission = {
                                     },
                                     [11] = {
                                         ["unitId"] = 57,
-                                        ["name"] = "Patriot Krymsk South LN6",
+                                        ["name"] = "Patriot Bravo LN6",
                                         ["type"] = "Patriot ln",
                                         ["skill"] = "Excellent",
                                         ["x"] = -11025,
@@ -5798,7 +5802,7 @@ mission = {
                                     },
                                     [12] = {
                                         ["unitId"] = 58,
-                                        ["name"] = "Patriot Krymsk South Avenger1",
+                                        ["name"] = "Patriot Bravo Avenger1",
                                         ["type"] = "M1097 Avenger",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10946,
@@ -5808,7 +5812,7 @@ mission = {
                                     },
                                     [13] = {
                                         ["unitId"] = 59,
-                                        ["name"] = "Patriot Krymsk South Avenger2",
+                                        ["name"] = "Patriot Bravo Avenger2",
                                         ["type"] = "M1097 Avenger",
                                         ["skill"] = "Excellent",
                                         ["x"] = -10396,

@@ -12,11 +12,26 @@ No briefings to sit through, no rigid objectives. Just pick an aircraft, get you
 
 ## Setting
 
-You're flying for ISAF against Erusean forces. ISAF holds the northwest corner of the Caucasus map (Anapa/Krymsk), while Erusea controls Tbilisi, Mozdok, and various military airfields throughout the region. ISAF is launching air support, interdiction, and SEAD missions in support of ongoing ground operations.
+You're flying for ISAF against Erusean forces. From Krymsk, ISAF holds the northwest corner of the Caucasus map (Anapa/Krymsk), while Erusea controls Tbilisi, Mozdok, and various military airfields throughout the region. From Vaziani, the sides are reversed: ISAF holds Tbilisi, and you fight from east to west. ISAF is launching air support, interdiction, and SEAD missions in support of ongoing ground operations.
+
+## Variants
+
+Each combination of start and conditions is a separate mission file. The server loads one at a time.
+
+| Mission File                                           | Start                     | Conditions          |
+| ------------------------------------------------------ | ------------------------- | ------------------- |
+| `Operation Infinity - Krymsk - Day Partly Cloudy.miz`  | Krymsk and CVN-74 Stennis | 10:00, a few clouds |
+| `Operation Infinity - Krymsk - Dawn Clear.miz`         | Krymsk and CVN-74 Stennis | 05:25, clear skies  |
+| `Operation Infinity - Vaziani - Day Partly Cloudy.miz` | Vaziani                   | 10:00, a few clouds |
+| `Operation Infinity - Vaziani - Dawn Clear.miz`        | Vaziani                   | 05:08, clear skies  |
+
+The dawn missions start 30 minutes before sunrise, for about 45 minutes of low light.
+
+The Vaziani missions have no aircraft carrier or recovery tanker. The kneeboard pages and radio presets still list the Stennis (preset 7) and Arco 2-1 (preset 9), which nobody uses there.
 
 ## Available Aircraft
 
-The following aircraft are available via Dynamic Spawn at Krymsk:
+The following aircraft are available via Dynamic Spawn at Krymsk or Vaziani:
 
 - F-4E Phantom II
 - F-16C Viper
@@ -47,7 +62,7 @@ The following aircraft are available via Dynamic Spawn at Krymsk:
 - L-39C Albatros
 - L-39ZA Albatros
 
-The following aircraft can also spawn on the carrier CVN-74 John C. Stennis:
+In the Krymsk missions, the following aircraft can also spawn on the carrier CVN-74 John C. Stennis:
 
 - F/A-18C Hornet
 - F-14A Tomcat
@@ -106,7 +121,7 @@ The difficulty sets which enemies shoot back.
 
 A very hard SAM has a long range, and most players can fly neither above its maximum altitude nor below its radar. The SA-10 and SA-11 are very hard SAMs. On every difficulty except Hard, an SA-2 replaces each SA-10, and an SA-6 replaces each SA-11.
 
-The SA-5 also counts as very hard, although you can fly under it: its missile cannot engage below about 1,000 ft. It appears on Hard in the 1960s-1970s era, and only in the Kobuleti/Senaki/Kutaisi, Mozdok, and Tbilisi/Vaziani areas. In the closer areas it could reach the tanker tracks, so an SA-2 replaces it there.
+The SA-5 also counts as very hard, although you can fly under it: its missile cannot engage below about 1,000 ft. It appears on Hard in the 1960s-1970s era, and only in the areas farthest from the start: Kobuleti/Senaki/Kutaisi, Mozdok, and Tbilisi/Vaziani from Krymsk, and Maykop and Krymsk from Vaziani. In the closer areas it could reach the tanker tracks, so an SA-2 replaces it there.
 
 On the training difficulties, SAM sites leave their radars on, so you can practice finding and attacking them.
 
@@ -120,11 +135,13 @@ The era sets the air defenses and interceptors. The other ground units are the s
 | 1980s         | 1970s to early 1990s | SA-2, SA-3, SA-6, SA-8, SA-10, SA-11 | MiG-23, MiG-25, MiG-29A, F-16A, Mirage 2000C, Su-27 | Infrared and semi-active radar         |
 | Post Cold War | 1990s to 2000s       | SA-6, SA-10, SA-11, SA-15            | MiG-29S, F-16C, F/A-18C, F-15C, Su-27, J-11A        | Infrared, semi-active and active radar |
 
-> ℹ️ In the Maykop and Gudauta/Sukhumi areas, Normal and Hard are the same in the 1960s-1970s era.
+> ℹ️ In the areas without the SA-5, Normal and Hard are the same in the 1960s-1970s era.
 
 ## Target Selection
 
 Choose the target area in one of two ways. Select Target by Duration picks a random area for the chosen playtime. Select Target Aerodrome picks the area directly.
+
+From Krymsk:
 
 | Area                         | Playtime         |
 | ---------------------------- | ---------------- |
@@ -133,6 +150,16 @@ Choose the target area in one of two ways. Select Target by Duration picks a ran
 | Kobuleti/Senaki/Kutaisi Area | 90 minutes       |
 | Mozdok Area                  | 180 minutes      |
 | Tbilisi/Vaziani Area         | 180 minutes      |
+
+From Vaziani:
+
+| Area                 | Playtime         |
+| -------------------- | ---------------- |
+| Mozdok Area          | 45 minutes       |
+| Senaki/Kutaisi Area  | 45 or 90 minutes |
+| Gudauta/Sukhumi Area | 90 minutes       |
+| Maykop Area          | 180 minutes      |
+| Krymsk Area          | 180 minutes      |
 
 Use tanker support for the 180-minute areas.
 
@@ -144,18 +171,18 @@ At a supply depot, the trucks are the target, and the rest of the compound is sc
 
 ## Support Assets
 
-Three tankers fly racetracks between Krymsk and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from Krymsk and the hot leg heading:
+Three tankers fly racetracks between the home airfield and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from the home airfield and the hot leg heading:
 
 - KC-135 "Texaco" (boom) at 20,000 ft, 270.5 MHz, TACAN 100X
 - KC-135MPRS "Arco" (basket) at 18,000 ft, 270.1 MHz, TACAN 101X
 - KC-135 "Shell" (slow boom for A-10s) at 15,000 ft, 270.7 MHz, TACAN 102X
 
-A carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk: CVN-74 John C. Stennis with a Ticonderoga-class cruiser, two Arleigh Burke-class destroyers, and an Oliver Hazard Perry-class frigate. The carrier steams into the wind for about 25 knots over the deck, turning back downwind when it reaches the edge of its operating area. An SH-60B plane guard helicopter flies off the carrier's starboard side.
+In the Krymsk missions, a carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk: CVN-74 John C. Stennis with a Ticonderoga-class cruiser, two Arleigh Burke-class destroyers, and an Oliver Hazard Perry-class frigate. The carrier steams into the wind for about 25 knots over the deck, turning back downwind when it reaches the edge of its operating area. An SH-60B plane guard helicopter flies off the carrier's starboard side.
 
 - The carrier uses 254.7 MHz AM, TACAN 74X (STN), ICLS 4, and Link 4 336.0 MHz, and has ACLS.
 - The S-3B "Arco 2-1" (basket recovery tanker) flies a racetrack 8 nm from the carrier's into-wind leg, usually on the shore side, with the hot leg running with the carrier, at 8,000 ft, on 270.3 MHz and TACAN 103X.
 
-Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Krymsk Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Krymsk aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 are the tankers your aircraft can refuel from.
+Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Shore-based aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 are the tankers your aircraft can refuel from.
 
 An E-3A AWACS "Magic" flies a track beside the tankers' at 30,000 ft with EPLRS datalink enabled. It is datalink only, with no voice. SkyEye GCI also uses the callsign Magic and has voice on 255.3 MHz, 124.1 VHF, and 32.1 FM.
 

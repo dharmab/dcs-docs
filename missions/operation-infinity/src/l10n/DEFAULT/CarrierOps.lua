@@ -10,6 +10,7 @@
 -- a racetrack beside each into-wind leg.
 --
 -- Carrier operations begin at mission start, independent of the F10 settings.
+-- Missions built without the carrier skip them.
 
 -- Guard against multiple script loads
 if _G.CarrierOpsLoaded then
@@ -271,6 +272,12 @@ function CarrierOps:getCarrierMissionData()
         return nil, nil
     end
     return groupData, MissionFile:getWaypointActions(groupData)
+end
+
+---Whether the mission was built with the carrier. Stays true if it is sunk.
+---@return boolean
+function CarrierOps:hasCarrier()
+    return self:getCarrierMissionData() ~= nil
 end
 
 ---Format the carrier's systems from the mission file, for example
@@ -892,6 +899,11 @@ end
 ---Start the first leg, spawn the plane guard, and schedule the carrier,
 ---escort, and plane guard loops.
 function CarrierOps:init()
+    if not self:hasCarrier() then
+        log.info("carrier ops skipped", { reason = "noCarrierInMission" })
+        return
+    end
+
     local carrierUnit = self:getCarrierUnit()
     if not carrierUnit then
         log.error("carrier not found", { unit = self.config.carrier.unitName })

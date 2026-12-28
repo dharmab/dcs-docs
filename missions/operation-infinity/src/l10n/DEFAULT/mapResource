@@ -6,6 +6,7 @@ mapResource = {
     ["ResKey_MissionFile"] = "MissionFile.lua",
     ["ResKey_Tasks"] = "Tasks.lua",
     ["ResKey_Spatial"] = "Spatial.lua",
+    ["ResKey_Scenarios"] = "Scenarios.lua",
     ["ResKey_BatchScheduler"] = "BatchScheduler.lua",
     ["ResKey_TerrainData"] = "TerrainData.lua",
     ["ResKey_Terrain"] = "Terrain.lua",

@@ -6,14 +6,20 @@
 # ]
 # ///
 """
-Pull the latest repo, repack Operation Infinity, and restart the DCS server.
+Pull the latest repo, rebuild every Operation Infinity variant, and restart the
+DCS server.
 
 1. git pull (fast-forward only)
-2. Pack the mission to a temp file (the server stays up if this fails)
+2. Build and pack every variant in variants.json to a temp folder (the server
+   stays up if this fails)
 3. Install the SRS channel presets and restart the SRS server if they changed
 4. Stop any running DCS server
-5. Move the packed mission to Saved Games/DCS.dcs_serverrelease/Missions
+5. Move the packed missions to Saved Games/DCS.dcs_serverrelease/Missions
 6. Start the DCS server
+
+The script does not change the mission list in serverSettings.lua. Add a new
+variant to the list yourself. Missions of variants that were removed from
+variants.json stay in the folder.
 
 SRS reads presets from a Presets folder next to its config file and pushes them
 to clients: the channel preset files (*.txt) when SERVER_PRESETS_ENABLED is
@@ -42,7 +48,8 @@ import structlog
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
-MISSION_SRC = REPO_ROOT / "missions" / "operation-infinity" / "src"
+CHECK_TOOL = REPO_ROOT / "tools" / "mission-check"
+BUILD_SCRIPT = REPO_ROOT / "missions" / "operation-infinity" / "build_variants.py"
 SRS_PRESETS = REPO_ROOT / "missions" / "operation-infinity" / "srs-presets"
 SRS_SETTINGS_SECTION = "General Settings"
 SRS_PRESET_PATTERNS = ("*.txt", "awacs-radios-custom.json")
@@ -225,6 +232,28 @@ def stop_server(timeout: int) -> Path | None:
     return exe
 
 
+def pack_variants(build_dir: Path) -> list[Path]:
+    """Build every mission variant and pack each into a .miz in build_dir."""
+    # This script runs in its own uv environment; without this, uv run warns
+    # that VIRTUAL_ENV doesn't match the tool's .venv
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    variants_dir = build_dir / "variants"
+    # The build script needs only mission_check, so it runs in that tool's
+    # environment instead of the larger one for the whole repo
+    build_command = ["uv", "run", "--directory", str(CHECK_TOOL), "python"]
+    subprocess.run(
+        [*build_command, str(BUILD_SCRIPT), str(variants_dir)], check=True, env=env
+    )
+
+    pack_command = ["uv", "run", "--directory", str(PACK_TOOL), "pack-mission"]
+    packed = []
+    for variant in sorted(variants_dir.iterdir()):
+        miz = build_dir / f"{variant.name}.miz"
+        subprocess.run([*pack_command, str(variant), str(miz)], check=True, env=env)
+        packed.append(miz)
+    return packed
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
@@ -247,22 +276,13 @@ def main() -> int:
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
 
     missions_dir = args.saved_games / args.write_dir / "Missions"
-    target = missions_dir / "Operation Infinity.miz"
 
     log.info("pulling repository", path=str(REPO_ROOT))
     subprocess.run(["git", "-C", str(REPO_ROOT), "pull", "--ff-only"], check=True)
 
     with tempfile.TemporaryDirectory() as tmp:
-        staging = Path(tmp) / "Operation Infinity.miz"
-
-        log.info("packing mission")
-        pack_command = ["uv", "run", "--directory", str(PACK_TOOL), "pack-mission"]
-        # This script runs in its own uv environment; without this, the
-        # packer's uv run warns that VIRTUAL_ENV doesn't match its .venv
-        pack_env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
-        subprocess.run(
-            [*pack_command, str(MISSION_SRC), str(staging)], check=True, env=pack_env
-        )
+        log.info("packing missions")
+        packed = pack_variants(Path(tmp))
 
         deploy_srs_presets(args.srs_config, args.stop_timeout)
 
@@ -275,9 +295,11 @@ def main() -> int:
             server_exe = running_exe
             log.info("reusing running server's executable", exe=str(server_exe))
 
-        log.info("installing mission", path=str(target))
         missions_dir.mkdir(parents=True, exist_ok=True)
-        shutil.move(staging, target)
+        for miz in packed:
+            target = missions_dir / miz.name
+            log.info("installing mission", path=str(target))
+            shutil.move(miz, target)
 
     if not server_exe.exists():
         log.error(

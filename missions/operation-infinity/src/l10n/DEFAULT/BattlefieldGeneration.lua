@@ -6,7 +6,7 @@
 -- - Artillery batteries, supply depots, encampments, repair points, fuel
 --   storage, convoys, and patrols in the Erusean rear area
 -- - In deep strike areas with no frontline, targets along the ingress route
---   from Krymsk
+--   from the home airbase
 -- - SAM sites oriented toward the threat axis, early warning radars (EWRs),
 --   and short-range air defense (SHORAD) at the target aerodromes
 --
@@ -310,13 +310,13 @@ function BattlefieldGeneration:distanceBehindFrontline(pos)
     return depth - self:frontlineDepthAt(along)
 end
 
----Lay out a curved frontline across the approach from Krymsk to the target
+---Lay out a curved frontline across the approach from the home airbase to the target
 ---aerodromes, and generate platoons and SHORAD along it.
 function BattlefieldGeneration:generateFrontline()
     local config = OperationInfinity.config
     local state = OperationInfinity.state
 
-    -- Approach direction from Krymsk to the target centroid
+    -- Approach direction from the home airbase to the target centroid
     local centroid = targetCentroid()
     local approachDir = Spatial:getDirection(OperationInfinity.state.homeAirbase, centroid)
 
@@ -327,7 +327,9 @@ function BattlefieldGeneration:generateFrontline()
     -- Use constraints if available, otherwise use battlefieldDistance
     local constraints = state.battlefield.spawnConstraints
     local frontlineDistance
-    if constraints and constraints.minDistance and constraints.maxDistance then
+    if constraints and constraints.frontlineDistance then
+        frontlineDistance = constraints.frontlineDistance
+    elseif constraints and constraints.minDistance and constraints.maxDistance then
         frontlineDistance = (constraints.minDistance + constraints.maxDistance) / 2
     else
         frontlineDistance = (config.battlefieldDistance.min + config.battlefieldDistance.max) / 2
@@ -427,7 +429,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     -- Randomized engagement distance (300-1000m)
     local engageDist = math.random(config.frontline.engagementDistanceMin, config.frontline.engagementDistanceMax)
 
-    -- ISAF position (friendly side, toward Krymsk)
+    -- ISAF position (friendly side, toward the home airbase)
     local isafPos = {
         x = position.x - engageDir.x * (engageDist / 2),
         y = position.y - engageDir.y * (engageDist / 2),
@@ -1447,7 +1449,7 @@ end
 ---@field waypointIndex integer
 ---@field targetIndex integer
 ---@field waypointCenter Vec2
----@field approachDir Vec2 Unit vector from Krymsk toward the targets
+---@field approachDir Vec2 Unit vector from the home airbase toward the targets
 ---@field perpDir Vec2 Unit vector across the route
 
 local APPROACH_ROUTE_ARMOR_SEARCH_RADIUS_METERS = 200
@@ -1531,7 +1533,7 @@ for _, target in ipairs(APPROACH_ROUTE_TARGET_TYPES) do
     APPROACH_ROUTE_TARGETS_BY_TYPE[target.type] = target
 end
 
----Generation step 3: targets placed along the flight path from Krymsk to
+---Generation step 3: targets placed along the flight path from the home airbase to
 ---deep strike zones, in batches. Skipped in regions with a frontline.
 ---@param onComplete fun()
 function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
@@ -1552,12 +1554,12 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
         return
     end
 
-    -- Approach vector from Krymsk to the target centroid
+    -- Approach vector from the home airbase to the target centroid
     local homeAirbase = state.homeAirbase
     ---@cast homeAirbase -nil
     local approachDir, totalDistance = Spatial:getDirection(homeAirbase, targetCentroid())
 
-    -- Perpendicular direction for lateral offsets: right of the route as seen from Krymsk
+    -- Perpendicular direction for lateral offsets: right of the route as seen from the home airbase
     local perpDir = { x = -approachDir.y, y = approachDir.x }
 
     log.info("approach route planned", { totalDistance = math.floor(totalDistance) })

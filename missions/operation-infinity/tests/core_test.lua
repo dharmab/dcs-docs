@@ -401,8 +401,8 @@ h.test("runSequence stops and logs when a step raises an error", function()
     h.ok(hasErrorLine(env), "no error logged")
 end)
 
--- Points from TerrainData.lua decoded by hand: row 1 is "0,49,44,3,...",
--- so columns 1-49 are blocked and columns 50-93 are open
+-- Points from TerrainData.lua decoded by hand: row 1 is "0,227,32,2,...",
+-- so columns 1-227 are blocked and columns 228-259 are open
 h.test("land cover mask decodes run lengths", function()
     h.load()
     local cell = TerrainData.cellSize
@@ -410,9 +410,9 @@ h.test("land cover mask decodes run lengths", function()
         return { x = TerrainData.northX - (row - 0.5) * cell, y = TerrainData.westZ + (column - 0.5) * cell }
     end
     h.ok(Terrain:isBlockedLandCover(cellCenter(1, 1)), "column 1 should be blocked")
-    h.ok(Terrain:isBlockedLandCover(cellCenter(1, 49)), "column 49 should be blocked")
-    h.ok(not Terrain:isBlockedLandCover(cellCenter(1, 50)), "column 50 should be open")
-    h.ok(Terrain:isBlockedLandCover(cellCenter(1, 94)), "column 94 should be blocked")
+    h.ok(Terrain:isBlockedLandCover(cellCenter(1, 227)), "column 227 should be blocked")
+    h.ok(not Terrain:isBlockedLandCover(cellCenter(1, 228)), "column 228 should be open")
+    h.ok(Terrain:isBlockedLandCover(cellCenter(1, 260)), "column 260 should be blocked")
     h.ok(not Terrain:isBlockedLandCover({ x = TerrainData.northX + cell, y = TerrainData.westZ }), "outside mask")
 end)
 

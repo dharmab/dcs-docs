@@ -1,0 +1,110 @@
+-- The missions build_variants.py builds, and the scenario each start selects
+local h = require("harness")
+
+h.test("the Krymsk day variant is the source mission", function()
+    ---Raise an error at the first difference between two values.
+    ---@param built any
+    ---@param source any
+    ---@param path string
+    local function checkEqual(built, source, path)
+        if type(built) ~= "table" or type(source) ~= "table" then
+            h.eq(built, source, path)
+            return
+        end
+        for key in pairs(source) do
+            checkEqual(built[key], source[key], path .. "." .. tostring(key))
+        end
+        for key in pairs(built) do
+            h.ok(source[key] ~= nil, path .. "." .. tostring(key) .. " is not in the source")
+        end
+    end
+    local dir = h.variantDir("Krymsk")
+    for path, name in pairs({
+        mission = "mission",
+        warehouses = "warehouses",
+        ["l10n/DEFAULT/dictionary"] = "dictionary",
+    }) do
+        checkEqual(h.loadDataFile(dir .. "/" .. path, name), h.loadDataFile(h.missionDir .. "/" .. path, name), path)
+    end
+end)
+
+h.test("the blue home airfield selects the scenario", function()
+    for _, start in ipairs(h.starts) do
+        h.load({ start = start })
+        h.eq(OperationInfinity.state.homeAirbase.name, start)
+        for _, region in pairs(OperationInfinity.config.aerodromeRegions) do
+            for _, name in ipairs(region.aerodromes) do
+                h.eq(Airbase.getByName(name):getCoalition(), coalition.side.RED, start .. ": target " .. name)
+            end
+        end
+    end
+end)
+
+h.test("every region has a support track that is nearer home than the frontline", function()
+    for _, combo in ipairs(h.regionPlaytimes()) do
+        local env = h.load({ start = combo.start })
+        local label = combo.start .. " to " .. combo.region
+        h.ok(OperationInfinity.config.supportRacetracks[combo.region], label .. ": no racetrack")
+        h.generate(env, "Normal", combo.playtime, combo.region)
+        if OperationInfinity.state.battlefield.frontline.center then
+            for i in ipairs(OperationInfinity.config.supportAircraft) do
+                local arcp = OperationInfinity:getSupportOrbit(combo.region, i).arcp
+                h.ok(BattlefieldGeneration:distanceBehindFrontline(arcp) < 0, label .. ": ARCP behind the front")
+            end
+        end
+    end
+end)
+
+h.test("Patriot batteries are on open ground and protect the home airfield", function()
+    for _, start in ipairs(h.starts) do
+        h.load({ start = start })
+        local home = assert(OperationInfinity.state.homeAirbase)
+        local units = 0
+        for _, group in ipairs(coalition.getGroups(coalition.side.BLUE, Group.Category.GROUND)) do
+            for _, unit in ipairs(group:getUnits()) do
+                units = units + 1
+                local pos = Spatial:toVec2(unit:getPoint())
+                h.ok(Terrain:isValidUnitPosition(pos), start .. ": " .. unit:getName() .. " is on forest or water")
+                h.ok(Spatial:getDistance2D(pos, home) < 20000, start .. ": " .. unit:getName() .. " is far from home")
+            end
+        end
+        h.ok(units > 0, start .. ": no Patriot units")
+        h.eq(#OperationInfinity:buildInterceptZone().exclusions, 12, start .. ": Patriot launchers")
+    end
+end)
+
+h.test("the Vaziani mission runs without the carrier", function()
+    local env = h.load({ start = "Vaziani" })
+    h.ok(not CarrierOps:hasCarrier(), "carrier in the mission")
+    h.eq(env.groupsByName[CarrierOps.config.recoveryTanker.groupName], nil, "recovery tanker")
+    h.eq(env.groupsByName[CarrierOps.config.planeGuard.groupName], nil, "plane guard")
+    h.ok(env.logHasEvent("carrier ops skipped"))
+
+    OperationInfinity.state.battlefield.regionKey = "northeast"
+    local text = OperationInfinity:getSupportAssetText()
+    h.ok(text:find("Texaco %(boom%).-ARCP %d%d%d/%d+ Vaziani"), "no Texaco ARCP in:\n" .. text)
+    h.ok(not text:find("Stennis") and not text:find("Arco 2"), "carrier assets in:\n" .. text)
+end)
+
+h.test("player aircraft are stocked and linked at the home airfield", function()
+    for _, start in ipairs(h.starts) do
+        local env = h.load({ start = start })
+        local warehouses = h.loadDataFile(h.variantDir(start) .. "/warehouses", "warehouses")
+        local homeID = Airbase.getByName(start):getID()
+        local templates = {}
+        for _, g in ipairs(env.groups) do
+            templates[g.groupID] = g.data
+        end
+        local planes = 0
+        for unitType, stock in pairs(warehouses.airports[homeID].aircrafts.planes) do
+            planes = planes + 1
+            local template = assert(templates[stock.linkDynTempl], start .. ": no template for " .. unitType)
+            h.eq(template.units[1].type, unitType, template.name .. " type")
+            h.eq(template.route.points[1].airdromeId, homeID, start .. ": " .. template.name .. " airfield")
+        end
+        h.ok(planes > 0, start .. ": no player aircraft")
+        for id, airport in pairs(warehouses.airports) do
+            h.eq(airport.dynamicSpawn == true, id == homeID, start .. ": dynamic spawn at airfield " .. id)
+        end
+    end
+end)

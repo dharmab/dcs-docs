@@ -164,14 +164,14 @@ h.test("frontline platoons have an ammo truck near every unit", function()
     }
     for _, combo in ipairs(h.regionPlaytimes()) do
         for _, seed in ipairs(SEEDS) do
-            local env = h.load({ seed = seed })
+            local env = h.load({ seed = seed, start = combo.start })
             h.generate(env, "Normal", combo.playtime, combo.region)
             local platoons = frontlineGroups("ISAF%-FL%-Armor%-%d+$")
             for _, vGroup in ipairs(frontlineGroups("FRE%-FL%-Armor%-%d+$")) do
                 platoons[#platoons + 1] = vGroup
             end
             for _, platoon in ipairs(platoons) do
-                local label = platoon.name .. " in " .. combo.region .. " seed " .. seed
+                local label = platoon.name .. " in " .. combo.start .. " to " .. combo.region .. " seed " .. seed
                 local served, trucks = {}, {}
                 for _, unit in ipairs(platoon.units) do
                     if truckTypes[unit.type] then
@@ -206,11 +206,11 @@ h.test("compounds stay behind the frontline", function()
     }
     for _, combo in ipairs(h.regionPlaytimes()) do
         for _, seed in ipairs(SEEDS) do
-            local env = h.load({ seed = seed })
+            local env = h.load({ seed = seed, start = combo.start })
             h.generate(env, "Normal", combo.playtime, combo.region)
             local frontline = OperationInfinity.state.battlefield.frontline
             if #frontline.isafPositions > 0 then
-                local label = combo.region .. " seed " .. seed
+                local label = combo.start .. " to " .. combo.region .. " seed " .. seed
                 h.ok(#frontlineGroups("FRE%-BL%-Depot%-%d+$") > 0, "no depots in " .. label)
                 for prefix, minBehind in pairs(minBehindByPrefix) do
                     for _, compound in ipairs(frontlineGroups(prefix)) do
@@ -243,11 +243,11 @@ h.test("artillery batteries are behind the frontline within range of their targe
     local minBehind = OperationInfinity.config.behindLines.artilleryMinBehindFrontline
     for _, combo in ipairs(h.regionPlaytimes()) do
         for _, seed in ipairs(SEEDS) do
-            local env = h.load({ seed = seed })
+            local env = h.load({ seed = seed, start = combo.start })
             h.generate(env, "Normal", combo.playtime, combo.region)
             if #OperationInfinity.state.battlefield.frontline.isafPositions > 0 then
                 for _, battery in ipairs(frontlineGroups("Artillery%-")) do
-                    local label = battery.name .. " in " .. combo.region .. " seed " .. seed
+                    local label = battery.name .. " in " .. combo.start .. " to " .. combo.region .. " seed " .. seed
                     local behind = BattlefieldGeneration:distanceBehindFrontline(battery.center)
                     h.ok(behind >= minBehind, label .. " is " .. math.floor(behind) .. " m behind the front")
                     local target = battery.options.fireAtPoint
@@ -271,7 +271,7 @@ h.test("artillery batteries have an ammo truck near every gun", function()
     local maxTruckDistance = 100
     for _, combo in ipairs(h.regionPlaytimes()) do
         for _, seed in ipairs(SEEDS) do
-            local env = h.load({ seed = seed })
+            local env = h.load({ seed = seed, start = combo.start })
             h.generate(env, "Normal", combo.playtime, combo.region)
             for _, battery in ipairs(frontlineGroups("Artillery%-")) do
                 local guns, trucks = {}, {}
@@ -282,7 +282,7 @@ h.test("artillery batteries have an ammo truck near every gun", function()
                         guns[#guns + 1] = unit
                     end
                 end
-                local label = battery.name .. " in " .. combo.region .. " seed " .. seed
+                local label = battery.name .. " in " .. combo.start .. " to " .. combo.region .. " seed " .. seed
                 h.ok(#guns > 0, label .. " has no guns")
                 local trucksNeeded = math.ceil(#guns / UnitTemplates.GunsPerAmmoTruck)
                 h.ok(#trucks >= trucksNeeded, label .. " has " .. #trucks .. " ammo trucks for " .. #guns .. " guns")

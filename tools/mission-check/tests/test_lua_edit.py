@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from mission_check.lua_edit import LuaEditor, format_lua_scalar, parse_lua_tree
+from mission_check.lua_edit import (
+    LuaData,
+    LuaEditor,
+    format_lua_assignment,
+    format_lua_scalar,
+    parse_lua_tree,
+)
 
 SAMPLE = """mission = {
     ["name"] = "Texaco",
@@ -79,3 +85,15 @@ def test_format_lua_scalar(value: float | bool, literal: str) -> None:
 def test_rejects_trailing_text() -> None:
     with pytest.raises(ValueError, match="unexpected text"):
         parse_lua_tree("x = {} y")
+
+
+def test_format_lua_assignment_round_trips() -> None:
+    table: LuaData = {
+        "text": 'say "hi"\nC:\\n',
+        "flag": True,
+        "number": -7178.96,
+        15: {"list": [1, 2.5, {"x": 0}], "empty": []},
+    }
+    text = format_lua_assignment("mission", table)
+    assert text.startswith("mission = {\n")
+    assert parse_lua_tree(text).data() == table

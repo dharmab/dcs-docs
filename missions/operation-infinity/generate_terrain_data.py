@@ -37,10 +37,10 @@ log = structlog.get_logger()
 THEATRE = "Caucasus"
 
 # Mission area in DCS coordinates: every target aerodrome plus 40 nm and margin,
-# and the approach corridors from Krymsk. Clipped to the raster extent.
+# and the approach corridors between them. Clipped to the raster extent.
 X_MIN = -400_000
-X_MAX = 50_000
-Z_MIN = 250_000
+X_MAX = 70_000
+Z_MIN = 215_000
 Z_MAX = 980_000
 
 # The mock terrain also covers the carrier operating area west of the mission

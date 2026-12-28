@@ -2,14 +2,6 @@
 -- AGENTS.md lists the places to update when adding a script.
 local h = require("harness")
 
-local function loadLuaTable(path, name)
-    local chunk = assert(loadfile(path))
-    local sandbox = {}
-    setfenv(chunk, sandbox)
-    chunk()
-    return assert(sandbox[name], "no " .. name .. " table in " .. path)
-end
-
 local function expectedResKeys()
     local keys = {}
     for i, name in ipairs(h.scripts) do
@@ -46,7 +38,7 @@ h.test("every Lua file in l10n/DEFAULT is a mission script", function()
 end)
 
 h.test("mapResource maps each script's resource key to its file", function()
-    local mapResource = loadLuaTable(h.scriptsDir .. "/mapResource", "mapResource")
+    local mapResource = h.loadDataFile(h.scriptsDir .. "/mapResource", "mapResource")
     local luaEntries = 0
     for _, file in pairs(mapResource) do
         if file:match("%.lua$") then
@@ -60,7 +52,7 @@ h.test("mapResource maps each script's resource key to its file", function()
 end)
 
 h.test("the load trigger runs the scripts in order", function()
-    local mission = loadLuaTable(h.missionDir .. "/mission", "mission")
+    local mission = h.loadDataFile(h.missionDir .. "/mission", "mission")
     local ruleKeys = {}
     for _, rule in ipairs(mission.trigrules) do
         for _, action in ipairs(rule.actions) do
