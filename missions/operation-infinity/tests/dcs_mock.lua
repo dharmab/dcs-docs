@@ -261,7 +261,7 @@ function Mock.install(options)
     namespace(env, "AI", {
         Option = {
             Air = {
-                id = { ROE = 0, REACTION_ON_THREAT = 1, RADAR_USING = 3 },
+                id = { ROE = 0, REACTION_ON_THREAT = 1, RADAR_USING = 3, ECM_USING = 13 },
                 val = {
                     ROE = {
                         WEAPON_FREE = 0,
@@ -275,6 +275,12 @@ function Mock.install(options)
                         FOR_ATTACK_ONLY = 1,
                         FOR_SEARCH_IF_REQUIRED = 2,
                         FOR_CONTINUOUS_SEARCH = 3,
+                    },
+                    ECM_USING = {
+                        NEVER_USE = 0,
+                        USE_IF_ONLY_LOCK_BY_RADAR = 1,
+                        USE_IF_DETECTED_LOCK_BY_RADAR = 2,
+                        ALWAYS_USE = 3,
                     },
                 },
             },

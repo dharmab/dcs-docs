@@ -1013,6 +1013,12 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
                                     AI.Option.Air.id.RADAR_USING,
                                     AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
                                 ),
+                                -- Not ALWAYS_USE, because some missiles home on a jammer
+                                [4] = Tasks:optionTask(
+                                    4,
+                                    AI.Option.Air.id.ECM_USING,
+                                    AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR
+                                ),
                             },
                         },
                     },

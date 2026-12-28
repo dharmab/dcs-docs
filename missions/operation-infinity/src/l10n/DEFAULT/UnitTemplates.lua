@@ -394,10 +394,10 @@ UnitTemplates.FighterPayloads = {
         chaff = 112,
         gun = 100,
     },
-    -- 2 R-27ER, 2 R-27R, 2 R-27T, 4 R-73
+    -- 2 R-27ER, 2 R-27R, 2 R-27T, 2 R-73, Sorbtsiya jammer pods (each requires the other)
     ["Su-27"] = {
         pylons = {
-            [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [1] = { CLSID = "{44EE8698-89F9-48EE-AF36-5FD31896A82F}" },
             [2] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
             [3] = { CLSID = "{88DAC840-9F75-4531-8689-B46E64E42E53}" },
             [4] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
@@ -406,20 +406,21 @@ UnitTemplates.FighterPayloads = {
             [7] = { CLSID = "{E8069896-8435-4B90-95C0-01A03AE6E400}" },
             [8] = { CLSID = "{88DAC840-9F75-4531-8689-B46E64E42E53}" },
             [9] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
-            [10] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
+            [10] = { CLSID = "{44EE8698-89F9-48EE-AF36-5FD31896A82A}" },
         },
         fuel = 9400,
         flare = 96,
         chaff = 96,
         gun = 100,
     },
-    -- 4 AIM-120C, 2 AIM-9X
+    -- 4 AIM-120C, 2 AIM-9X, ALQ-184 jammer pod
     ["F-16C_50"] = {
         pylons = {
             [1] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
             [2] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720AC69394F}" },
             [3] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
             [4] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
+            [5] = { CLSID = "ALQ_184" },
             [6] = { CLSID = "{F376DBEE-4CAE-41BA-ADD9-B2910AC95DEC}" },
             [7] = { CLSID = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}" },
             [8] = { CLSID = "{5CE2FF2A-645A-4197-B48D-8720AC69394F}" },
@@ -462,7 +463,7 @@ UnitTemplates.FighterPayloads = {
         chaff = 30,
         gun = 100,
     },
-    -- 6 AIM-120C, 2 AIM-9M
+    -- 6 AIM-120C, 2 AIM-9M. The jammer is built in.
     ["F-15C"] = {
         pylons = {
             [1] = { CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" },
