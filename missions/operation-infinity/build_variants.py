@@ -125,6 +125,10 @@ def write_table(path: Path, table: LuaDict) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def load_variants() -> Variants:
+    return cast(Variants, json.loads(VARIANTS_FILE.read_text(encoding="utf-8")))
+
+
 def seconds(clock: str) -> int:
     """Seconds after midnight of an "HH:MM" time."""
     hours, minutes = clock.split(":")
@@ -292,7 +296,7 @@ def apply_briefing(dictionary: LuaDict, name: str, source: Start, start: Start) 
 
 def build_variants(output_dir: Path) -> list[Path]:
     """Write every variant into output_dir and return their directories."""
-    variants = cast(Variants, json.loads(VARIANTS_FILE.read_text(encoding="utf-8")))
+    variants = load_variants()
     source_start = variants["starts"][0]
     source_mission = read_table(SOURCE_DIR / "mission")
     source_warehouses = read_table(SOURCE_DIR / "warehouses")

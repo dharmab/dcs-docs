@@ -32,30 +32,20 @@ Harness.scripts = {
     "OperationInfinity",
 }
 
--- Starts in variants.json, by the scenario each selects in Scenarios.lua, with
--- the name of the mission directory build_variants.py writes for it
-local VARIANT_NAMES = {
-    Krymsk = "Operation Infinity - Krymsk - Day Partly Cloudy",
-    Vaziani = "Operation Infinity - Vaziani - Day Partly Cloudy",
-    Batumi = "Operation Infinity - Batumi - Day Partly Cloudy",
-}
-Harness.starts = { "Krymsk", "Vaziani", "Batumi" }
+---Airfields of the starts in variants.json, in order. Each is also the key of
+---the scenario it selects in Scenarios.lua. run.py sets this.
+---@type string[]
+Harness.starts = {}
 
-local variantsDir = testsDir .. "/../build/variants"
+---Mission directory of each start, with the first conditions in variants.json.
+---run.py builds the directories and sets this.
+---@type table<string, string>
+Harness.variantDirs = {}
 
 ---Names of the Lua files in `Harness.scriptsDir`, sorted. run.py sets this,
 ---because Lua cannot list a directory.
 ---@type string[]
 Harness.scriptFiles = {}
-
----Get the mission directory of a start, as build_variants.py builds it. run.py
----builds the variants before the tests. The start's scripts are the same files
----as in `Harness.scriptsDir`.
----@param start string Key in VARIANT_NAMES
----@return string dir
-function Harness.variantDir(start)
-    return variantsDir .. "/" .. VARIANT_NAMES[start]
-end
 
 ---Load a DCS data file, such as `mission`, that assigns one global table.
 ---@param path string
@@ -133,7 +123,9 @@ function Harness.load(options)
     math.randomseed(options.seed or 1)
     terrain = terrain or TerrainModel.new(dofile(testsDir .. "/mock_terrain.lua"))
     options.terrain = terrain
-    local dir = Harness.variantDir(options.start or "Krymsk")
+    local start = options.start or "Krymsk"
+    -- The start's scripts are the same files as in scriptsDir
+    local dir = assert(Harness.variantDirs[start], "no start " .. start .. " in variants.json")
     options.airports = Harness.loadDataFile(dir .. "/warehouses", "warehouses").airports
     local env = Mock.install(options)
     env.mission = env.loadMission(dir .. "/mission")

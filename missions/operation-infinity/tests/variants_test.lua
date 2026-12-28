@@ -18,7 +18,7 @@ h.test("the Krymsk day variant is the source mission", function()
             h.ok(source[key] ~= nil, path .. "." .. tostring(key) .. " is not in the source")
         end
     end
-    local dir = h.variantDir("Krymsk")
+    local dir = h.variantDirs.Krymsk
     for path, name in pairs({
         mission = "mission",
         warehouses = "warehouses",
@@ -140,7 +140,7 @@ end)
 h.test("player aircraft are stocked and linked at the home airfield", function()
     for _, start in ipairs(h.starts) do
         local env = h.load({ start = start })
-        local warehouses = h.loadDataFile(h.variantDir(start) .. "/warehouses", "warehouses")
+        local warehouses = h.loadDataFile(h.variantDirs[start] .. "/warehouses", "warehouses")
         local homeID = Airbase.getByName(start):getID()
         local templates = {}
         for _, g in ipairs(env.groups) do
