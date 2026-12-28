@@ -34,21 +34,11 @@ from .dataset import (
 
 log = structlog.get_logger()
 
-_TOOL = Path(__file__).resolve().parents[1]
-_REPO = _TOOL.parents[1]
-_DATASET = _REPO / "docs/data/liveries.csv"
-_PAGE = _REPO / "docs/data/liveries.md"
-_REVIEWS = _TOOL / "reviews.csv"
-_REVIEW_FOLDER = _TOOL / "build/review"
 _PENDING = "pending.csv"
 # Measurements of the last update, so accept does not read the install again
 _MEASURED = "measured.pickle"
 # Reading archives is limited by the disk, so more workers do not help
 _WORKERS = min(12, os.cpu_count() or 1)
-_SUMMARY = re.compile(
-    r"(<!-- BEGIN GENERATED SUMMARY -->\n).*?(<!-- END GENERATED SUMMARY -->)",
-    re.DOTALL,
-)
 
 
 def read_subjects(dcs: install.Install, datamine: Path) -> list[Subject]:
@@ -158,7 +148,12 @@ def _write_summary(page: Path, version: str, rows: Iterable[Row]) -> None:
         f"and {counts['sea']:,} sea)."
     )
     text = page.read_text(encoding="utf-8")
-    text, count = _SUMMARY.subn(rf"\g<1>\n{summary}\n\n\g<2>", text)
+    text, count = re.subn(
+        r"(<!-- BEGIN GENERATED SUMMARY -->\n).*?(<!-- END GENERATED SUMMARY -->)",
+        rf"\g<1>\n{summary}\n\n\g<2>",
+        text,
+        flags=re.DOTALL,
+    )
     if count != 1:
         raise ValueError(f"{page} has no generated summary block")
     page.write_text(text, encoding="utf-8", newline="\n")
@@ -266,19 +261,27 @@ def _accept_command(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    tool = Path(__file__).resolve().parents[1]
+    data = tool.parents[1] / "docs/data"
     parser = argparse.ArgumentParser(
         prog="livery-appearance",
         description="Describe how each vehicle livery in a DCS World install looks.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     shared = argparse.ArgumentParser(add_help=False)
-    shared.add_argument("--output", type=Path, default=_DATASET, help="Dataset CSV")
-    shared.add_argument("--page", type=Path, default=_PAGE, help="Reference page")
-    shared.add_argument("--reviews", type=Path, default=_REVIEWS, help="Reviews CSV")
+    shared.add_argument(
+        "--output", type=Path, default=data / "liveries.csv", help="Dataset CSV"
+    )
+    shared.add_argument(
+        "--page", type=Path, default=data / "liveries.md", help="Reference page"
+    )
+    shared.add_argument(
+        "--reviews", type=Path, default=tool / "reviews.csv", help="Reviews CSV"
+    )
     shared.add_argument(
         "--review-folder",
         type=Path,
-        default=_REVIEW_FOLDER,
+        default=tool / "build/review",
         help="Folder for the liveries to review. Old sheets are replaced",
     )
 
