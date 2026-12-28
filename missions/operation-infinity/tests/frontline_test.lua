@@ -196,6 +196,20 @@ h.test("frontline platoons have an ammo truck near every unit", function()
     end
 end)
 
+h.test("distance behind the frontline is measured from its curve toward the enemy", function()
+    h.load()
+    local frontline = OperationInfinity.state.battlefield.frontline
+    -- The enemy is to the east. 1000 m along the axis, the line bulges 500 m
+    -- toward the enemy.
+    frontline.center = { x = 1000, y = 2000 }
+    frontline.approachDir = { x = 0, y = 1 }
+    frontline.axis = { x = -1, y = 0 }
+    frontline.curve = { { amplitude = 500, wavelength = 4000, phase = 0 } }
+    h.near(BattlefieldGeneration:distanceBehindFrontline({ x = 1000, y = 5000 }), 3000, 1e-6, "enemy side")
+    h.near(BattlefieldGeneration:distanceBehindFrontline({ x = 1000, y = -1000 }), -3000, 1e-6, "ISAF side")
+    h.near(BattlefieldGeneration:distanceBehindFrontline({ x = 0, y = 5000 }), 2500, 1e-6, "behind the bulge")
+end)
+
 h.test("compounds stay behind the frontline", function()
     local config = OperationInfinity.config.behindLines
     -- Minimum meters behind the front for each compound name prefix

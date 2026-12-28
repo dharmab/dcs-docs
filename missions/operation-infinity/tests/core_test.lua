@@ -127,6 +127,7 @@ h.test("SA-2 launchers ring the site around its Fan Song, with the P-19 a few hu
         elseif u.type == "p-19 s-125 sr" then
             local onRemoteRing = math.abs(dist - remoteRing.radius) <= remoteRing.jitter + 1e-6
             h.ok(onRemoteRing, u.type .. " is " .. dist .. " m from the center, not on the remote ring")
+            h.ok(dist >= 100 and dist < 1000, u.type .. " is " .. dist .. " m from the center")
         else
             h.eq(u.type, "SNR_75V")
             h.ok(dist < 1e-6, u.type .. " is " .. dist .. " m from the center")
@@ -167,6 +168,7 @@ h.test("SA-10 launchers scatter around its track radar, with search radars kilom
             remoteCount = remoteCount + 1
             local onRemoteRing = math.abs(dist - remoteRing.radius) <= remoteRing.jitter + 1e-6
             h.ok(onRemoteRing, u.type .. " is " .. dist .. " m from the center, not on the remote ring")
+            h.ok(dist >= 2000, u.type .. " is only " .. dist .. " m from the center")
         else
             h.ok(dist < 50, u.type .. " is " .. dist .. " m from the center, outside the core")
             if dist < 1e-6 then
@@ -414,6 +416,23 @@ h.test("land cover mask decodes run lengths", function()
     h.ok(not Terrain:isBlockedLandCover(cellCenter(1, 228)), "column 228 should be open")
     h.ok(Terrain:isBlockedLandCover(cellCenter(1, 260)), "column 260 should be blocked")
     h.ok(not Terrain:isBlockedLandCover({ x = TerrainData.northX + cell, y = TerrainData.westZ }), "outside mask")
+end)
+
+h.test("units may stand on open ground but not in forest or water", function()
+    h.load()
+    local surface = land.SurfaceType
+    local town = { x = -276848, y = 646568 }
+    h.ok(Terrain:isValidUnitPosition(town), "Senaki rejected")
+
+    local forest = { x = -320000, y = 643000 }
+    h.eq(land.getSurfaceType(forest), surface.LAND, "test needs forest on land")
+    h.ok(not Terrain:isValidUnitPosition(forest), "forest accepted")
+
+    -- The land cover mask does not block this cell, so only the surface type
+    -- rejects it
+    local water = { x = -287000, y = 642000 }
+    h.ok(not Terrain:isBlockedLandCover(water), "test needs water that the mask does not block")
+    h.ok(not Terrain:isValidUnitPosition(water), "water accepted")
 end)
 
 h.test("aerodrome spawn points respect region constraints", function()

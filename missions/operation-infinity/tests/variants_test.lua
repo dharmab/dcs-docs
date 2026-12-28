@@ -81,9 +81,17 @@ h.test("the carrier group and recovery tanker start in the scenario's operating 
     for _, start in ipairs({ "Krymsk", "Batumi" }) do
         local env = h.load({ start = start })
         local area = assert(CarrierOps.config.opArea)
+        for bearingDegrees = 0, 345, 15 do
+            for _, fraction in ipairs({ 0, 0.25, 0.5, 0.75, 1 }) do
+                local bearing = math.rad(bearingDegrees)
+                local distance = area.radius * fraction
+                local point = { x = area.x + distance * math.cos(bearing), y = area.y + distance * math.sin(bearing) }
+                local label = start .. ": " .. distance .. " m from the area center at " .. bearingDegrees .. " degrees"
+                h.eq(land.getSurfaceType(point), land.SurfaceType.WATER, label)
+            end
+        end
         local carrier = Spatial:toVec2(CarrierOps:getCarrierUnit():getPoint())
         h.ok(Spatial:getDistance2D(carrier, area) < area.radius, start .. ": carrier outside its area")
-        h.ok(env.logHasEvent("operating area validated", '"dryPoints":0'), start .. ": area is not open water")
         local tanker = env.groupsByName[CarrierOps.config.recoveryTanker.groupName].data
         -- The build moves both by the same distance
         h.near(tanker.x, area.x, 1, start .. ": recovery tanker x")

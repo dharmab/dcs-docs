@@ -408,36 +408,28 @@ h.test("a destroyed interceptor holds its slot until the delay ends", function()
     h.eq(groupActiveCount(g.name), nil, "slot held after the maximum delay")
 end)
 
-h.test("every intercept airfield ID is the airbase of the same name", function()
-    h.load()
-    for _, a in ipairs(AirIntercept.state.airfields) do
-        local airbase = airbaseByID(a.airdromeID)
-        h.ok(airbase, a.name .. " airdrome ID " .. a.airdromeID .. " is not an airbase")
-        h.eq(airbase:getName(), a.name, "airdrome ID " .. a.airdromeID)
-    end
-end)
-
 -- A route point off the airdrome makes DCS air-start the group
 h.test("interceptors start hot at the parking of their airfield", function()
-    for _, a in ipairs(AirIntercept.state.airfields) do
+    for _, name in ipairs(TEST_AIRFIELDS) do
         local env = setup()
-        env.addPlayer("Viper", a.position.x, a.position.y)
+        local airbase = Airbase.getByName(name)
+        local base = airbase:getPoint()
+        env.addPlayer("Viper", base.x, base.z)
         env.advance(AirIntercept.config.checkInterval)
 
         local groups = interceptorGroups(env)
-        h.eq(#groups, 1, a.name .. " interceptor groups")
+        h.eq(#groups, 1, name .. " interceptor groups")
         local takeoff = groups[1].data.route.points[1]
-        local base = airbaseByID(a.airdromeID):getPoint()
-        h.eq(takeoff.type, "TakeOffParkingHot", a.name .. " waypoint 1 type")
-        h.eq(takeoff.action, "From Parking Area Hot", a.name .. " waypoint 1 action")
-        h.eq(takeoff.airdromeId, a.airdromeID, a.name .. " waypoint 1 airdromeId")
-        h.eq(takeoff.x, base.x, a.name .. " waypoint 1 x")
-        h.eq(takeoff.y, base.z, a.name .. " waypoint 1 y")
+        h.eq(takeoff.type, "TakeOffParkingHot", name .. " waypoint 1 type")
+        h.eq(takeoff.action, "From Parking Area Hot", name .. " waypoint 1 action")
+        h.eq(takeoff.airdromeId, airbase:getID(), name .. " waypoint 1 airdromeId")
+        h.eq(takeoff.x, base.x, name .. " waypoint 1 x")
+        h.eq(takeoff.y, base.z, name .. " waypoint 1 y")
         for _, u in ipairs(groups[1].units) do
             h.eq(u.x, base.x, u.name .. " x")
             h.eq(u.z, base.z, u.name .. " y")
         end
-        h.ok(not env.logHasEvent("airfield not found"), a.name .. " was not found")
+        h.ok(not env.logHasEvent("airfield not found"), name .. " was not found")
     end
 end)
 
@@ -1258,8 +1250,20 @@ end
 
 h.test("most waves launch from the rear by default", function()
     h.load()
-    h.eq(AirIntercept.config.rearLaunchChance, 0.75)
-    h.eq(AirIntercept.config.minTakeoffSeparation, TAKEOFF_SEPARATION_METERS)
+    local defaultChance = AirIntercept.config.rearLaunchChance
+    local env = setup({ era = "PostColdWar" })
+    AirIntercept.config.rearLaunchChance = defaultChance
+    local intruders = intrudersOver(env, "Kutaisi")
+    local WAVES = 200
+    local rearWaves = 0
+    for _ = 1, WAVES do
+        local launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 1))
+        if launch.airfield.name ~= "Kutaisi" then
+            rearWaves = rearWaves + 1
+        end
+    end
+    h.ok(rearWaves > WAVES / 2, rearWaves .. " of " .. WAVES .. " waves launched from the rear")
+    h.ok(rearWaves < WAVES, "no wave launched from the front")
 end)
 
 -- The 2026-12-23 playtest: 45 nm away and inbound at 490 knots

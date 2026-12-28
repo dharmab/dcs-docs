@@ -128,9 +128,14 @@ h.test("escorts steer to their stations within their speed limits", function()
     end
 end)
 
-h.test("operating area is open water", function()
-    local env = h.load()
-    h.ok(env.logHasEvent("operating area validated", '"dryPoints":0'))
+h.test("operating area on land is logged", function()
+    local env = h.load({
+        surfaceAt = function()
+            return land.SurfaceType.LAND
+        end,
+    })
+    h.ok(env.logHasEvent("operating area edge not deep water"), "no warning")
+    h.ok(env.logHasEvent("operating area validated", '"dryPoints":16'), "wrong count of dry points")
 end)
 
 h.test("plane guard spawns with unlimited fuel and weapons hold", function()
