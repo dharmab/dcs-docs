@@ -49,7 +49,6 @@ jobs:
       # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary
       - name: Report coverage
         run: |
-          make coverage
           {
             echo "## Python Test Coverage"
             for report in coverage/*.md; do
@@ -57,5 +56,3 @@ jobs:
               cat "$report"
             done
           } >> "$GITHUB_STEP_SUMMARY"
-        env:
-          UV_LOCKED: "1"
