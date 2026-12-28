@@ -2,7 +2,7 @@
 name = "pack-mission"
 version = "0.1.0"
 description = "Pack an extracted DCS mission directory into a .miz file"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "MIT"
 dependencies = ["structlog>=26.1.0"]
 
@@ -34,10 +34,10 @@ source = ["pack_mission"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"

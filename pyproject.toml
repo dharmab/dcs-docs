@@ -3,7 +3,7 @@
 [project]
 name = "dcs-docs"
 version = "0.1.0"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "MIT"
 dependencies = []
 
@@ -32,10 +32,10 @@ mission-check = { path = "tools/mission-check", editable = true }
 
 [tool.ruff]
 line-length = 88
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"
