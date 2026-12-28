@@ -24,10 +24,13 @@ Each combination of a start and conditions is a separate mission file, named `Op
 | Vaziani | Southeast, around Tbilisi   | East to west            | None           |
 | Batumi  | South coast, up to Kobuleti | South to north and east | CVN-74 Stennis |
 
-| Conditions        | Start Time                                                   | Weather      |
-| ----------------- | ------------------------------------------------------------ | ------------ |
-| Day Partly Cloudy | 10:00                                                        | A few clouds |
-| Dawn Clear        | 30 minutes before sunrise, for about 45 minutes of low light | Clear skies  |
+| Conditions        | Season | Start Time                                                   | Weather                                              |
+| ----------------- | ------ | ------------------------------------------------------------ | ---------------------------------------------------- |
+| Day Partly Cloudy | Summer | 10:00                                                        | A few clouds                                         |
+| Dawn Clear        | Summer | 30 minutes before sunrise, for about 45 minutes of low light | Clear skies                                          |
+| Day Light Rain    | Summer | 10:00                                                        | Light rain from broken clouds with an 11,500 ft base |
+| Winter Clear      | Winter | 10:00                                                        | Clear skies                                          |
+| Winter Light Snow | Winter | 10:00                                                        | Light snow from broken clouds with a 9,800 ft base   |
 
 ## Available Aircraft
 

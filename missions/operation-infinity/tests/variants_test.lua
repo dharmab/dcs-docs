@@ -28,6 +28,34 @@ h.test("the Krymsk day variant is the source mission", function()
     end
 end)
 
+h.test("conditions set the date, temperature, and clouds", function()
+    for _, start in ipairs(h.starts) do
+        ---Load the mission of this start with other conditions.
+        ---@param label string Label of the conditions in variants.json
+        ---@return table mission
+        local function loadConditions(label)
+            local dir = h.variantDirs[start]:gsub("Day Partly Cloudy$", label)
+            return h.loadDataFile(dir .. "/mission", "mission")
+        end
+        local rain = loadConditions("Day Light Rain")
+        h.eq(rain.date.Month, 7)
+        h.ok(rain.weather.season.temperature > 0, start .. ": rain is above freezing")
+        h.eq(rain.weather.clouds.preset, "RainyPreset4")
+        h.eq(rain.weather.clouds.base, 3500)
+
+        local clear = loadConditions("Winter Clear")
+        h.eq(clear.date.Month, 1)
+        h.eq(clear.weather.clouds.preset, nil)
+        h.eq(clear.weather.clouds.iprecptns, 0)
+
+        local snow = loadConditions("Winter Light Snow")
+        h.eq(snow.date.Month, 1)
+        h.ok(snow.weather.season.temperature < 0, start .. ": snow is below freezing")
+        h.eq(snow.weather.clouds.preset, "RainyPreset4")
+        h.eq(snow.weather.clouds.base, 3000)
+    end
+end)
+
 h.test("the blue home airfield selects the scenario", function()
     for _, start in ipairs(h.starts) do
         h.load({ start = start })

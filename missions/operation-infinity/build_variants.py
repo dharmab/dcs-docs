@@ -20,7 +20,7 @@ variants change it:
   group moves to its carrier area, or is removed if the start has none. The
   scripts read the start from the coalition of the airfields (see
   Scenarios.lua).
-- Conditions set the start time and the clouds.
+- Conditions set the date, the start time, the temperature, and the clouds.
 """
 
 import argparse
@@ -78,7 +78,7 @@ class Start(TypedDict):
     airdromeId: int
     position: Position
     elevation: float  # meters
-    # Local time (UTC+4) of sunrise at the airfield on the mission date
+    # Local time (UTC+4) of sunrise at the airfield on the date in src
     sunrise: str
     # Sentence about spawn bases in the briefing
     spawnText: str
@@ -94,15 +94,39 @@ class Start(TypedDict):
     carrierArea: NotRequired[Position]
 
 
+class Date(TypedDict):
+    Month: int
+    Day: int
+
+
+class Clouds(TypedDict):
+    """Fields of the mission's weather.clouds table."""
+
+    # The rain presets rain above 0 degrees and snow below
+    preset: str
+    # Meters. Config/Effects/clouds.lua in the DCS install has the limits of each
+    # preset (presetAltMin and presetAltMax).
+    base: int
+    # 0 for none, 1 for rain, 3 for snow
+    iprecptns: int
+
+
 class Conditions(TypedDict):
-    """Set either startTime or minutesBeforeSunrise."""
+    """Set either startTime or minutesBeforeSunrise. Fields that are not set keep
+    the values in src."""
 
     # Time of day and weather, for the mission's name
     label: str
     startTime: NotRequired[str]
+    # Not with date, because the sunrise of a start is for the date in src
     minutesBeforeSunrise: NotRequired[int]
+    # The terrain has snow in winter
+    date: NotRequired[Date]
     weatherName: NotRequired[str]
+    temperature: NotRequired[int]  # degrees Celsius
+    # Set at most one of clearSkies and clouds
     clearSkies: NotRequired[bool]
+    clouds: NotRequired[Clouds]
 
 
 class Variants(TypedDict):
@@ -279,9 +303,13 @@ def apply_conditions(mission: LuaDict, start: Start, conditions: Conditions) -> 
     else:
         before_sunrise = conditions["minutesBeforeSunrise"] * 60
         mission["start_time"] = seconds(start["sunrise"]) - before_sunrise
+    mission["date"].update(conditions.get("date", {}))
     weather = mission["weather"]
     if "weatherName" in conditions:
         weather["name"] = conditions["weatherName"]
+    if "temperature" in conditions:
+        weather["season"]["temperature"] = conditions["temperature"]
+    weather["clouds"].update(conditions.get("clouds", {}))
     if conditions.get("clearSkies"):
         # Without a preset, DCS draws clouds of this density: none
         del weather["clouds"]["preset"]
