@@ -2,7 +2,7 @@
 name = "clsid-export"
 version = "0.1.0"
 description = "Generate CLSID lookup table from DCS Lua datamine"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "MIT"
 dependencies = ["luadata>=1.0.5", "structlog>=26.1.0"]
 
@@ -22,10 +22,10 @@ only-include = ["generate_clsid_lookup.py"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"

@@ -2,7 +2,7 @@
 name = "livery-export"
 version = "0.1.0"
 description = "Extract livery lists from DCS World installation"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "MIT"
 dependencies = ["structlog>=26.1.0"]
 
@@ -22,10 +22,10 @@ only-include = ["extract_liveries.py"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"

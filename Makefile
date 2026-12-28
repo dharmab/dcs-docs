@@ -4,8 +4,7 @@ MISSIONS := $(abspath $(wildcard missions/*/src))
 VARIANT_BUILDS := $(wildcard missions/*/build_variants.py)
 PY_TEST_TOOLS := $(patsubst %/tests,%,$(wildcard tools/*/tests))
 
-# scipy has no wheels for newer Pythons yet
-export UV_PYTHON := 3.14
+export UV_PYTHON := 3.15
 
 .DEFAULT_GOAL := help
 
