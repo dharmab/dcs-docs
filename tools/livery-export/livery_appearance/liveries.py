@@ -9,24 +9,6 @@ from dataclasses import dataclass, field
 
 from .install import TEXTURE_RANK, FileRef, Install, LiveryFiles, texture_stem
 
-_ENTRY = re.compile(
-    r"""\{\s*(["'])(?P<material>.*?)\1\s*,\s*(?P<slot>[\w.]+)\s*,"""
-    r"""\s*(["'])(?P<texture>.*?)\4\s*(?:,\s*(?P<shared>\w+))?\s*[,;]?\s*\}"""
-)
-_NAME = re.compile(r"""^\s*name\s*=\s*(["'])(.*?)\1""", re.MULTILINE | re.IGNORECASE)
-_COUNTRIES = re.compile(r"^\s*countries\s*=\s*\{(.*?)\}", re.MULTILINE | re.DOTALL)
-_DIFFUSE_SLOTS = {"0", "DIFFUSE"}
-# Materials and textures that are not body paint
-_NOT_BODY = re.compile(
-    r"glass|pilot|helmet|hgu|cockpit|cpt|wheel|tire|tyre|koles|track(?!er)|trak(?!t)"
-    r"|trck|trcs|gusen|gusli|drop_?tank|fuel_?tank|ptb|pylon|lau[-_]"
-    r"|missile(?! launcher)|agm[-_]?\d|bomb|number|bort(?!_body)|decal|(?<!red)flag"
-    r"|driver|gunner|crew|interior|engine|nozzle|chute|light|bano|mirror|prop(?!ject)"
-    r"|rotor|blade|damage|hole|ladder|(?<!t)rack|weapon|gear|shassi|stoika|seat|canopy"
-    r"|normal|_nrm|patch|numb|tex_?num|tail_?num|empty|soldier_face|rope|steklo",
-    re.IGNORECASE,
-)
-
 
 @dataclass(frozen=True)
 class TextureUse:
@@ -38,7 +20,7 @@ class TextureUse:
 
     @property
     def is_body(self) -> bool:
-        return not (_NOT_BODY.search(self.material) or _NOT_BODY.search(self.texture))
+        return is_body_texture(self.material) and is_body_texture(self.texture)
 
 
 @dataclass
@@ -67,7 +49,17 @@ class Livery:
 
 
 def is_body_texture(name: str) -> bool:
-    return not _NOT_BODY.search(name)
+    # Materials and textures that are not body paint
+    not_body = re.compile(
+        r"glass|pilot|helmet|hgu|cockpit|cpt|wheel|tire|tyre|koles|track(?!er)|trak(?!t)"
+        r"|trck|trcs|gusen|gusli|drop_?tank|fuel_?tank|ptb|pylon|lau[-_]"
+        r"|missile(?! launcher)|agm[-_]?\d|bomb|number|bort(?!_body)|decal|(?<!red)flag"
+        r"|driver|gunner|crew|interior|engine|nozzle|chute|light|bano|mirror|prop(?!ject)"
+        r"|rotor|blade|damage|hole|ladder|(?<!t)rack|weapon|gear|shassi|stoika|seat|canopy"
+        r"|normal|_nrm|patch|numb|tex_?num|tail_?num|empty|soldier_face|rope|steklo",
+        re.IGNORECASE,
+    )
+    return not not_body.search(name)
 
 
 def decode_text(data: bytes) -> str:
@@ -134,6 +126,17 @@ def _livery_path(livery: LiveryFiles) -> str:
 
 def parse_livery(files: LiveryFiles, index: TextureIndex) -> Livery | None:
     """Read a livery, or return None if it has no description."""
+    entry_pattern = re.compile(
+        r"""\{\s*(["'])(?P<material>.*?)\1\s*,\s*(?P<slot>[\w.]+)\s*,"""
+        r"""\s*(["'])(?P<texture>.*?)\4\s*(?:,\s*(?P<shared>\w+))?\s*[,;]?\s*\}"""
+    )
+    name_pattern = re.compile(
+        r"""^\s*name\s*=\s*(["'])(.*?)\1""", re.MULTILINE | re.IGNORECASE
+    )
+    countries_pattern = re.compile(
+        r"^\s*countries\s*=\s*\{(.*?)\}", re.MULTILINE | re.DOTALL
+    )
+    diffuse_slots = {"0", "DIFFUSE"}
     names = [name for name in files.files if name.endswith("description.lua")]
     if not names:
         return None
@@ -144,12 +147,12 @@ def parse_livery(files: LiveryFiles, index: TextureIndex) -> Livery | None:
     prefix = f"{subfolder}/" if subfolder else ""
 
     livery = Livery(files.folder, files.livery_id)
-    if match := _NAME.search(source):
+    if match := name_pattern.search(source):
         livery.display_name = match[2]
-    if match := _COUNTRIES.search(source):
+    if match := countries_pattern.search(source):
         livery.countries = re.findall(r"""["'](\w+)["']""", match[1])
-    for entry in _ENTRY.finditer(source):
-        if entry["slot"] in _DIFFUSE_SLOTS:
+    for entry in entry_pattern.finditer(source):
+        if entry["slot"] in diffuse_slots:
             texture = entry["texture"]
             shared = entry["shared"] == "true"
             file = index.find(files, prefix + texture, shared)

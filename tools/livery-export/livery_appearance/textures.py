@@ -20,23 +20,6 @@ from PIL import Image
 from .install import FileRef
 
 THUMBNAIL_SIZE = 128
-_BATCH = 24
-_CHUNK = 1 << 22
-_HEADER = 128
-_BLOCK_SIZES = {
-    b"DXT1": 8,
-    b"ATI1": 8,
-    b"BC4U": 8,
-    b"DXT3": 16,
-    b"DXT5": 16,
-    b"ATI2": 16,
-    b"BC5U": 16,
-}
-# DXGI format numbers of the block-compressed formats with 8 and 16 byte blocks
-_DXGI_SMALL_BLOCKS = {70, 71, 72, 79, 80, 81}
-_DXGI_BLOCKS = range(70, 100)
-_FOURCC_FLAG = 4
-_MIP_COUNT_FLAG = 0x20000
 
 
 @dataclass(frozen=True)
@@ -57,18 +40,31 @@ def _open_full(data: bytes) -> tuple[Image.Image, int]:
 
 
 def _block_size(header: bytes, extension: bytes) -> int | None:
+    block_sizes = {
+        b"DXT1": 8,
+        b"ATI1": 8,
+        b"BC4U": 8,
+        b"DXT3": 16,
+        b"DXT5": 16,
+        b"ATI2": 16,
+        b"BC5U": 16,
+    }
+    # DXGI format numbers of the block-compressed formats with 8 and 16 byte blocks
+    small_blocks = {70, 71, 72, 79, 80, 81}
+    blocks = range(70, 100)
     fourcc = header[84:88]
     if fourcc != b"DX10":
-        return _BLOCK_SIZES.get(fourcc)
+        return block_sizes.get(fourcc)
     dxgi = struct.unpack_from("<I", extension)[0]
-    if dxgi in _DXGI_SMALL_BLOCKS:
+    if dxgi in small_blocks:
         return 8
-    return 16 if dxgi in _DXGI_BLOCKS else None
+    return 16 if dxgi in blocks else None
 
 
 def _skip(stream: IO[bytes], count: int) -> None:
+    chunk_size = 1 << 22
     while count > 0:
-        chunk = stream.read(min(count, _CHUNK))
+        chunk = stream.read(min(count, chunk_size))
         if not chunk:
             raise EOFError("texture is truncated")
         count -= len(chunk)
@@ -79,14 +75,17 @@ def _small_dds(stream: IO[bytes]) -> tuple[bytes, int | None]:
 
     Returns the whole file and no count if its format is not known.
     """
-    header = stream.read(_HEADER)
+    header_size = 128
+    fourcc_flag = 4
+    mip_count_flag = 0x20000
+    header = stream.read(header_size)
     if header[:4] != b"DDS ":
         return header + stream.read(), None
     height, width = struct.unpack_from("<II", header, 12)
     mip_count = max(1, struct.unpack_from("<I", header, 28)[0])
     pixel_flags = struct.unpack_from("<I", header, 80)[0]
     bits = struct.unpack_from("<I", header, 88)[0]
-    compressed = bool(pixel_flags & _FOURCC_FLAG)
+    compressed = bool(pixel_flags & fourcc_flag)
     extension = stream.read(20) if compressed and header[84:88] == b"DX10" else b""
     block = _block_size(header, extension) if compressed else None
     if compressed and block is None:
@@ -111,7 +110,7 @@ def _small_dds(stream: IO[bytes]) -> tuple[bytes, int | None]:
 
     # Present the mip level as a texture of its own
     single = bytearray(header)
-    flags = struct.unpack_from("<I", header, 8)[0] & ~_MIP_COUNT_FLAG
+    flags = struct.unpack_from("<I", header, 8)[0] & ~mip_count_flag
     struct.pack_into("<III", single, 8, flags, height, width)
     struct.pack_into("<I", single, 28, 1)
     return bytes(single) + extension + stream.read(size(width, height)), area
@@ -153,13 +152,14 @@ def read_thumbnails(
     refs: Iterable[FileRef], workers: int
 ) -> tuple[dict[FileRef, Thumbnail], dict[FileRef, str]]:
     """Decode textures in parallel. Returns the thumbnails and the failures."""
+    batch_size = 24
     groups: dict[str | None, list[FileRef]] = defaultdict(list)
     for ref in sorted(set(refs), key=lambda r: (r.archive or "", r.path)):
         groups[ref.archive].append(ref)
     batches = [
-        group[i : i + _BATCH]
+        group[i : i + batch_size]
         for group in groups.values()
-        for i in range(0, len(group), _BATCH)
+        for i in range(0, len(group), batch_size)
     ]
     thumbnails: dict[FileRef, Thumbnail] = {}
     failures: dict[FileRef, str] = {}

@@ -8,9 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 DATAMINE_URL = "https://github.com/Quaggles/dcs-lua-datamine.git"
-_DOMAINS = {"Cars": "ground", "Ships": "sea", "Planes": "air", "Helicopters": "air"}
-_VISUAL = re.compile(r"^\tvisual = \{.*?^\t\}", re.MULTILINE | re.DOTALL)
-_VISUAL_SHAPE = re.compile(r'^\t\tshape = "([^"]*)"', re.MULTILINE)
 # Static objects that DCS lists as ground vehicles
 _STATIC_FOLDERS = {"boxcartrinity", "generator_5i57"}
 # Vehicle folders that no unit type in the datamine uses by name
@@ -71,8 +68,10 @@ def _field(source: str, name: str) -> str | None:
 
 
 def _shape(source: str) -> str | None:
-    visual = _VISUAL.search(source)
-    match = _VISUAL_SHAPE.search(visual[0]) if visual else None
+    visual_pattern = re.compile(r"^\tvisual = \{.*?^\t\}", re.MULTILINE | re.DOTALL)
+    shape_pattern = re.compile(r'^\t\tshape = "([^"]*)"', re.MULTILINE)
+    visual = visual_pattern.search(source)
+    match = shape_pattern.search(visual[0]) if visual else None
     if match:
         return match[1]
     return _field(source, "Shape") or _field(source, "ShapeName")
@@ -89,9 +88,10 @@ def match_folders(datamine: Path, folders: Iterable[str]) -> dict[str, FolderUni
     A unit uses the folder named by its `livery_entry`, its type, or its model shape.
     Folders missing from the result, such as cockpits, are not vehicles.
     """
+    domains = {"Cars": "ground", "Ships": "sea", "Planes": "air", "Helicopters": "air"}
     known = {folder.lower() for folder in folders} - _STATIC_FOLDERS
     matched: dict[str, FolderUnits] = {}
-    for group, domain in _DOMAINS.items():
+    for group, domain in domains.items():
         for path in sorted((datamine / "_G/db/Units" / group).rglob("*.lua")):
             source = path.read_text(encoding="utf-8", errors="replace")
             unit_type = _field(source, "type") or _field(source, "Name")

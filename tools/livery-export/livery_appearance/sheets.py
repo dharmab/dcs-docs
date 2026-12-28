@@ -10,21 +10,21 @@ from .dataset import Row, Subject
 _COLUMNS, _ROWS = 8, 6
 PER_SHEET = _COLUMNS * _ROWS
 _TILE_WIDTH, _TILE_HEIGHT = 200, 182
-_TEXTURE_SPOTS = ((0, 0, 128), (132, 0, 62), (132, 66, 62))
-_SWATCH = (0, 131, 194, 139)
-_LABEL_TOP = 141
-_LABEL_LENGTH = 34
 
 
 def _draw_tile(sheet: Image.Image, x: int, y: int, subject: Subject, row: Row) -> None:
+    texture_spots = ((0, 0, 128), (132, 0, 62), (132, 66, 62))
+    swatch = (0, 131, 194, 139)
+    label_top = 141
+    label_length = 34
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(11)
-    for (dx, dy, size), texture in zip(_TEXTURE_SPOTS, subject.textures, strict=False):
+    for (dx, dy, size), texture in zip(texture_spots, subject.textures, strict=False):
         image = Image.fromarray(texture.pixels)
         image.thumbnail((size, size))
         sheet.paste(image, (x + dx, y + dy))
     if subject.look:
-        left, top, right, bottom = _SWATCH
+        left, top, right, bottom = swatch
         box = (x + left, y + top, x + right, y + bottom)
         draw.rectangle(box, fill=subject.look.rgb)
     labels = (
@@ -33,8 +33,8 @@ def _draw_tile(sheet: Image.Image, x: int, y: int, subject: Subject, row: Row) -
         (f"{row.scheme} {row.tone}", "cyan"),
     )
     for i, (text, color) in enumerate(labels):
-        position = (x, y + _LABEL_TOP + i * 13)
-        draw.text(position, text[:_LABEL_LENGTH], fill=color, font=font)
+        position = (x, y + label_top + i * 13)
+        draw.text(position, text[:label_length], fill=color, font=font)
 
 
 def write_sheets(folder: Path, liveries: Sequence[tuple[Subject, Row]]) -> list[Path]:

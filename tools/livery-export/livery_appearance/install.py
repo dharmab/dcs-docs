@@ -12,7 +12,6 @@ from pathlib import Path
 
 # Lower rank wins when a texture exists in several formats
 TEXTURE_RANK = {".dds": 0, ".tga": 1, ".png": 2, ".bmp": 3, ".jpg": 4}
-THREADS = 8
 # Module folders that hold no liveries, textures, or models. Some are huge.
 SKIPPED_FOLDERS = {
     "bin",
@@ -183,12 +182,13 @@ def scan(dcs_root: Path) -> Install:
     The install is close to 1 TB, so this visits only the folders that can hold
     them instead of walking the whole tree.
     """
+    threads = 8
     modules = _module_folders(dcs_root)
     bazar = dcs_root / "Bazar"
     livery_roots = [bazar / "Liveries"]
     texture_folders = ("Textures", "World/textures", "TempTextures")
     texture_roots = [bazar / name for name in texture_folders]
-    with ThreadPoolExecutor(THREADS) as pool:
+    with ThreadPoolExecutor(threads) as pool:
         for liveries, textures in pool.map(_livery_and_texture_roots, modules):
             livery_roots += liveries
             texture_roots += textures
