@@ -49,7 +49,6 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 | Pattern    | Use for Tankers                                                                                     |
 | ---------- | --------------------------------------------------------------------------------------------------- |
 | Race-Track | Yes. Flies straight legs between two points. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
-| Anchored   | Never. The tanker can leave its track and altitude while refueling.                                 |
 | Circle     | Never. Receivers have to refuel in a constant turn.                                                 |
 
 ### Track Orientation
@@ -920,7 +919,7 @@ Before finalizing the tanker setup, verify:
 - [ ] TACAN channel is unique and doesn't conflict with other beacons
 - [ ] Radio frequency is set via `SetFrequency` action
 - [ ] `SetUnlimitedFuel` is enabled to prevent fuel depletion
-- [ ] Orbit pattern is `Race-Track`, never `Anchored` or `Circle`
+- [ ] Orbit pattern is `Race-Track`
 - [ ] Leg length is at least 30-50 nm (55-93 km)
 - [ ] Waypoint 2 is at the ARCP, where the hot leg ends
 - [ ] The Orbit task is assigned at waypoint 2, not waypoint 1

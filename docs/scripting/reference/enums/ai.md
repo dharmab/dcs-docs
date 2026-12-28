@@ -30,7 +30,7 @@ AI.Task.OrbitPattern = {
 }
 ```
 
-The "Anchored" pattern is also valid but is not included in this enum. Never use it for tankers. See [Orbit](../ai/tasks.md#orbit) for its parameters and the bug that affects tankers.
+The "Anchored" pattern is also valid but is not included in this enum. See [Orbit](../ai/tasks.md#orbit) for its parameters.
 
 ### AI.Task.WeaponExpend
 

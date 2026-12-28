@@ -172,7 +172,7 @@ local orbit = {
 - `pattern` values:
   - `"Circle"` orbits around `point`.
   - `"Race-Track"` flies back and forth between `point` and `point2`, turning at each end.
-  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint where the task is assigned, like a holding pattern. This pattern is buggy when a tanker is refueling aircraft.
+  - `"Anchored"` flies a fixed oval of set length and width behind the waypoint where the task is assigned, like a holding pattern. This pattern is [buggy when a tanker is refueling aircraft](../../../recipes/tanker-setup.md#orbit-pattern-selection).
 - `point` (Vec2): Center point for Circle, or first leg endpoint for Race-Track. If omitted, the aircraft uses the current waypoint. Ignored for Anchored.
 - `point2` (Vec2): Second point for Race-Track.
 - `speed` (number): Orbit speed in m/s. If omitted, about 1.5 times stall speed.
@@ -184,8 +184,6 @@ local orbit = {
   - `clockWise` (boolean): Turn right (clockwise) instead of left. Defaults to `false`.
 
 #### Anchored Pattern Geometry
-
-> ⚠️ Never use Anchored for a tanker. DCS has a bug where the tanker can leave its track and altitude while it refuels a player. Use Race-Track instead. See [Orbit Pattern Selection](../../../recipes/tanker-setup.md#orbit-pattern-selection).
 
 An Anchored orbit is an oval with two straight legs joined by 180° turns:
 
