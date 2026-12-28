@@ -315,9 +315,9 @@ UnitTemplates.Fighters = {
 }
 
 ---Woodland and green liveries of both sides' ground units by unit type. The
----mission is set in July, so most are summer liveries. A type that is not
----listed has no such livery in docs/data/liveries.csv, and keeps the paint of
----its model.
+---source mission is set in July, so most are summer liveries. The winter
+---variants use them too. A type that is not listed has no such livery in
+---docs/data/liveries.csv, and keeps the paint of its model.
 ---@type table<string, string>
 UnitTemplates.GroundLiveries = {
     ["T-55"] = "summer",

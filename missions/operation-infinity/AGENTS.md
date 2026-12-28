@@ -6,7 +6,7 @@ Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM coun
 
 `src` is one mission: the Krymsk start in daytime. `build_variants.py` builds it and every other combination of the starts and conditions in `variants.json`. `scripts/deploy_operation_infinity.py` installs all of them.
 
-- For new weather or a new time of day, add an entry to `conditions` in `variants.json`.
+- For new weather, a new season, or a new time of day, add an entry to `conditions` in `variants.json`. For rain or snow, keep the cloud base as high as is plausible, so that aircraft can still see targets.
 - What depends on the start (home airbase, regions, tanker tracks, carrier area) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
 - Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the aircraft to its airfield, the Patriot batteries to its `patriotSites` (or replaces them with NASAMS at its `nasamsSite`), and the carrier group to its `carrierArea`. Without a `carrierArea`, it removes the carrier group.
 - For a new start, add an entry to `starts` in `variants.json` and a scenario to `Scenarios.lua`. The tests read the starts from `variants.json`. The center of `opArea` in the scenario must be the same as `carrierArea`.
@@ -14,7 +14,7 @@ Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM coun
 - The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` or another airfield to `Harness.load` for its mission.
 - SRS presets are installed once for the server, so every variant has the same comm plan. The Vaziani missions keep the channels of the carrier and its tanker, which are not there.
 
-Not yet checked in a server test: everything in the Vaziani and Batumi missions, including the parking spots of the templates, which are Krymsk's numbers, and the light level of the dawn missions.
+Not yet checked in a server test: everything in the Vaziani and Batumi missions, including the parking spots of the templates, which are Krymsk's numbers, the light level of the dawn missions, and the visibility of targets in the rain and snow missions.
 
 ## Scripts
 

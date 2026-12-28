@@ -72,6 +72,43 @@
       "minutesBeforeSunrise": 30,
       "weatherName": "Clear dawn",
       "clearSkies": true
+    },
+    {
+      "label": "Day Light Rain",
+      "startTime": "10:00",
+      "weatherName": "Light rain",
+      "temperature": 16,
+      "clouds": {
+        "preset": "RainyPreset4",
+        "base": 3500,
+        "iprecptns": 1
+      }
+    },
+    {
+      "label": "Winter Clear",
+      "date": {
+        "Month": 1,
+        "Day": 15
+      },
+      "startTime": "10:00",
+      "weatherName": "Clear winter",
+      "temperature": -3,
+      "clearSkies": true
+    },
+    {
+      "label": "Winter Light Snow",
+      "date": {
+        "Month": 1,
+        "Day": 15
+      },
+      "startTime": "10:00",
+      "weatherName": "Light snow",
+      "temperature": -3,
+      "clouds": {
+        "preset": "RainyPreset4",
+        "base": 3000,
+        "iprecptns": 3
+      }
     }
   ]
 }
