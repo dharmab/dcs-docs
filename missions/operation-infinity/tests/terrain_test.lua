@@ -68,10 +68,15 @@ h.test("the closest road point is on a road", function()
     h.ok(distance < 2000, "nearest road to Senaki is " .. distance .. " m away")
 end)
 
+-- Globals that Scripts/MissionScripting.lua sets to nil
+-- (docs/scripting/simulator-scripting-engine.md). Not read from the harness,
+-- which could then leave one in without failing the test.
+local REMOVED_GLOBALS = { "io", "lfs", "os", "require", "loadlib", "package" }
+
 h.test("mission scripts run without the globals DCS removes", function()
     h.load()
     local scriptEnv = getfenv(OperationInfinity.selectDifficulty)
-    for _, name in ipairs(h.sanitizedGlobals) do
+    for _, name in ipairs(REMOVED_GLOBALS) do
         h.eq(scriptEnv[name], nil, name)
         h.eq(scriptEnv._G[name], nil, "_G." .. name)
     end

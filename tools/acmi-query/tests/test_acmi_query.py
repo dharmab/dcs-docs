@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import sqlite3
 import zipfile
 from contextlib import closing
@@ -12,7 +11,6 @@ import pytest
 
 import acmi_query
 from acmi_query import (
-    KT_PER_MPS,
     Recording,
     classify,
     clean,
@@ -86,7 +84,7 @@ def test_flight_columns_converts_units():
     assert flight_columns(raw) == {
         "f_aoa": 5.5,
         "f_fuel_kg": 1234,
-        "f_ias_kt": round(100 * KT_PER_MPS),
+        "f_ias_kt": 194,
     }
 
 
@@ -120,12 +118,13 @@ def test_zipped_recording_matches_text(query, zipped_acmi: Path):
 
 def test_cache_is_reused(acmi: Path, isolated_cache: Path):
     acmi_query.open_db(acmi).close()
-    caches = list((isolated_cache / "acmi-query").glob("*.db"))
-    assert len(caches) == 1
-    mtime = caches[0].stat().st_mtime_ns
-    acmi_query.open_db(acmi).close()
-    assert caches[0].stat().st_mtime_ns >= mtime
-    assert list((isolated_cache / "acmi-query").glob("*.db")) == caches
+    (cache,) = (isolated_cache / "acmi-query").glob("*.db")
+    # Rebuilding the index would restore the title from the recording.
+    with closing(sqlite3.connect(cache)) as db, db:
+        db.execute("UPDATE meta SET value = 'cached' WHERE key = 'Title'")
+    with closing(acmi_query.open_db(acmi)) as db:
+        title = db.execute("SELECT value FROM meta WHERE key = 'Title'").fetchone()[0]
+    assert title == "cached"
 
 
 def test_cache_rebuilt_when_schema_changes(acmi: Path, isolated_cache: Path):
@@ -209,13 +208,13 @@ def test_track(query):
     rows = query("track", "Viper 1-1", "--interval", "20")
     assert [r["t"] for r in rows] == [0.0, 20.0, 40.0, 60.0]
     first, second = rows[0], rows[1]
-    assert first["alt_ft"] == round(3000 * acmi_query.FT_PER_M)
-    assert first["agl_ft"] == round(2800 * acmi_query.FT_PER_M)
+    assert first["alt_ft"] == 9843  # 3000 m
+    assert first["agl_ft"] == 9186  # 2800 m
     assert first["hdg"] == 90
-    assert first["f_ias_kt"] == round(150 * KT_PER_MPS)
+    assert first["f_ias_kt"] == 292  # 150 m/s
     assert second["vs_fpm"] == 0
-    expected_kt = 0.1 / 60 * 111_320 * math.cos(math.radians(42.1)) * KT_PER_MPS
-    assert second["gs_kt"] == pytest.approx(expected_kt, abs=1)
+    # 0.1 degrees of longitude per minute at latitude 42.1 is 137.7 m/s.
+    assert second["gs_kt"] == pytest.approx(267.6, abs=1)
 
 
 def test_track_by_hex_id(query):

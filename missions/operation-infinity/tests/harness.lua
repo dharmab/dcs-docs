@@ -87,9 +87,9 @@ local terrain
 
 -- Globals that Scripts/MissionScripting.lua sets to nil before mission
 -- scripts run (docs/scripting/simulator-scripting-engine.md)
-Harness.sanitizedGlobals = { "io", "lfs", "os", "require", "loadlib", "package" }
+local sanitizedGlobals = { "io", "lfs", "os", "require", "loadlib", "package" }
 local sanitized = {}
-for _, name in ipairs(Harness.sanitizedGlobals) do
+for _, name in ipairs(sanitizedGlobals) do
     sanitized[name] = true
 end
 
