@@ -30,10 +30,5 @@ target-version = "py314"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
-[tool.pytest.ini_options]
-# Commands leave their database open until the process exits, which is fine
-# for a CLI but warns when tests call main() repeatedly in one process.
-filterwarnings = ["ignore:unclosed database:ResourceWarning"]
-
 [tool.ty.environment]
 python-version = "3.14"

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import gc
 import sqlite3
+import warnings
 import zipfile
 from contextlib import closing
 from pathlib import Path
@@ -295,6 +297,15 @@ def test_text_output(acmi: Path, monkeypatch, capsys):
     out = capsys.readouterr().out.splitlines()
     assert out[0].split()[:3] == ["group", "color", "units"]
     assert len(out) == 6
+
+
+def test_command_closes_database(query):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        query("summary")
+        # An unclosed connection warns when it is garbage collected.
+        gc.collect()
+    assert [str(w.message) for w in caught] == []
 
 
 def test_missing_file_exits(tmp_path: Path):

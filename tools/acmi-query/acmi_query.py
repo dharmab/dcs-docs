@@ -28,6 +28,7 @@ import time
 import zipfile
 from collections import defaultdict
 from collections.abc import Iterator
+from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -836,8 +837,7 @@ def cmd_index(args: argparse.Namespace) -> None:
     open_db(args.acmi, force=args.force).close()
 
 
-def cmd_summary(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_summary(args: argparse.Namespace, rec: Recording) -> None:
     db = rec.db
     info = {
         k: rec.meta.get(k)
@@ -878,8 +878,7 @@ def cmd_summary(args: argparse.Namespace) -> None:
     emit(rows, False)
 
 
-def cmd_objects(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_objects(args: argparse.Namespace, rec: Recording) -> None:
     where, params = object_filters(args, rec)
     if args.kind != "all":
         where += " AND kind = ?"
@@ -905,8 +904,7 @@ def cmd_objects(args: argparse.Namespace) -> None:
     emit(rows, args.json)
 
 
-def cmd_groups(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_groups(args: argparse.Namespace, rec: Recording) -> None:
     where, params = object_filters(args, rec)
     sql = (
         "SELECT grp, color, GROUP_CONCAT(DISTINCT name) AS types, COUNT(*) AS units,"
@@ -932,8 +930,7 @@ def cmd_groups(args: argparse.Namespace) -> None:
     emit(rows, args.json)
 
 
-def cmd_timeline(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_timeline(args: argparse.Namespace, rec: Recording) -> None:
     where, params = object_filters(args, rec)
     t0 = rec.parse_time(args.start)
     t1 = rec.parse_time(args.end)
@@ -980,8 +977,7 @@ def cmd_timeline(args: argparse.Namespace) -> None:
     emit(rows, args.json)
 
 
-def cmd_track(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_track(args: argparse.Namespace, rec: Recording) -> None:
     t0 = rec.parse_time(args.start)
     t1 = rec.parse_time(args.end)
     objs = rec.resolve(args.object, t0, t1, allow_many=args.all)
@@ -1035,8 +1031,7 @@ def flight_columns(raw: str | None) -> dict:
     return out
 
 
-def cmd_near(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_near(args: argparse.Namespace, rec: Recording) -> None:
     target = rec.resolve(
         args.object,
         rec.parse_time(args.start),
@@ -1190,8 +1185,7 @@ def nearest_units(
     return out
 
 
-def cmd_shots(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_shots(args: argparse.Namespace, rec: Recording) -> None:
     where, params = object_filters(args, rec)
     if args.launcher:
         ids = [o["rowid"] for o in rec.resolve_all(args.launcher)]
@@ -1245,8 +1239,7 @@ def cmd_shots(args: argparse.Namespace) -> None:
     emit(rows, args.json)
 
 
-def cmd_removals(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_removals(args: argparse.Namespace, rec: Recording) -> None:
     where, params = object_filters(args, rec)
     sql = (
         f"SELECT * FROM objects WHERE kind = 'unit' AND removed = 1 AND {where} "
@@ -1319,8 +1312,7 @@ def cmd_removals(args: argparse.Namespace) -> None:
     emit(rows, args.json)
 
 
-def cmd_guns(args: argparse.Namespace) -> None:
-    rec = Recording(open_db(args.acmi))
+def cmd_guns(args: argparse.Namespace, rec: Recording) -> None:
     where, params = object_filters(args, rec, prefix="l.")
     sql = (
         "SELECT l.rowid AS lrow, w.name AS shell, COUNT(*) AS n,"
@@ -1419,7 +1411,11 @@ def main() -> None:
 
     args = parser.parse_args()
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
-    args.func(args)
+    if args.command == "index":
+        cmd_index(args)
+        return
+    with closing(open_db(args.acmi)) as db:
+        args.func(args, Recording(db))
 
 
 if __name__ == "__main__":
