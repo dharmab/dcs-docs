@@ -9,7 +9,7 @@ export UV_PYTHON := 3.14
 
 .DEFAULT_GOAL := help
 
-.PHONY: help format check test coverage format-bun check-format-bun format-lua check-format-lua lint-lua test-lua test-python format-python check-format-python lint-python typecheck-python check-missions pack-missions check-comms
+.PHONY: help format check test format-bun check-format-bun format-lua check-format-lua lint-lua test-lua test-python format-python check-format-python lint-python typecheck-python check-missions pack-missions check-comms
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-22s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -45,15 +45,12 @@ lint-lua: ## Lint Lua (DCS API usage and naming style)
 test-lua: ## Run mission Lua tests
 	uv run python missions/operation-infinity/tests/run.py
 
-test-python: ## Run Python tool tests
-	set -e; for dir in $(PY_TEST_TOOLS); do uv run --directory $$dir pytest -q; done
-
 # Python only. Lua coverage tools use a debug hook on every line, which made
 # the mission tests about 17 times slower.
-coverage: ## Run Python tool tests and write coverage reports to coverage/
+test-python: ## Run Python tool tests and write coverage reports to coverage/
 	mkdir -p coverage
 	set -e; for dir in $(PY_TEST_TOOLS); do \
-		uv run --directory $$dir pytest -q --cov --cov-report=term --cov-report=markdown:$(CURDIR)/coverage/$$(basename $$dir).md; \
+		uv run --directory $$dir pytest -q --cov --cov-report=markdown:$(CURDIR)/coverage/$$(basename $$dir).md; \
 	done
 
 format-python: ## Format Python

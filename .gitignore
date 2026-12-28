@@ -51,6 +51,6 @@ dcs-lua-datamine/
 # Local scratch notes
 bug.md
 
-# Coverage reports (make coverage)
+# Coverage reports (make test-python)
 coverage/
 .coverage
