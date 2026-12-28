@@ -2,6 +2,7 @@
 local h = require("harness")
 
 local HZ_PER_MHZ = 1000000
+local MODULATION_AM = 0
 -- The last channel that every primary radio has
 local ATIS_CHANNEL = 18
 
@@ -27,13 +28,14 @@ end)
 h.test("a failed ATIS broadcast does not stop the next one", function()
     local env = h.load()
     local transmit = trigger.action.radioTransmission
-    trigger.action.radioTransmission = function()
+    -- rawset keeps the type checker from reporting a duplicate field
+    rawset(trigger.action, "radioTransmission", function()
         error("no radio")
-    end
+    end)
     env.advance(ATIS.config.interval)
     h.ok(env.logHasEvent("loop failed", "no radio"))
     h.eq(#env.transmissions, 0)
-    trigger.action.radioTransmission = transmit
+    rawset(trigger.action, "radioTransmission", transmit)
     env.advance(ATIS.config.interval)
     h.eq(#env.transmissions, 1)
 end)
@@ -42,7 +44,7 @@ h.test("the ATIS is on its preset in every aircraft", function()
     local env = h.load()
     env.advance(ATIS.config.interval)
     local transmission = env.transmissions[1]
-    h.eq(transmission.modulation, radio.modulation.AM)
+    h.eq(transmission.modulation, MODULATION_AM)
     local templates = 0
     for _, group in ipairs(env.groups) do
         local radios = group.data.units[1].Radio

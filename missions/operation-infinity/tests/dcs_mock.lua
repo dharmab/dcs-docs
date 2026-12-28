@@ -985,7 +985,6 @@ function Mock.install(options)
             env.drawings[#env.drawings + 1] = { kind = kind, args = { ... } }
         end
     end
-    namespace(env, "radio", { modulation = { AM = 0, FM = 1 } })
     namespace(env, "trigger", {
         action = {
             outText = message,

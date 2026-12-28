@@ -37,6 +37,8 @@ ATIS.config = {
 }
 
 local HZ_PER_MHZ = 1000000
+-- The modulation parameter of trigger.action.radioTransmission
+local MODULATION_AM = 0
 
 local log = Logging:create("ATIS")
 
@@ -47,7 +49,7 @@ function ATIS:broadcast(position)
     trigger.action.radioTransmission(
         cfg.recording,
         position,
-        radio.modulation.AM,
+        MODULATION_AM,
         false,
         cfg.frequencyMHz * HZ_PER_MHZ,
         cfg.power,
