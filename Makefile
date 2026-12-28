@@ -33,15 +33,12 @@ format-lua: ## Format Lua
 check-format-lua: ## Check Lua formatting
 	uv run --directory tools/lua-format lua-format --check --root $(CURDIR) $(abspath $(LUA_FILES))
 
-# Checks DCS API calls against the stubs in lua-types/, and naming style
-# against nameStyle.config in each .luarc.json
-# Each mission is its own workspace (missions/*/.luarc.json), since missions
-# copy shared scripts that would collide as globals. lua-types/ is checked with
-# the root .luarc.json, which editors use when they open the repo root.
-# With two threads, lua-language-server prints problems but no progress
-# bar, which fills CI logs. --quiet would hide the problems too, and with three
-# or more threads it prints some problems twice.
-lint-lua: ## Lint Lua
+# Each mission is its own workspace, since missions copy shared scripts that
+# would collide as globals. lua-types/ uses the root .luarc.json, which editors
+# use when they open the repo root.
+# Two threads turn off the progress bar, which floods CI logs. --quiet also
+# hides problems, and three or more threads print some problems twice.
+lint-lua: ## Lint Lua (DCS API usage and naming style)
 	set -e; for dir in $(wildcard missions/*/.luarc.json); do lua-language-server --check $$(dirname $$dir) --checklevel=Hint --num_threads=2; done
 	lua-language-server --check lua-types --configpath=$(CURDIR)/.luarc.json --checklevel=Hint --num_threads=2
 
