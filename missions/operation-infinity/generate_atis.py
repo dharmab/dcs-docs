@@ -47,53 +47,8 @@ from build_variants import (
     read_table,
 )
 
-ATIS_SCRIPT = SOURCE_DIR / "l10n" / "DEFAULT" / "ATIS.lua"
-
 VOICE = "Microsoft Zira Desktop"
 SPEECH_RATE = 1  # -10 to 10, where 0 is the voice's normal speed
-# Reads speech.txt and writes speech.wav in the working directory
-SPEECH_SCRIPT = f"""
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Speech
-$synthesizer = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$synthesizer.SelectVoice('{VOICE}')
-$synthesizer.Rate = {SPEECH_RATE}
-$synthesizer.SetOutputToWaveFile("$pwd\\speech.wav")
-$synthesizer.Speak([IO.File]::ReadAllText("$pwd\\speech.txt"))
-$synthesizer.Dispose()
-"""
-LOUDNESS_LUFS = -16
-VORBIS_QUALITY = 3
-# Silence between the end of a recording and its next broadcast
-MIN_PAUSE_SECONDS = 2.0
-
-FEET_PER_METER = 1 / 0.3048
-KNOTS_PER_METER_PER_SECOND = 3600 / 1852
-INHG_PER_MMHG = 1 / 25.4
-HPA_PER_MMHG = 1013.25 / 760
-LAPSE_CELSIUS_PER_METER = 0.0065
-DEW_POINT_LAPSE_CELSIUS_PER_METER = 0.0018
-CAUCASUS_UTC_OFFSET_HOURS = 4
-SECONDS_PER_DAY = 86400
-# ATIS gives a longer visibility as "or more"
-MAX_VISIBILITY_KILOMETERS = 10
-
-LETTERS = ("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel")
-DIGITS = (
-    "zero",
-    "one",
-    "two",
-    "three",
-    "four",
-    "five",
-    "six",
-    "seven",
-    "eight",
-    "niner",
-)
-# Coverage of the lowest layer of each cloud preset the variants use
-CLOUD_COVERAGE = {"Preset1": "few", "RainyPreset4": "broken"}
-PRECIPITATION = {0: None, 1: "Light rain", 3: "Light snow"}
 # Spellings that make the voice say a word correctly
 PRONUNCIATIONS = {
     "Krymsk": "Krimsk",
@@ -124,7 +79,19 @@ class Recording:
 
 def spell(digits: str) -> str:
     """The digits read one at a time, such as "two two zero"."""
-    return " ".join(DIGITS[int(digit)] for digit in digits)
+    words = [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "niner",
+    ]
+    return " ".join(words[int(digit)] for digit in digits)
 
 
 def spell_altitude(feet: int) -> str:
@@ -140,7 +107,7 @@ def spell_altitude(feet: int) -> str:
 
 def wind_text(weather: LuaDict, start: Start) -> str:
     ground = weather["wind"]["atGround"]
-    knots = round(ground["speed"] * KNOTS_PER_METER_PER_SECOND)
+    knots = round(ground["speed"] * 3600 / 1852)
     if knots == 0:
         return "Surface wind calm"
     # The mission file has the direction the wind blows toward
@@ -154,9 +121,8 @@ def visibility_text(weather: LuaDict) -> str:
     if weather["enable_fog"] or weather["enable_dust"]:
         raise ValueError("fog and dust are not supported")
     kilometers = weather["visibility"]["distance"] // 1000
-    if kilometers >= MAX_VISIBILITY_KILOMETERS:
-        maximum = spell(str(MAX_VISIBILITY_KILOMETERS))
-        return f"Visibility {maximum} kilometers or more"
+    if kilometers >= 10:
+        return f"Visibility {spell('10')} kilometers or more"
     return f"Visibility {spell(str(kilometers))} kilometers"
 
 
@@ -165,13 +131,15 @@ def weather_text(weather: LuaDict, start: Start) -> str:
     clouds = weather["clouds"]
     if "preset" not in clouds:
         return "Sky clear"
+    # Coverage of the lowest layer of each preset the variants use
+    coverage = {"Preset1": "few", "RainyPreset4": "broken"}[clouds["preset"]]
+    precipitation = {0: None, 1: "Light rain", 3: "Light snow"}[clouds["iprecptns"]]
     # The base is above sea level, but ATIS gives heights above the airfield
-    feet = (clouds["base"] - start["elevation"]) * FEET_PER_METER
+    feet = (clouds["base"] - start["elevation"]) / 0.3048
     # ICAO rounds down, in larger steps above 10,000 ft
     step = 100 if feet < 10000 else 1000
     altitude = spell_altitude(int(feet // step) * step)
-    text = f"Clouds {CLOUD_COVERAGE[clouds['preset']]}, {altitude} feet"
-    precipitation = PRECIPITATION[clouds["iprecptns"]]
+    text = f"Clouds {coverage}, {altitude} feet"
     return f"{precipitation}. {text}" if precipitation else text
 
 
@@ -182,10 +150,11 @@ def spell_temperature(celsius: float) -> str:
 
 
 def temperature_text(weather: LuaDict, start: Start, conditions: Conditions) -> str:
-    # Both are at sea level in their files
-    elevation = start["elevation"]
-    temperature = weather["season"]["temperature"] - elevation * LAPSE_CELSIUS_PER_METER
-    dew_point = conditions["dewPoint"] - elevation * DEW_POINT_LAPSE_CELSIUS_PER_METER
+    # Both are at sea level in their files. The temperature falls by 6.5 degrees
+    # per 1,000 m, and the dew point by 1.8.
+    kilometers = start["elevation"] / 1000
+    temperature = weather["season"]["temperature"] - 6.5 * kilometers
+    dew_point = conditions["dewPoint"] - 1.8 * kilometers
     if dew_point > temperature:
         raise ValueError(f"{conditions['label']}: dew point is above the temperature")
     return (
@@ -211,12 +180,12 @@ def atis_text(
     mission: LuaDict, start: Start, conditions: Conditions, letter: str
 ) -> str:
     weather = mission["weather"]
-    # The mission's start time, in UTC
-    utc = mission["start_time"] - CAUCASUS_UTC_OFFSET_HOURS * 3600
-    minutes = utc % SECONDS_PER_DAY // 60
-    clock = f"{minutes // 60:02}{minutes % 60:02}"
-    altimeter = f"{round(weather['qnh'] * INHG_PER_MMHG * 100):04}"
-    qnh = f"{round(weather['qnh'] * HPA_PER_MMHG):04}"
+    # The mission's start time, in UTC. The Caucasus map is at UTC+4.
+    minutes = mission["start_time"] // 60
+    clock = f"{(minutes // 60 - 4) % 24:02}{minutes % 60:02}"
+    # The mission file has the pressure in mmHg
+    altimeter = f"{round(weather['qnh'] / 25.4 * 100):04}"
+    qnh = f"{round(weather['qnh'] * 1013.25 / 760):04}"
     # The order and units of an international (ICAO) ATIS, with the altimeter setting
     # in inches of mercury for aircraft that need it
     sentences = (
@@ -238,9 +207,10 @@ def recordings() -> list[Recording]:
     """The recording of every variant. The first is the recording of src."""
     variants = load_variants()
     source = read_table(SOURCE_DIR / "mission")
+    letters = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
     result = []
     for start in variants["starts"]:
-        for letter, conditions in zip(LETTERS, variants["conditions"], strict=False):
+        for letter, conditions in zip(letters, variants["conditions"], strict=False):
             mission = copy.deepcopy(source)
             apply_conditions(mission, start, conditions)
             text = atis_text(mission, start, conditions, letter)
@@ -250,10 +220,11 @@ def recordings() -> list[Recording]:
 
 def broadcast_interval() -> float:
     """Seconds between broadcasts, from ATIS.lua."""
-    script = ATIS_SCRIPT.read_text(encoding="utf-8")
+    path = SOURCE_DIR / "l10n" / "DEFAULT" / "ATIS.lua"
+    script = path.read_text(encoding="utf-8")
     match = re.search(r"interval = ([\d.]+)", script)
     if match is None:
-        raise ValueError(f"no interval in {ATIS_SCRIPT}")
+        raise ValueError(f"no interval in {path}")
     return float(match.group(1))
 
 
@@ -269,24 +240,39 @@ def duration(path: Path) -> float:
     return samples / sample_rate
 
 
-def record(recording: Recording) -> None:
-    speech = recording.text
+def synthesize(text: str, directory: str) -> None:
+    """Write speech.wav, with the text read by the voice, into the directory."""
+    speech = text
     for word, pronunciation in PRONUNCIATIONS.items():
         speech = speech.replace(word, pronunciation)
+    Path(directory, "speech.txt").write_text(speech, encoding="utf-8")
+    script = f"""
+        $ErrorActionPreference = 'Stop'
+        Add-Type -AssemblyName System.Speech
+        $synthesizer = New-Object System.Speech.Synthesis.SpeechSynthesizer
+        $synthesizer.SelectVoice('{VOICE}')
+        $synthesizer.Rate = {SPEECH_RATE}
+        $synthesizer.SetOutputToWaveFile("$pwd\\speech.wav")
+        $synthesizer.Speak([IO.File]::ReadAllText("$pwd\\speech.txt"))
+        $synthesizer.Dispose()
+    """
+    # Windows PowerShell, because PowerShell 7 does not include System.Speech
+    subprocess.run(
+        ["powershell.exe", "-NoProfile", "-Command", script],
+        cwd=directory,
+        check=True,
+    )
+
+
+def record(recording: Recording) -> None:
     with tempfile.TemporaryDirectory() as directory:
-        Path(directory, "speech.txt").write_text(speech, encoding="utf-8")
-        # Windows PowerShell, because PowerShell 7 does not include System.Speech
-        subprocess.run(
-            ["powershell.exe", "-NoProfile", "-Command", SPEECH_SCRIPT],
-            cwd=directory,
-            check=True,
-        )
+        synthesize(recording.text, directory)
         subprocess.run(
             [
                 *("ffmpeg", "-hide_banner", "-loglevel", "error", "-y"),
                 *("-i", "speech.wav"),
-                *("-af", f"loudnorm=I={LOUDNESS_LUFS},aresample=22050"),
-                *("-ac", "1", "-c:a", "libvorbis", "-q:a", str(VORBIS_QUALITY)),
+                *("-af", "loudnorm=I=-16,aresample=22050"),
+                *("-ac", "1", "-c:a", "libvorbis", "-q:a", "3"),
                 # Without these, each run writes a different file
                 *("-fflags", "+bitexact", "-flags:a", "+bitexact"),
                 "speech.ogg",
@@ -314,7 +300,8 @@ def problems(expected: list[Recording]) -> list[str]:
         or source_copy.read_bytes() != expected[0].path.read_bytes()
     ):
         result.append(f"stale: src/{ATIS_RECORDING.as_posix()}")
-    longest = broadcast_interval() - MIN_PAUSE_SECONDS
+    # Leave a pause of at least 2 seconds between broadcasts
+    longest = broadcast_interval() - 2
     for recording in expected:
         seconds = duration(recording.path)
         if seconds > longest:
