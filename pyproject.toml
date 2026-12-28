@@ -10,6 +10,7 @@ dependencies = []
 [dependency-groups]
 dev = [
   "humanize>=4.17.0",
+  "lupa>=2.9",
   "matplotlib>=3.11.2",
   "mission-check",
   "numpy",
@@ -20,6 +21,7 @@ dev = [
   "ruff",
   "structlog>=26.1.0",
   "ty>=1.0.0",
+  "types-lupa>=2.9.0.20261220",
 ]
 
 [tool.uv]

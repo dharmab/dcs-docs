@@ -51,7 +51,7 @@ The carrier group, its escorts, and the support aircraft keep their Mission Edit
 
 ## Tests
 
-`tests/` runs the scripts offline under LuaJIT (Lua 5.1, like DCS): `make test-lua` from the repository root, or `luajit tests/run.lua tests/*_test.lua` from this directory. `generation_test.lua` runs seeds 1-3 for every start, region, and playtime on the difficulty and era pairs in `SETTINGS`. Set `GENERATION_SEEDS=N` to run seeds 1-N.
+`tests/` runs the scripts offline on Lua 5.1, like DCS: `make test-lua` from the repository root, or `uv run python tests/run.py` from this directory. To run some of the tests, pass their files: `uv run python tests/run.py tests/iads_test.lua`. `generation_test.lua` runs seeds 1-3 for every start, region, and playtime on the difficulty and era pairs in `SETTINGS`. Set `GENERATION_SEEDS=N` to run seeds 1-N.
 
 Scripts run without `io`, `lfs`, `os`, `require`, `loadlib`, and `package`, as in DCS. Test code reads script globals through `_G`.
 

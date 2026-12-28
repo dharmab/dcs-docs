@@ -38,17 +38,12 @@ jobs:
           tar -xzf /tmp/luals.tar.gz -C "$HOME/.local/luals"
           ln -s "$HOME/.local/luals/bin/lua-language-server" "$HOME/.local/bin/lua-language-server"
 
-      - name: Install Lua 5.1
-        run: sudo apt-get update && sudo apt-get install -y lua5.1
-
       - run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - run: make check
         env:
           # Fail instead of re-resolving if a uv.lock is out of date
           UV_LOCKED: "1"
-          # Run the Lua tests on stock Lua 5.1, which DCS uses, instead of LuaJIT
-          LUA: lua5.1
 
       # Shows the reports on the run's summary page
       # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary

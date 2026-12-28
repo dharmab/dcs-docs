@@ -42,28 +42,18 @@ local VARIANT_NAMES = {
 Harness.starts = { "Krymsk", "Vaziani", "Batumi" }
 
 local variantsDir = testsDir .. "/../build/variants"
-local variantsBuilt = false
 
----Get the mission directory of a start, as build_variants.py builds it. The
----variants are built once per test run. The start's scripts are the same files
+---Names of the Lua files in `Harness.scriptsDir`, sorted. run.py sets this,
+---because Lua cannot list a directory.
+---@type string[]
+Harness.scriptFiles = {}
+
+---Get the mission directory of a start, as build_variants.py builds it. run.py
+---builds the variants before the tests. The start's scripts are the same files
 ---as in `Harness.scriptsDir`.
 ---@param start string Key in VARIANT_NAMES
 ---@return string dir
 function Harness.variantDir(start)
-    if not variantsBuilt then
-        -- The script and output paths are relative to tools/mission-check
-        local command = string.format(
-            'uv run --directory "%s/../../../tools/mission-check" python "%s" "%s"',
-            testsDir,
-            "../../missions/operation-infinity/build_variants.py",
-            "../../missions/operation-infinity/build/variants"
-        )
-        local pipe = assert(io.popen(command))
-        local output = pipe:read("*a")
-        pipe:close()
-        assert(output:find(VARIANT_NAMES[start], 1, true), "build_variants.py failed: " .. command)
-        variantsBuilt = true
-    end
     return variantsDir .. "/" .. VARIANT_NAMES[start]
 end
 
