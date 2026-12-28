@@ -436,7 +436,7 @@ h.test("every region has a support racetrack", function()
     end
 end)
 
-h.test("support tracks are anchored with the ARCP at the end of the hot leg", function()
+h.test("support tracks run along the hot leg and end at the ARCP", function()
     h.load()
     local cfg = OperationInfinity.config
     for key in pairs(cfg.supportRacetracks) do
@@ -451,10 +451,10 @@ h.test("support tracks are anchored with the ARCP at the end of the hot leg", fu
             h.near(ahead, track.legLength / 2, 1, key .. " ARCP not at the end of the hot leg")
             h.near(right, (i - 1) * cfg.supportTrackSpacing, 1, key .. " track " .. i .. " spacing")
             h.eq(orbit.hotLegDir, heading)
+            local legStart = Spatial:offsetPoint(orbit.arcp, heading, -track.legLength, 0)
+            h.near(orbit.legStart.x, legStart.x, 1, key .. " leg start x")
+            h.near(orbit.legStart.y, legStart.y, 1, key .. " leg start y")
         end
-        -- Texaco (280 KIAS, 20,000 ft, ~197 m/s TAS) at a 20 degree bank turns in ~21.7 km
-        h.eq(cfg.supportAircraft[2].name, "Texaco")
-        h.near(OperationInfinity:getSupportOrbit(key, 2).width, 21700, 300, key .. " Texaco track width")
     end
     -- Mozdok's track runs along the Krymsk-Mozdok axis, not across it
     h.near(cfg.supportRacetracks.northeast.hotLegHeading, math.pi / 2, 1e-9, "Mozdok track not east-west")
@@ -466,7 +466,7 @@ h.test("support asset text briefs the tanker ARCPs once a region is selected", f
     OperationInfinity.state.battlefield.regionKey = "northeast"
     local text = OperationInfinity:getSupportAssetText()
     h.ok(text:find("Texaco %(boom%).-ARCP %d%d%d/%d+ Krymsk"), "no Texaco ARCP in:\n" .. text)
-    h.ok(text:find("hot leg 090T ends at the ARCP, left turns"), "no track line in:\n" .. text)
+    h.ok(text:find("hot leg 090T ends at the ARCP, %d+ nm legs"), "no track line in:\n" .. text)
 end)
 
 -- Senaki from docs/data/terrains/Caucasus/places.csv: 42.285411 N,

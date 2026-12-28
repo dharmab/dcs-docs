@@ -35,13 +35,12 @@ OperationInfinity = {}
 ---@field iasKnots number
 ---@field tankerType? string
 
----Anchored orbit geometry for a support aircraft.
+---Race-Track orbit geometry for a support aircraft.
 ---@class SupportOrbit
 ---@field arcp Vec2 Forward end of the hot leg
+---@field legStart Vec2 Rear end of the hot leg
 ---@field hotLegDir number Radians
 ---@field legLength number Meters
----@field width number Meters
----@field clockWise boolean
 
 ---Center of a target placed by BattlefieldGeneration.
 ---@class PlacedTarget: Vec2
@@ -316,11 +315,11 @@ OperationInfinity.config = {
     -- Player and support aircraft airbase name. Position is read into state.homeAirbase at init.
     homeAirbase = "Krymsk",
 
-    -- Support aircraft tracks by region. Each is an Anchored orbit: `offset`
+    -- Support aircraft tracks by region. Each is a Race-Track orbit: `offset`
     -- (from Krymsk) is the middle of the hot leg, flown on `hotLegHeading`
     -- (radians true) into the ARCP at its far end. The hot legs point toward
     -- the target area so receivers come off the tanker heading for the fight.
-    -- See docs/scripting/reference/ai/tasks.md#anchored-pattern-geometry.
+    -- DCS picks the turn direction and width of a Race-Track orbit.
     supportRacetracks = {
         -- Maykop: 15 nm south of Krymsk
         northwest = {
@@ -354,16 +353,9 @@ OperationInfinity.config = {
         },
     },
 
-    -- Bank angle of the turns at each end of a support track. Each track's
-    -- width is the turn diameter at this bank and the aircraft's orbit TAS
-    -- (about 12 nm for Texaco), so receivers can stay connected through the
-    -- turns.
-    supportTrackBank = math.rad(20),
     -- Each support aircraft's track is shifted this far right of the previous
     -- one; altitude blocks keep them apart where the ovals overlap
     supportTrackSpacing = 5000,
-    -- Turn direction of every support track (false = left turns)
-    supportTrackClockwise = false,
 
     -- Support aircraft group names, orbit altitudes (feet MSL) and target
     -- indicated airspeeds (knots). The Orbit task takes TAS in m/s, which is
@@ -1335,9 +1327,8 @@ function OperationInfinity:getSupportAssetText()
     if regionKey then
         local orbit = self:getSupportOrbit(regionKey, 1)
         lines[#lines + 1] = string.format(
-            "  Tanker tracks: hot leg %03dT ends at the ARCP, %s turns, %d nm legs",
+            "  Tanker tracks: hot leg %03dT ends at the ARCP, %d nm legs",
             Measure.toHeadingDegrees(orbit.hotLegDir),
-            orbit.clockWise and "right" or "left",
             Measure.toNauticalMiles(orbit.legLength)
         )
     end
@@ -1506,9 +1497,8 @@ local function supportOrbitAltitudeAndSpeed(aircraft)
     return altitude, indicatedToTrueAirspeed(aircraft.iasKnots * Measure.knot, altitude)
 end
 
----Get the Anchored orbit geometry for a support aircraft. Each aircraft's hot
----leg is shifted right of the previous one by `config.supportTrackSpacing`,
----and its width is its turn diameter at `config.supportTrackBank`.
+---Get the Race-Track orbit geometry for a support aircraft. Each aircraft's
+---hot leg is shifted right of the previous one by `config.supportTrackSpacing`.
 ---@param regionKey string
 ---@param index integer Index in `config.supportAircraft`
 ---@return SupportOrbit
@@ -1517,13 +1507,11 @@ function OperationInfinity:getSupportOrbit(regionKey, index)
     local heading = track.hotLegHeading
     local right = (index - 1) * self.config.supportTrackSpacing
     local forward = track.legLength / 2
-    local _, speed = supportOrbitAltitudeAndSpeed(self.config.supportAircraft[index])
     return {
         arcp = Spatial:offsetPoint(track, heading, forward, right),
+        legStart = Spatial:offsetPoint(track, heading, -forward, right),
         hotLegDir = heading,
         legLength = track.legLength,
-        width = Spatial:turnDiameter(speed, self.config.supportTrackBank),
-        clockWise = self.config.supportTrackClockwise,
     }
 end
 
@@ -1559,16 +1547,14 @@ function OperationInfinity:activateSupportAircraft(regionKey)
 
         local orbitAltitude, orbitSpeed = supportOrbitAltitudeAndSpeed(aircraft)
 
-        -- Schedule the orbit to be set once the aircraft is airborne
+        -- Not an Anchored orbit: in DCS 2.9.34 Arco left an Anchored orbit while
+        -- refueling a player, circling and climbing from 18,000 to 26,800 ft
         local orbitTask = {
             id = "Orbit",
             params = {
-                pattern = "Anchored",
+                pattern = "Race-Track",
                 point = orbit.arcp,
-                hotLegDir = orbit.hotLegDir,
-                legLength = orbit.legLength,
-                width = orbit.width,
-                clockWise = orbit.clockWise,
+                point2 = orbit.legStart,
                 altitude = orbitAltitude,
                 speed = orbitSpeed,
             },
@@ -1618,9 +1604,7 @@ function OperationInfinity:activateSupportAircraft(regionKey)
                                             params = { tasks = { { id = roleTaskID, params = {} } } },
                                         },
                                     },
-                                    -- DCS anchors an Anchored orbit at the waypoint where
-                                    -- the task is assigned and ignores the Orbit's
-                                    -- `point`, so this waypoint must be at the ARCP
+                                    -- The orbit starts at the ARCP
                                     {
                                         x = orbit.arcp.x,
                                         y = orbit.arcp.y,
@@ -1663,7 +1647,6 @@ function OperationInfinity:activateSupportAircraft(regionKey)
             tasKnots = Measure.toKnots(orbitSpeed),
             arcp = Logging.position(orbit.arcp),
             legNauticalMiles = Measure.toNauticalMiles(orbit.legLength),
-            widthNauticalMiles = Measure.toNauticalMiles(orbit.width),
         })
     end
 end

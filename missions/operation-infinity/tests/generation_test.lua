@@ -627,8 +627,8 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
         h.eq(#points, 2, aircraft.name .. " waypoints")
         h.eq(#points[1].task.params.tasks, 1, aircraft.name .. " tasks in transit")
         h.eq(points[1].task.params.tasks[1].id, roleTaskID, aircraft.name .. " role task in transit")
-        -- DCS anchors the orbit at the waypoint, not at the Orbit's point
-        local arcp = OperationInfinity:getSupportOrbit("northeast", i).arcp
+        local orbit = OperationInfinity:getSupportOrbit("northeast", i)
+        local arcp = orbit.arcp
         h.near(points[2].x, arcp.x, 1, aircraft.name .. " orbit waypoint x")
         h.near(points[2].y, arcp.y, 1, aircraft.name .. " orbit waypoint y")
         local tasks = points[2].task.params.tasks
@@ -640,6 +640,10 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
         end
         local task = tasks[2]
         h.ok(task and task.id == "Orbit", aircraft.name .. " has no orbit task")
+        -- Arco left its track while refueling a player from an Anchored orbit
+        h.eq(task.params.pattern, "Race-Track", aircraft.name .. " orbit pattern")
+        h.near(Spatial:getDistance2D(task.params.point, arcp), 0, 1, aircraft.name .. " orbit point")
+        h.near(Spatial:getDistance2D(task.params.point2, orbit.legStart), 0, 1, aircraft.name .. " orbit point2")
         h.near(task.params.altitude, aircraft.altitudeFt * 0.3048, 1, aircraft.name .. " orbit altitude")
         h.ok(task.params.speed > aircraft.iasKnots * 0.514444, aircraft.name .. " TAS should exceed IAS at altitude")
     end

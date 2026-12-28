@@ -144,7 +144,7 @@ At a supply depot, the trucks are the target, and the rest of the compound is sc
 
 ## Support Assets
 
-Three tankers fly anchored tracks between Krymsk and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns left onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from Krymsk and the hot leg heading:
+Three tankers fly racetracks between Krymsk and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from Krymsk and the hot leg heading:
 
 - KC-135 "Texaco" (boom) at 20,000 ft, 270.5 MHz, TACAN 100X
 - KC-135MPRS "Arco" (basket) at 18,000 ft, 270.1 MHz, TACAN 101X
@@ -153,7 +153,7 @@ Three tankers fly anchored tracks between Krymsk and the target area. Each hot l
 A carrier strike group operates in the Black Sea about 50 nm southwest of Krymsk: CVN-74 John C. Stennis with a Ticonderoga-class cruiser, two Arleigh Burke-class destroyers, and an Oliver Hazard Perry-class frigate. The carrier steams into the wind for about 25 knots over the deck, turning back downwind when it reaches the edge of its operating area. An SH-60B plane guard helicopter flies off the carrier's starboard side.
 
 - The carrier uses 254.7 MHz AM, TACAN 74X (STN), ICLS 4, and Link 4 336.0 MHz, and has ACLS.
-- The S-3B "Arco 2-1" (basket recovery tanker) flies an anchored track beside the carrier's into-wind leg on the shore side, with the hot leg running with the carrier and the turns away from it, at 8,000 ft, on 270.3 MHz and TACAN 103X.
+- The S-3B "Arco 2-1" (basket recovery tanker) flies a racetrack 8 nm from the carrier's into-wind leg, usually on the shore side, with the hot leg running with the carrier, at 8,000 ft, on 270.3 MHz and TACAN 103X.
 
 Every aircraft with presets has C2 (255.7 MHz) on preset 3. Aircraft that spawn on the Stennis have the carrier on preset 4 and Krymsk Center, Tower, and Ground on presets 5-7, in the order a diverting pilot calls them. Krymsk aircraft have Ground, Tower, and Center on 4-6, in departure order, and the carrier on 7. Presets 8-9 are the tankers your aircraft can refuel from.
 

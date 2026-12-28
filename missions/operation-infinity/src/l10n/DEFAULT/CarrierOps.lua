@@ -7,7 +7,7 @@
 --
 -- Escorts hold assigned stations relative to the carrier. An SH-60B plane
 -- guard holds station off the starboard side. The S-3B recovery tanker flies
--- an anchored track beside each into-wind leg.
+-- a racetrack beside each into-wind leg.
 --
 -- Carrier operations begin at mission start, independent of the F10 settings.
 
@@ -23,14 +23,13 @@ _G.CarrierOpsLoaded = true
 ---starboard side.
 CarrierOps = {}
 
----An Anchored orbit track. `arcp` is the forward end of the hot leg.
----@class AnchoredTrack
----@field arcp Vec2
----@field center Vec2
+---The recovery tanker's Race-Track orbit.
+---@class RecoveryTrack
+---@field arcp Vec2 Forward end of the hot leg
+---@field legStart Vec2 Rear end of the hot leg
+---@field center Vec2 Middle of the hot leg
 ---@field course number Radians
 ---@field legLength number Meters
----@field width number Meters
----@field clockWise boolean
 
 local log = Logging:create("CarrierOps")
 
@@ -127,30 +126,28 @@ CarrierOps.config = {
         },
     },
 
-    -- S-3B recovery tanker: flies an Anchored track parallel to the carrier's
+    -- S-3B recovery tanker: flies a Race-Track orbit parallel to the carrier's
     -- into-wind leg, offset toward the shore so it stays clear of the Case I
     -- pattern and closer to aircraft arriving from Krymsk. The hot leg runs
-    -- with the carrier and the turns go away from it.
+    -- with the carrier.
     recoveryTanker = {
         groupName = "Arco 2",
         altitude = 8000 * Measure.foot,
         -- TAS for 250 KIAS at 8,000 ft
         speed = 145,
-        -- Lateral distance from the carrier's leg to the hot leg
-        offset = 5 * Measure.nauticalMile,
-        -- Bank angle of the end turns. The track's width (hot leg to return
-        -- leg, farther from the carrier) is the turn diameter at this bank
-        -- and `speed`, about 6.4 nm, so receivers can stay connected through
-        -- the turns.
+        -- Lateral distance from the carrier's leg to the hot leg. DCS picks the
+        -- turn direction, so this is wider than a turn (about 6.4 nm).
+        -- Otherwise, the tanker could cross over the carrier.
+        offset = 8 * Measure.nauticalMile,
+        -- Estimated bank angle of the end turns. DCS picks the actual bank.
         bank = math.rad(20),
         -- Legs shorter than this are extended around their midpoint
         minTrackLength = 15 * Measure.nauticalMile,
-        -- Halve the offset up to this many times if any part of the track is over land
-        offsetHalvings = 3,
         -- Keep the current track unless the new one moves this much
         retaskDistance = 3 * Measure.nauticalMile,
         retaskAngle = math.rad(10),
-        -- The track goes on the side of the leg nearest this point (Anapa)
+        -- The track goes on the side of the leg nearest this point (Anapa),
+        -- unless that puts it over land
         shoreReference = { x = -13670, y = 239630 },
     },
 }
@@ -177,8 +174,8 @@ CarrierOps.state = {
     plannedWindSpeed = nil,
     ---@type number?
     planeGuardRespawnAt = nil,
-    ---Recovery tanker's Anchored track, from computeRecoveryTrack
-    ---@type AnchoredTrack?
+    ---Recovery tanker's track, from computeRecoveryTrack
+    ---@type RecoveryTrack?
     recoveryTrack = nil,
 }
 
@@ -712,45 +709,28 @@ function CarrierOps:updatePlaneGuard()
     })
 end
 
----Build an Anchored track whose hot leg runs along `course` beside the leg
----midpoint `mid`. The ARCP is the forward end of the hot leg.
----@param mid Vec2
+---Check that a track is over water whether the tanker turns left or right:
+---both ends of the hot leg, and the return leg and turns on each side.
+---@param mid Vec2 Midpoint of the carrier's leg
 ---@param course number Radians
 ---@param halfLength number Meters
----@param hotOffset number Meters to the right of `mid` (negative is left)
----@param returnOffset number Meters to the right of `mid` (negative is left)
----@return AnchoredTrack
-local function anchoredTrack(mid, course, halfLength, hotOffset, returnOffset)
-    return {
-        arcp = Spatial:offsetPoint(mid, course, halfLength, hotOffset),
-        center = Spatial:offsetPoint(mid, course, 0, hotOffset),
-        course = course,
-        legLength = 2 * halfLength,
-        width = math.abs(returnOffset - hotOffset),
-        -- Right turns put the return leg on the right of the hot leg
-        clockWise = returnOffset > hotOffset,
-    }
-end
-
----Check that both legs' ends and both turns' outer edges are over water.
----Parameters are as for `anchoredTrack`.
----@param mid Vec2
----@param course number Radians
----@param halfLength number Meters
----@param hotOffset number Meters
----@param returnOffset number Meters
+---@param offset number Meters from `mid` to the hot leg, positive to the right
+---@param width number Meters between the hot leg and the return leg
 ---@return boolean
-local function isTrackOverWater(mid, course, halfLength, hotOffset, returnOffset)
-    local turnOffset = (hotOffset + returnOffset) / 2
-    local turnReach = halfLength + math.abs(returnOffset - hotOffset) / 2
+local function isTrackOverWater(mid, course, halfLength, offset, width)
+    local turnReach = halfLength + width / 2
     local checks = {
-        Spatial:offsetPoint(mid, course, -halfLength, hotOffset),
-        Spatial:offsetPoint(mid, course, halfLength, hotOffset),
-        Spatial:offsetPoint(mid, course, -halfLength, returnOffset),
-        Spatial:offsetPoint(mid, course, halfLength, returnOffset),
-        Spatial:offsetPoint(mid, course, -turnReach, turnOffset),
-        Spatial:offsetPoint(mid, course, turnReach, turnOffset),
+        Spatial:offsetPoint(mid, course, -halfLength, offset),
+        Spatial:offsetPoint(mid, course, halfLength, offset),
     }
+    for _, turnSide in ipairs({ -1, 1 }) do
+        local returnOffset = offset + turnSide * width
+        local turnOffset = offset + turnSide * width / 2
+        checks[#checks + 1] = Spatial:offsetPoint(mid, course, -halfLength, returnOffset)
+        checks[#checks + 1] = Spatial:offsetPoint(mid, course, halfLength, returnOffset)
+        checks[#checks + 1] = Spatial:offsetPoint(mid, course, -turnReach, turnOffset)
+        checks[#checks + 1] = Spatial:offsetPoint(mid, course, turnReach, turnOffset)
+    end
     for _, point in ipairs(checks) do
         if not isDeepWater(point) then
             return false
@@ -759,24 +739,15 @@ local function isTrackOverWater(mid, course, halfLength, hotOffset, returnOffset
     return true
 end
 
----Get the width of the recovery tanker's track: its turn diameter at its
----orbit speed and bank.
----@return number width Meters
-function CarrierOps:getRecoveryTrackWidth()
-    local cfg = self.config.recoveryTanker
-    return Spatial:turnDiameter(cfg.speed, cfg.bank)
-end
-
----Compute an Anchored track beside the leg from legStart to legEnd: the hot
----leg runs with the carrier on the shore side, and the tanker turns away from
----the carrier so the return leg is farther toward shore. The whole oval is
----over water.
+---Compute the recovery tanker's track beside the leg from legStart to legEnd.
+---The hot leg runs with the carrier on the shore side, or on the seaward side
+---if the shore side is over land.
 ---@param legStart Vec2
 ---@param legEnd Vec2
----@return AnchoredTrack
+---@return RecoveryTrack
 function CarrierOps:computeRecoveryTrack(legStart, legEnd)
     local cfg = self.config.recoveryTanker
-    local width = self:getRecoveryTrackWidth()
+    local width = Spatial:turnDiameter(cfg.speed, cfg.bank)
     local course = normalizeAngle(math.atan2(legEnd.y - legStart.y, legEnd.x - legStart.x))
     local mid = { x = (legStart.x + legEnd.x) / 2, y = (legStart.y + legEnd.y) / 2 }
     local halfLength = math.max(Spatial:getDistance2D(legStart, legEnd), cfg.minTrackLength) / 2
@@ -785,22 +756,22 @@ function CarrierOps:computeRecoveryTrack(legStart, legEnd)
     local left = Spatial:offsetPoint(mid, course, 0, -1)
     local rightIsShoreward = Spatial:getDistance2D(right, cfg.shoreReference)
         < Spatial:getDistance2D(left, cfg.shoreReference)
-    local side = rightIsShoreward and 1 or -1
-
-    local offset = cfg.offset
-    for _ = 0, cfg.offsetHalvings do
-        local hotOffset = side * offset
-        local returnOffset = side * (offset + width)
-        if isTrackOverWater(mid, course, halfLength, hotOffset, returnOffset) then
-            return anchoredTrack(mid, course, halfLength, hotOffset, returnOffset)
-        end
-        offset = offset / 2
+    local offset = rightIsShoreward and cfg.offset or -cfg.offset
+    if not isTrackOverWater(mid, course, halfLength, offset, width) then
+        offset = -offset
+        log.warning("tanker track moved seaward", { reason = "shore side over land" })
     end
-    log.warning("tanker track over land", { fallback = "alongLegTurningSeaward" })
-    return anchoredTrack(mid, course, halfLength, 0, -side * width)
+
+    return {
+        arcp = Spatial:offsetPoint(mid, course, halfLength, offset),
+        legStart = Spatial:offsetPoint(mid, course, -halfLength, offset),
+        center = Spatial:offsetPoint(mid, course, 0, offset),
+        course = course,
+        legLength = 2 * halfLength,
+    }
 end
 
----Send the recovery tanker to an Anchored track beside the into-wind leg that
+---Send the recovery tanker to a track beside the into-wind leg that
 ---runs from legStart to legEnd. Keeps the current track if the new one is close.
 ---@param legStart Vec2
 ---@param legEnd Vec2
@@ -844,9 +815,7 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
                             params = { tasks = { { id = "Tanker", params = {} } } },
                         },
                     },
-                    -- DCS anchors an Anchored orbit at the waypoint where the task
-                    -- is assigned and ignores the Orbit's `point`, so this
-                    -- waypoint must be at the ARCP
+                    -- The orbit starts at the ARCP
                     {
                         x = track.arcp.x,
                         y = track.arcp.y,
@@ -861,15 +830,14 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
                             params = {
                                 tasks = {
                                     { id = "Tanker", params = {} },
+                                    -- Not an Anchored orbit: a tanker may leave it while
+                                    -- refueling a player. See docs/recipes/tanker-setup.md.
                                     {
                                         id = "Orbit",
                                         params = {
-                                            pattern = "Anchored",
+                                            pattern = "Race-Track",
                                             point = track.arcp,
-                                            hotLegDir = track.course,
-                                            legLength = track.legLength,
-                                            width = track.width,
-                                            clockWise = track.clockWise,
+                                            point2 = track.legStart,
                                             altitude = cfg.altitude,
                                             speed = cfg.speed,
                                         },
@@ -897,8 +865,6 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
         group = cfg.groupName,
         hotLegDegrees = Measure.toHeadingDegrees(track.course),
         legNauticalMiles = Measure.toNauticalMiles(track.legLength),
-        widthNauticalMiles = Measure.toNauticalMiles(track.width),
-        turns = track.clockWise and "right" or "left",
         arcp = Logging.position(track.arcp),
     })
 end

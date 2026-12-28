@@ -1,6 +1,6 @@
 # Aerial Refueling Tanker Setup
 
-This recipe creates tankers by editing the mission [Lua](https://www.lua.org/about.html) file. A tanker flies an anchored track, broadcasts a TACAN beacon for navigation, and refuels aircraft that request it.
+This recipe creates tankers by editing the mission [Lua](https://www.lua.org/about.html) file. A tanker flies a racetrack, broadcasts a TACAN beacon for navigation, and refuels aircraft that request it.
 
 ## Overview
 
@@ -42,13 +42,13 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 
 ## Orbit Pattern Selection
 
-**Use the Anchored pattern for tanker tracks.** It flies two straight legs joined by turns, and you set the hot leg heading, leg length, width, and turn direction, so the whole track is known in advance. The straight legs make it easier for receivers to join and hold formation during fuel transfer.
+**Use the Race-Track pattern for tankers that refuel players.** A tanker on an Anchored orbit may [leave its track while refueling](#orbit-task-anchored). Use Anchored only when you must control the track's width and turn direction. Both patterns fly two straight legs joined by turns. The straight legs make it easier for receivers to join and hold formation during fuel transfer.
 
-| Pattern                | Use                                                                                                                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anchored (recommended) | Flies straight legs of a set heading, length, width, and turn direction. The hot leg ends at the waypoint where the Orbit task is assigned. See [Orbit Task (Anchored)](#orbit-task-anchored).                                              |
-| Race-Track             | Also flies straight legs between two points, but the AI picks the turn direction and how wide the turns are, so a turn can swing over land, into other traffic, or toward a carrier. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
-| Circle                 | Do not use for tankers. Receivers have to refuel in a constant turn.                                                                                                                                                                        |
+| Pattern                  | Use                                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anchored                 | Flies straight legs of a set heading, length, width, and turn direction. The hot leg ends at the waypoint where the Orbit task is assigned. See [Orbit Task (Anchored)](#orbit-task-anchored).                                              |
+| Race-Track (recommended) | Also flies straight legs between two points, but the AI picks the turn direction and how wide the turns are, so a turn can swing over land, into other traffic, or toward a carrier. See [Orbit Task (Race-Track)](#orbit-task-race-track). |
+| Circle                   | Do not use for tankers. Receivers have to refuel in a constant turn.                                                                                                                                                                        |
 
 ### Track Orientation
 
@@ -83,7 +83,7 @@ Tanker aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
 
 ## Complete KC-135 Tanker Group Definition
 
-The following example creates a KC-135 tanker on an anchored track at 22,000 feet with a TACAN beacon.
+The following example creates a KC-135 tanker on a track at 22,000 feet with a TACAN beacon.
 
 ```lua
 [1] = {
@@ -289,6 +289,8 @@ The `SetFrequency` command sets the radio frequency that players use to request 
 
 ### Orbit Task (Anchored)
 
+> ⚠️ A tanker on an Anchored orbit may leave its track while it refuels a player. In a DCS 2.9.34 multiplayer recording, a KC-135MPRS assigned 18,000 ft began a continuous 15° banked turn about 40 seconds after an F/A-18C moved in behind it. It climbed to 26,800 ft, then dove back to its track. Use [Race-Track](#orbit-task-race-track) unless you need to control the width and turn direction.
+
 The orbit task defines the tanker's track. The Anchored pattern builds the track from the position of the waypoint where the task is assigned. The track has two straight legs: the hot leg, flown on `hotLegDir` toward the ARCP, where receivers plan to join, and the return leg (the cold leg), flown the opposite way back to the start of the hot leg. The waypoint is the ARCP (Air Refueling Control Point), at the end of the hot leg, and the track extends behind it. The tanker flies the hot leg into the ARCP, turns, and flies the return leg back. `legLength` is each straight leg without the turns, and `width` is the distance between the two legs. With `clockWise = false` the tanker turns left, so the return leg is on the left of the hot leg. See [Anchored Pattern Geometry](../scripting/reference/ai/tasks.md#anchored-pattern-geometry).
 
 In the mission editor these are the Hot Leg Brg, Leg length, Width, and Clockwise fields of the Orbit task with the Anchored pattern.
@@ -346,7 +348,7 @@ local legLength = math.sqrt((B.x - A.x) ^ 2 + (B.y - A.y) ^ 2)
 
 ### Orbit Task (Race-Track)
 
-`Race-Track` flies back and forth between `point` and `point2`. It takes no width or turn direction, so the AI picks both. Prefer Anchored for tankers. Use Race-Track only if Anchored misbehaves.
+`Race-Track` flies back and forth between `point` and `point2`. It takes no width or turn direction, so the AI picks both. Use it for tankers that refuel players, unless the turns must stay on one side of the track.
 
 ```lua
 {
@@ -658,15 +660,15 @@ The KC-130 flies at lower altitudes and speeds, which suits refueling helicopter
                                 ["id"] = "Orbit",
                                 ["number"] = 1,
                                 ["params"] = {
-                                    ["pattern"] = "Anchored",
+                                    ["pattern"] = "Race-Track",
                                     ["point"] = {             -- ARCP, same as this waypoint
                                         ["x"] = -100000,
                                         ["y"] = 500000,
                                     },
-                                    ["hotLegDir"] = 0,
-                                    ["legLength"] = 60000,
-                                    ["width"] = 14816,        -- 8 nm
-                                    ["clockWise"] = false,
+                                    ["point2"] = {            -- start of the hot leg, same as waypoint 1
+                                        ["x"] = -160000,
+                                        ["y"] = 500000,
+                                    },
                                     ["speed"] = 154,
                                     ["altitude"] = 5486,
                                 },
@@ -871,15 +873,15 @@ The Ilyushin Il-78M provides aerial refueling capability for Russian and allied 
                                 ["id"] = "Orbit",
                                 ["number"] = 1,
                                 ["params"] = {
-                                    ["pattern"] = "Anchored",
+                                    ["pattern"] = "Race-Track",
                                     ["point"] = {             -- ARCP, same as this waypoint
                                         ["x"] = 180000,
                                         ["y"] = 400000,
                                     },
-                                    ["hotLegDir"] = 0,
-                                    ["legLength"] = 80000,
-                                    ["width"] = 18520,        -- 10 nm
-                                    ["clockWise"] = false,
+                                    ["point2"] = {            -- start of the hot leg, same as waypoint 1
+                                        ["x"] = 100000,
+                                        ["y"] = 400000,
+                                    },
                                     ["speed"] = 154,
                                     ["altitude"] = 7010,
                                 },
@@ -966,12 +968,12 @@ Before finalizing the tanker setup, verify:
 - [ ] TACAN channel is unique and doesn't conflict with other beacons
 - [ ] Radio frequency is set via `SetFrequency` action
 - [ ] `SetUnlimitedFuel` is enabled to prevent fuel depletion
-- [ ] Orbit pattern is `Anchored` (or `Race-Track` as a fallback, never `Circle`)
+- [ ] Orbit pattern is `Race-Track` (or `Anchored` if the turns must stay on one side, never `Circle`)
 - [ ] Leg length is at least 30-50 nm (55-93 km)
 - [ ] Waypoint 2 is at the ARCP, where the hot leg ends
 - [ ] The Orbit task is assigned at waypoint 2, not waypoint 1
-- [ ] `hotLegDir` is in radians
-- [ ] `width` is wide enough for shallow turns at the orbit speed (see [Track Width](#track-width))
+- [ ] For Anchored, `hotLegDir` is in radians
+- [ ] For Anchored, `width` is wide enough for shallow turns at the orbit speed (see [Track Width](#track-width))
 - [ ] Altitude is realistic for aircraft type (15,000-25,000 ft typical)
 - [ ] Speed is appropriate for aircraft and expected receivers (~275-350 kts for KC-135 with fast jets, ~180-250 kts when supporting slow aircraft like A-10, ~300 kts for KC-130, ~250 kts for S-3B)
 - [ ] The altitude of both waypoints matches the Orbit task's `altitude`

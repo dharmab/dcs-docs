@@ -195,6 +195,8 @@ DCS AI tankers refuel on either leg, so the hot leg only sets where the track si
 
 > ⚠️ The anchor point is the waypoint where the Orbit task is assigned, not `point`. If the task is assigned at the aircraft's current position, the aircraft will orbit there.
 
+> ⚠️ A tanker on an Anchored orbit may leave its track and altitude while it refuels a player. See [Orbit Task (Anchored)](../../../recipes/tanker-setup.md#orbit-task-anchored).
+
 The anchor point is at the **end** of the hot leg, not the start: the aircraft flies the hot leg on `hotLegDir`, reaches the anchor point, then turns onto the return leg. The oval extends behind the anchor point, opposite `hotLegDir`. This is the same layout as a holding pattern, where the holding fix is at the end of the inbound leg.[^anchored]
 
 With `clockWise = false` the turns are to the left, so the return leg lies `width` meters to the left of the hot leg. With `clockWise = true` it lies to the right.

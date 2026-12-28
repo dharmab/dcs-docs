@@ -163,23 +163,30 @@ local function aheadOf(p, origin, course)
     return (p.x - origin.x) * math.cos(course) + (p.y - origin.y) * math.sin(course)
 end
 
-h.test("recovery tanker anchors beside the into-wind leg, turning toward shore", function()
-    local env = h.load({ wind = windFrom(0, 10 * KNOTS) })
+-- Put the carrier at the end of its first leg so it starts an into-wind leg
+-- across the operating area
+local function startIntoWindLeg(env)
     moveCarrierTo(env, CarrierOps.state.legEnd)
     env.advance(CarrierOps.config.carrier.checkInterval)
     h.eq(CarrierOps.state.phase, "INTO_WIND")
-    h.ok(not env.logHasEvent("tanker track over land"), "track fell back to the carrier's leg")
+end
+
+h.test("recovery tanker flies a racetrack on the shore side of the into-wind leg", function()
+    local env = h.load({ wind = windFrom(0, 10 * KNOTS) })
+    startIntoWindLeg(env)
+    h.ok(not env.logHasEvent("tanker track moved seaward"), "track is not on the shore side")
 
     local cfg = CarrierOps.config.recoveryTanker
     local orbit, waypoint = lastOrbit(env)
-    h.eq(orbit.pattern, "Anchored")
-    -- DCS anchors the orbit at the waypoint, not at the Orbit's point
+    h.eq(orbit.pattern, "Race-Track")
     h.near(waypoint.x, orbit.point.x, 1, "orbit waypoint x")
     h.near(waypoint.y, orbit.point.y, 1, "orbit waypoint y")
+
+    -- The hot leg runs from point2 to point, along the carrier's course
     local course = CarrierOps.state.legCourse
-    h.ok(angleBetween(orbit.hotLegDir, course) < 0.001, "hot leg not along the carrier's course")
-    h.near(orbit.width, 2 * cfg.speed ^ 2 / (9.81 * math.tan(cfg.bank)), 1, "track width is not the turn diameter")
-    h.ok(orbit.legLength >= cfg.minTrackLength - 1, "track shorter than minTrackLength")
+    local legLength = aheadOf(orbit.point, orbit.point2, course)
+    h.near(rightOf(orbit.point, orbit.point2, course), 0, 1, "hot leg not along the carrier's course")
+    h.ok(legLength >= cfg.minTrackLength - 1, "track shorter than minTrackLength")
 
     -- The ARCP ends the hot leg, level with the end of the carrier's leg or
     -- beyond it when the leg was extended to minTrackLength
@@ -187,13 +194,30 @@ h.test("recovery tanker anchors beside the into-wind leg, turning toward shore",
     h.ok(aheadOf(orbit.point, legEnd, course) > -1, "ARCP behind the end of the carrier's leg")
 
     local shoreSide = rightOf(cfg.shoreReference, legEnd, course) > 0 and 1 or -1
-    local hotOffset = rightOf(orbit.point, legEnd, course) * shoreSide
-    h.ok(hotOffset > 0 and hotOffset <= cfg.offset + 1, "hot leg not on the shore side within offset")
-    -- Right turns put the return leg on the right: turn toward shore, away from the carrier
-    h.eq(orbit.clockWise, shoreSide > 0, "tanker turns toward the carrier")
+    h.near(rightOf(orbit.point, legEnd, course) * shoreSide, cfg.offset, 1, "hot leg offset toward shore")
 
     local commands = env.groupsByName[cfg.groupName].commands
     h.eq(commands[#commands].params.frequency, 1190 * 1e6, "TACAN 103X frequency")
+end)
+
+h.test("recovery tanker turns clear the carrier in either direction", function()
+    h.load()
+    local cfg = CarrierOps.config.recoveryTanker
+    h.ok(cfg.offset > Spatial:turnDiameter(cfg.speed, cfg.bank), "a turn toward the carrier crosses its leg")
+end)
+
+h.test("recovery tanker flies on the seaward side when the shore side is over land", function()
+    local env = h.load({ wind = windFrom(0, 10 * KNOTS) })
+    local cfg = CarrierOps.config.recoveryTanker
+    local legStart = { x = -90000, y = 225000 }
+    local legEnd = { x = -50000, y = 225000 }
+    -- Heading north, the shore is to the east (right)
+    env.surfaceAt = function(_, z)
+        return z > 235000 and land.SurfaceType.LAND or land.SurfaceType.WATER
+    end
+    local track = CarrierOps:computeRecoveryTrack(legStart, legEnd)
+    h.near(track.arcp.y, legEnd.y - cfg.offset, 1, "track is not seaward")
+    h.ok(env.logHasEvent("tanker track moved seaward"))
 end)
 
 h.test("recovery tanker keeps its racetrack when the next leg runs along it", function()
