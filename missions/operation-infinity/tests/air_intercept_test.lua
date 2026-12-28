@@ -1321,6 +1321,170 @@ h.test("the intruder check reads player velocity", function()
     h.eq(#interceptorGroups(env), 1, "outbound")
 end)
 
+-- The 2026-12-27 playtest: three players inbound to Mozdok from the west
+local RAID_RANGE_METERS = 150 * 1852
+
+---Add a player west of Mozdok, outside every zone circle.
+---@param name string
+---@param distanceNm number
+---@param eastKnots number Positive flies toward Mozdok
+local function addPlayerWestOfMozdok(env, name, distanceNm, eastKnots)
+    local mozdok = airfield("Mozdok")
+    local y = mozdok.position.y - distanceNm * Measure.nauticalMile
+    local player = env.addPlayer(name, mozdok.position.x, y)
+    player.vz = eastKnots * Measure.knot
+    return player
+end
+
+---Set up Mozdok as the only launch airfield near the players.
+local function setupRaid()
+    local env = setup({ era = "PostColdWar" })
+    AirIntercept.state.raidRange = RAID_RANGE_METERS
+    AirIntercept.state.airfields = { airfield("Mozdok"), airfield("Tbilisi-Lochini") }
+    AirIntercept.config.minTakeoffSeparation = TAKEOFF_SEPARATION_METERS
+    return env
+end
+
+h.test("an inbound raid draws fighters from the front airfield before it enters the zone", function()
+    for players = 2, 5 do
+        local env = setupRaid()
+        AirIntercept.config.raidResponseSizes[2] = { 1, 2 }
+        for i = 1, players do
+            addPlayerWestOfMozdok(env, "Viper" .. i, 130 + 2 * i, 490)
+        end
+        h.eq(#AirIntercept:findZoneIntruders(), 0, "players in the zone")
+        env.advance(AirIntercept.config.checkInterval)
+
+        local groups = interceptorGroups(env)
+        h.eq(#groups, 1, players .. " players: interceptor groups")
+        h.eq(launchAirfield(groups[1].name), "Mozdok")
+        local sizes = AirIntercept.config.raidResponseSizes
+        h.ok(contains(sizes[math.min(players, #sizes)], #groups[1].units), players .. " players: flight size")
+    end
+end)
+
+h.test("the wave against a raid varies in size", function()
+    setupRaid()
+    local expected = { { 0 }, { 0, 1, 2 }, { 2, 3, 4 }, { 2, 3, 4 }, { 2, 3, 4 } }
+    for players, sizes in ipairs(expected) do
+        local drawn = {}
+        for _ = 1, 200 do
+            AirIntercept.state.raidDraw = nil
+            drawn[AirIntercept:raidResponseSize(players)] = true
+        end
+        for size = 0, 5 do
+            h.eq(drawn[size] == true, contains(sizes, size), players .. " players: size " .. size)
+        end
+    end
+end)
+
+h.test("a raid does not include players far from its lead", function()
+    local env = setupRaid()
+    addPlayerWestOfMozdok(env, "Viper1", 100, 490)
+    addPlayerWestOfMozdok(env, "Viper2", 102, 490)
+    addPlayerWestOfMozdok(env, "Viper3", 145, 490)
+    AirIntercept.config.raidResponseSizes = { { 0 }, { 1 }, { 3 } }
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env)[1].units, 1, "flight size")
+end)
+
+h.test("players beyond the raid range or flying away draw no wave outside the zone", function()
+    for _, case in ipairs({ { 155, 490 }, { 130, -490 }, { 130, 0 } }) do
+        local env = setupRaid()
+        AirIntercept.config.raidResponseSizes[2] = { 2 }
+        addPlayerWestOfMozdok(env, "Viper1", case[1], case[2])
+        addPlayerWestOfMozdok(env, "Viper2", case[1], case[2])
+        env.advance(AirIntercept.config.checkInterval)
+        h.eq(#interceptorGroups(env), 0, case[1] .. " nm at " .. case[2] .. " knots")
+    end
+end)
+
+h.test("a raid inside an exclusion draws no wave", function()
+    local env = setupRaid()
+    AirIntercept.config.raidResponseSizes[2] = { 2 }
+    local player = addPlayerWestOfMozdok(env, "Viper1", 130, 490)
+    addPlayerWestOfMozdok(env, "Viper2", 130, 490)
+    AirIntercept.state.zone.exclusions = {
+        { center = { x = player.x, y = player.z }, radius = TEST_ZONE_RADIUS_METERS },
+    }
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0)
+end)
+
+h.test("a raid draws no second wave while interceptors are active", function()
+    local env = setupRaid()
+    AirIntercept.config.raidResponseSizes[2] = { 2 }
+    addPlayerWestOfMozdok(env, "Viper1", 130, 490)
+    addPlayerWestOfMozdok(env, "Viper2", 132, 490)
+    env.advance(AirIntercept.config.checkInterval)
+    local first = interceptorGroups(env)[1]
+    for _, u in ipairs(first.units) do
+        u.inAir = true
+    end
+    env.advance(select(2, AirIntercept:spawnCooldownRange()) + AirIntercept.config.globalSpawnCooldown)
+    h.eq(#interceptorGroups(env), 1, "interceptor groups")
+    h.ok(env.logHasEvent("raid skipped", "interceptorsActive"), "skip not logged")
+end)
+
+h.test("a raid that draws no interceptors does not draw again until it grows or the draw expires", function()
+    local env = setupRaid()
+    local config = AirIntercept.config
+    config.raidResponseSizes = { { 0 }, { 0 }, { 3 } }
+    addPlayerWestOfMozdok(env, "Viper1", 130, 490)
+    addPlayerWestOfMozdok(env, "Viper2", 132, 490)
+    env.advance(config.checkInterval)
+    config.raidResponseSizes[2] = { 2 }
+    env.advance(config.raidDrawDuration - config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "drew again")
+    env.advance(config.checkInterval * 2)
+    h.eq(#interceptorGroups(env)[1].units, 2, "flight size after the draw expires")
+
+    env = setupRaid()
+    AirIntercept.config.raidResponseSizes = { { 0 }, { 0 }, { 3 } }
+    addPlayerWestOfMozdok(env, "Viper1", 130, 490)
+    addPlayerWestOfMozdok(env, "Viper2", 132, 490)
+    env.advance(config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "two players")
+    addPlayerWestOfMozdok(env, "Viper3", 134, 490)
+    env.advance(config.checkInterval)
+    h.eq(#interceptorGroups(env)[1].units, 3, "flight size after a third player joins")
+end)
+
+h.test("a lone player draws no wave before entering the zone", function()
+    local env = setupRaid()
+    addPlayerWestOfMozdok(env, "Viper", 130, 490)
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "interceptor groups")
+    h.ok(env.logHasEvent("raid skipped", "drewNoInterceptors"), "skip not logged")
+end)
+
+h.test("the raid range ends short of the support aircraft tracks", function()
+    h.load()
+    for regionKey, region in pairs(OperationInfinity.config.aerodromeRegions) do
+        h.load()
+        local battlefield = OperationInfinity.state.battlefield
+        battlefield.regionKey = regionKey
+        battlefield.targetAerodromes = {}
+        for i, name in ipairs(region.aerodromes) do
+            battlefield.targetAerodromes[i] = OperationInfinity.state.aerodromes[name]
+        end
+
+        local names = OperationInfinity:getInterceptAirfields()
+        local range = OperationInfinity:getRaidRange(names)
+        h.ok(range > 0 and range <= RAID_RANGE_METERS, regionKey .. ": range " .. range)
+        for i in ipairs(OperationInfinity.config.supportAircraft) do
+            local arcp = OperationInfinity:getSupportOrbit(regionKey, i).arcp
+            for _, name in ipairs(names) do
+                local distance = Spatial:getDistance2D(arcp, assert(OperationInfinity.state.aerodromes[name]))
+                h.ok(distance > range, regionKey .. ": an ARCP is within the raid range of " .. name)
+            end
+        end
+        if regionKey == "northeast" then
+            h.eq(range, RAID_RANGE_METERS, "Mozdok has room for the full range")
+        end
+    end
+end)
+
 h.test("every era has fighters in both roles", function()
     h.load()
     for era in pairs(OperationInfinity.config.eraLabels) do
