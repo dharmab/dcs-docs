@@ -243,11 +243,11 @@ function BattlefieldGeneration:generateFrontlineBatched(onComplete)
     local constraints = OperationInfinity.state.battlefield.spawnConstraints
     if constraints and constraints.noFrontline then
         log.info("frontline skipped", { reason = "noFrontlineConstraint" })
-    else
-        -- Generate the coherent frontline (all platoons along a single line)
-        self:generateFrontline()
+        onComplete()
+        return
     end
-    onComplete()
+    -- Generate the coherent frontline (all platoons along a single line)
+    self:generateFrontline(onComplete)
 end
 
 ---Roll the sine waves for the frontline's bend.
@@ -311,8 +311,9 @@ function BattlefieldGeneration:distanceBehindFrontline(pos)
 end
 
 ---Lay out a curved frontline across the approach from the home airbase to the target
----aerodromes, and generate platoons and SHORAD along it.
-function BattlefieldGeneration:generateFrontline()
+---aerodromes, and generate platoons and SHORAD along it, in batches.
+---@param onComplete fun()
+function BattlefieldGeneration:generateFrontline(onComplete)
     local config = OperationInfinity.config
     local state = OperationInfinity.state
 
@@ -364,40 +365,46 @@ function BattlefieldGeneration:generateFrontline()
     end
     local halfLength = offsets[numPlatoons] / 2
 
-    for i = 1, numPlatoons do
-        local along = offsets[i] - halfLength
-        local depth = self:frontlineDepthAt(along) + Spatial:randomSigned(config.frontline.wobbleMax)
+    BatchScheduler:processArray({
+        name = "frontlinePlatoons",
+        array = offsets,
+        callback = function(offset, i)
+            local along = offset - halfLength
+            local wobble = Spatial:randomSigned(config.frontline.wobbleMax)
+            local depth = BattlefieldGeneration:frontlineDepthAt(along) + wobble
 
-        local initialPos = {
-            x = frontlineCenter.x + frontlineAxis.x * along + approachDir.x * depth,
-            y = frontlineCenter.y + frontlineAxis.y * along + approachDir.y * depth,
-        }
-
-        -- Engage across the curve's local normal, skewed by a random angle
-        local normal = self:frontlineNormalAt(along)
-        local skew = Spatial:randomSigned(config.frontline.engagementSkewMax)
-        local engageAngle = math.atan2(normal.y, normal.x) + skew
-        local engageDir = { x = math.cos(engageAngle), y = math.sin(engageAngle) }
-
-        -- Search for valid flat terrain
-        local validPos = Terrain:findValidPosition(initialPos, config.frontline.terrainSearchRadius)
-
-        if validPos then
-            self:generateFrontlinePlatoon(validPos, i, engageDir)
-            -- Store ISAF position for FEBA visualization
-            frontline.isafPositions[#frontline.isafPositions + 1] = {
-                x = validPos.x,
-                y = validPos.y,
-                engageDir = engageDir,
+            local initialPos = {
+                x = frontlineCenter.x + frontlineAxis.x * along + approachDir.x * depth,
+                y = frontlineCenter.y + frontlineAxis.y * along + approachDir.y * depth,
             }
-            recordPlacement("frontlinePosition", "placed", { index = i, position = Logging.position(validPos) })
-        else
-            recordPlacement("frontlinePosition", "noTerrain", { index = i, position = Logging.position(initialPos) })
-        end
-    end
 
-    -- Generate SHORAD positions along the frontline (behind enemy lines)
-    self:generateFrontlineSHORAD()
+            -- Engage across the curve's local normal, skewed by a random angle
+            local normal = BattlefieldGeneration:frontlineNormalAt(along)
+            local skew = Spatial:randomSigned(config.frontline.engagementSkewMax)
+            local engageAngle = math.atan2(normal.y, normal.x) + skew
+            local engageDir = { x = math.cos(engageAngle), y = math.sin(engageAngle) }
+
+            -- Search for valid flat terrain
+            local validPos = Terrain:findValidPosition(initialPos, config.frontline.terrainSearchRadius)
+
+            if validPos then
+                BattlefieldGeneration:generateFrontlinePlatoon(validPos, i, engageDir)
+                -- Store ISAF position for FEBA visualization
+                frontline.isafPositions[#frontline.isafPositions + 1] = {
+                    x = validPos.x,
+                    y = validPos.y,
+                    engageDir = engageDir,
+                }
+                recordPlacement("frontlinePosition", "placed", { index = i, position = Logging.position(validPos) })
+            else
+                recordPlacement("frontlinePosition", "noTerrain", { index = i, position = Logging.position(initialPos) })
+            end
+        end,
+        onComplete = function()
+            -- SHORAD is placed relative to the platoon positions
+            BattlefieldGeneration:generateFrontlineSHORAD(onComplete)
+        end,
+    })
 end
 
 ---Generate an immortal, invisible ISAF platoon that fires at a group of
@@ -595,8 +602,9 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
 end
 
 ---Place invisible SHORAD groups behind the Erusea lines, near every second
----frontline platoon.
-function BattlefieldGeneration:generateFrontlineSHORAD()
+---frontline platoon, in batches.
+---@param onComplete fun()
+function BattlefieldGeneration:generateFrontlineSHORAD(onComplete)
     -- Meters behind the Erusea lines (base plus or minus variance)
     local SHORAD_OFFSET_BASE_METERS = 1000
     local SHORAD_OFFSET_VARIANCE_METERS = 500
@@ -608,34 +616,45 @@ function BattlefieldGeneration:generateFrontlineSHORAD()
     local shoradTemplate = UnitTemplates.SHORAD[state.era]
     local positions = state.battlefield.frontline.isafPositions
 
-    -- Place SHORAD near every 2nd or 3rd platoon position
+    -- Place SHORAD near every second platoon position
+    local anchors = {}
     for i = 1, #positions, 2 do
-        local pos = positions[i]
-        local engageDir = pos.engageDir
-
-        -- Position SHORAD behind Erusean lines
-        local offsetDist = SHORAD_OFFSET_BASE_METERS + Spatial:randomSigned(SHORAD_OFFSET_VARIANCE_METERS)
-        local shoradPos = {
-            x = pos.x + engageDir.x * offsetDist,
-            y = pos.y + engageDir.y * offsetDist,
-        }
-
-        local template = Formations:randomizeTemplate(shoradTemplate)
-        local formation = Formations:getRandomFormationType()
-        local validPos, units = Terrain:findValidLayout(shoradPos, FRONTLINE_SHORAD_SEARCH_RADIUS_METERS,
-            function(candidate)
-                return Formations:buildPlatoonUnits(template, candidate, {
-                    formation = formation,
-                    facing = math.atan2(-engageDir.y, -engageDir.x),
-                })
-            end)
-        if validPos and units then
-            -- Invisible so ISAF platoons in gun range cannot target it, like
-            -- the Erusea platoons
-            local name = Names:group(Names.Side.FRE, Names.System.Frontline, "SHORAD")
-            Virtualization:registerGroup(redGroundGroup(name, validPos, units), { invisible = true })
-        end
+        anchors[#anchors + 1] = positions[i]
     end
+
+    BatchScheduler:processArray({
+        name = "frontlineSHORAD",
+        array = anchors,
+        callback = function(pos)
+            local engageDir = pos.engageDir
+
+            -- Position SHORAD behind Erusean lines
+            local offsetDist = SHORAD_OFFSET_BASE_METERS + Spatial:randomSigned(SHORAD_OFFSET_VARIANCE_METERS)
+            local shoradPos = {
+                x = pos.x + engageDir.x * offsetDist,
+                y = pos.y + engageDir.y * offsetDist,
+            }
+
+            local template = Formations:randomizeTemplate(shoradTemplate)
+            local formation = Formations:getRandomFormationType()
+            local validPos, units = Terrain:findValidLayout(shoradPos, FRONTLINE_SHORAD_SEARCH_RADIUS_METERS,
+                function(candidate)
+                    return Formations:buildPlatoonUnits(template, candidate, {
+                        formation = formation,
+                        facing = math.atan2(-engageDir.y, -engageDir.x),
+                    })
+                end)
+            if validPos and units then
+                -- Invisible so ISAF platoons in gun range cannot target it, like
+                -- the Erusea platoons
+                local name = Names:group(Names.Side.FRE, Names.System.Frontline, "SHORAD")
+                Virtualization:registerGroup(redGroundGroup(name, validPos, units), { invisible = true })
+            end
+        end,
+        onComplete = function()
+            onComplete()
+        end,
+    })
 end
 
 ---Generate a random position near an aerodrome. Constraints override the

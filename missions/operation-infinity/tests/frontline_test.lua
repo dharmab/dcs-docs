@@ -49,6 +49,35 @@ h.test("ISAF platoons are scenery and Erusea frontline groups cannot be targeted
     end
 end)
 
+h.test("frontline is generated over several calls, with at most one position in each", function()
+    -- Shorter than BatchScheduler.config.callInterval, so each step runs at
+    -- most one batch call
+    local STEP_SECONDS = 0.025
+    local GENERATION_SECONDS = 600
+
+    for _, seed in ipairs(SEEDS) do
+        local env = h.load({ seed = seed })
+        OperationInfinity:selectDifficulty("Normal")
+        OperationInfinity:selectEra("Eighties")
+        OperationInfinity:selectRegion("northeast")
+
+        local stepLimit = GENERATION_SECONDS / STEP_SECONDS
+        local steps, platoons, shorad = 0, 0, 0
+        while not env.logHasEvent("battlefield generated") and steps < stepLimit do
+            env.advance(STEP_SECONDS)
+            steps = steps + 1
+            local platoonsNow = #frontlineGroups("ISAF%-FL%-Armor%-%d+$")
+            local shoradNow = #frontlineGroups("FRE%-FL%-SHORAD%-%d+$")
+            local added = platoonsNow - platoons + shoradNow - shorad
+            h.ok(added <= 1, added .. " frontline positions generated in one call (seed " .. seed .. ")")
+            platoons, shorad = platoonsNow, shoradNow
+        end
+        h.ok(env.logHasEvent("battlefield generated"), "generation did not finish (seed " .. seed .. ")")
+        h.ok(platoons > 1, "fewer than two ISAF platoons (seed " .. seed .. ")")
+        h.ok(shorad > 0, "no frontline SHORAD (seed " .. seed .. ")")
+    end
+end)
+
 h.test("ISAF platoon ceases fire once its Erusea platoons are destroyed", function()
     local env = h.load()
     h.generate(env, "Normal", "180", "northeast")
