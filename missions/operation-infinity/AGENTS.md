@@ -63,11 +63,13 @@ The terrain model's height is flat, and it has fewer roads than the 3D terrain, 
 
 `OperationInfinity.config.difficulties` sets who shoots and whether very hard SAMs spawn. The era selects the equipment in `UnitTemplates`. Keep the two separate: do not add equipment that depends on the difficulty.
 
+ISAF ground units are US equipment. Erusean ground units are Soviet, French, German, or Italian equipment, and never a type that ISAF uses in any era. A type that does not fit every era needs an entry in `FIRST_ERAS` in `tests/generation_test.lua`. Otherwise, the tests do not catch it in an earlier era.
+
 `Virtualization.config.redHoldsFire` makes every red ground group hold fire. Register red groups through `Virtualization`. Otherwise, they will shoot on the training difficulties.
 
 Before adding a store to `UnitTemplates.FighterPayloads` or `UnitTemplates.EightiesFighterPayloads`, check that the aircraft's `Pylons` table in the DCS Lua Datamine lists it for that station. Nothing in the tests checks this.
 
-Not yet checked in a server test: hold fire on red SAM sites and interceptors, the SA-5 site, `P14_SR` and `p-19 s-125 sr` as EWRs, and the fighter payloads.
+Not yet checked in a server test: hold fire on red SAM sites and interceptors, the SA-5 site, `P14_SR` and `p-19 s-125 sr` as EWRs, the fighter payloads, and the ground units of each era, including whether `Roland ADS` engages without a `Roland Radar`.
 
 ## Terrain Data
 
@@ -100,8 +102,7 @@ Scripts read comms values from the mission file at runtime. The briefing and the
 
 ## Factions
 
-- ISAF: `docs/factions/isaf-2004.md` or `isaf-2005.md`
-- Erusea ground targets: `docs/factions/erusea-2004.md` and `erusea-2005.md`. Air defenses and interceptors follow the era chosen in the F10 menu, not the faction lists.
+Ground units, air defenses, and interceptors follow the era chosen in the F10 menu, not the faction lists in `docs/factions`. The tests read the ISAF lists to check that Erusean groups use no ISAF types.
 
 ## Gotchas
 

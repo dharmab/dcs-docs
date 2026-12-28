@@ -159,7 +159,7 @@ end)
 h.test("frontline platoons have an ammo truck near every unit", function()
     local maxTruckDistance = 100
     local truckTypes = {
-        [UnitTemplates.ISAFAmmoTruck] = true,
+        [UnitTemplates.ISAFAmmoTruck.Eighties] = true,
         [UnitTemplates.AmmoTruck] = true,
     }
     for _, combo in ipairs(h.regionPlaytimes()) do
@@ -246,7 +246,7 @@ h.test("artillery batteries are behind the frontline within range of their targe
             local env = h.load({ seed = seed, start = combo.start })
             h.generate(env, "Normal", combo.playtime, combo.region)
             if #OperationInfinity.state.battlefield.frontline.isafPositions > 0 then
-                for _, battery in ipairs(frontlineGroups("Artillery%-")) do
+                for _, battery in ipairs(frontlineGroups("FRE%-BL%-Artillery%-")) do
                     local label = battery.name .. " in " .. combo.start .. " to " .. combo.region .. " seed " .. seed
                     local behind = BattlefieldGeneration:distanceBehindFrontline(battery.center)
                     h.ok(behind >= minBehind, label .. " is " .. math.floor(behind) .. " m behind the front")
@@ -273,7 +273,7 @@ h.test("artillery batteries have an ammo truck near every gun", function()
         for _, seed in ipairs(SEEDS) do
             local env = h.load({ seed = seed, start = combo.start })
             h.generate(env, "Normal", combo.playtime, combo.region)
-            for _, battery in ipairs(frontlineGroups("Artillery%-")) do
+            for _, battery in ipairs(frontlineGroups("FRE%-BL%-Artillery%-")) do
                 local guns, trucks = {}, {}
                 for _, unit in ipairs(battery.units) do
                     if unit.type == UnitTemplates.AmmoTruck then

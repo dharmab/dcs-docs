@@ -2,14 +2,18 @@
 --
 -- Defines the composition of each group type: frontline platoons, SAM sites,
 -- SHORAD, artillery batteries, supply depots, encampments, repair points, and
--- patrols. Air defenses and interceptors depend on the era. The difficulty
--- only decides whether very hard SAMs are replaced (see
+-- patrols. The equipment depends on the era. The difficulty only decides
+-- whether very hard SAMs are replaced (see
 -- UnitTemplates.VeryHardSAMSubstitutes).
+--
+-- ISAF uses US ground equipment. Erusea uses a mix of Soviet, French, German,
+-- and Italian ground equipment. DCS has no Italian ground vehicles, so the
+-- Leopard 1, which Italy also used, stands in for them.
 --
 -- Also defines interceptor types, pilot skill levels, and loadouts.
 --
 -- Groups mix equivalent vehicles of the same role. For example, a tank
--- platoon can field Leclercs, Leopard 2s, or Challenger 2s. This adds variety
+-- platoon can field Leclercs, Leopard 2s, or T-72s. This adds variety
 -- between groups of the same type and makes the battlefield more visually
 -- interesting.
 
@@ -23,39 +27,90 @@ _G.UnitTemplatesLoaded = true
 ---Unit compositions for all eras.
 UnitTemplates = {}
 
----Selects the air defenses and interceptors. Seventies is the 1960s to
----mid-1970s, Eighties the 1970s to early 1990s, and PostColdWar the 1990s to
----2000s.
+---Selects the equipment of both sides. Seventies is the 1960s to mid-1970s,
+---Eighties the 1970s to early 1990s, and PostColdWar the 1990s to 2000s.
 ---@alias Era "Seventies"|"Eighties"|"PostColdWar"
 
----ISAF frontline platoon. It is immortal and invisible, for firefight visuals.
----@type TemplateEntry[]
+---ISAF frontline platoons by era. They are immortal and invisible, for
+---firefight visuals. The M-60 is an M60A3 from 1978, but DCS has no older US
+---tank from after World War II.
+---@type table<Era, TemplateEntry[]>
 UnitTemplates.ISAFPlatoon = {
-    { type = "M-1 Abrams", count = 2 },
-    { type = "M-2 Bradley", count = 2 },
-    { type = "Vulcan", count = 1 },
+    Seventies = {
+        { type = "M-60", count = 2 },
+        { type = "M-113", count = 2 },
+        { type = "Vulcan", count = 1 },
+    },
+    Eighties = {
+        { type = "M-1 Abrams", count = 2 },
+        { type = "M-2 Bradley", count = 2 },
+        { type = "Vulcan", count = 1 },
+    },
+    PostColdWar = {
+        { type = "M-1 Abrams", count = 2 },
+        { type = "M-2 Bradley", count = 2 },
+        { type = "M6 Linebacker", count = 1 },
+    },
 }
 ---Placed behind the platoon after its formation is laid out, enough of them
 ---to keep every unit in rearm range (see generateFrontlinePlatoon).
-UnitTemplates.ISAFAmmoTruck = "CHAP_M1083"
+---@type table<Era, string>
+UnitTemplates.ISAFAmmoTruck = {
+    Seventies = "M 818",
+    Eighties = "M 818",
+    PostColdWar = "CHAP_M1083",
+}
 
----Erusea frontline platoons by era.
----@type table<Era, TemplateEntry[]>
-UnitTemplates.EruseaPlatoon = {
+---Erusea frontline platoons by era. Each platoon uses a random template of
+---the era.
+---@type table<Era, TemplateEntry[][]>
+UnitTemplates.EruseaPlatoons = {
     Seventies = {
-        { type = "Leclerc", count = 2 },
-        { type = "Marder", count = 2 },
-        { type = "ZSU-23-4 Shilka", count = 1 },
+        {
+            { type = "Leopard1A3", count = 2 },
+            { type = "Marder", count = 2 },
+            { type = "ZSU-23-4 Shilka", count = 1 },
+        },
+        {
+            { type = "T-55", count = 2 },
+            { type = "BMP-1", count = 2 },
+            { type = "ZSU-23-4 Shilka", count = 1 },
+        },
     },
     Eighties = {
-        { type = "Leclerc", count = 2 },
-        { type = "Marder", count = 2 },
-        { type = "Gepard", count = 1 },
+        {
+            { type = "leopard-2A4", count = 2 },
+            { type = "Marder", count = 2 },
+            { type = "Gepard", count = 1 },
+        },
+        {
+            { type = "T-72B", count = 2 },
+            { type = "BMP-2", count = 2 },
+            { type = "ZSU-23-4 Shilka", count = 1 },
+        },
     },
     PostColdWar = {
-        { type = "Leclerc", count = 2 },
-        { type = "Marder", count = 2 },
-        { type = "Gepard", count = 1 },
+        {
+            { type = "Leclerc", count = 2 },
+            { type = "Marder", count = 2 },
+            { type = "Gepard", count = 1 },
+        },
+        {
+            { type = "Leopard-2", count = 2 },
+            { type = "Marder", count = 2 },
+            { type = "Gepard", count = 1 },
+        },
+        -- Two T-72 templates, because the T-72 is the era's most common tank
+        {
+            { type = "T-72B", count = 2 },
+            { type = "BMP-2", count = 2 },
+            { type = "ZSU-23-4 Shilka", count = 1 },
+        },
+        {
+            { type = "T-72B", count = 2 },
+            { type = "BMP-3", count = 2 },
+            { type = "ZSU-23-4 Shilka", count = 1 },
+        },
     },
 }
 
@@ -68,7 +123,7 @@ UnitTemplates.SHORAD = {
         { type = "ZSU-23-4 Shilka", count = 1 },
     },
     Eighties = {
-        { type = "Ural-375 ZU-23", count = 1 },
+        { type = "Roland ADS", count = 1 },
         { type = "Strela-10M3", count = 1 },
         { type = "ZSU-23-4 Shilka", count = 1 },
     },
@@ -230,11 +285,13 @@ UnitTemplates.AirbaseSHORAD = {
     },
     Eighties = {
         { type = "ZSU-23-4 Shilka", count = 2 },
-        { type = "Strela-10M3", count = 2 },
+        { type = "Strela-10M3", count = 1 },
+        { type = "Roland ADS", count = 1 },
     },
     PostColdWar = {
         { type = "Gepard", count = 2 },
-        { type = "Strela-10M3", count = 2 },
+        { type = "Strela-10M3", count = 1 },
+        { type = "Roland ADS", count = 1 },
     },
 }
 
@@ -528,6 +585,7 @@ UnitTemplates.EightiesFighterPayloads = {
     },
 }
 
+---Every vehicle in the convoy fits every era.
 ---@type TemplateEntry[]
 UnitTemplates.LogisticsConvoy = {
     { type = "Ural-375", count = 4 },
@@ -540,6 +598,7 @@ UnitTemplates.LogisticsConvoy = {
 ---`BattlefieldGeneration:generateArtilleryBattery`.
 ---@class ArtilleryBattery
 ---@field name string
+---@field eras table<Era, boolean> Eras that use the battery
 ---@field guns TemplateEntry[] The firing line
 ---@field escort TemplateEntry[] May be missing like other platoon units
 ---@field range number[] { min, max } meters the AI fires at (ThreatRangeMin and ThreatRange in Quaggles' DCS Lua Datamine)
@@ -550,6 +609,7 @@ UnitTemplates.LogisticsConvoy = {
 UnitTemplates.ArtilleryBatteries = {
     {
         name = "2S3 Akatsiya",
+        eras = { Seventies = true, Eighties = true, PostColdWar = true },
         guns = { { type = "SAU Akatsia", count = 4 } },
         escort = { { type = "BRDM-2", count = 1 } },
         range = { 30, 17000 },
@@ -558,6 +618,7 @@ UnitTemplates.ArtilleryBatteries = {
     },
     {
         name = "2S19 Msta-S",
+        eras = { PostColdWar = true },
         guns = { { type = "SAU Msta", count = 4 } },
         escort = { { type = "BRDM-2", count = 1 } },
         range = { 30, 23500 },
@@ -566,6 +627,7 @@ UnitTemplates.ArtilleryBatteries = {
     },
     {
         name = "2S1 Gvozdika",
+        eras = { Seventies = true, Eighties = true },
         guns = { { type = "SAU Gvozdika", count = 4 } },
         escort = { { type = "BRDM-2", count = 1 } },
         range = { 30, 15000 },
@@ -574,6 +636,7 @@ UnitTemplates.ArtilleryBatteries = {
     },
     {
         name = "BM-21 Grad",
+        eras = { Seventies = true, Eighties = true, PostColdWar = true },
         guns = { { type = "Grad-URAL", count = 4 } },
         escort = { { type = "BRDM-2", count = 1 } },
         range = { 5000, 19000 },
@@ -582,6 +645,7 @@ UnitTemplates.ArtilleryBatteries = {
     },
     {
         name = "BM-27 Uragan",
+        eras = { Eighties = true, PostColdWar = true },
         guns = { { type = "Uragan_BM-27", count = 4 } },
         escort = { { type = "BRDM-2", count = 1 } },
         range = { 11500, 35800 },
@@ -590,6 +654,7 @@ UnitTemplates.ArtilleryBatteries = {
     },
     {
         name = "BM-30 Smerch",
+        eras = { PostColdWar = true },
         guns = { { type = "Smerch_HE", count = 4 } },
         escort = { { type = "BRDM-2", count = 1 } },
         range = { 20000, 70000 },
@@ -603,21 +668,27 @@ UnitTemplates.AmmoTruck = "Ural-375"
 ---Guns served by each ammo truck.
 UnitTemplates.GunsPerAmmoTruck = 2
 
----Pick a random battery from `UnitTemplates.ArtilleryBatteries`, by weight.
+---Pick a random battery of the era from `UnitTemplates.ArtilleryBatteries`, by
+---weight.
+---@param era Era
 ---@return ArtilleryBattery
-function UnitTemplates:getRandomArtilleryBattery()
+function UnitTemplates:getRandomArtilleryBattery(era)
+    local batteries = {}
     local totalWeight = 0
     for _, battery in ipairs(self.ArtilleryBatteries) do
-        totalWeight = totalWeight + battery.weight
+        if battery.eras[era] then
+            batteries[#batteries + 1] = battery
+            totalWeight = totalWeight + battery.weight
+        end
     end
     local roll = math.random() * totalWeight
-    for _, battery in ipairs(self.ArtilleryBatteries) do
+    for _, battery in ipairs(batteries) do
         roll = roll - battery.weight
         if roll < 0 then
             return battery
         end
     end
-    return self.ArtilleryBatteries[#self.ArtilleryBatteries]
+    return batteries[#batteries]
 end
 
 local WATCH_TOWER_CHANCE = 0.3
@@ -632,14 +703,15 @@ local EXTRA_TENT_CHANCE = 0.5
 ---static with a chance spawns in that fraction of compounds. The rest always
 ---spawn.
 ---
----Each compound has every fixedVehicles entry, with the unit type
----substitutions platoons use, plus vehicleCount (min/max) vehicles that take
----that many types from a shuffled copy of vehicleTypes and park in that many
----random vehicleSlots.
+---Each compound has every fixedVehicles entry and every eraFixedVehicles entry
+---of the era, with the unit type substitutions platoons use, plus vehicleCount
+---(min/max) vehicles drawn at random from the era's vehicleTypes, at most
+---count of each type, and parked in random vehicleSlots.
 ---@class CompoundTemplate
 ---@field fixedVehicles { type: string, forward: number, right: number }[]
+---@field eraFixedVehicles? table<Era, { type: string, forward: number, right: number }[]>
 ---@field vehicleCount integer[] { min, max }
----@field vehicleTypes { type: string }[]
+---@field vehicleTypes table<Era, TemplateEntry[]> The counts add up to at least the maximum vehicleCount
 ---@field vehicleSlots { forward: number, right: number }[]
 ---@field statics { type: string, category: string, shape: string, forward: number, right: number, chance?: number }[]
 
@@ -648,14 +720,21 @@ UnitTemplates.SupplyDepot = {
     fixedVehicles = {},
     vehicleCount = { 4, 8 },
     vehicleTypes = {
-        { type = "Ural-375" },
-        { type = "Ural-375" },
-        { type = "Ural-375" },
-        { type = "Ural-375" },
-        { type = "KAMAZ Truck" },
-        { type = "KAMAZ Truck" },
-        { type = "Ural-375 PBU" },
-        { type = "Ural-375 PBU" },
+        Seventies = {
+            { type = "Ural-375", count = 4 },
+            { type = "GAZ-66", count = 2 },
+            { type = "Ural-375 PBU", count = 2 },
+        },
+        Eighties = {
+            { type = "Ural-375", count = 4 },
+            { type = "KAMAZ Truck", count = 2 },
+            { type = "Ural-375 PBU", count = 2 },
+        },
+        PostColdWar = {
+            { type = "Ural-375", count = 4 },
+            { type = "KAMAZ Truck", count = 2 },
+            { type = "Ural-375 PBU", count = 2 },
+        },
     },
     vehicleSlots = {
         -- Front row, noses toward the road
@@ -705,14 +784,26 @@ UnitTemplates.Encampment = {
     },
     vehicleCount = { 3, 6 },
     vehicleTypes = {
-        { type = "Ural-375" },
-        { type = "Ural-375" },
-        { type = "GAZ-66" },
-        { type = "GAZ-66" },
-        { type = "KAMAZ Truck" },
-        { type = "UAZ-469" },
-        { type = "UAZ-469" },
-        { type = "BRDM-2" },
+        Seventies = {
+            { type = "Ural-375", count = 3 },
+            { type = "GAZ-66", count = 2 },
+            { type = "UAZ-469", count = 2 },
+            { type = "BRDM-2", count = 1 },
+        },
+        Eighties = {
+            { type = "Ural-375", count = 2 },
+            { type = "GAZ-66", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "UAZ-469", count = 2 },
+            { type = "BRDM-2", count = 1 },
+        },
+        PostColdWar = {
+            { type = "Ural-375", count = 2 },
+            { type = "GAZ-66", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "UAZ-469", count = 2 },
+            { type = "BRDM-2", count = 1 },
+        },
     },
     vehicleSlots = {
         -- Vehicle park, noses toward the road
@@ -783,29 +874,55 @@ UnitTemplates.Encampment = {
     },
 }
 
-local REPAIR_TANK = "Leclerc"
-
 ---Repair point: tanks lined up for repair with their crews, recovery and
 ---supply trucks toward the road, and parts and ammunition stacked at the
 ---back. See `UnitTemplates.SupplyDepot` for the layout fields.
 ---@type CompoundTemplate
 UnitTemplates.RepairPoint = {
     fixedVehicles = {
-        { type = REPAIR_TANK, forward = 0, right = -16 },
-        { type = REPAIR_TANK, forward = 0, right = 0 },
         -- Repair crews behind the tanks
         { type = "Soldier AK", forward = -9, right = -12 },
         { type = "Infantry AK", forward = -9, right = 4 },
     },
+    eraFixedVehicles = {
+        Seventies = {
+            { type = "Leopard1A3", forward = 0, right = -16 },
+            { type = "Leopard1A3", forward = 0, right = 0 },
+        },
+        Eighties = {
+            { type = "leopard-2A4", forward = 0, right = -16 },
+            { type = "leopard-2A4", forward = 0, right = 0 },
+        },
+        PostColdWar = {
+            { type = "Leclerc", forward = 0, right = -16 },
+            { type = "Leclerc", forward = 0, right = 0 },
+        },
+    },
     vehicleCount = { 3, 5 },
     vehicleTypes = {
-        { type = "T-72B" },
-        { type = REPAIR_TANK },
-        { type = "Ural-4320T" },
-        { type = "Ural-375" },
-        { type = "Ural-375" },
-        { type = "KAMAZ Truck" },
-        { type = "GAZ-66" },
+        Seventies = {
+            { type = "T-55", count = 1 },
+            { type = "Leopard1A3", count = 1 },
+            { type = "Ural-4320T", count = 1 },
+            { type = "Ural-375", count = 2 },
+            { type = "GAZ-66", count = 2 },
+        },
+        Eighties = {
+            { type = "T-72B", count = 1 },
+            { type = "leopard-2A4", count = 1 },
+            { type = "Ural-4320T", count = 1 },
+            { type = "Ural-375", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "GAZ-66", count = 1 },
+        },
+        PostColdWar = {
+            { type = "T-72B", count = 1 },
+            { type = "Leclerc", count = 1 },
+            { type = "Ural-4320T", count = 1 },
+            { type = "Ural-375", count = 2 },
+            { type = "KAMAZ Truck", count = 1 },
+            { type = "GAZ-66", count = 1 },
+        },
     },
     vehicleSlots = {
         -- Rest of the repair line
@@ -852,21 +969,41 @@ UnitTemplates.RepairPoint = {
     },
 }
 
----Small groups of units spread across the battlefield, by patrol type.
----A patrol type with `eras` is used only in those eras.
----@type table<string, { weight: number, eras?: table<Era, boolean>, templates: TemplateEntry[][] }>
+---Small groups of units spread across the battlefield, by patrol type. The
+---weight is the relative chance of the type being picked. A patrol type
+---without templates for an era is not used in it.
+---@type table<string, { weight: number, templates: table<Era, TemplateEntry[][]> }>
 UnitTemplates.ScatteredPatrols = {
     -- Tank patrols - MBT sections, some with an IFV escort
     TankPatrol = {
-        weight = 20, -- Relative spawn weight
+        weight = 20,
         templates = {
-            { { type = "Leclerc", count = 3 } },
-            { { type = "Leopard-2", count = 3 } },
-            { { type = "Challenger2", count = 2 } },
-            { { type = "T-80UD", count = 3 } },
-            { { type = "T-72B", count = 4 } },
-            { { type = "Leclerc", count = 2 }, { type = "Marder", count = 2 } },
-            { { type = "T-72B", count = 2 }, { type = "BMP-2", count = 2 } },
+            Seventies = {
+                { { type = "Leopard1A3", count = 3 } },
+                { { type = "T-55", count = 3 } },
+                { { type = "T-55", count = 4 } },
+                { { type = "Leopard1A3", count = 2 }, { type = "Marder", count = 2 } },
+                { { type = "T-55", count = 2 }, { type = "BMP-1", count = 2 } },
+            },
+            Eighties = {
+                { { type = "leopard-2A4", count = 3 } },
+                { { type = "Leopard1A3", count = 3 } },
+                { { type = "T-80B", count = 3 } },
+                { { type = "T-72B", count = 4 } },
+                { { type = "leopard-2A4", count = 2 }, { type = "Marder", count = 2 } },
+                { { type = "T-72B", count = 2 }, { type = "BMP-2", count = 2 } },
+            },
+            PostColdWar = {
+                { { type = "Leclerc", count = 3 } },
+                { { type = "Leopard-2A5", count = 3 } },
+                { { type = "Leopard-2", count = 3 } },
+                { { type = "T-80UD", count = 3 } },
+                { { type = "T-90", count = 2 } },
+                { { type = "T-72B", count = 3 } },
+                { { type = "T-72B", count = 4 } },
+                { { type = "Leclerc", count = 2 }, { type = "Marder", count = 2 } },
+                { { type = "T-72B", count = 2 }, { type = "BMP-2", count = 2 } },
+            },
         },
     },
 
@@ -874,11 +1011,30 @@ UnitTemplates.ScatteredPatrols = {
     AAAPosition = {
         weight = 20,
         templates = {
-            { { type = "Ural-375 ZU-23", count = 1 } },
-            { { type = "Ural-375 ZU-23", count = 2 } },
-            { { type = "ZSU-23-4 Shilka", count = 1 } },
-            { { type = "ZU-23 Emplacement Closed", count = 1 } },
-            { { type = "ZU-23 Emplacement", count = 1 } },
+            Seventies = {
+                { { type = "Ural-375 ZU-23", count = 1 } },
+                { { type = "Ural-375 ZU-23", count = 2 } },
+                { { type = "ZSU-23-4 Shilka", count = 1 } },
+                { { type = "ZU-23 Emplacement Closed", count = 1 } },
+                { { type = "ZU-23 Emplacement", count = 1 } },
+                { { type = "ZSU_57_2", count = 1 } },
+            },
+            Eighties = {
+                { { type = "Ural-375 ZU-23", count = 1 } },
+                { { type = "Ural-375 ZU-23", count = 2 } },
+                { { type = "ZSU-23-4 Shilka", count = 1 } },
+                { { type = "ZU-23 Emplacement Closed", count = 1 } },
+                { { type = "ZU-23 Emplacement", count = 1 } },
+                { { type = "Gepard", count = 1 } },
+            },
+            PostColdWar = {
+                { { type = "Ural-375 ZU-23", count = 1 } },
+                { { type = "Ural-375 ZU-23", count = 2 } },
+                { { type = "ZSU-23-4 Shilka", count = 1 } },
+                { { type = "ZU-23 Emplacement Closed", count = 1 } },
+                { { type = "ZU-23 Emplacement", count = 1 } },
+                { { type = "Gepard", count = 1 } },
+            },
         },
     },
 
@@ -886,11 +1042,27 @@ UnitTemplates.ScatteredPatrols = {
     APCPatrol = {
         weight = 20,
         templates = {
-            { { type = "Marder", count = 3 } },
-            { { type = "BMP-2", count = 3 } },
-            { { type = "BMP-3", count = 2 } },
-            { { type = "BTR-80", count = 3 } },
-            { { type = "MCV-80", count = 2 } },
+            Seventies = {
+                { { type = "Marder", count = 3 } },
+                { { type = "BMP-1", count = 3 } },
+                { { type = "BTR-60", count = 3 } },
+                { { type = "MTLB", count = 3 } },
+            },
+            Eighties = {
+                { { type = "Marder", count = 3 } },
+                { { type = "TPZ", count = 3 } },
+                { { type = "BMP-1", count = 3 } },
+                { { type = "BMP-2", count = 3 } },
+                { { type = "BTR-70", count = 3 } },
+                { { type = "BTR-80", count = 3 } },
+            },
+            PostColdWar = {
+                { { type = "Marder", count = 3 } },
+                { { type = "TPZ", count = 3 } },
+                { { type = "BMP-2", count = 3 } },
+                { { type = "BMP-3", count = 2 } },
+                { { type = "BTR-80", count = 3 } },
+            },
         },
     },
 
@@ -899,14 +1071,28 @@ UnitTemplates.ScatteredPatrols = {
     ScoutPatrol = {
         weight = 25,
         templates = {
-            { { type = "BRDM-2", count = 2 } },
-            { { type = "BRDM-2", count = 3 } },
-            { { type = "BTR-80", count = 1 }, { type = "BRDM-2", count = 2 } },
-            { { type = "BRDM-2", count = 1 }, { type = "BRDM-2_malyutka", count = 2 } },
-            { { type = "VAB_Mephisto", count = 3 } },
-            { { type = "BRDM-2", count = 2 }, { type = "VAB_Mephisto", count = 2 } },
-            { { type = "Cobra", count = 2 } },
-            { { type = "Cobra", count = 2 }, { type = "BRDM-2", count = 1 } },
+            Seventies = {
+                { { type = "BRDM-2", count = 2 } },
+                { { type = "BRDM-2", count = 3 } },
+                { { type = "BTR-60", count = 1 }, { type = "BRDM-2", count = 2 } },
+                { { type = "BRDM-2", count = 1 }, { type = "BRDM-2_malyutka", count = 2 } },
+                { { type = "PT_76", count = 2 } },
+            },
+            Eighties = {
+                { { type = "BRDM-2", count = 2 } },
+                { { type = "BRDM-2", count = 3 } },
+                { { type = "BTR-80", count = 1 }, { type = "BRDM-2", count = 2 } },
+                { { type = "BRDM-2", count = 1 }, { type = "BRDM-2_malyutka", count = 2 } },
+                { { type = "VAB_Mephisto", count = 3 } },
+                { { type = "BRDM-2", count = 2 }, { type = "VAB_Mephisto", count = 2 } },
+            },
+            PostColdWar = {
+                { { type = "BRDM-2", count = 2 } },
+                { { type = "BRDM-2", count = 3 } },
+                { { type = "BTR-80", count = 1 }, { type = "BRDM-2", count = 2 } },
+                { { type = "VAB_Mephisto", count = 3 } },
+                { { type = "BRDM-2", count = 2 }, { type = "VAB_Mephisto", count = 2 } },
+            },
         },
     },
 
@@ -914,22 +1100,39 @@ UnitTemplates.ScatteredPatrols = {
     TruckStop = {
         weight = 15,
         templates = {
-            { { type = "Ural-375", count = 2 } },
-            { { type = "GAZ-66", count = 3 } },
-            { { type = "Ural-375", count = 1 }, { type = "GAZ-66", count = 1 } },
-            { { type = "KAMAZ Truck", count = 2 } },
+            Seventies = {
+                { { type = "Ural-375", count = 2 } },
+                { { type = "GAZ-66", count = 3 } },
+                { { type = "Ural-375", count = 1 }, { type = "GAZ-66", count = 1 } },
+            },
+            Eighties = {
+                { { type = "Ural-375", count = 2 } },
+                { { type = "GAZ-66", count = 3 } },
+                { { type = "Ural-375", count = 1 }, { type = "GAZ-66", count = 1 } },
+                { { type = "KAMAZ Truck", count = 2 } },
+            },
+            PostColdWar = {
+                { { type = "Ural-375", count = 2 } },
+                { { type = "GAZ-66", count = 3 } },
+                { { type = "Ural-375", count = 1 }, { type = "GAZ-66", count = 1 } },
+                { { type = "KAMAZ Truck", count = 2 } },
+            },
         },
     },
 
-    -- MANPADS teams - infantry with portable SAMs. DCS has no MANPADS older
-    -- than the Stinger (1981) and Igla (1983).
+    -- MANPADS teams - infantry with portable SAMs. DCS has no Soviet MANPADS
+    -- older than the Igla (1983).
     MANPADSTeam = {
         weight = 10,
-        eras = { Eighties = true, PostColdWar = true },
         templates = {
-            { { type = "SA-18 Igla manpad", count = 1 } },
-            { { type = "Soldier stinger", count = 1 } },
-            { { type = "SA-18 Igla manpad", count = 2 } },
+            Eighties = {
+                { { type = "SA-18 Igla manpad", count = 1 } },
+                { { type = "SA-18 Igla manpad", count = 2 } },
+            },
+            PostColdWar = {
+                { { type = "SA-18 Igla manpad", count = 1 } },
+                { { type = "SA-18 Igla manpad", count = 2 } },
+            },
         },
     },
 
@@ -937,8 +1140,18 @@ UnitTemplates.ScatteredPatrols = {
     FuelTruck = {
         weight = 5,
         templates = {
-            { { type = "ATZ-10", count = 1 } },
-            { { type = "ATZ-10", count = 2 } },
+            Seventies = {
+                { { type = "ATZ-10", count = 1 } },
+                { { type = "ATZ-10", count = 2 } },
+            },
+            Eighties = {
+                { { type = "ATZ-10", count = 1 } },
+                { { type = "ATZ-10", count = 2 } },
+            },
+            PostColdWar = {
+                { { type = "ATZ-10", count = 1 } },
+                { { type = "ATZ-10", count = 2 } },
+            },
         },
     },
 }
@@ -953,8 +1166,7 @@ function UnitTemplates:getRandomScatteredPatrol(era)
     local totalWeight = 0
     local patrolTypes = {}
     for typeName, config in pairs(self.ScatteredPatrols) do
-        local isInEra = not config.eras or config.eras[era]
-        if isInEra then
+        if config.templates[era] then
             totalWeight = totalWeight + config.weight
             patrolTypes[#patrolTypes + 1] = { name = typeName, config = config, weight = config.weight }
         end
@@ -974,13 +1186,13 @@ function UnitTemplates:getRandomScatteredPatrol(era)
     end
 
     -- Select random template from the chosen type
-    local templates = selectedType.config.templates
+    local templates = selectedType.config.templates[era]
     local template = templates[math.random(#templates)]
 
     return template, selectedType.name
 end
 
----Road checkpoint with light defense.
+---Road checkpoint with light defense. Every vehicle in it fits every era.
 ---@type TemplateEntry[]
 UnitTemplates.Checkpoint = {
     { type = "BRDM-2", count = 1 },
@@ -988,61 +1200,65 @@ UnitTemplates.Checkpoint = {
     { type = "Ural-375", count = 1 },
 }
 
----Heavier armored patrols for approach routes.
----@type { templates: TemplateEntry[][] }
-UnitTemplates.ArmorPatrol = {
-    templates = {
+---Heavier armored patrols for approach routes, by era.
+---@type table<Era, TemplateEntry[][]>
+UnitTemplates.ArmorPatrols = {
+    Seventies = {
+        { { type = "Leopard1A3", count = 2 } },
+        { { type = "T-55", count = 2 } },
+        { { type = "BMP-1", count = 2 }, { type = "T-55", count = 1 } },
+    },
+    Eighties = {
+        { { type = "leopard-2A4", count = 2 } },
+        { { type = "Leopard1A3", count = 2 } },
+        { { type = "T-72B", count = 2 } },
+        { { type = "T-80B", count = 2 } },
+        { { type = "BMP-2", count = 2 }, { type = "T-72B", count = 1 } },
+    },
+    PostColdWar = {
         { { type = "Leclerc", count = 2 } },
         { { type = "Leopard-2", count = 2 } },
         { { type = "T-72B", count = 2 } },
-        { { type = "BMP-3", count = 2 }, { type = "T-72B", count = 1 } },
         { { type = "T-80UD", count = 2 } },
-        { { type = "Challenger2", count = 2 } },
+        { { type = "T-72B", count = 3 } },
+        { { type = "BMP-3", count = 2 }, { type = "T-72B", count = 1 } },
     },
 }
 
+---@param era Era
 ---@return TemplateEntry[]
-function UnitTemplates:getRandomArmorPatrol()
-    local templates = self.ArmorPatrol.templates
+function UnitTemplates:getRandomArmorPatrol(era)
+    local templates = self.ArmorPatrols[era]
     return templates[math.random(#templates)]
 end
 
----Equivalent unit types that can be swapped for variety.
+---Equivalent unit types that can be swapped for variety. Substitution does not
+---depend on the era, so a substitute must fit every era that uses the original
+---type.
 ---@type table<string, string[]>
 UnitTemplates.Substitutions = {
     -- Main Battle Tanks
-    ["Leclerc"] = { "Leclerc", "Leopard-2", "Challenger2" },
-    ["Leopard-2"] = { "Leopard-2", "Leclerc", "Challenger2" },
-    ["Challenger2"] = { "Challenger2", "Leclerc", "Leopard-2" },
-    ["M-1 Abrams"] = { "M-1 Abrams" },
+    ["Leopard1A3"] = { "Leopard1A3", "T-55" },
+    ["T-55"] = { "T-55", "Leopard1A3" },
+    ["leopard-2A4"] = { "leopard-2A4", "Leopard1A3" },
+    ["T-72B"] = { "T-72B", "T-80B" },
+    ["Leclerc"] = { "Leclerc", "Leopard-2", "Leopard-2A5" },
+    ["Leopard-2"] = { "Leopard-2", "Leopard-2A5", "Leclerc" },
 
     -- IFVs
-    ["Marder"] = { "Marder", "BMP-3", "MCV-80" },
-    ["BMP-3"] = { "BMP-3", "Marder", "MCV-80" },
-    ["M-2 Bradley"] = { "M-2 Bradley" },
+    ["Marder"] = { "Marder", "BMP-1" },
+    ["BMP-1"] = { "BMP-1", "Marder" },
+    ["BMP-2"] = { "BMP-2", "BMP-1", "Marder" },
+    ["BMP-3"] = { "BMP-3", "BMP-2", "Marder" },
 
-    -- SHORAD/AAA. An air defense type is only swapped for one of the same age
-    -- or older, so a substitute never postdates the era.
+    -- SHORAD/AAA
     ["Gepard"] = { "Gepard", "ZSU-23-4 Shilka" },
-    ["ZSU-23-4 Shilka"] = { "ZSU-23-4 Shilka" },
-    ["Vulcan"] = { "Vulcan" },
-    ["2S6 Tunguska"] = { "2S6 Tunguska" },
+    ["2S6 Tunguska"] = { "2S6 Tunguska", "Roland ADS" },
     ["Strela-10M3"] = { "Strela-10M3", "Strela-1 9P31" },
-    ["Strela-1 9P31"] = { "Strela-1 9P31" },
-    ["Ural-375 ZU-23"] = { "Ural-375 ZU-23" },
 
-    -- Trucks/Logistics
+    -- Trucks
     ["Ural-375"] = { "Ural-375", "GAZ-66" },
     ["GAZ-66"] = { "GAZ-66", "Ural-375" },
-    ["BRDM-2"] = { "BRDM-2" },
-
-    -- Artillery
-    ["SAU Akatsia"] = { "SAU Akatsia", "SAU Msta", "SAU Gvozdika" },
-    ["SAU Msta"] = { "SAU Msta", "SAU Akatsia" },
-    ["SAU Gvozdika"] = { "SAU Gvozdika", "SAU Akatsia" },
-
-    -- Supply
-    ["CHAP_M1083"] = { "CHAP_M1083" },
 }
 
 ---Get a substitute unit type from `UnitTemplates.Substitutions`.
@@ -1071,15 +1287,30 @@ end
 ---short-range SAM vehicle; SR, TR, STR, LN, and CP are parts of a SAM site.
 ---@type table<string, string[]>
 UnitTemplates.TypesByRole = {
-    Tank = { "T-72B", "T-80UD", "Leclerc", "Leopard-2", "Challenger2", "M-1 Abrams" },
-    IFV = { "BMP-2", "BMP-3", "Marder", "MCV-80", "M-2 Bradley" },
-    APC = { "BTR-80" },
-    Scout = { "BRDM-2", "Cobra" },
+    Tank = {
+        "T-55",
+        "T-72B",
+        "T-80B",
+        "T-80UD",
+        "T-90",
+        "PT_76",
+        "Leclerc",
+        "Leopard1A3",
+        "leopard-2A4",
+        "Leopard-2A5",
+        "Leopard-2",
+        "M-60",
+        "M-1 Abrams",
+    },
+    IFV = { "BMP-1", "BMP-2", "BMP-3", "Marder", "M-2 Bradley" },
+    APC = { "BTR-60", "BTR-70", "BTR-80", "MTLB", "TPZ", "M-113" },
+    Scout = { "BRDM-2" },
     ATGM = { "BRDM-2_malyutka", "VAB_Mephisto" },
     Inf = { "Soldier AK", "Infantry AK" },
-    MANPADS = { "SA-18 Igla manpad", "Soldier stinger" },
+    MANPADS = { "SA-18 Igla manpad" },
     AAA = {
         "ZSU-23-4 Shilka",
+        "ZSU_57_2",
         "Gepard",
         "Vulcan",
         "Ural-375 ZU-23",
@@ -1087,7 +1318,15 @@ UnitTemplates.TypesByRole = {
         "ZU-23 Emplacement Closed",
         "S-60_Type59_Artillery",
     },
-    SAM = { "Strela-10M3", "Strela-1 9P31", "Osa 9A33 ln", "Tor 9A331", "2S6 Tunguska" },
+    SAM = {
+        "Strela-10M3",
+        "Strela-1 9P31",
+        "Osa 9A33 ln",
+        "Tor 9A331",
+        "2S6 Tunguska",
+        "Roland ADS",
+        "M6 Linebacker",
+    },
     SR = { "p-19 s-125 sr", "P14_SR", "SA-11 Buk SR 9S18M1", "S-300PS 64H6E sr", "S-300PS 40B6MD sr" },
     TR = { "snr s-125 tr", "SNR_75V", "RPC_5N62V", "S-300PS 40B6M tr" },
     STR = { "Kub 1S91 str" },
@@ -1104,7 +1343,7 @@ UnitTemplates.TypesByRole = {
     EWR = { "1L13 EWR", "55G6 EWR" },
     Arty = { "SAU Akatsia", "SAU Msta", "SAU Gvozdika" },
     MLRS = { "Grad-URAL", "Uragan_BM-27", "Smerch_HE" },
-    Truck = { "Ural-375", "Ural-4320T", "GAZ-66", "KAMAZ Truck", "CHAP_M1083" },
+    Truck = { "Ural-375", "Ural-4320T", "GAZ-66", "KAMAZ Truck", "M 818", "CHAP_M1083" },
     Fuel = { "ATZ-10" },
     Car = { "UAZ-469" },
 }
