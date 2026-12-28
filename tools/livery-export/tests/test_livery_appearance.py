@@ -202,12 +202,19 @@ def test_color_name(rgb: tuple[int, int, int], expected: str) -> None:
         ("XE25-02 Prototype", "factory"),
         ("Blue Angels Jet Team", "display"),
         ("Russia DOSAAF", "trainer"),
-        ("Grace Fireballs", "deployment"),
+        ("Grace Fireballs", "high-visibility"),
     ],
 )
 def test_guess_bright_scheme(name: str, expected: str) -> None:
     look = colors.Look({"red": 1.0}, (45, 60, 40), (200, 30, 30), 0, 50)
     assert colors.guess_scheme(look, "air", name) == expected
+
+
+def test_guess_high_visibility_from_name() -> None:
+    look = colors.Look({"light gray": 1.0}, (70, 0, 0), (170, 170, 170), 0, 75)
+    names = ("VF-301 ND101 HiVis", "VMFA-232 high visibility", "VF-101 Low Vis")
+    schemes = [colors.guess_scheme(look, "air", name) for name in names]
+    assert schemes == ["high-visibility", "high-visibility", "gray"]
 
 
 def _dds(mips: list[tuple[int, int, int]], size: int) -> bytes:

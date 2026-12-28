@@ -134,12 +134,12 @@ a-50,RF Air Force,white,01718ccd79bdeaa6
 a-50,RF Air Force new,white,53649b704e19ca06
 A6E,VA165-501-1989,desert,2467bf497b01ac9b
 A6E,VA34-500-1987,unknown,4c5037f3addbfbee
-A6E,VA35-500-1977,gray,fa695761515e30c3
+A6E,VA35-500-1977,high-visibility,fa695761515e30c3
 A6E,VA36-530-1992,gray,f31634bc61eda15a
 A6E,VA65-504-1985,gray,952e3d12366f0292
 A6E,VA85-505-1991,gray,0fd0f121b28767ee
 A6E,VMA533-403-1991,gray,9a291ab3a7db8a63
-A6E,VMAAW121-02-1983,gray,01358281f2687f78
+A6E,VMAAW121-02-1983,high-visibility,01358281f2687f78
 aa8,autumn,civilian,97f882d2064ab07f
 aa8,spring,civilian,567469d74e14012a
 aa8,summer,civilian,34aa5f0c61d87c8e
@@ -257,7 +257,7 @@ AV8BNA,VMA-513,gray,75c5064ff1f1dcb9
 AV8BNA,VMA-513D,gray,eee6596047cbd6d9
 AV8BNA,VMA-542,gray,23acc053c6e9d9f3
 AV8BNA,VMAT-203,gray,0e908669714a0e35
-AV8BNA,VMAT-203S,gray,3f0aa00ac516994b
+AV8BNA,VMAT-203S,high-visibility,3f0aa00ac516994b
 B-17G,"381st BG, 533rd BS Generic",woodland,372cdcb58b8c068b
 B-17G,"447th BG, 709th BS 'Sally B'",woodland,65a3df0a04d71f96
 B-17G,"447th BG, 709th BS Generic",woodland,e68c7611f9a64ee1
@@ -789,9 +789,9 @@ evr_p14_awr,autumn,woodland,a8e0304fd00e3f1f
 evr_p14_awr,spring,desert,a8e0304fd00e3f1f
 evr_p14_awr,summer,desert,a8e0304fd00e3f1f
 evr_p14_awr,winter,winter,60f5024f6fcf6d4d
-F-100D,111.Filo 'Panter' (Panther) Eskisehir AB 1964,deployment,83de3bd554b6b51a
-F-100D,112Filo 'Seytan' (Devil) Eskisehir AB 1964,deployment,8959a5fba9f51763
-F-100D,113Filo 'Korsan' (Pirate) Eskisehir AB 1964,deployment,0234a515ea7bde6f
+F-100D,111.Filo 'Panter' (Panther) Eskisehir AB 1964,high-visibility,83de3bd554b6b51a
+F-100D,112Filo 'Seytan' (Devil) Eskisehir AB 1964,high-visibility,8959a5fba9f51763
+F-100D,113Filo 'Korsan' (Pirate) Eskisehir AB 1964,high-visibility,0234a515ea7bde6f
 F-100D,"20th TFW RAF Wethersfield, UK",bare metal,5b89ba7084c18943
 F-100D,306th TFS 'Miss K' 1970 Tuy Hoa RVN,woodland,167dd4cd0756df01
 F-100D,"307th TFS 1966 Tuy Hoa AB, RVN",bare metal,56a6cd61e8f652a7
@@ -876,113 +876,113 @@ f-14a,vf-xxx `aardvarks`,unknown,5d8db3d4b40e8ea4
 F-14A-135-GR,Rogue Nation(Top Gun - Maverick),gray,d0eced3feeeccd23
 F-14A-135-GR,Top Gun 104,gray,1b0202d51392e702
 F-14A-135-GR,Top Gun 114,gray,0bb4d2985965f546
-F-14A-135-GR,VF-1 Wolfpack NK100 (1974),gray,9e1668c671a55bac
-F-14A-135-GR,VF-1 Wolfpack NK101 (1974),gray,d896235bc1fd022e
-F-14A-135-GR,VF-1 Wolfpack NK102 (1974),gray,c74daeaced465510
-F-14A-135-GR,VF-1 Wolfpack NK103 (1974),gray,09a0e96e4205f605
-F-14A-135-GR,VF-11 AE101 1988,gray,744dcbad7f7cbafd
-F-14A-135-GR,VF-11 AE103 1988,gray,de6aa5b6248f0ce8
-F-14A-135-GR,VF-11 AE106 1988,gray,d04409740812e6d3
-F-14A-135-GR,VF-11 Red Rippers 106,gray,b6c636684da5a191
-F-14A-135-GR,VF-111 Sundowners 200,gray,f94292256e540229
-F-14A-135-GR,VF-14 Tophatters AB100 (1976),gray,014e169a68fb9a77
-F-14A-135-GR,VF-14 Tophatters AB103 (1976),gray,7128d5a86d1e4d6a
-F-14A-135-GR,VF-14 Tophatters AJ200 (1999) 80th Aniversary,gray,f1531d71618b3465
+F-14A-135-GR,VF-1 Wolfpack NK100 (1974),high-visibility,9e1668c671a55bac
+F-14A-135-GR,VF-1 Wolfpack NK101 (1974),high-visibility,d896235bc1fd022e
+F-14A-135-GR,VF-1 Wolfpack NK102 (1974),high-visibility,c74daeaced465510
+F-14A-135-GR,VF-1 Wolfpack NK103 (1974),high-visibility,09a0e96e4205f605
+F-14A-135-GR,VF-11 AE101 1988,high-visibility,744dcbad7f7cbafd
+F-14A-135-GR,VF-11 AE103 1988,high-visibility,de6aa5b6248f0ce8
+F-14A-135-GR,VF-11 AE106 1988,high-visibility,d04409740812e6d3
+F-14A-135-GR,VF-11 Red Rippers 106,high-visibility,b6c636684da5a191
+F-14A-135-GR,VF-111 Sundowners 200,high-visibility,f94292256e540229
+F-14A-135-GR,VF-14 Tophatters AB100 (1976),high-visibility,014e169a68fb9a77
+F-14A-135-GR,VF-14 Tophatters AB103 (1976),high-visibility,7128d5a86d1e4d6a
+F-14A-135-GR,VF-14 Tophatters AJ200 (1999) 80th Aniversary,high-visibility,f1531d71618b3465
 F-14A-135-GR,VF-14 Tophatters AJ201 (1999 Allied Force),gray,ac81f08b87b3af94
 F-14A-135-GR,VF-14 Tophatters AJ202 (1999 Allied Force),gray,5799e36b2d462fa6
 F-14A-135-GR,VF-14 Tophatters AJ206 (1999 Allied Force),gray,036f9f656012d77c
-F-14A-135-GR,VF-154 Black Knights 101,gray,97f804287f7374b1
-F-14A-135-GR,VF-21 Freelancers 200,gray,eecb0dea4a6876b0
-F-14A-135-GR,VF-211 Fighting Checkmates 100 (2001),gray,5d586be3260cc3ff
+F-14A-135-GR,VF-154 Black Knights 101,high-visibility,97f804287f7374b1
+F-14A-135-GR,VF-21 Freelancers 200,high-visibility,eecb0dea4a6876b0
+F-14A-135-GR,VF-211 Fighting Checkmates 100 (2001),high-visibility,5d586be3260cc3ff
 F-14A-135-GR,VF-211 Fighting Checkmates 105,gray,54dba04ce73f35a4
-F-14A-135-GR,VF-301 ND101 HiVis,gray,f9b772b7cf482c74
+F-14A-135-GR,VF-301 ND101 HiVis,high-visibility,f9b772b7cf482c74
 F-14A-135-GR,VF-301 ND104,gray,bedef680c93a7cf0
 F-14A-135-GR,VF-301 ND111,gray,bfe5ed0e591fa51c
 F-14A-135-GR,VF-301 ND113,gray,9147106628b65a37
 F-14A-135-GR,VF-31 1991 AE200,gray,08a5cf494ddd6206
 F-14A-135-GR,VF-31 1991 AE205,gray,7280e4b0671d20b8
-F-14A-135-GR,VF-31 AE200 1988,gray,84b066708f276106
-F-14A-135-GR,VF-31 AE204 1988,gray,586866b41a0423cf
-F-14A-135-GR,VF-32 Swordsmen AB200 (1976),gray,a73be0770800edb0
-F-14A-135-GR,VF-33 Starfighters AB201 (1988),gray,be9b9b87a3cc0804
-F-14A-135-GR,VF-41 Black Aces AJ100 (1999 Allied Force),gray,1cca20b2aabe8649
-F-14A-135-GR,VF-41 Black Aces AJ101 (1999 Allied Force),gray,318d0b02e5f8bd75
+F-14A-135-GR,VF-31 AE200 1988,high-visibility,84b066708f276106
+F-14A-135-GR,VF-31 AE204 1988,high-visibility,586866b41a0423cf
+F-14A-135-GR,VF-32 Swordsmen AB200 (1976),high-visibility,a73be0770800edb0
+F-14A-135-GR,VF-33 Starfighters AB201 (1988),high-visibility,be9b9b87a3cc0804
+F-14A-135-GR,VF-41 Black Aces AJ100 (1999 Allied Force),high-visibility,1cca20b2aabe8649
+F-14A-135-GR,VF-41 Black Aces AJ101 (1999 Allied Force),high-visibility,318d0b02e5f8bd75
 F-14A-135-GR,VF-41 Black Aces AJ102 (1999 Allied Force),gray,7d3a4a2cfd87a1dd
 F-14A-135-GR,VF-41 Black Aces AJ104 (1999 Allied Force),gray,53a79cb4e94e9464
 F-14A-135-GR,VX-4 Vandy One Sad Bunny (1992),black,883b3a886b0f909a
 F-14A-135-GR-Early,Rogue Nation(Top Gun - Maverick),gray,d0eced3feeeccd23
 F-14A-135-GR-Early,Top Gun 104,gray,c2413c115e6e63ea
 F-14A-135-GR-Early,Top Gun 114,gray,82cd2b8f4bd81fa6
-F-14A-135-GR-Early,VF-1 Wolfpack NK100 (1974),gray,2dfeaf0246414017
-F-14A-135-GR-Early,VF-1 Wolfpack NK101 (1974),gray,8b4bf7b5278a6d8d
-F-14A-135-GR-Early,VF-1 Wolfpack NK102 (1974),gray,c5d99a47cf8fd1c9
-F-14A-135-GR-Early,VF-1 Wolfpack NK103 (1974),gray,61b8b746ce3fd37a
-F-14A-135-GR-Early,VF-101 Grim Reapers AD123 (1978),gray,829d3c9d9b467225
-F-14A-135-GR-Early,VF-11 AE101 1988,gray,744dcbad7f7cbafd
-F-14A-135-GR-Early,VF-11 AE103 1988,gray,de6aa5b6248f0ce8
-F-14A-135-GR-Early,VF-11 AE106 1988,gray,d04409740812e6d3
-F-14A-135-GR-Early,VF-111 Sundowners 200,gray,f94292256e540229
-F-14A-135-GR-Early,VF-114 Aardvarks NH103 (1977),gray,1786d72aa4382532
-F-14A-135-GR-Early,VF-14 Tophatters AB100 (1976),gray,79f021f7b23c7a52
-F-14A-135-GR-Early,VF-14 Tophatters AB103 (1976),gray,6c7ea7db94355182
-F-14A-135-GR-Early,VF-213 Blacklions NH201 (1977),gray,cce29742b4871cfb
-F-14A-135-GR-Early,VF-301 ND101 HiVis,gray,f9b772b7cf482c74
+F-14A-135-GR-Early,VF-1 Wolfpack NK100 (1974),high-visibility,2dfeaf0246414017
+F-14A-135-GR-Early,VF-1 Wolfpack NK101 (1974),high-visibility,8b4bf7b5278a6d8d
+F-14A-135-GR-Early,VF-1 Wolfpack NK102 (1974),high-visibility,c5d99a47cf8fd1c9
+F-14A-135-GR-Early,VF-1 Wolfpack NK103 (1974),high-visibility,61b8b746ce3fd37a
+F-14A-135-GR-Early,VF-101 Grim Reapers AD123 (1978),high-visibility,829d3c9d9b467225
+F-14A-135-GR-Early,VF-11 AE101 1988,high-visibility,744dcbad7f7cbafd
+F-14A-135-GR-Early,VF-11 AE103 1988,high-visibility,de6aa5b6248f0ce8
+F-14A-135-GR-Early,VF-11 AE106 1988,high-visibility,d04409740812e6d3
+F-14A-135-GR-Early,VF-111 Sundowners 200,high-visibility,f94292256e540229
+F-14A-135-GR-Early,VF-114 Aardvarks NH103 (1977),high-visibility,1786d72aa4382532
+F-14A-135-GR-Early,VF-14 Tophatters AB100 (1976),high-visibility,79f021f7b23c7a52
+F-14A-135-GR-Early,VF-14 Tophatters AB103 (1976),high-visibility,6c7ea7db94355182
+F-14A-135-GR-Early,VF-213 Blacklions NH201 (1977),high-visibility,cce29742b4871cfb
+F-14A-135-GR-Early,VF-301 ND101 HiVis,high-visibility,f9b772b7cf482c74
 F-14A-135-GR-Early,VF-301 ND104,gray,bedef680c93a7cf0
 F-14A-135-GR-Early,VF-301 ND111,gray,bfe5ed0e591fa51c
 F-14A-135-GR-Early,VF-301 ND113,gray,9147106628b65a37
-F-14A-135-GR-Early,VF-32 Swordsmen AB200 (1976),gray,d41880cc54346655
-F-14A-135-GR-Early,VF-84 Jolly Rogers AJ201 (1977),gray,b53f11528280dee9
+F-14A-135-GR-Early,VF-32 Swordsmen AB200 (1976),high-visibility,d41880cc54346655
+F-14A-135-GR-Early,VF-84 Jolly Rogers AJ201 (1977),high-visibility,b53f11528280dee9
 F-14A-95-GR,160299 - Pre-IIAF,desert,150b0b3a044cfa15
 F-14A-95-GR,IIAF - 3-6001 - 160299,desert,7f338e2590c58d10
 F-14A-95-GR,IIAF - 3-6002 - 160300,desert,d680604fb5ad96ec
-f-14b,ChromeCat,gray,256229053e3b3bdd
-f-14b,Santa,gray,936a627adf76d13a
+f-14b,ChromeCat,display,256229053e3b3bdd
+f-14b,Santa,display,936a627adf76d13a
 f-14b,VF-101 Dark,gray,0cd55d815bbda183
 f-14b,VF-101 Grim Reapers Low Vis,gray,6196f8d3d4deda06
-f-14b,VF-101 Red,gray,f05fd276df5a78f0
-f-14b,VF-102 Diamondbacks,gray,96937304e013f5fc
-f-14b,VF-102 Diamondbacks 102,gray,0fbbdd2baa3fa960
-f-14b,VF-103 Jolly Rogers Hi Viz,gray,4a7cd2c9b97e1f0b
+f-14b,VF-101 Red,high-visibility,f05fd276df5a78f0
+f-14b,VF-102 Diamondbacks,high-visibility,96937304e013f5fc
+f-14b,VF-102 Diamondbacks 102,high-visibility,0fbbdd2baa3fa960
+f-14b,VF-103 Jolly Rogers Hi Viz,high-visibility,4a7cd2c9b97e1f0b
 f-14b,VF-103 Last Ride,unknown,bef3fa26ebb54ba1
 f-14b,VF-103 Sluggers 206 (1995),gray,7d34aa5bc85544d9
 f-14b,VF-103 Sluggers 207 (1991),gray,4aa859aad10b13a5
 f-14b,VF-11 Red Rippers (1997),gray,85ecf1db9605a7aa
 f-14b,VF-142 Ghostriders,gray,f356f9a10cc0455e
-f-14b,VF-143 Pukin Dogs CAG,gray,030edf284b1af712
+f-14b,VF-143 Pukin Dogs CAG,high-visibility,030edf284b1af712
 f-14b,VF-143 Pukin Dogs Low Vis,gray,21c9021326635423
 f-14b,VF-143 Pukin Dogs Low Vis (1995),gray,e7e0632773cfcc91
 f-14b,VF-211 Fighting Checkmates,gray,495dd18c94417ab8
 f-14b,VF-24 Renegades,gray,29f565c4ff1532e1
-f-14b,VF-31 Tomcatters NK101 (2004),gray,cb2796a6c63c302c
-f-14b,VF-32 Fighting Swordsmen 100 (2000),gray,62e25909f11c7373
+f-14b,VF-31 Tomcatters NK101 (2004),high-visibility,cb2796a6c63c302c
+f-14b,VF-32 Fighting Swordsmen 100 (2000),high-visibility,62e25909f11c7373
 f-14b,VF-32 Fighting Swordsmen 101,gray,7f3b99806122cf3a
 f-14b,VF-32 Fighting Swordsmen 102,gray,137b8c7cc0b6c1ef
 f-14b,VF-32 Fighting Swordsmen 103,gray,edf1aff3b0137084
 f-14b,VF-74 Adversary,blue,80c46702e863dc37
 f-14b,VF-74 BeDevilers 1991,gray,6bcd516d4f327ad3
 f-14b,VX-4 XF-51 1988,gray,61e94af53c5a39eb
-f-14b,VX-9 Vampires XF240 White Whale,gray,80f565a40fe2a75c
+f-14b,VX-9 Vampires XF240 White Whale,high-visibility,80f565a40fe2a75c
 f-14b,VX-9 Vandy 41 (1995),gray,5c3ebfcd00e0b1ae
 f-14bu,NAWCWD  2000 BuNo 163223,gray,e6942fa131c2f0d4
-f-14bu,VF-101 2004 AD101 BuNo 162920,gray,8f910ab5d2b30d1c
+f-14bu,VF-101 2004 AD101 BuNo 162920,high-visibility,8f910ab5d2b30d1c
 f-14bu,VF-101 2004 AD107 BuNo 162910,gray,2d6eed15c4246e47
-f-14bu,VF-103 2004 AA100 BuNo 162918,gray,d00c445d272448b7
-f-14bu,VF-103 2004 AA101 BuNo 162705,gray,855719397373717b
-f-14bu,VF-103 2004 AA103 BuNo 163217,gray,935d2e84ddc613c2
-f-14bu,VF-103 2004 AA105 BuNo 163229,gray,6fed29adc6a5aa28
-f-14bu,VF-11 2004 AG201 BuNo 162912,gray,736f0fac7bfcc940
+f-14bu,VF-103 2004 AA100 BuNo 162918,high-visibility,d00c445d272448b7
+f-14bu,VF-103 2004 AA101 BuNo 162705,high-visibility,855719397373717b
+f-14bu,VF-103 2004 AA103 BuNo 163217,high-visibility,935d2e84ddc613c2
+f-14bu,VF-103 2004 AA105 BuNo 163229,high-visibility,6fed29adc6a5aa28
+f-14bu,VF-11 2004 AG201 BuNo 162912,high-visibility,736f0fac7bfcc940
 f-14bu,VF-11 2004 AG210 BuNo 162911,gray,9cf71db8252fd818
-f-14bu,VF-143 2004 AG100 BuNo 163220,gray,6b52b39c3a6b711e
+f-14bu,VF-143 2004 AG100 BuNo 163220,high-visibility,6b52b39c3a6b711e
 f-14bu,VF-143 2004 AG106 BuNo 161434,gray,a20324197019d6f1
-f-14bu,VF-32 2004 AC100 BuNo 162916,gray,25be7e38bfdbfbb5
-f-14bu,VF-32 2004 AC100 Campaign,gray,7961e35787b386b5
+f-14bu,VF-32 2004 AC100 BuNo 162916,high-visibility,25be7e38bfdbfbb5
+f-14bu,VF-32 2004 AC100 Campaign,high-visibility,7961e35787b386b5
 f-14bu,VF-32 2004 AC101 BuNo 161860,gray,c3bf1b12838de107
 f-14bu,VF-32 2004 AC101 Campaign,gray,9cf69edb204cdc33
 f-14bu,VF-32 2004 AC107 BuNo 163224,gray,843faf2a37dd563d
 f-14bu,VF-32 2004 AC107 Campaign,gray,75e09a73fe5cbef5
 f-14bu,VF-32 2004 AC111 BuNo 161428,gray,34d218392d3de757
 f-14bu,VF-32 2004 AC111 Campaign,gray,cf9993e3e108b82d
-f-14bu,VF-32 2005 AC112 BuNo 162691,gray,f5f6bf3ed87211a9
+f-14bu,VF-32 2005 AC112 BuNo 162691,high-visibility,f5f6bf3ed87211a9
 F-15C,106th SQN (8th Airbase),gray,1af65ef6f6624b45
 F-15C,12th Fighter SQN (AK),gray,7079d323d5b18398
 F-15C,390th Fighter SQN,gray,7079d323d5b18398
@@ -1267,7 +1267,7 @@ F-5E-3,US Aggressor VMFT-401 02 2011,gray,6e7a5bc0cb82f199
 F-5E-3,US USAF Grape 31,blue,2e8dd746d03f42f7
 F-5E-3,USA standard,gray,5513d0f7ba98dd71
 F-5E-3,USAF 'Southeast Asia',woodland,c5ff9840320220d0
-f-86f sabre,Canada Air Force,deployment,0064e24b18149f16
+f-86f sabre,Canada Air Force,high-visibility,0064e24b18149f16
 f-86f sabre,default livery,bare metal,410af1bb8ddbce52
 f-86f sabre,HAF 341sqn,bare metal,2afdb23b7cc4002e
 f-86f sabre,HAF 342sqn,bare metal,ae2b21c5d2e99880
@@ -1292,7 +1292,7 @@ F4U-1D,1943 Tri-Color v4,blue,5a589dcc866f9a43
 F4U-1D,1943 Tri-Color v5,blue,b722fc5ad79377c1
 F4U-1D,Japan v1,woodland,e070335e8fc6e606
 F4U-1D,Japan v2,woodland,4522c3386d3433f6
-F4U-1D,Lucky Gallon,deployment,401f20ef3cbd5a53
+F4U-1D,Lucky Gallon,high-visibility,401f20ef3cbd5a53
 F4U-1D,No Carrier Markings,blue,08bbbe241e41fcbe
 F4U-1D,No Carrier Markings Clean,blue,d905c5ed922148c7
 F4U-1D,No Markings,blue,05e70249a2238f91
@@ -1379,7 +1379,7 @@ FA-18C_hornet,Spain 462th Escuadron C.15-79,gray,a7b23a4f40e76cfe
 FA-18C_hornet,Spain 462th Escuadron C.15-90,gray,fcb67c7a06346b28
 FA-18C_hornet,Switzerland,gray,052d86f19a912c1a
 FA-18C_hornet,VFA-106,gray,76c65e57d6e05842
-FA-18C_hornet,VFA-106 high visibility,gray,7a6e46db4a5a7af7
+FA-18C_hornet,VFA-106 high visibility,high-visibility,7a6e46db4a5a7af7
 FA-18C_hornet,VFA-113,gray,eacb3a590557405b
 FA-18C_hornet,VFA-122,blue,83ae637f5c90439f
 FA-18C_hornet,VFA-131,gray,7268930489f977fb
@@ -1392,20 +1392,20 @@ FA-18C_hornet,VFA-97,gray,ffc88495f361b72e
 FA-18C_hornet,VFC-12,gray,06076a0e1426c6fb
 FA-18C_hornet,Viper,gray,848e2a2c4cfb136f
 FA-18C_hornet,VMFA-122,gray,d35aa04340074f4b
-FA-18C_hornet,VMFA-122 high visibility,gray,1a8f8e6a996e6385
+FA-18C_hornet,VMFA-122 high visibility,high-visibility,1a8f8e6a996e6385
 FA-18C_hornet,VMFA-232,gray,ba3d2ed929b2641f
-FA-18C_hornet,VMFA-232 high visibility,gray,5c44ac52f017b109
+FA-18C_hornet,VMFA-232 high visibility,high-visibility,5c44ac52f017b109
 FA-18C_hornet,VMFA-251,gray,b89a1a92abb53c2f
-FA-18C_hornet,VMFA-251 high visibility,gray,24a09c8686108952
+FA-18C_hornet,VMFA-251 high visibility,high-visibility,24a09c8686108952
 FA-18C_hornet,VMFA-312,gray,6d10002467057d4f
-FA-18C_hornet,VMFA-312 high visibility,gray,eb0988aa7b84ac19
+FA-18C_hornet,VMFA-312 high visibility,high-visibility,eb0988aa7b84ac19
 FA-18C_hornet,VMFA-314,gray,04b51bc69f31feb6
 FA-18C_hornet,VMFA-323,gray,5477077aff3083da
-FA-18C_hornet,VMFA-323 high visibility,gray,78553c9988579f33
+FA-18C_hornet,VMFA-323 high visibility,high-visibility,78553c9988579f33
 FA-18C_hornet,VMFA-531,gray,a25887e05a7758fa
 FA-18C_hornet,VMFAT-101,gray,82a865b940335ffd
-FA-18C_hornet,VMFAT-101 high visibility,gray,9955442e2847418f
-FA-18C_hornet,VMFAT-101 high visibility 2005,gray,e46d8d364b59da1f
+FA-18C_hornet,VMFAT-101 high visibility,high-visibility,9955442e2847418f
+FA-18C_hornet,VMFAT-101 high visibility 2005,high-visibility,e46d8d364b59da1f
 FA-18C_hornet,VX-23,gray,8af11494ee7534f4
 FA-18C_hornet,VX-31 CoNA,display,92671b6b4518f337
 FA-18C_hornet,VX-9,gray,a6e77f15113ba80e
@@ -1479,7 +1479,7 @@ FW-190A8,Fw190_Ewald_Preisz,gray,82b1e478f7628c58
 FW-190A8,Fw190_Fuselage_D_JG301,woodland,4bc1d6f003ecce1c
 FW-190A8,Inspired by JG2 skin of early Fw 190A,gray,5ed07131af271c69
 FW-190A8,JG3 White nose Wulf,gray,3332b461615631b0
-FW-190A8,RoAF-Grupul7,deployment,06ea430853a80bd5
+FW-190A8,RoAF-Grupul7,high-visibility,06ea430853a80bd5
 FW-190A8,"Turkish Air Force, 5th FR (1942)",gray,8f058f3941210a73
 FW-190D9,FW-190D9_13.JG 51_Heinz Marquardt,woodland,a617a7b0f196652a
 FW-190D9,FW-190D9_5JG301,woodland,00f1e99acb4d5ae9
@@ -1487,7 +1487,7 @@ FW-190D9,FW-190D9_Black 4 of Stab IIJG 6,gray,6d835a7958fe4291
 FW-190D9,FW-190D9_GB,factory,9ad3348a7d0eba92
 FW-190D9,FW-190D9_IV.JG 26_Hans Dortenmann,gray,a8477979f346689d
 FW-190D9,FW-190D9_JG54,gray,798e9b23b8b4ca1a
-FW-190D9,FW-190D9_Red,deployment,0f338dcb49d1f272
+FW-190D9,FW-190D9_Red,high-visibility,0f338dcb49d1f272
 FW-190D9,FW-190D9_USA,woodland,396a91a4ae7d3fea
 FW-190D9,FW-190D9_USSR,gray,88ca16cbdffbd31f
 gaz-3308,desert,desert,d690854aea480982
@@ -1875,7 +1875,7 @@ La-7,Red Army Green Camo,woodland,99f797869a5eb23c
 La-7,Red Army Grey Camo,gray,70782d80b0a6b3f2
 La-7,Red Army Kostylev,gray,4764b7acef61fc98
 La-7,Red Army Kozhedub,gray,18663dbbf8c24739
-La-7,Red Army Red,deployment,82dbdba2ebc3d6b7
+La-7,Red Army Red,high-visibility,82dbdba2ebc3d6b7
 La-7,Red Army Winter Camo,winter,5ac0f2430add2549
 La_Combattante_II,EGP_601,naval gray,3dc491f57902d35f
 La_Combattante_II,EGP_602,naval gray,3dc491f57902d35f
@@ -2259,7 +2259,7 @@ Mi-24P,Ukrainian Army Aviation,green and tan,2b6c7f1d8bc8b15c
 Mi-24P,United Nations,white,ab23f5e2649fa6ef
 Mi-24P,United States Coast Guard Mi-24,coast guard,f1d3023a87b142b4
 mi-24v,Abkhazia,woodland,31394eca7aa895a7
-mi-24v,Algerian AF Black,deployment,f27d81c2f6a850c1
+mi-24v,Algerian AF Black,high-visibility,f27d81c2f6a850c1
 mi-24v,Algerian AF New Desert,desert,3da87e6cf8c100da
 mi-24v,Algerian AF Old Desert,desert,14e88061a251b758
 mi-24v,Russia_FSB,woodland,90ec762202cd174b
@@ -2374,7 +2374,7 @@ MiG-19P,Poland 39 PLM,bare metal,7bc23b271868a073
 MiG-19P,Poland 62 PLM,bare metal,02bbe5724fada96f
 MiG-19P,Romania - 66th Fighter Division,bare metal,8340524aef589eb4
 MiG-19P,Snow - Fictional,winter,d75cf57512947645
-MiG-19P,USSR_2,deployment,60bfce00272f361e
+MiG-19P,USSR_2,high-visibility,60bfce00272f361e
 MiG-21Bis,Afghanistan (1),woodland,b8995f9b857dba56
 MiG-21Bis,Afghanistan (2),woodland,22e261ac27d92d38
 MiG-21Bis,Algeria,desert,05731294f0990689
@@ -2431,7 +2431,7 @@ MiG-21Bis,Poland - Metal,bare metal,ec66705f5b7810c2
 MiG-21Bis,RAF - 111th Sqn,gray,c37d6fe6d42387d9
 MiG-21Bis,RAF - 11th Sqn,woodland,8d580b91fce26211
 MiG-21Bis,Romania - Gray,gray,1fe997c64fa8fd51
-MiG-21Bis,Romania - Lancer A,deployment,3e8bea957bfe1044
+MiG-21Bis,Romania - Lancer A,high-visibility,3e8bea957bfe1044
 MiG-21Bis,Romania - Lancer C,blue,31271c03536deaac
 MiG-21Bis,Serbia - 101st LAE,gray,924c803c370400fc
 MiG-21Bis,Slovakia - 1998,gray,c77a534b2711fb50
@@ -2516,7 +2516,7 @@ mig-29k,ukrainian,unknown,
 mig-29s,115 GvIAP_Termez,green and tan,a7b49c93c2ba7e62
 mig-29s,1521th Air base_Mary-1,gray,090dd8af144c65fd
 mig-29s,28 GvIAP_Andreapol,gray,cb82741e28e1d212
-mig-29s,31 GvIAP_Zernograd,deployment,300c955da36fde2f
+mig-29s,31 GvIAP_Zernograd,high-visibility,300c955da36fde2f
 mig-29s,426th Air Group_Erebuni,gray,3893fd703ebcc5ed
 mig-29s,773 IAP_Damgarten,woodland,29060b10030e0a83
 mig-29s,Air Force Standard,gray,1079bb1dbabe3fd7
@@ -2745,9 +2745,9 @@ mlrs,winter,winter,cfaa06e26cdd0cac
 Molniya,952,naval gray,8d06634bf2618e56
 Molniya,953,naval gray,8d06634bf2618e56
 Molniya,954,naval gray,8d06634bf2618e56
-MosquitoFBMkVI,25th Bombardment Group F,deployment,ef359b92f739fa13
-MosquitoFBMkVI,25th Bombardment Group P,deployment,9198939761bb3c5a
-MosquitoFBMkVI,25th Bombardment Group Z,deployment,4b6db46d31b7f77a
+MosquitoFBMkVI,25th Bombardment Group F,high-visibility,ef359b92f739fa13
+MosquitoFBMkVI,25th Bombardment Group P,high-visibility,9198939761bb3c5a
+MosquitoFBMkVI,25th Bombardment Group Z,high-visibility,4b6db46d31b7f77a
 MosquitoFBMkVI,305Sqn July,gray,c54cc07067f0e92d
 MosquitoFBMkVI,305Sqn June,gray,eeb73edea07d3156
 MosquitoFBMkVI,605 Sqn,black,dfad8bcce5a677f7
@@ -2885,7 +2885,7 @@ P-47D-30,Lend-Lease,woodland,5a8e04731ba572ca
 P-47D-30,Lt_Col_Benjamin_Mayo,woodland,5a511688e049bb1d
 P-47D-30,Lt_Col_Gabreski_1944,woodland,94713652a23d4dc8
 P-47D-30,Lt_Col_Gabreski_D_day,woodland,914df46648848c21
-P-47D-30,Maj_Howard_Park_1945,deployment,3e0937fbf2947cc9
+P-47D-30,Maj_Howard_Park_1945,high-visibility,3e0937fbf2947cc9
 P-47D-30,RAF Thunderbolt,woodland,e21a8d1f452f2f34
 P-47D-30,TONY 5th Emergency Rescue Squadron,woodland,49f9f8b36697ca47
 P-47D-30,"USAAF 509th FS, 405th FG, ETO 1944, Chief Ski-U-Mah D28",woodland,b643ef77e4faba4f
@@ -2894,7 +2894,7 @@ P-47D-30,USAF Standard,woodland,a9ecde256047b5ef
 P-47D-30,USSR-Blue-scheme,blue,3e5ac7e45acb1120
 P-47D-30,WarChief,woodland,1725c33d5fe1540d
 P-51D,Bare Metal,bare metal,f27640f7d3afc581
-P-51D,Canada RAF 442 Sqdn,deployment,8f5607be57d3040a
+P-51D,Canada RAF 442 Sqdn,high-visibility,8f5607be57d3040a
 P-51D,Dogfight Blue,display,e865d4b778804ad7
 P-51D,Dogfight Red,display,2b6c5b314080b4db
 P-51D,Germany Training Staffel,trainer,3f4fdc5ceb4784d3
@@ -2918,18 +2918,18 @@ P-51D,SPAIN Roberto,display,befcf9fdb3e5b939
 P-51D,Ukraine Modern,woodland,31ccff8601e4196f
 P-51D,Ukraine Old,woodland,7d18f32dc99e181f
 P-51D,"USAF 302nd FS, RED TAILS",bare metal,d92bc297ee5f0b8f
-P-51D,"USAF 344th FS, IRON ASS",deployment,ddc4006f4cb8f908
+P-51D,"USAF 344th FS, IRON ASS",high-visibility,ddc4006f4cb8f908
 P-51D,USAF 363rd FS,woodland,129b3cf516277ec5
 P-51D,"USAF 363rd FS, 357th FG DESERT RAT",woodland,7cb8fe305f9faf50
 P-51D,USAF 364th FS,bare metal,e7d83a8eccac2f1b
 P-51D,"USAF 364th FS, HURRY HOME HONEY",bare metal,2023563c7a5edd78
-P-51D,USAF 375th FS,deployment,3c3d3f1116006508
-P-51D,USAF 485th FS,deployment,37a049dfaae8e80d
-P-51D,"USAF 485th FS, MOONBEAM McSWINE",deployment,41bd6a35f325535c
+P-51D,USAF 375th FS,high-visibility,3c3d3f1116006508
+P-51D,USAF 485th FS,high-visibility,37a049dfaae8e80d
+P-51D,"USAF 485th FS, MOONBEAM McSWINE",high-visibility,41bd6a35f325535c
 P-51D,USAF 84th FS,bare metal,ec49b86ff399c8ae
 P-51D,USAF Big Beautiful Doll,bare metal,a433345edd1ada3e
-P-51D,USAF DEE,deployment,95a4515f23a6f7b8
-P-51D,USAF Ferocious Frankie,deployment,98ba54705956dbe1
+P-51D,USAF DEE,high-visibility,95a4515f23a6f7b8
+P-51D,USAF Ferocious Frankie,high-visibility,98ba54705956dbe1
 P-51D,USAF Gentleman Jim,bare metal,4a73eefeb9597212
 P-51D,USAF Miss Velma,bare metal,046972b3f426fdf0
 P-51D,USAF Voodoo AirRace,racing,ac9b8bfb6aa5e95e

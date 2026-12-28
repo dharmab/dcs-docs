@@ -21,7 +21,7 @@ SCHEMES = {
     "white": "white scheme",
     "black": "black scheme",
     "bare metal": "bare-metal finish",
-    "deployment": "bright unit markings",
+    "high-visibility": "high-visibility squadron colors",
     "display": "aerobatic or display colors",
     "trainer": "trainer colors",
     "civilian": "civilian colors",
@@ -260,7 +260,9 @@ def _air_scheme(look: Look, name: str) -> str:
     vivid = share("red", "orange", "yellow", "purple")
     black, white = share("black"), share("white")
     if vivid > 0.16 or (vivid + blue > 0.4 and vivid > 0.05):
-        return _bright_scheme(name, "deployment")
+        return _bright_scheme(name, "high-visibility")
+    if re.search(r"\bhi(gh)?[ -]?vi[sz]", name):
+        return "high-visibility"
     if re.search("bare ?metal|natural metal|aluminum|aluminium|silver", name):
         return "bare metal"
     if black > 0.6:
@@ -325,7 +327,7 @@ def main_colors(look: Look, scheme: str, domain: str) -> list[str]:
     if scheme == "black":
         accents = ("white", "red", "yellow", "blue", "dark blue")
         return ["black", *(name for name in colors if name in accents)]
-    bright = ("deployment", "display", "trainer", "civilian", "coast guard")
+    bright = ("high-visibility", "display", "trainer", "civilian", "coast guard")
     if scheme in (*bright, "emergency", "racing", "factory"):
         colors += [n for n, share in shares if share >= 0.05 and n in accent_colors]
         return list(dict.fromkeys(colors))[:5]
