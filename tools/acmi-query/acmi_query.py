@@ -37,7 +37,7 @@ import structlog
 
 log = structlog.get_logger()
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 CACHE_MAX_AGE_S = 24 * 3600
 MAX_TEXT_BYTES = 4 * 1024**3
 UNIT_SAMPLE_INTERVAL = 1.0
@@ -73,6 +73,7 @@ INDEXES = """
 CREATE INDEX samples_obj_t ON samples (obj, t);
 CREATE INDEX samples_t ON samples (t);
 CREATE INDEX objects_acmi_id ON objects (acmi_id);
+CREATE INDEX objects_kind ON objects (kind);
 CREATE INDEX objects_last_t ON objects (last_t);
 CREATE INDEX objects_first_t ON objects (first_t);
 CREATE INDEX objects_grp ON objects (grp);
@@ -1149,13 +1150,16 @@ def nearest_units(
     """Units within radius of a point at time t, nearest first."""
     pad_lat = radius / 110_574.0
     pad_lon = radius / (111_320.0 * math.cos(math.radians(lat)))
+    # The UNION finds units that have no sample in the window because they did not
+    # move. It repeats the kind filter so that SQLite uses the index on kind.
+    # Otherwise, it scans every shell in the recording.
     rows = rec.db.execute(
         "SELECT o.* FROM objects o WHERE o.kind = 'unit' "
         "AND o.first_t <= ? AND o.last_t >= ? AND o.rowid IN ("
         " SELECT obj FROM samples WHERE t BETWEEN ? AND ?"
         " AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?"
-        " UNION SELECT rowid FROM objects WHERE last_lat BETWEEN ? AND ?"
-        " AND last_lon BETWEEN ? AND ?)",
+        " UNION SELECT rowid FROM objects WHERE kind = 'unit'"
+        " AND last_lat BETWEEN ? AND ? AND last_lon BETWEEN ? AND ?)",
         (
             t + 1,
             t - 1,

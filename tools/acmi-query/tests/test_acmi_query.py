@@ -270,6 +270,33 @@ def test_shots_by_launcher_group(query):
     assert query("shots", "--launcher", "AAA 1") == []
 
 
+def test_shots_finds_stationary_target(query, tmp_path: Path):
+    """A parked unit is the nearest unit even if it last moved long before."""
+    path = tmp_path / "stationary.txt.acmi"
+    path.write_text(
+        "FileType=text/acmi/tacview\n"
+        "FileVersion=2.2\n"
+        "0,ReferenceTime=2024-06-01T10:00:00Z\n"
+        "#0\n"
+        "101,T=41|42|100,Type=Ground+Vehicle,Name=Ural,Pilot=Truck 1-1,Color=Red\n"
+        "#100\n"
+        "201,T=41|42.01|3000,Type=Weapon+Bomb,Name=Mk-82,Color=Blue\n"
+        # A shell that ends nearer the bomb than the truck does
+        "301,T=41|42|101,Type=Projectile+Shell,Name=23mm,Color=Red\n"
+        "#110\n"
+        "201,T=41|42|101\n"
+        "-201\n"
+        "-301\n"
+        "#115\n"
+        "-101\n",
+        encoding="utf-8",
+    )
+    (shot,) = query("shots", path=path)
+    assert shot["nearest_at_end"] == "Truck 1-1 (Ural) [101]"
+    assert shot["miss_m"] == 1
+    assert shot["nearest_fate"] == "removed +5.0s"
+
+
 def test_removals(query):
     rows = {r["unit"]: r for r in query("removals")}
     viper = rows["Viper 1-1 (F-16C_50) [102]"]
