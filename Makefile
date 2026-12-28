@@ -30,7 +30,8 @@ format-lua: ## Format Lua
 	uv run --directory tools/lua-format lua-format --root $(CURDIR) $(abspath $(LUA_FILES))
 
 check-format-lua: ## Check Lua formatting
-	uv run --directory tools/lua-format lua-format --check --root $(CURDIR) $(abspath $(LUA_FILES))
+	@echo "Checking the format of $(words $(LUA_FILES)) Lua files"
+	@uv run --directory tools/lua-format lua-format --check --root $(CURDIR) $(abspath $(LUA_FILES))
 
 # Each mission is its own workspace, since missions copy shared scripts that
 # would collide as globals. lua-types/ uses the root .luarc.json, which editors
@@ -76,12 +77,15 @@ check-missions: ## Validate mission sources
 	set -e; for dir in $(MISSIONS); do uv run --directory tools/mission-check check-mission check --strict $$dir; done
 
 # Smoke test: build every variant of each mission, pack it to a temporary .miz,
-# and validate the archive
+# and validate the archive. The tools' output is shown only if one fails.
 pack-missions: ## Pack and validate every variant of each mission
-	set -e; out=$$(mktemp -d); trap 'rm -rf "$$out"' EXIT; \
-	for build in $(VARIANT_BUILDS); do uv run python $$build "$$out/variants"; done; \
+	@set -e; out=$$(mktemp -d); trap 'rm -rf "$$out"' EXIT; \
+	quietly() { "$$@" > "$$out/log" 2>&1 || { cat "$$out/log"; return 1; }; }; \
+	for build in $(VARIANT_BUILDS); do quietly uv run python $$build "$$out/variants"; done; \
 	for dir in "$$out"/variants/*; do \
-		miz="$$out/$$(basename "$$dir").miz"; \
-		uv run --directory tools/pack-mission pack-mission "$$dir" "$$miz"; \
-		uv run --directory tools/mission-check check-mission check --strict "$$miz"; \
+		name=$$(basename "$$dir"); \
+		miz="$$out/$$name.miz"; \
+		quietly uv run --directory tools/pack-mission pack-mission "$$dir" "$$miz"; \
+		quietly uv run --directory tools/mission-check check-mission check --strict "$$miz"; \
+		echo "$$name: OK"; \
 	done
