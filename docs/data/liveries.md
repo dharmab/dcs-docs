@@ -60,5 +60,5 @@ The scheme describes the paint, not who uses the vehicle. For example, a camoufl
 - The colors come from the texture files, not from the vehicle in the game. Lighting changes how light or dark a vehicle looks.
 - Textures include undersides and small parts, so `colors` can list a color that is hard to see on the vehicle.
 - `colors` leaves out small areas. A gray aircraft with a red tail can be `high-visibility` without red in `colors`.
-- A livery's name does not always match its look. Some ground liveries are named for winter but show little or no snow.
+- A livery's name does not always match its look. Some ground liveries are named for winter but show little or no snow. The F-15E liveries named "High Vis" are plain gray.
 - Some liveries use material names that the unit's current model does not have, so they may have no effect. `notes` marks them.
