@@ -196,14 +196,14 @@ function Harness.readFile(path)
     return content
 end
 
+-- Tests registered by the test file that is running
 local tests = {}
-local currentFile
 
----Register a test. `Harness.run` runs it after loading all test files.
+---Register a test. `Harness.run` runs it after loading the test file.
 ---@param name string
 ---@param fn fun() Fails the test by raising an error
 function Harness.test(name, fn)
-    tests[#tests + 1] = { name = name, fn = fn, file = currentFile }
+    tests[#tests + 1] = { name = name, fn = fn }
 end
 
 ---Format a value for an assertion message. Strings are quoted.
@@ -258,28 +258,56 @@ function Harness.ok(value, message)
     end
 end
 
----Load test files, run every registered test, and exit non-zero on failure.
+---Get the error message and stack trace of a failed test, without the stack
+---frames of the test runner.
+---@param err any
+---@return string
+local function traceback(err)
+    local trace = debug.traceback(tostring(err), 2)
+    local runnerFrames = trace:find("\n%s*%[C%]: in function 'xpcall'")
+    return runnerFrames and trace:sub(1, runnerFrames - 1) or trace
+end
+
+---Run the tests in each file and exit non-zero on failure. Prints one line per
+---file, then the details of every failed test.
 ---@param files string[] Test file paths
 function Harness.run(files)
-    for _, file in ipairs(files) do
-        currentFile = file:match("([^/]+)$")
-        dofile(file)
-    end
+    -- Show each file name while its tests run, even when output is piped
+    io.stdout:setvbuf("no")
 
-    local failed = 0
-    for _, t in ipairs(tests) do
-        local ok, err = xpcall(t.fn, debug.traceback)
-        if ok then
-            io.write("ok    ", t.file, ": ", t.name, "\n")
-        else
-            failed = failed + 1
-            io.write("FAIL  ", t.file, ": ", t.name, "\n", err, "\n")
+    local passed = 0
+    local failures = {}
+    local runStart = os.clock()
+    for _, path in ipairs(files) do
+        local file = path:match("([^/]+)$")
+        io.write(string.format("%-28s", file))
+        local fileStart = os.clock()
+        tests = {}
+        dofile(path)
+
+        local fileFailed = 0
+        for _, t in ipairs(tests) do
+            local ok, err = xpcall(t.fn, traceback)
+            if ok then
+                passed = passed + 1
+            else
+                fileFailed = fileFailed + 1
+                failures[#failures + 1] = { file = file, name = t.name, err = err }
+            end
         end
+
+        local failedText = fileFailed > 0 and string.format(", %d FAILED", fileFailed) or ""
+        local seconds = os.clock() - fileStart
+        io.write(string.format("%4d passed%s (%.1fs)\n", #tests - fileFailed, failedText, seconds))
     end
 
-    io.write(string.format("\n%d passed, %d failed\n", #tests - failed, failed))
+    for _, failure in ipairs(failures) do
+        io.write("\nFAIL ", failure.file, ": ", failure.name, "\n", failure.err, "\n")
+    end
+
+    io.write(string.format("\n%d passed, %d failed (%.1fs)\n", passed, #failures, os.clock() - runStart))
     resetGlobals()
-    os.exit(failed == 0 and 0 or 1)
+    os.exit(#failures == 0 and 0 or 1)
 end
 
 return Harness
