@@ -62,9 +62,9 @@ end
 ---an interceptor is destroyed, its slot is freed after a delay, so that a
 ---replacement does not launch immediately.
 ---
----To follow the code, start at `AirIntercept:checkAirfields`, which runs on a
----timer and decides when to request a wave. The functions after it are in the
----order that a wave uses them.
+---To follow the code, start at `checkAirfields`, which runs on a timer and
+---decides when to request a wave. The functions after it are in the order
+---that a wave uses them.
 AirIntercept = {}
 
 ---An Erusean airfield that launches interceptors.
@@ -321,6 +321,38 @@ AirIntercept.state = {
 
 local log = Logging:create("AirIntercept")
 
+-- Internal helpers declared ahead so definitions stay in wave-execution order
+local resolveAirfield
+local checkAirfields
+local launchAgainstRaid
+local findAirbornePlayers
+local isExcluded
+local findRaid
+local isOpen
+local nearestIntruderDistance
+local closestApproach
+local calculateWeightedPlayerCount
+local cooldownRemaining
+local shortenTimers
+local launchWave
+local drawRearCount
+local planFrontOnly
+local rearAirfields
+local selectRearAirfield
+local launchBlock
+local spawnInterceptors
+local watchDeparture
+local checkDeparture
+local stallTimeout
+local markAirborne
+local handleUnitTakeoff
+local removeStuckGroup
+local removeStuckUnit
+local handleUnitKilled
+local handleUnitLanded
+local markUnitGone
+local releaseSlot
+
 ---Get a unit's name. An event initiator can be an object that no longer
 ---exists, whose getName raises an error.
 ---@param unit Unit?
@@ -357,9 +389,7 @@ function AirIntercept:init()
         log = log,
         interval = self.config.checkInterval,
         firstDelay = FIRST_CHECK_DELAY_SECONDS,
-        fn = function()
-            AirIntercept:checkAirfields()
-        end,
+        fn = checkAirfields,
     })
 
     self.state.initialized = true
@@ -378,7 +408,7 @@ function AirIntercept:enable(options, airfieldNames, zone)
     self.state.zone = zone
     self.state.airfields = {}
     for depth, name in ipairs(airfieldNames) do
-        local airfield = self:resolveAirfield(name, depth)
+        local airfield = resolveAirfield(name, depth)
         if airfield then
             self.state.airfields[#self.state.airfields + 1] = airfield
             self.state.airfieldState[name] = {
@@ -406,7 +436,7 @@ end
 ---@param name string
 ---@param depth integer
 ---@return InterceptAirfield? airfield nil if there is no airbase with the name
-function AirIntercept:resolveAirfield(name, depth)
+function resolveAirfield(name, depth)
     local airbase = Airbase.getByName(name)
     if not airbase then
         log.warning("airfield not found", { airfield = name })
@@ -426,20 +456,20 @@ end
 ---nearest one to an airborne blue player in the intercept zone.
 ---`AirIntercept:planLaunch` chooses the airfields that launch it. While the
 ---zone is empty, request a wave against an inbound raid instead.
-function AirIntercept:checkAirfields()
-    if not self.state.enabled then
+function checkAirfields()
+    if not AirIntercept.state.enabled then
         return
     end
 
-    local airbornePlayers = self:findAirbornePlayers()
-    local zoneIntruders = self:findZoneIntruders(airbornePlayers)
+    local airbornePlayers = findAirbornePlayers()
+    local zoneIntruders = AirIntercept:findZoneIntruders(airbornePlayers)
     if #zoneIntruders == 0 then
-        self:launchAgainstRaid(airbornePlayers)
+        launchAgainstRaid(airbornePlayers)
         return
     end
 
-    local cooldownScale = self:cooldownScale(#zoneIntruders)
-    self:shortenTimers(#zoneIntruders, cooldownScale)
+    local cooldownScale = AirIntercept:cooldownScale(#zoneIntruders)
+    shortenTimers(#zoneIntruders, cooldownScale)
 
     -- Each intruder is assigned to the launch airfield nearest to it, and
     -- each airfield's wave targets the intruders assigned to it.
@@ -449,7 +479,7 @@ function AirIntercept:checkAirfields()
     ---@type table<string, InterceptIntruder[]>
     local intrudersByAirfield = {}
     for _, intruder in ipairs(zoneIntruders) do
-        local airfield = self:nearestAirfield(intruder)
+        local airfield = AirIntercept:nearestAirfield(intruder)
         if airfield then
             local intruders = intrudersByAirfield[airfield.name] or {}
             intruders[#intruders + 1] = intruder
@@ -458,10 +488,10 @@ function AirIntercept:checkAirfields()
     end
 
     -- globalSpawnCooldown allows at most one wave per check
-    for _, airfield in ipairs(self.state.airfields) do
+    for _, airfield in ipairs(AirIntercept.state.airfields) do
         local intruders = intrudersByAirfield[airfield.name]
         if intruders then
-            local responseSize = self:calculateResponseSize(#intruders)
+            local responseSize = AirIntercept:calculateResponseSize(#intruders)
             local targetUnit = intruders[math.random(#intruders)].unit
             log.info("intruders detected", {
                 airfield = airfield.name,
@@ -469,7 +499,7 @@ function AirIntercept:checkAirfields()
                 responseSize = responseSize,
                 target = targetUnit:getName(),
             })
-            self:launchWave(airfield, zoneIntruders, responseSize, targetUnit, cooldownScale)
+            launchWave(airfield, zoneIntruders, responseSize, targetUnit, cooldownScale)
         end
     end
 end
@@ -478,12 +508,12 @@ end
 ---nothing while any interceptor is active, so a raid draws one wave on its way
 ---in.
 ---@param airbornePlayers? InterceptIntruder[] Already-fetched airborne players outside exclusions
-function AirIntercept:launchAgainstRaid(airbornePlayers)
-    local raid, front, lead = self:findRaid(airbornePlayers)
+function launchAgainstRaid(airbornePlayers)
+    local raid, front, lead = findRaid(airbornePlayers)
     if not front or not lead then
         return
     end
-    local activeCount = self:activeInterceptorCount()
+    local activeCount = AirIntercept:activeInterceptorCount()
     if activeCount > 0 then
         log.debug("raid skipped", {
             reason = "interceptorsActive",
@@ -493,7 +523,7 @@ function AirIntercept:launchAgainstRaid(airbornePlayers)
         })
         return
     end
-    local responseSize = self:raidResponseSize(#raid)
+    local responseSize = AirIntercept:raidResponseSize(#raid)
     if responseSize == 0 then
         log.debug("raid skipped", { reason = "drewNoInterceptors", airfield = front.name, raidSize = #raid })
         return
@@ -506,21 +536,21 @@ function AirIntercept:launchAgainstRaid(airbornePlayers)
         leadDistanceNm = Measure.toNauticalMiles(Spatial:getDistance2D(lead, front.position)),
     })
     -- A raid only launches while the intercept zone is empty
-    local cooldownScale = self:cooldownScale(0)
-    if self:launchWave(front, raid, responseSize, lead.unit, cooldownScale) > 0 then
-        self.state.raidDraw = nil
+    local cooldownScale = AirIntercept:cooldownScale(0)
+    if launchWave(front, raid, responseSize, lead.unit, cooldownScale) > 0 then
+        AirIntercept.state.raidDraw = nil
     end
 end
 
 ---Find the airborne blue players outside every exclusion.
 ---@return InterceptIntruder[]
-function AirIntercept:findAirbornePlayers()
+function findAirbornePlayers()
     local airborne = {}
     for _, player in ipairs(coalition.getPlayers(coalition.side.BLUE)) do
         local isAirborne = player and player:isExist() and player:inAir()
         if isAirborne then
             local position = Spatial:toVec2(player:getPoint())
-            if not self:isExcluded(position) then
+            if not isExcluded(position) then
                 airborne[#airborne + 1] = {
                     unit = player,
                     x = position.x,
@@ -550,7 +580,7 @@ end
 ---@param airbornePlayers? InterceptIntruder[] Already-fetched airborne players outside exclusions
 ---@return InterceptIntruder[]
 function AirIntercept:findZoneIntruders(airbornePlayers)
-    local players = airbornePlayers or self:findAirbornePlayers()
+    local players = airbornePlayers or findAirbornePlayers()
     local circles = self.state.zone.circles
     local intruders = {}
     for _, player in ipairs(players) do
@@ -565,7 +595,7 @@ end
 ---@param pos Vec2
 ---@return boolean inZone True if pos is inside a zone circle and outside every exclusion
 function AirIntercept:isInZone(pos)
-    if self:isExcluded(pos) then
+    if isExcluded(pos) then
         return false
     end
     return inZoneCircle(self.state.zone.circles, pos)
@@ -575,8 +605,8 @@ end
 ---interceptors.
 ---@param pos Vec2
 ---@return boolean
-function AirIntercept:isExcluded(pos)
-    for _, exclusion in ipairs(self.state.zone.exclusions) do
+function isExcluded(pos)
+    for _, exclusion in ipairs(AirIntercept.state.zone.exclusions) do
         if Spatial:getDistance2D(pos, exclusion.center) < exclusion.radius then
             return true
         end
@@ -592,14 +622,14 @@ end
 ---@return InterceptIntruder[] raid Empty if no player is inbound
 ---@return InterceptAirfield? front The airfield nearest the lead; nil if no player is inbound
 ---@return InterceptIntruder? lead
-function AirIntercept:findRaid(airbornePlayers)
-    if self.state.raidRange <= 0 then
+function findRaid(airbornePlayers)
+    if AirIntercept.state.raidRange <= 0 then
         return {}, nil, nil
     end
-    local players = airbornePlayers or self:findAirbornePlayers()
-    local lead, front, leadDistance = nil, nil, self.state.raidRange
+    local players = airbornePlayers or findAirbornePlayers()
+    local lead, front, leadDistance = nil, nil, AirIntercept.state.raidRange
     for _, player in ipairs(players) do
-        local airfield = self:nearestAirfield(player)
+        local airfield = AirIntercept:nearestAirfield(player)
         if airfield then
             local toAirfield = { x = airfield.position.x - player.x, y = airfield.position.y - player.y }
             -- Players on their way home do not draw a wave
@@ -614,7 +644,7 @@ function AirIntercept:findRaid(airbornePlayers)
     local raid = {}
     if lead then
         for _, player in ipairs(players) do
-            if Spatial:getDistance2D(player, lead) <= self.config.raidRadius then
+            if Spatial:getDistance2D(player, lead) <= AirIntercept.config.raidRadius then
                 raid[#raid + 1] = player
             end
         end
@@ -630,7 +660,7 @@ function AirIntercept:nearestAirfield(pos)
     for _, airfield in ipairs(self.state.airfields) do
         local distance = Spatial:getDistance2D(pos, airfield.position)
         local isNearer = distance < nearestDistance
-        if self:isOpen(airfield) and isNearer then
+        if isOpen(airfield) and isNearer then
             nearest, nearestDistance = airfield, distance
         end
     end
@@ -640,15 +670,15 @@ end
 ---Check whether an airfield is open, that is, not closed after a stuck departure.
 ---@param airfield InterceptAirfield
 ---@return boolean
-function AirIntercept:isOpen(airfield)
-    return self.state.airfieldState[airfield.name].closedUntil <= timer.getTime()
+function isOpen(airfield)
+    return AirIntercept.state.airfieldState[airfield.name].closedUntil <= timer.getTime()
 end
 
 ---Get the distance from an airfield to the nearest intruder.
 ---@param airfield InterceptAirfield
 ---@param intruders InterceptIntruder[]
 ---@return number meters Distance from the airfield to the nearest intruder; math.huge if there are none
-function AirIntercept:nearestIntruderDistance(airfield, intruders)
+function nearestIntruderDistance(airfield, intruders)
     local nearest = math.huge
     for _, intruder in ipairs(intruders) do
         nearest = math.min(nearest, Spatial:getDistance2D(intruder, airfield.position))
@@ -662,7 +692,7 @@ end
 ---@param intruders InterceptIntruder[]
 ---@return boolean threatened True if any intruder is within `config.rearLaunchRange` of the airfield
 function AirIntercept:isThreatened(airfield, intruders)
-    return self:nearestIntruderDistance(airfield, intruders) < self.config.rearLaunchRange
+    return nearestIntruderDistance(airfield, intruders) < self.config.rearLaunchRange
 end
 
 ---Get the closest that any intruder would come to an airfield while
@@ -670,7 +700,7 @@ end
 ---@param airfield InterceptAirfield
 ---@param intruders InterceptIntruder[]
 ---@return number meters Closest distance within `config.departureLeadTime`; math.huge if there are no intruders
-function AirIntercept:closestApproach(airfield, intruders)
+function closestApproach(airfield, intruders)
     local closest = math.huge
     for _, intruder in ipairs(intruders) do
         local velocity = intruder.velocity
@@ -680,7 +710,7 @@ function AirIntercept:closestApproach(airfield, intruders)
         if speedSquared > 0 then
             -- Negative if the intruder is flying away, so it is closest now
             local timeToClosest = (toAirfield.x * velocity.x + toAirfield.y * velocity.y) / speedSquared
-            time = math.max(0, math.min(timeToClosest, self.config.departureLeadTime))
+            time = math.max(0, math.min(timeToClosest, AirIntercept.config.departureLeadTime))
         end
         local position = { x = intruder.x + velocity.x * time, y = intruder.y + velocity.y * time }
         closest = math.min(closest, Spatial:getDistance2D(position, airfield.position))
@@ -760,7 +790,7 @@ end
 ---capped at `config.maxActiveCap`. Weighted counts below 1 add nothing.
 ---@return integer
 function AirIntercept:calculateDynamicMaxActive()
-    local weightedCount = self:calculateWeightedPlayerCount()
+    local weightedCount = calculateWeightedPlayerCount()
     -- log2 without +1, so two multirole players (3) add one interceptor and
     -- four (6) add two. With log2(count + 1), both would add two, which is too
     -- hard for two players.
@@ -772,14 +802,14 @@ end
 
 ---Count blue players, weighted by `config.aircraftWeights` (default 1.0).
 ---@return number
-function AirIntercept:calculateWeightedPlayerCount()
+function calculateWeightedPlayerCount()
     local players = coalition.getPlayers(coalition.side.BLUE)
     local weightedCount = 0
 
     for _, player in ipairs(players) do
         if player and player:isExist() then
             local typeName = player:getTypeName()
-            local weight = self.config.aircraftWeights[typeName] or 1.0
+            local weight = AirIntercept.config.aircraftWeights[typeName] or 1.0
             weightedCount = weightedCount + weight
         end
     end
@@ -808,7 +838,7 @@ function AirIntercept:cooldownScale(zoneIntruderCount)
     if intruders == 1 then
         return self.config.loneIntruderCooldownScale
     end
-    if self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
+    if calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
         return self.config.smallGroupCooldownScale
     end
     return 1
@@ -817,8 +847,8 @@ end
 ---Get the time left in an airfield's launch cooldown.
 ---@param airfield InterceptAirfield
 ---@return number seconds Until the airfield can launch again; 0 or less if it can now
-function AirIntercept:cooldownRemaining(airfield)
-    local afState = self.state.airfieldState[airfield.name]
+function cooldownRemaining(airfield)
+    local afState = AirIntercept.state.airfieldState[airfield.name]
     return afState.nextCooldownDuration - (timer.getTime() - afState.lastSpawnTime)
 end
 
@@ -827,16 +857,16 @@ end
 ---since been joined by other players. Timers are never lengthened.
 ---@param intruderCount integer Airborne intruders in the zone
 ---@param cooldownScale? number Scale from `AirIntercept:cooldownScale`; computed if omitted
-function AirIntercept:shortenTimers(intruderCount, cooldownScale)
+function shortenTimers(intruderCount, cooldownScale)
     -- A lone intruder who leaves the zone or dies also lowers the scale, but
     -- that must not bring the next wave sooner
     if intruderCount < 2 then
         return
     end
-    local scale = cooldownScale or self:cooldownScale(intruderCount)
+    local scale = cooldownScale or AirIntercept:cooldownScale(intruderCount)
     local now = timer.getTime()
 
-    for airfieldName, afState in pairs(self.state.airfieldState) do
+    for airfieldName, afState in pairs(AirIntercept.state.airfieldState) do
         if afState.cooldownScale > scale then
             local previousDuration = afState.nextCooldownDuration
             local wasRunning = now - afState.lastSpawnTime < previousDuration
@@ -853,7 +883,7 @@ function AirIntercept:shortenTimers(intruderCount, cooldownScale)
         end
     end
 
-    for unitName, delay in pairs(self.state.slotDelays) do
+    for unitName, delay in pairs(AirIntercept.state.slotDelays) do
         if delay.scale > scale then
             local previousDuration = delay.duration
             delay.duration = previousDuration * scale / delay.scale
@@ -864,7 +894,7 @@ function AirIntercept:shortenTimers(intruderCount, cooldownScale)
                 previousDelay = math.floor(previousDuration),
                 delay = math.floor(delay.duration),
             })
-            self:scheduleSlotRelease(unitName, delay)
+            AirIntercept:scheduleSlotRelease(unitName, delay)
         end
     end
 end
@@ -878,19 +908,19 @@ end
 ---@param targetUnit Unit
 ---@param cooldownScale? number Scale from `AirIntercept:cooldownScale`; computed if omitted
 ---@return integer launched Aircraft spawned
-function AirIntercept:launchWave(front, intruders, flightSize, targetUnit, cooldownScale)
+function launchWave(front, intruders, flightSize, targetUnit, cooldownScale)
     local frontLog = log.with({ airfield = front.name })
 
     -- Several airfields can respond in one check; space out waves across all airfields too
     local currentTime = timer.getTime()
-    local lastGlobal = self.state.lastGlobalSpawnTime
-    if lastGlobal and currentTime - lastGlobal < self.config.globalSpawnCooldown then
+    local lastGlobal = AirIntercept.state.lastGlobalSpawnTime
+    if lastGlobal and currentTime - lastGlobal < AirIntercept.config.globalSpawnCooldown then
         frontLog.info("launch blocked", { reason = "globalCooldown" })
         return 0
     end
 
-    local maxActive = self:maxActiveAgainst(#intruders)
-    local activeCount = self:activeInterceptorCount()
+    local maxActive = AirIntercept:maxActiveAgainst(#intruders)
+    local activeCount = AirIntercept:activeInterceptorCount()
     if activeCount >= maxActive then
         frontLog.info("launch blocked", {
             reason = "maxActive",
@@ -902,7 +932,7 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit, coold
     end
     local waveSize = math.min(flightSize, maxActive - activeCount)
 
-    local parts = self:planLaunch(front, intruders, waveSize)
+    local parts = AirIntercept:planLaunch(front, intruders, waveSize)
     if #parts == 0 then
         return 0
     end
@@ -915,16 +945,16 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit, coold
         maxActive = maxActive,
         intruders = #intruders,
     })
-    local scale = cooldownScale or self:cooldownScale()
+    local scale = cooldownScale or AirIntercept:cooldownScale()
     local launched = 0
     for _, part in ipairs(parts) do
-        if self:spawnInterceptors(part, targetUnit, scale) then
+        if spawnInterceptors(part, targetUnit, scale) then
             launched = launched + part.flightSize
         end
     end
     -- A failed part is logged by spawnInterceptors
     if launched > 0 then
-        self.state.lastGlobalSpawnTime = currentTime
+        AirIntercept.state.lastGlobalSpawnTime = currentTime
     end
     frontLog.info("wave launched", { aircraft = launched, waveSize = waveSize })
     return launched
@@ -938,22 +968,23 @@ end
 ---@param flightSize integer Aircraft in the whole wave
 ---@return InterceptLaunch[] parts Up to two, each with at least one aircraft; none if no chosen airfield can launch now
 function AirIntercept:planLaunch(front, intruders, flightSize)
-    local rear = self:rearAirfields(front)
+    local rear = rearAirfields(front)
     if #rear == 0 or not self:isThreatened(front, intruders) then
-        return self:planFrontOnly(front, intruders, flightSize, #rear)
+        return planFrontOnly(front, intruders, flightSize, #rear)
     end
 
     local waveLog = log.with({ airfield = front.name })
-    local rearCount, splitWave = self:drawRearCount(flightSize)
+    local rearCount, splitWave = drawRearCount(flightSize)
     local frontCount = flightSize - rearCount
 
     local frontBlock = nil
     if frontCount > 0 then
-        frontBlock = self:launchBlock(front, intruders)
+        frontBlock = launchBlock(front, intruders)
     end
+    ---@type InterceptAirfield?
     local rearAirfield = nil
     if rearCount > 0 then
-        rearAirfield = self:selectRearAirfield(rear, intruders, waveLog)
+        rearAirfield = selectRearAirfield(rear, intruders, waveLog)
     end
 
     local frontIsBlocked = frontBlock ~= nil
@@ -1005,7 +1036,7 @@ function AirIntercept:planLaunch(front, intruders, flightSize)
     waveLog.info("launch planned", {
         reason = "intrudersInsideRearLaunchRange",
         flightSize = flightSize,
-        nearestIntruderNm = Measure.toNauticalMiles(self:nearestIntruderDistance(front, intruders)),
+        nearestIntruderNm = Measure.toNauticalMiles(nearestIntruderDistance(front, intruders)),
         openRearAirfields = #rear,
         splitWave = splitWave,
         frontCount = frontCount,
@@ -1037,15 +1068,15 @@ end
 ---@param flightSize integer Aircraft in the whole wave
 ---@return integer rearCount
 ---@return boolean splitWave
-function AirIntercept:drawRearCount(flightSize)
+function drawRearCount(flightSize)
     local canSplit = flightSize > 1
-    local splitWave = canSplit and math.random() < self.config.waveSplitChance
+    local splitWave = canSplit and math.random() < AirIntercept.config.waveSplitChance
     if not splitWave then
-        local launchesFromRear = math.random() < self.config.rearLaunchChance
+        local launchesFromRear = math.random() < AirIntercept.config.rearLaunchChance
         return launchesFromRear and flightSize or 0, false
     end
 
-    local rearShare = flightSize * self.config.rearLaunchChance
+    local rearShare = flightSize * AirIntercept.config.rearLaunchChance
     local rearCount = math.floor(rearShare)
     local roundUp = math.random() < rearShare - rearCount
     if roundUp then
@@ -1062,14 +1093,14 @@ end
 ---@param flightSize integer
 ---@param openRearAirfields integer
 ---@return InterceptLaunch[] parts One part, or none
-function AirIntercept:planFrontOnly(front, intruders, flightSize, openRearAirfields)
+function planFrontOnly(front, intruders, flightSize, openRearAirfields)
     local frontLog = log.with({ airfield = front.name })
     local role, reason = "frontline", "intrudersOutsideRearLaunchRange"
     if openRearAirfields == 0 then
         role, reason = "all", "lastStand"
     end
 
-    local block = self:launchBlock(front, intruders)
+    local block = launchBlock(front, intruders)
     if block then
         frontLog.info("launch blocked", {
             reason = block.reason,
@@ -1084,7 +1115,7 @@ function AirIntercept:planFrontOnly(front, intruders, flightSize, openRearAirfie
     end
     local fields = { reason = reason, flightSize = flightSize }
     if openRearAirfields > 0 then
-        fields.nearestIntruderNm = Measure.toNauticalMiles(self:nearestIntruderDistance(front, intruders))
+        fields.nearestIntruderNm = Measure.toNauticalMiles(nearestIntruderDistance(front, intruders))
         fields.openRearAirfields = openRearAirfields
     end
     frontLog.info("launch planned", fields)
@@ -1094,11 +1125,11 @@ end
 ---Get the open airfields behind an airfield, nearest to it first.
 ---@param front InterceptAirfield
 ---@return InterceptAirfield[]
-function AirIntercept:rearAirfields(front)
+function rearAirfields(front)
     local rear = {}
-    for _, airfield in ipairs(self.state.airfields) do
+    for _, airfield in ipairs(AirIntercept.state.airfields) do
         local isBehind = airfield.depth > front.depth
-        if isBehind and self:isOpen(airfield) then
+        if isBehind and isOpen(airfield) then
             rear[#rear + 1] = airfield
         end
     end
@@ -1109,18 +1140,17 @@ function AirIntercept:rearAirfields(front)
 end
 
 ---Choose the rear airfield for the rear part of a wave. Rear airfields that
----cannot launch now (`AirIntercept:launchBlock`) are skipped. A threatened
----rear airfield is used only if every rear airfield that can launch is
----threatened, because intruders near it can attack its launches the same as at
----the front airfield.
+---cannot launch now (`launchBlock`) are skipped. A threatened rear airfield is
+---used only if every rear airfield that can launch is threatened, because
+---intruders near it can attack its launches the same as at the front airfield.
 ---@param rear InterceptAirfield[] Nearest the front airfield first
 ---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param waveLog table Logger with the front airfield's fields
 ---@return InterceptAirfield? airfield nil if no rear airfield can launch now
-function AirIntercept:selectRearAirfield(rear, intruders, waveLog)
+function selectRearAirfield(rear, intruders, waveLog)
     local fallback = nil
     for _, airfield in ipairs(rear) do
-        local block = self:launchBlock(airfield, intruders)
+        local block = launchBlock(airfield, intruders)
         if block then
             waveLog.debug("rear airfield skipped", {
                 reason = block.reason,
@@ -1128,11 +1158,11 @@ function AirIntercept:selectRearAirfield(rear, intruders, waveLog)
                 cooldownRemaining = block.cooldownRemaining,
                 closestApproachNm = block.closestApproachNm,
             })
-        elseif self:isThreatened(airfield, intruders) then
+        elseif AirIntercept:isThreatened(airfield, intruders) then
             waveLog.debug("rear airfield skipped", {
                 reason = "intrudersInsideRearLaunchRange",
                 rearAirfield = airfield.name,
-                nearestIntruderNm = Measure.toNauticalMiles(self:nearestIntruderDistance(airfield, intruders)),
+                nearestIntruderNm = Measure.toNauticalMiles(nearestIntruderDistance(airfield, intruders)),
             })
             fallback = fallback or airfield
         else
@@ -1152,14 +1182,14 @@ end
 ---@param airfield InterceptAirfield
 ---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@return InterceptLaunchBlock? block nil if the airfield can launch
-function AirIntercept:launchBlock(airfield, intruders)
-    local cooldownRemaining = self:cooldownRemaining(airfield)
-    if cooldownRemaining > 0 then
-        return { reason = "airfieldCooldown", cooldownRemaining = math.floor(cooldownRemaining) }
+function launchBlock(airfield, intruders)
+    local remaining = cooldownRemaining(airfield)
+    if remaining > 0 then
+        return { reason = "airfieldCooldown", cooldownRemaining = math.floor(remaining) }
     end
-    local closestApproach = self:closestApproach(airfield, intruders)
-    if closestApproach < self.config.minTakeoffSeparation then
-        return { reason = "intruderNearAtTakeoff", closestApproachNm = Measure.toNauticalMiles(closestApproach) }
+    local closest = closestApproach(airfield, intruders)
+    if closest < AirIntercept.config.minTakeoffSeparation then
+        return { reason = "intruderNearAtTakeoff", closestApproachNm = Measure.toNauticalMiles(closest) }
     end
     return nil
 end
@@ -1169,15 +1199,15 @@ end
 ---@param targetUnit Unit
 ---@param cooldownScale? number Scale from `AirIntercept:cooldownScale`; computed if omitted
 ---@return Group? group
-function AirIntercept:spawnInterceptors(part, targetUnit, cooldownScale)
+function spawnInterceptors(part, targetUnit, cooldownScale)
     local airfield = part.airfield
     local flightSize = part.flightSize
-    local afState = self.state.airfieldState[airfield.name]
+    local afState = AirIntercept.state.airfieldState[airfield.name]
     local currentTime = timer.getTime()
     local airfieldLog = log.with({ airfield = airfield.name })
 
     -- Create group data
-    local groupData = self:createInterceptorGroup(airfield, flightSize, targetUnit, part.role)
+    local groupData = AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, part.role)
     if not groupData then
         return nil
     end
@@ -1201,19 +1231,19 @@ function AirIntercept:spawnInterceptors(part, targetUnit, cooldownScale)
         return nil
     end
 
-    local scale = cooldownScale or self:cooldownScale()
+    local scale = cooldownScale or AirIntercept:cooldownScale()
     afState.lastSpawnTime = currentTime
-    afState.nextCooldownDuration = math.random(self:spawnCooldownRange(scale))
+    afState.nextCooldownDuration = math.random(AirIntercept:spawnCooldownRange(scale))
     afState.cooldownScale = scale
-    self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
+    AirIntercept.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
 
     groupLog.info("interceptors spawned", {
         flightSize = flightSize,
-        activeInterceptors = self:activeInterceptorCount(),
+        activeInterceptors = AirIntercept:activeInterceptorCount(),
         nextCooldown = afState.nextCooldownDuration,
     })
 
-    self:watchDeparture(groupData, airfield, currentTime)
+    watchDeparture(groupData, airfield, currentTime)
 
     return group
 end
@@ -1448,7 +1478,7 @@ end
 ---@param groupData table Group table passed to coalition.addGroup
 ---@param airfield InterceptAirfield
 ---@param spawnTime number
-function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
+function watchDeparture(groupData, airfield, spawnTime)
     ---@type InterceptDeparture
     local departure = {
         airfieldName = airfield.name,
@@ -1468,14 +1498,14 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
         departure.units[u.name] = watch
     end
     local groupName = groupData.name
-    self.state.departures[groupName] = departure
+    AirIntercept.state.departures[groupName] = departure
 
     BatchScheduler:repeatEvery({
         name = "checkDeparture",
         log = log.with({ group = groupName }),
-        interval = self.config.departureCheckInterval,
+        interval = AirIntercept.config.departureCheckInterval,
         fn = function()
-            return AirIntercept:checkDeparture(groupName)
+            return checkDeparture(groupName)
         end,
     })
 end
@@ -1487,12 +1517,12 @@ end
 ---airfield stays open.
 ---@param groupName string
 ---@return boolean keepRunning false when no unit of the group is left on the ground
-function AirIntercept:checkDeparture(groupName)
-    local departure = self.state.departures[groupName]
+function checkDeparture(groupName)
+    local departure = AirIntercept.state.departures[groupName]
     if not departure then
         return false
     end
-    local config = self.config
+    local config = AirIntercept.config
     local now = timer.getTime()
 
     for unitName, watch in pairs(departure.units) do
@@ -1501,9 +1531,9 @@ function AirIntercept:checkDeparture(groupName)
             departure.units[unitName] = nil
             -- Free the slot; DCS may raise no event for a unit destroyed by
             -- another script
-            self:releaseUnitNow(unitName)
+            AirIntercept:releaseUnitNow(unitName)
         elseif unit:inAir() then
-            self:markAirborne(departure, unitName, now)
+            markAirborne(departure, unitName, now)
         else
             local position = Spatial:toVec2(unit:getPoint())
             local anchor = watch.anchor
@@ -1525,7 +1555,7 @@ function AirIntercept:checkDeparture(groupName)
     local unitsOnGround = 0
     for unitName, watch in pairs(departure.units) do
         unitsOnGround = unitsOnGround + 1
-        local unitStalled = now - watch.anchorTime >= self:stallTimeout(watch)
+        local unitStalled = now - watch.anchorTime >= stallTimeout(watch)
         if pastDeadline then
             stalledReasons[unitName] = "departureDeadline"
             stalledCount = stalledCount + 1
@@ -1536,21 +1566,21 @@ function AirIntercept:checkDeparture(groupName)
     end
 
     if unitsOnGround == 0 then
-        self.state.departures[groupName] = nil
+        AirIntercept.state.departures[groupName] = nil
         return false
     end
     local allUnitsStalled = stalledCount == unitsOnGround
     if not departure.tookOff and allUnitsStalled then
         local reason = pastDeadline and "departureDeadline" or "allUnitsStalled"
-        self:removeStuckGroup(groupName, departure, reason)
+        removeStuckGroup(groupName, departure, reason)
         return false
     end
     if departure.tookOff then
         for unitName, reason in pairs(stalledReasons) do
-            self:removeStuckUnit(departure, unitName, reason)
+            removeStuckUnit(departure, unitName, reason)
         end
         if next(departure.units) == nil then
-            self.state.departures[groupName] = nil
+            AirIntercept.state.departures[groupName] = nil
             return false
         end
     end
@@ -1560,11 +1590,11 @@ end
 ---Get how long a unit on the ground can go without progress.
 ---@param watch InterceptGroundWatch
 ---@return number seconds Time without progress after which the unit is stuck
-function AirIntercept:stallTimeout(watch)
+function stallTimeout(watch)
     if watch.leftParking then
-        return self.config.departureStallTimeout
+        return AirIntercept.config.departureStallTimeout
     end
-    return self.config.departureParkingTimeout
+    return AirIntercept.config.departureParkingTimeout
 end
 
 ---Stop watching a unit that is airborne. The group's first airborne unit
@@ -1572,7 +1602,7 @@ end
 ---@param departure InterceptDeparture
 ---@param unitName string
 ---@param now number
-function AirIntercept:markAirborne(departure, unitName, now)
+function markAirborne(departure, unitName, now)
     if not departure.units[unitName] then
         return
     end
@@ -1594,15 +1624,15 @@ end
 ---Record that an interceptor took off. `checkDeparture` also polls
 ---`inAir`, because S_EVENT_TAKEOFF fires several seconds after liftoff.
 ---@param unit Unit?
-function AirIntercept:handleUnitTakeoff(unit)
+function handleUnitTakeoff(unit)
     local unitName = safeUnitName(unit)
     if not unitName then
         return
     end
     local groupName = Names:interceptorGroupOf(unitName)
-    local departure = groupName and self.state.departures[groupName]
+    local departure = groupName and AirIntercept.state.departures[groupName]
     if departure then
-        self:markAirborne(departure, unitName, timer.getTime())
+        markAirborne(departure, unitName, timer.getTime())
     end
 end
 
@@ -1610,21 +1640,21 @@ end
 ---@param groupName string
 ---@param departure InterceptDeparture
 ---@param reason string `departureDeadline` or `allUnitsStalled`
-function AirIntercept:removeStuckGroup(groupName, departure, reason)
-    self.state.departures[groupName] = nil
-    local afState = self.state.airfieldState[departure.airfieldName]
-    afState.closedUntil = timer.getTime() + self.config.airfieldClosedDuration
+function removeStuckGroup(groupName, departure, reason)
+    AirIntercept.state.departures[groupName] = nil
+    local afState = AirIntercept.state.airfieldState[departure.airfieldName]
+    afState.closedUntil = timer.getTime() + AirIntercept.config.airfieldClosedDuration
     log.warning("interceptor group stuck", {
         group = groupName,
         airfield = departure.airfieldName,
         reason = reason,
         secondsAfterSpawn = math.floor(timer.getTime() - departure.spawnTime),
-        airfieldClosedDuration = self.config.airfieldClosedDuration,
+        airfieldClosedDuration = AirIntercept.config.airfieldClosedDuration,
     })
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
     for unitName in pairs(departure.units) do
-        self:releaseUnitNow(unitName)
+        AirIntercept:releaseUnitNow(unitName)
     end
     local group = Group.getByName(groupName)
     if group and group:isExist() then
@@ -1637,7 +1667,7 @@ end
 ---@param departure InterceptDeparture
 ---@param unitName string
 ---@param reason string `departureDeadline`, `stalledAtParking`, or `stalledTaxiing`
-function AirIntercept:removeStuckUnit(departure, unitName, reason)
+function removeStuckUnit(departure, unitName, reason)
     departure.units[unitName] = nil
     log.warning("interceptor unit stuck", {
         unit = unitName,
@@ -1646,7 +1676,7 @@ function AirIntercept:removeStuckUnit(departure, unitName, reason)
         secondsAfterSpawn = math.floor(timer.getTime() - departure.spawnTime),
     })
     -- Free the slot before removal; DCS may raise no event for a destroyed unit
-    self:releaseUnitNow(unitName)
+    AirIntercept:releaseUnitNow(unitName)
     local unit = Unit.getByName(unitName)
     if unit and unit:isExist() then
         unit:destroy()
@@ -1671,12 +1701,12 @@ function AirIntercept.eventHandler:onEvent(event)
         if isLoss then
             local unitName = safeUnitName(event.initiator)
             if unitName then
-                AirIntercept:handleUnitKilled(unitName)
+                handleUnitKilled(unitName)
             end
         elseif id == world.event.S_EVENT_LAND then
-            AirIntercept:handleUnitLanded(event.initiator)
+            handleUnitLanded(event.initiator)
         elseif id == world.event.S_EVENT_TAKEOFF then
-            AirIntercept:handleUnitTakeoff(event.initiator)
+            handleUnitTakeoff(event.initiator)
         end
     end)
     if not ok then
@@ -1689,14 +1719,14 @@ end
 ---immediately. `AirIntercept:releaseUnitNow` frees the slots of landed and
 ---stuck interceptors without a delay.
 ---@param unitName string "<groupName>-<N>"
-function AirIntercept:handleUnitKilled(unitName)
-    local groupName = self:markUnitGone(unitName)
+function handleUnitKilled(unitName)
+    local groupName = markUnitGone(unitName)
     if not groupName then
         return
     end
 
-    local scale = self:cooldownScale()
-    local delay = math.random(self:spawnCooldownRange(scale))
+    local scale = AirIntercept:cooldownScale()
+    local delay = math.random(AirIntercept:spawnCooldownRange(scale))
     log.info("interceptor destroyed", {
         unit = unitName,
         slotFreesIn = delay,
@@ -1708,15 +1738,15 @@ function AirIntercept:handleUnitKilled(unitName)
         duration = delay,
         scale = scale,
     }
-    self.state.slotDelays[unitName] = slotDelay
-    self:scheduleSlotRelease(unitName, slotDelay)
+    AirIntercept.state.slotDelays[unitName] = slotDelay
+    AirIntercept:scheduleSlotRelease(unitName, slotDelay)
 end
 
 ---Free the slot of an interceptor that landed, and remove the parked aircraft
 ---later. If the slot were not freed, interceptors that return to base would
 ---occupy their slots for the rest of the mission.
 ---@param unit Unit?
-function AirIntercept:handleUnitLanded(unit)
+function handleUnitLanded(unit)
     local LANDED_DESPAWN_DELAY_SECONDS = 60
 
     local unitName = safeUnitName(unit)
@@ -1725,7 +1755,7 @@ function AirIntercept:handleUnitLanded(unit)
     end
 
     log.info("interceptor landed", { unit = unitName })
-    self:releaseUnitNow(unitName)
+    AirIntercept:releaseUnitNow(unitName)
 
     timer.scheduleFunction(function()
         local landed = Unit.getByName(unitName)
@@ -1740,16 +1770,16 @@ end
 ---interceptors that landed or were removed.
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:releaseUnitNow(unitName)
-    local groupName = self:markUnitGone(unitName)
+    local groupName = markUnitGone(unitName)
     if groupName then
-        self:releaseSlot(groupName, unitName)
+        releaseSlot(groupName, unitName)
     end
 end
 
 ---Mark an interceptor as gone, once per unit.
 ---@param unitName string "<groupName>-<N>"
 ---@return string? groupName nil if the unit is not an interceptor or is already gone
-function AirIntercept:markUnitGone(unitName)
+function markUnitGone(unitName)
     local groupName = Names:interceptorGroupOf(unitName)
     if not groupName then
         return nil
@@ -1757,10 +1787,10 @@ function AirIntercept:markUnitGone(unitName)
 
     -- One loss can raise DEAD, CRASH and UNIT_LOST, and a landed unit is
     -- counted on LAND before it is destroyed; count each unit only once
-    if self.state.goneUnits[unitName] then
+    if AirIntercept.state.goneUnits[unitName] then
         return nil
     end
-    self.state.goneUnits[unitName] = true
+    AirIntercept.state.goneUnits[unitName] = true
     return groupName
 end
 
@@ -1773,7 +1803,7 @@ function AirIntercept:scheduleSlotRelease(unitName, slotDelay)
     local function release()
         if self.state.slotDelays[unitName] == slotDelay then
             self.state.slotDelays[unitName] = nil
-            self:releaseSlot(slotDelay.groupName, unitName)
+            releaseSlot(slotDelay.groupName, unitName)
         end
     end
 
@@ -1789,8 +1819,8 @@ end
 ---its units are gone.
 ---@param groupName string
 ---@param unitName string
-function AirIntercept:releaseSlot(groupName, unitName)
-    local group = self.state.groups[groupName]
+function releaseSlot(groupName, unitName)
+    local group = AirIntercept.state.groups[groupName]
     if not group then
         return
     end
@@ -1798,11 +1828,11 @@ function AirIntercept:releaseSlot(groupName, unitName)
     log.info("interceptor slot released", {
         unit = unitName,
         group = groupName,
-        activeInterceptors = self:activeInterceptorCount(),
+        activeInterceptors = AirIntercept:activeInterceptorCount(),
     })
 
     if group.activeCount <= 0 then
-        self.state.groups[groupName] = nil
+        AirIntercept.state.groups[groupName] = nil
         log.info("interceptor group untracked", {
             group = groupName,
         })
