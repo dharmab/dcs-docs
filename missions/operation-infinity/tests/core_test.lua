@@ -501,22 +501,11 @@ h.test("support tracks run along the hot leg and end at the ARCP", function()
     h.near(cfg.supportRacetracks.northeast.hotLegHeading, math.pi / 2, 1e-9, "Mozdok track not east-west")
 end)
 
-h.test("support asset text briefs the tanker ARCPs once a region is selected", function()
-    h.load()
-    h.ok(not OperationInfinity:getSupportAssetText():find("ARCP"), "ARCP briefed before a region is selected")
-    OperationInfinity.state.battlefield.regionKey = "northeast"
-    local text = OperationInfinity:getSupportAssetText()
-    h.ok(text:find("Texaco %(boom%).-ARCP %d%d%d/%d+ Krymsk"), "no Texaco ARCP in:\n" .. text)
-    h.ok(text:find("hot leg 090T ends at the ARCP, %d+ nm legs"), "no track line in:\n" .. text)
-end)
-
 -- Senaki from docs/data/terrains/Caucasus/places.csv: 42.285411 N,
 -- 42.045822 E. The MGRS value is from the Python mgrs package.
-h.test("coordinates format as degrees and decimal minutes", function()
+h.test("coordinates format as MGRS", function()
     h.load()
-    local ll, mgrs = OperationInfinity:formatCoordinates({ x = -276848.2, y = 646568.0 })
-    h.eq(ll, "42*17.125'N 042*02.749'E")
-    h.eq(mgrs, "38TKM 56427 85692")
+    h.eq(OperationInfinity:formatMGRS({ x = -276848.2, y = 646568.0 }), "38TKM 56427 85692")
 end)
 
 -- Open ground near Gudauta where a generated depot was placed

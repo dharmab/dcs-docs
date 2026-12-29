@@ -209,7 +209,7 @@ At a supply depot, the trucks are the target, and the rest of the compound is sc
 
 ## Support Assets
 
-Three tankers fly racetracks between the home airfield and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns onto the return leg. Once a region is selected, the mission info lists each tanker's ARCP as bearing/range from the home airfield and the hot leg heading:
+Three tankers fly racetracks between the home airfield and the target area. Each hot leg points toward the target area and ends at the tanker's ARCP (Air Refueling Control Point), where the tanker turns onto the return leg. The tankers are:
 
 - KC-135 "Texaco" (boom) at 20,000 ft, 270.5 MHz, TACAN 100X
 - KC-135MPRS "Arco" (basket) at 18,000 ft, 270.1 MHz, TACAN 101X

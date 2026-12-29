@@ -138,10 +138,6 @@ h.test("only the AWACS flies for a region without tankers", function()
         local activated = env.logHasEvent("support aircraft activated", '"group":"' .. aircraft.name .. '"')
         h.eq(activated, aircraft.tankerType == nil, aircraft.name .. " activated")
     end
-    local text = OperationInfinity:getSupportAssetText()
-    h.ok(not text:find("Texaco"), "Texaco in:\n" .. text)
-    h.ok(text:find("No tankers"), "no explanation in:\n" .. text)
-    h.ok(text:find("Arco 2%-1"), "no recovery tanker in:\n" .. text)
 end)
 
 h.test("interceptors reach the target area nearest home", function()
@@ -158,11 +154,6 @@ h.test("the Vaziani mission runs without the carrier", function()
     h.eq(env.groupsByName[CarrierOps.config.recoveryTanker.groupName], nil, "recovery tanker")
     h.eq(env.groupsByName[CarrierOps.config.planeGuard.groupName], nil, "plane guard")
     h.ok(env.logHasEvent("carrier ops skipped"))
-
-    OperationInfinity.state.battlefield.regionKey = "northeast"
-    local text = OperationInfinity:getSupportAssetText()
-    h.ok(text:find("Texaco %(boom%).-ARCP %d%d%d/%d+ Vaziani"), "no Texaco ARCP in:\n" .. text)
-    h.ok(not text:find("Stennis") and not text:find("Arco 2"), "carrier assets in:\n" .. text)
 end)
 
 h.test("player aircraft are stocked and linked at the home airfield", function()

@@ -1,7 +1,7 @@
 -- Mission file data
 --
 -- Reads the radio frequencies, TACAN channels, and carrier systems of groups
--- placed in the Mission Editor, for display in F10 Mission Info.
+-- placed in the Mission Editor.
 
 -- Guard against multiple script loads
 if _G.MissionFile then
@@ -59,19 +59,6 @@ function MissionFile:getModulationName(modulation)
     local MODULATION_NAMES = { [0] = "AM", [1] = "FM" }
 
     return MODULATION_NAMES[modulation] or tostring(modulation)
-end
-
----Format the radio frequency (MHz) of a mission group and the ActivateBeacon
----action on its first waypoint, for example "270.5 MHz AM, TACAN 100X".
----@param groupData table Group table from the mission file
----@return string
-function MissionFile:getAircraftCommsText(groupData)
-    local beacon = self:getWaypointActions(groupData).ActivateBeacon
-    local text = string.format("%.1f MHz %s", groupData.frequency, self:getModulationName(groupData.modulation))
-    if beacon then
-        text = text .. ", TACAN " .. beacon.channel .. beacon.modeChannel
-    end
-    return text
 end
 
 Logging:create("MissionFile").info("script loaded")

@@ -951,6 +951,44 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
     end
 end)
 
+h.test("players get one short mission summary with the target coordinates", function()
+    local env = h.load()
+    h.generate(env, "Normal", "90")
+
+    ---Check that exactly one message has the heading, and that it lists every
+    ---target aerodrome with its coordinates.
+    ---@param heading string
+    local function checkSummary(heading)
+        local summary
+        for _, m in ipairs(env.messages) do
+            if m:find(heading, 1, true) then
+                h.ok(not summary, "more than one message with " .. heading)
+                summary = m
+            end
+        end
+        h.ok(summary, "no message with " .. heading)
+        h.ok(summary:find("Difficulty: Normal, Era: 1980s, Player Weapons: Unrestricted", 1, true), "settings in:\n" .. summary)
+        for _, aerodrome in ipairs(OperationInfinity.state.battlefield.targetAerodromes) do
+            local mgrs = OperationInfinity:formatMGRS(aerodrome)
+            h.ok(summary:find(aerodrome.name .. ": " .. mgrs, 1, true), "no coordinates of " .. aerodrome.name)
+        end
+    end
+    checkSummary("=== BATTLEFIELD READY ===")
+
+    env.messages = {}
+    env.addPlayer("Viper", 0, 0)
+    env.advance(15)
+    checkSummary("=== OPERATION INFINITY ===")
+end)
+
+h.test("the mission summary names the era that weapons are restricted to", function()
+    local env = h.load()
+    OperationInfinity:selectAvailableWeapons("era")
+    h.generate(env, "Normal", "90")
+    local summary = OperationInfinity:getMissionSummaryText()
+    h.ok(summary:find("Player Weapons: Restricted to 1980s", 1, true), "weapons in:\n" .. summary)
+end)
+
 h.test("mission end message states the configured duration", function()
     local env = h.load()
     OperationInfinity.config.missionDuration = 2 * Measure.hour
