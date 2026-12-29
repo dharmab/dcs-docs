@@ -1711,3 +1711,77 @@ h.test("spawnCooldownRange applies an explicit scale", function()
     h.eq(minSeconds, AirIntercept.config.spawnCooldownMin * 2)
     h.eq(maxSeconds, AirIntercept.config.spawnCooldownMax * 2)
 end)
+
+h.test("group lifecycle log lines include the group name", function()
+    local env = setup()
+    local g = mozdokWave(env, 3)
+    stopLaunching()
+    local groupField = '"group":"' .. g.name .. '"'
+
+    takeOff(env, g, 1)
+    h.ok(env.logHasEvent("interceptor airborne", groupField), "airborne missing group")
+
+    env.advance(AirIntercept.config.departureParkingTimeout + AirIntercept.config.departureCheckInterval)
+    h.ok(env.logHasEvent("interceptor unit stuck", groupField), "unit stuck missing group")
+
+    env.fireEvent({ id = world.event.S_EVENT_LAND, initiator = g.units[1].object })
+    h.ok(env.logHasEvent("interceptor landed", groupField), "landed missing group")
+    env.advance(LANDED_DESPAWN_DELAY_SECONDS)
+    h.ok(env.logHasEvent("interceptor removed", groupField), "removed missing group")
+
+    local env2 = setup()
+    local mozdok = airfield("Mozdok")
+    local g2 = mozdokWave(env2, 1)
+    local groupField2 = '"group":"' .. g2.name .. '"'
+    killGroup(env2, g2)
+    h.ok(env2.logHasEvent("interceptor destroyed", groupField2), "destroyed missing group")
+    h.ok(env2.logHasEvent("interceptor destroyed", '"slotFreesInSeconds":'), "destroyed missing slotFreesInSeconds")
+
+    env2.addPlayer("Viper2", mozdok.position.x, mozdok.position.y)
+    env2.advance(AirIntercept.config.checkInterval)
+    h.ok(env2.logHasEvent("interceptor slot delay shortened", groupField2), "slot delay shortened missing group")
+    h.ok(
+        env2.logHasEvent("interceptor slot delay shortened", '"delaySeconds":'),
+        "slot delay shortened missing delaySeconds"
+    )
+end)
+
+h.test("repeated launch blocks and steady intruders log at info only on state change", function()
+    local env = setup()
+    local mozdok = airfield("Mozdok")
+    env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+    local cap = AirIntercept:calculateDynamicMaxActive()
+    AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = cap }
+
+    env.advance(AirIntercept.config.checkInterval * 3)
+    h.eq(#env.logEvents("launch blocked", '"level":"info"'), 1, "maxActive info logs")
+    h.ok(#env.logEvents("launch blocked", '"level":"debug"') >= 2, "maxActive debug logs")
+
+    local env2 = setup()
+    local kutaisi = airfield("Kutaisi")
+    AirIntercept.config.minTakeoffSeparation = TAKEOFF_SEPARATION_METERS
+    local player = env2.addPlayer("Viper", kutaisi.position.x + 25 * Measure.nauticalMile, kutaisi.position.y)
+    startCooldown("Kutaisi")
+
+    env2.advance(AirIntercept.config.checkInterval * 3)
+    h.eq(#env2.logEvents("intruders detected", '"level":"info"'), 1, "intruders detected info logs")
+    h.eq(#env2.logEvents("launch blocked", '"level":"info"'), 1, "airfieldCooldown info logs")
+    h.ok(#env2.logEvents("launch blocked", '"level":"debug"') >= 2, "airfieldCooldown debug logs")
+
+    -- End cooldown and move the player overhead so the block reason changes
+    AirIntercept.state.airfieldState.Kutaisi.nextCooldownDuration = 0
+    player.x = kutaisi.position.x
+    env2.advance(AirIntercept.config.checkInterval)
+    h.eq(#env2.logEvents("launch blocked", '"level":"info"'), 2, "reason change not logged at info")
+end)
+
+h.test("launching from one airfield does not log a global cooldown block for another in the same check", function()
+    local env = setup()
+    local kutaisi, kobuleti = airfield("Kutaisi"), airfield("Kobuleti")
+    env.addPlayer("Viper1", kutaisi.position.x, kutaisi.position.y)
+    env.addPlayer("Viper2", kobuleti.position.x, kobuleti.position.y)
+
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 1, "one wave launched")
+    h.eq(#env.logEvents("launch blocked", "globalCooldown"), 0, "spurious globalCooldown block logged")
+end)
