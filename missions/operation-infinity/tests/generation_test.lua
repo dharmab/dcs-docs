@@ -80,6 +80,30 @@ local function checkGroundPlacement(env)
     end
 end
 
+-- Every EWR, SAM, SHORAD, and artillery unit, not only its group's center, is on ground that is
+-- within the slope limit for its group
+local function checkUnitSlopes()
+    local limits = {
+        { pattern = "^FRE%-AD%-EWR", maxSlope = 1 },
+        { pattern = "^FRE%-AD%-SA", maxSlope = 10 },
+        { pattern = "SHORAD", maxSlope = 10 },
+        { pattern = "^FRE%-BL%-Artillery%-", maxSlope = 8 },
+    }
+    for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, vGroup in ipairs(groups) do
+            for _, limit in ipairs(limits) do
+                if vGroup.name:find(limit.pattern) then
+                    for _, unit in ipairs(vGroup.units) do
+                        local slope = Terrain:calculateMaxSlope(unit, Terrain.config.unitSampleRadius)
+                        local message = string.format("%s is on a %.1f degree slope", unit.name, slope)
+                        h.ok(slope <= limit.maxSlope, message)
+                    end
+                end
+            end
+        end
+    end
+end
+
 -- Every battlefield has at least the minimum artillery count and a supply
 -- depot to attack
 local function checkRequiredTargets(label)
@@ -348,6 +372,7 @@ for _, combo in ipairs(combos) do
                 checkTargetSeparation(env)
                 checkTargetSHORAD(era)
                 checkUnitSpacing()
+                checkUnitSlopes()
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
@@ -747,16 +772,114 @@ local function generateWithSlope(slopeDegrees)
     return env
 end
 
-h.test("first EWR is placed on a steeper slope when no ground is flat enough", function()
+h.test("no EWR is placed when no ground is flat enough", function()
     local env = generateWithSlope(2)
-    h.eq(countEWRs(), 1)
-    h.ok(env.logHasEvent("EWR slope relaxed", '"maxSlope":3'))
+    h.eq(countEWRs(), 0)
+    h.ok(env.logHasEvent("required EWR not placed"))
+    h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete")
 end)
 
-h.test("first EWR is placed without terrain checks when no ground is valid", function()
-    local env = generateWithSlope(45)
-    h.eq(countEWRs(), 1)
-    h.ok(env.logHasEvent("EWR placed without terrain checks"))
+h.test("the first EWR is retried until flat ground is found", function()
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    -- No layout fits in the first tries. Each try searches 15 areas.
+    local FAILED_AREAS = 15 * 4
+    local areas = 0
+    local findValidLayout = Terrain.findValidLayout
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.findValidLayout = function(self, center, radius, buildUnits, options, maxAttempts)
+        local isEWR = options and options.maxUnitSlope == 1
+        if isEWR then
+            areas = areas + 1
+            if areas <= FAILED_AREAS then
+                return nil
+            end
+        end
+        return findValidLayout(self, center, radius, buildUnits, options, maxAttempts)
+    end
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    h.ok(countEWRs() > 0, "no EWR")
+    h.ok(env.logHasEvent("required EWR placed", '"tries":5'), "not placed on the fifth try")
+end)
+
+h.test("no SAM site or SHORAD is placed when every unit would be on steep ground", function()
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    -- Every unit's own ground is steep, but every group's center is flat
+    local calculateMaxSlope = Terrain.calculateMaxSlope
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.calculateMaxSlope = function(self, center, sampleRadius)
+        return sampleRadius and 12 or calculateMaxSlope(self, center)
+    end
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, vGroup in ipairs(groups) do
+            local isAirDefense = vGroup.name:find("^FRE%-AD%-SA") or vGroup.name:find("SHORAD", 1, true)
+            h.ok(not isAirDefense, vGroup.name .. " is on steep ground")
+        end
+    end
+    h.ok(env.logHasEvent("SAM site not placed"))
+end)
+
+-- Generate one SA-3 site where each unit is on ground of unitSlope(pos) degrees.
+-- Returns the slope under the steepest radar of each layout that was considered,
+-- and of the layout that was placed.
+local function placeSiteOnSlopes(unitSlope)
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    local calculateMaxSlope = Terrain.calculateMaxSlope
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.calculateMaxSlope = function(self, center, sampleRadius)
+        return sampleRadius and unitSlope(center) or calculateMaxSlope(self, center)
+    end
+    local function radarSlope(units)
+        local steepest = 0
+        for _, unit in ipairs(units) do
+            if unit.type == "snr s-125 tr" or unit.type == "p-19 s-125 sr" then
+                steepest = math.max(steepest, unitSlope(unit))
+            end
+        end
+        return steepest
+    end
+    local considered = {}
+    local findValidLayout = Terrain.findValidLayout
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.findValidLayout = function(...)
+        local pos, units = findValidLayout(...)
+        if units then
+            considered[#considered + 1] = radarSlope(units)
+        end
+        return pos, units
+    end
+    h.ok(BattlefieldGeneration:generateSAMSite("SA3", UnitTemplates.SAMSites.SA3), "site not placed")
+    local groups = Virtualization.state.permanentGroups
+    return considered, radarSlope(groups[#groups].units)
+end
+
+h.test("a SAM site uses the layout with the flattest radars", function()
+    -- 2 to 9 degrees, depending on the position
+    local considered, placed = placeSiteOnSlopes(function(pos)
+        return 2 + (math.floor(pos.x) * 7 + math.floor(pos.y) * 13) % 8
+    end)
+    h.ok(#considered > 1, "only one layout considered")
+    h.eq(placed, math.min(unpack(considered)))
+end)
+
+h.test("a SAM site uses the first layout whose radars are on flat ground", function()
+    local considered = placeSiteOnSlopes(function()
+        return 1
+    end)
+    h.eq(#considered, 1)
+end)
+
+h.test("the ground slope under every generated group is logged", function()
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    local groups = #Virtualization.state.virtualGroups + #Virtualization.state.permanentGroups
+    h.eq(#env.logEvents("ground slope measured"), groups)
+    h.ok(env.logHasEvent("ground slopes measured", '"groups":' .. groups))
 end)
 
 h.test("every region has a target aerodrome menu item", function()

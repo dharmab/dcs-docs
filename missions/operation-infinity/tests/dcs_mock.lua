@@ -1,11 +1,10 @@
 -- The mock replaces DCS API functions that lua-types/ declares
 ---@diagnostic disable: duplicate-set-field
 ---A small stateful stand-in for the DCS mission scripting environment.
----Enum values come from docs/scripting/reference. Behavior is simplified:
----flat terrain, no AI, units only move when a test moves them.
+---Enum values come from docs/scripting/reference. Behavior is simplified: there
+---is no AI, and units only move when a test moves them.
 local Mock = {}
 
-local TERRAIN_HEIGHT = 100
 local DEFAULT_LIFE = 100
 -- DCS assigns IDs when a group or unit omits one; start far above script IDs
 local AUTO_ID_START = 1000000
@@ -107,8 +106,9 @@ end
 ---
 ---`options.terrain` (required) is a TerrainModel that answers surface, road,
 ---and coordinate queries. `options.surfaceAt(x, z)` overrides the terrain's
----surface type. `options.airports` and `options.shipWarehouses` are the
----`airports` and `warehouses` tables of the `warehouses` file. `options.wind` is the `{ x, z }` wind vector (default calm).
+---surface type, and `options.heightAt(x, z)` its height. `options.airports` and `options.shipWarehouses` are the
+---`airports` and `warehouses` tables of the `warehouses` file. `options.wind` is the
+---`{ x, z }` wind vector (default calm).
 ---@param options table
 ---@return MockEnv env
 function Mock.install(options)
@@ -129,13 +129,14 @@ function Mock.install(options)
     ---@field menus table[] F10 menu items, as `{ name, parent, fn, arg, groupID }`
     ---@field flags table<string|integer, any> User flags
     ---@field groups MockGroupRecord[] Group records in spawn order
-    ---@field groupsByName table<string, MockGroupRecord> Live groups
+    ---@field groupsByName table<string, MockGroupRecord> Groups that were not destroyed with `Group.destroy`, including groups whose units are all dead
     ---@field unitsByName table<string, MockUnitRecord> Live units
     ---@field statics { countryID: integer, data: table }[] Static objects from coalition.addStaticObject, in spawn order
     ---@field players MockUnitRecord[]
     ---@field detections table<string, Object[]> Group name to the objects its controller detects
     ---@field eventHandlers table[]
     ---@field unknown table<string, true> Dotted names of unmocked API reads
+    ---@field heightAt fun(x: number, z: number): number Ground height in meters
     ---@field mission table? Mission table. Set by Harness.load
     local env = {
         now = 0,
@@ -158,6 +159,9 @@ function Mock.install(options)
         unknown = {},
         surfaceAt = options.surfaceAt or function(x, z)
             return terrain:surfaceAt(x, z)
+        end,
+        heightAt = options.heightAt or function(x, z)
+            return terrain:heightAt(x, z)
         end,
         wind = options.wind or { x = 0, z = 0 },
         nextObjectID = AUTO_ID_START,
@@ -304,6 +308,24 @@ function Mock.install(options)
 
     -- Units and groups
 
+    ---Make every method except the `allowed` ones raise an error after the object
+    ---dies, as DCS does. Scripts must check `isExist` before they use an object.
+    ---@param object MockUnit|MockGroup
+    ---@param label string
+    ---@param allowed table<string, true>
+    local function failWhenDead(object, label, allowed)
+        for name, method in pairs(object) do
+            if type(method) == "function" and not allowed[name] then
+                object[name] = function(self, ...)
+                    if not self:isExist() then
+                        error(label .. " doesn't exist: " .. name, 2)
+                    end
+                    return method(self, ...)
+                end
+            end
+        end
+    end
+
     ---Create a Controller that records tasks and commands on the group record.
     ---@param record MockGroupRecord
     ---@return MockController controller
@@ -445,6 +467,8 @@ function Mock.install(options)
             env.killUnit(unitRecord.name)
         end
 
+        -- Death events pass a dead unit, whose name can usually still be read
+        failWhenDead(unit, "Unit", { isExist = true, getName = true })
         return unit
     end
 
@@ -490,7 +514,7 @@ function Mock.install(options)
         local group = { record = record }
         record.object = group
 
-        local defaultAlt = (category == 0 or category == 1) and 0 or TERRAIN_HEIGHT
+        local isGround = category == Group.Category.GROUND
         for _, u in ipairs(data.units) do
             ---State of a mock unit. Tests read and change it directly.
             ---@class MockUnitRecord
@@ -503,7 +527,7 @@ function Mock.install(options)
                 unitID = u.unitId or newObjectID(),
                 x = u.x,
                 z = u.y,
-                alt = u.alt or defaultAlt,
+                alt = u.alt or isGround and env.heightAt(u.x, u.y) or 0,
                 heading = u.heading or 0,
                 vx = 0,
                 vz = 0,
@@ -525,8 +549,18 @@ function Mock.install(options)
             return record.groupID
         end
 
+        -- A group stops existing when its last unit dies. A group that spawned
+        -- with no units exists until it is destroyed.
         function group:isExist()
-            return record.alive
+            if not record.alive then
+                return false
+            end
+            for _, unitRecord in ipairs(record.units) do
+                if unitRecord.alive then
+                    return true
+                end
+            end
+            return #record.units == 0
         end
 
         function group:getCoalition()
@@ -576,6 +610,7 @@ function Mock.install(options)
             end
         end
 
+        failWhenDead(group, "Group", { isExist = true })
         env.groups[#env.groups + 1] = record
         env.groupsByName[record.name] = record
         return group
@@ -653,7 +688,7 @@ function Mock.install(options)
         }, { fromMission = true })
         local unitRecord = group.record.units[1]
         unitRecord.alt = playerOptions.alt or 6000
-        unitRecord.inAir = unitRecord.alt > TERRAIN_HEIGHT
+        unitRecord.inAir = unitRecord.alt > env.heightAt(x, z)
         unitRecord.playerName = name
         env.players[#env.players + 1] = unitRecord
         return unitRecord
@@ -735,7 +770,8 @@ function Mock.install(options)
     ---@param name string
     ---@return MockGroup? group nil if there is no live group with the name
     function env.groupObject(name)
-        return env.groupsByName[name] and env.groupsByName[name].object
+        local record = env.groupsByName[name]
+        return record and record.object:isExist() and record.object or nil
     end
 
     ---@param pattern string Lua pattern
@@ -885,7 +921,7 @@ function Mock.install(options)
         end
 
         function airbase:getPoint()
-            return { x = a.x, y = TERRAIN_HEIGHT, z = a.z }
+            return { x = a.x, y = env.heightAt(a.x, a.z), z = a.z }
         end
 
         airbaseObjects[#airbaseObjects + 1] = airbase
@@ -923,8 +959,8 @@ function Mock.install(options)
 
     namespace(env, "land", {
         SurfaceType = { LAND = 1, SHALLOW_WATER = 2, WATER = 3, ROAD = 4, RUNWAY = 5 },
-        getHeight = function()
-            return TERRAIN_HEIGHT
+        getHeight = function(p)
+            return env.heightAt(p.x, p.y)
         end,
         getSurfaceType = function(p)
             return env.surfaceAt(p.x, p.y)
@@ -938,6 +974,23 @@ function Mock.install(options)
             return true
         end,
     })
+
+    ---@param x number
+    ---@param z number
+    ---@return MockBuilding
+    local function newBuilding(x, z)
+        ---@class MockBuilding: SceneryObject
+        local building = {}
+        function building:getPoint()
+            return { x = x, y = env.heightAt(x, z), z = z }
+        end
+
+        function building:getCategory()
+            return Object.Category.SCENERY
+        end
+
+        return building
+    end
 
     namespace(env, "world", {
         event = {
@@ -963,8 +1016,17 @@ function Mock.install(options)
                 end
             end
         end,
-        searchObjects = function()
-            return 0
+        -- Finds only buildings, in a sphere. Ignores their height.
+        searchObjects = function(category, volume, handler)
+            assert(category == Object.Category.SCENERY, "the mock only searches for scenery")
+            assert(volume.id == world.VolumeType.SPHERE, "the mock only searches spheres")
+            local center, radius = volume.params.point, volume.params.radius
+            for _, building in ipairs(terrain:buildingsNear(center.x, center.z, radius)) do
+                local keepSearching = handler(newBuilding(building.x, building.z))
+                if not keepSearching then
+                    return
+                end
+            end
         end,
         getAirbases = function()
             return airbaseObjects

@@ -1,12 +1,27 @@
----Answers the mock's land and coord queries from mock_terrain.lua, which is
----generated from the terrain export in docs/data/terrains. The export has no
----elevation, so height stays flat in the mock.
+---Cells of a raster from docs/data/terrains, in rows from north to south.
+---@class TerrainGrid
+---@field data string Packed cells
+---@field rows integer
+---@field columns integer
+---@field cellSize number Meters
+---@field northX number DCS x of the grid's north edge
+---@field westZ number DCS z of the grid's west edge
+
+---`elevation` has little-endian int16 heights in meters. `towns` has one bit per
+---cell, set in towns, with each row padded to whole bytes.
+---@alias TerrainGrids table<"elevation"|"towns", TerrainGrid>
+
+---Answers the mock's land, coord, and scenery queries from the terrain export in
+---docs/data/terrains. Surface types and roads come from mock_terrain.lua, which
+---is generated from it. Heights and towns come from its rasters. The heights are
+---1 km apart, so slopes are gentler than in DCS.
 ---@class TerrainModel
 ---@field projection { centralMeridian: number, scaleFactor: number, falseEasting: number, falseNorthing: number }
 ---@field surface { cellSize: number, northX: number, westZ: number, columns: integer, rows: string[] }
 ---@field decodedRows table<integer, { ends: integer[], values: integer[] }>
 ---@field roadBuckets table<string, number[][]>
 ---@field bucketBounds { minX: number, maxX: number, minZ: number, maxZ: number }
+---@field grids TerrainGrids
 local TerrainModel = {}
 TerrainModel.__index = TerrainModel
 
@@ -158,9 +173,11 @@ end
 
 ---Build a model from the table mock_terrain.lua returns.
 ---@param data table
+---@param grids TerrainGrids
 ---@return TerrainModel
-function TerrainModel.new(data)
+function TerrainModel.new(data, grids)
     local self = setmetatable({}, TerrainModel)
+    self.grids = grids
     self.projection = data.projection
     self.surface = data.surface
     self.decodedRows = {}
@@ -320,6 +337,78 @@ function TerrainModel:surfaceAt(x, z)
         end
     end
     return decoded.values[lo]
+end
+
+---Read one elevation cell. Cells past an edge have the height of the edge.
+---@param grid TerrainGrid
+---@param row integer 0 is the north row
+---@param column integer 0 is the west column
+---@return integer height Meters
+local function elevationCell(grid, row, column)
+    row = math.max(0, math.min(grid.rows - 1, row))
+    column = math.max(0, math.min(grid.columns - 1, column))
+    local offset = (row * grid.columns + column) * 2
+    local low, high = grid.data:byte(offset + 1, offset + 2)
+    local value = high * 256 + low
+    return value >= 32768 and value - 65536 or value
+end
+
+---Interpolate the ground height between the four nearest elevation cells.
+---@param x number DCS x
+---@param z number DCS z
+---@return number height Meters above sea level; 0 at sea
+function TerrainModel:heightAt(x, z)
+    local grid = self.grids.elevation
+    -- A cell's height is at its center
+    local rowPosition = (grid.northX - x) / grid.cellSize - 0.5
+    local columnPosition = (z - grid.westZ) / grid.cellSize - 0.5
+    local row, column = math.floor(rowPosition), math.floor(columnPosition)
+    local south, east = rowPosition - row, columnPosition - column
+    local northHeight = elevationCell(grid, row, column) * (1 - east) + elevationCell(grid, row, column + 1) * east
+    local southHeight = elevationCell(grid, row + 1, column) * (1 - east)
+        + elevationCell(grid, row + 1, column + 1) * east
+    return northHeight * (1 - south) + southHeight * south
+end
+
+---@param grid TerrainGrid
+---@param row integer 0 is the north row
+---@param column integer 0 is the west column
+---@return boolean
+local function isTownCell(grid, row, column)
+    local isInside = row >= 0 and row < grid.rows and column >= 0 and column < grid.columns
+    if not isInside then
+        return false
+    end
+    local bytesPerRow = math.ceil(grid.columns / 8)
+    local byte = grid.data:byte(row * bytesPerRow + math.floor(column / 8) + 1)
+    -- The first column of each byte is its highest bit
+    return math.floor(byte / 2 ^ (7 - column % 8)) % 2 == 1
+end
+
+---List the buildings near a point. The export has no buildings, so the model puts
+---one at the center of every town cell. Real towns also have open cells.
+---@param x number DCS x
+---@param z number DCS z
+---@param radius number Meters
+---@return { x: number, z: number }[]
+function TerrainModel:buildingsNear(x, z, radius)
+    local grid = self.grids.towns
+    local buildings = {}
+    local firstRow = math.floor((grid.northX - x - radius) / grid.cellSize)
+    local lastRow = math.floor((grid.northX - x + radius) / grid.cellSize)
+    local firstColumn = math.floor((z - radius - grid.westZ) / grid.cellSize)
+    local lastColumn = math.floor((z + radius - grid.westZ) / grid.cellSize)
+    for row = firstRow, lastRow do
+        for column = firstColumn, lastColumn do
+            local buildingX = grid.northX - (row + 0.5) * grid.cellSize
+            local buildingZ = grid.westZ + (column + 0.5) * grid.cellSize
+            local isNear = (buildingX - x) ^ 2 + (buildingZ - z) ^ 2 <= radius * radius
+            if isNear and isTownCell(grid, row, column) then
+                buildings[#buildings + 1] = { x = buildingX, z = buildingZ }
+            end
+        end
+    end
+    return buildings
 end
 
 ---Convert DCS x, z to latitude and longitude.

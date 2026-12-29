@@ -56,9 +56,13 @@ The carrier group, its escorts, and the support aircraft keep their Mission Edit
 
 Scripts run without `io`, `lfs`, `os`, `require`, `loadlib`, and `package`, as in DCS. Test code reads script globals through `_G`.
 
-The mock has no AI. Units only move when a test moves them. When a script needs an API the mock lacks, add it to `dcs_mock.lua` with behavior checked against `docs/scripting/reference`.
+The mock has no AI. Units only move when a test moves them. As in DCS, a group stops existing when its last unit dies, and methods of dead groups and units raise errors. When a script needs an API the mock lacks, add it to `dcs_mock.lua` with behavior checked against `docs/scripting/reference`.
 
-The terrain model's height is flat, and it has fewer roads than the 3D terrain, so road placement fails more often offline than in DCS.
+The terrain model's heights are from `elevation.tif`, which has one height per kilometer, so slopes are gentler offline than in DCS. To test steep ground, set `env.heightAt`. Every town cell in `landcover.tif` has one building. The model has fewer roads than the 3D terrain, so road placement fails more often offline than in DCS.
+
+After each generation, the scripts log the height and slope of every ground group (`ground slope measured`) and a summary (`ground slopes measured`). Compare them with the offline slopes after a server run.
+
+Not yet checked in a server test: how the slopes in those log lines compare with the offline slopes.
 
 ## Difficulties and Eras
 

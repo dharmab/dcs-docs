@@ -44,6 +44,11 @@ Harness.starts = {}
 ---@type table<string, string>
 Harness.variantDirs = {}
 
+---Elevation and town grids from docs/data/terrains, for `TerrainModel.new`.
+---run.py reads the rasters and sets this.
+---@type TerrainGrids
+Harness.terrainGrids = {}
+
 ---Names of the Lua files in `Harness.scriptsDir`, sorted. run.py sets this,
 ---because Lua cannot list a directory.
 ---@type string[]
@@ -136,7 +141,7 @@ function Harness.load(options)
     options = options or {}
     resetGlobals()
     math.randomseed(options.seed or 1)
-    terrain = terrain or TerrainModel.new(dofile(testsDir .. "/mock_terrain.lua"))
+    terrain = terrain or TerrainModel.new(dofile(testsDir .. "/mock_terrain.lua"), Harness.terrainGrids)
     options.terrain = terrain
     local start = options.start or "Krymsk"
     -- The start's scripts are the same files as in scriptsDir
