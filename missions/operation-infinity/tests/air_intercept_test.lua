@@ -154,9 +154,12 @@ h.test("every enemy fighter type has a payload", function()
             h.ok(UnitTemplates:getFighterPayload(era, fighterType), era .. " " .. fighterType .. " has no payload")
         end
     end
-    h.eq(UnitTemplates:getFighterPayload("Eighties", "Su-27"), UnitTemplates.EightiesFighterPayloads["Su-27"])
+    h.eq(UnitTemplates:getFighterPayload("Eighties", "Su-27"), UnitTemplates.EraFighterPayloads.Eighties["Su-27"])
     h.eq(UnitTemplates:getFighterPayload("PostColdWar", "Su-27"), UnitTemplates.FighterPayloads["Su-27"])
     h.eq(UnitTemplates:getFighterPayload("Eighties", "MiG-23MLD"), UnitTemplates.FighterPayloads["MiG-23MLD"])
+    local seventiesOverride = { pylons = {}, fuel = 1, flare = 0, chaff = 0, gun = 0 }
+    UnitTemplates.EraFighterPayloads.Seventies = { ["F-4E"] = seventiesOverride }
+    h.eq(UnitTemplates:getFighterPayload("Seventies", "F-4E"), seventiesOverride)
 end)
 
 h.test("only Post Cold War Su-27s carry jammer pods", function()

@@ -403,7 +403,7 @@ h.test("every ground unit type in UnitTemplates is a DCS type", function()
     for unitType in doc:gmatch("`([^`]+)`") do
         known[unitType] = true
     end
-    local airTables = { Fighters = true, FighterPayloads = true, EightiesFighterPayloads = true }
+    local airTables = { Fighters = true, FighterPayloads = true, EraFighterPayloads = true }
     local used = {}
     local function collect(t)
         -- Statics carry a category; they are checked by spawning, not here
