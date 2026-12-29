@@ -814,14 +814,6 @@ function AirIntercept:cooldownScale(zoneIntruderCount)
     return 1
 end
 
----Get the time left in an airfield's launch cooldown.
----@param airfield InterceptAirfield
----@return number seconds Until the airfield can launch again; 0 or less if it can now
-function AirIntercept:cooldownRemaining(airfield)
-    local afState = self.state.airfieldState[airfield.name]
-    return afState.nextCooldownDuration - (timer.getTime() - afState.lastSpawnTime)
-end
-
 ---Shorten running cooldowns and slot delays that were drawn with a larger
 ---scale than the current one, for example against a lone intruder who has
 ---since been joined by other players. Timers are never lengthened.
@@ -1153,7 +1145,8 @@ end
 ---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@return InterceptLaunchBlock? block nil if the airfield can launch
 function AirIntercept:launchBlock(airfield, intruders)
-    local cooldownRemaining = self:cooldownRemaining(airfield)
+    local afState = self.state.airfieldState[airfield.name]
+    local cooldownRemaining = afState.nextCooldownDuration - (timer.getTime() - afState.lastSpawnTime)
     if cooldownRemaining > 0 then
         return { reason = "airfieldCooldown", cooldownRemaining = math.floor(cooldownRemaining) }
     end
@@ -1525,7 +1518,8 @@ function AirIntercept:checkDeparture(groupName)
     local unitsOnGround = 0
     for unitName, watch in pairs(departure.units) do
         unitsOnGround = unitsOnGround + 1
-        local unitStalled = now - watch.anchorTime >= self:stallTimeout(watch)
+        local timeout = watch.leftParking and config.departureStallTimeout or config.departureParkingTimeout
+        local unitStalled = now - watch.anchorTime >= timeout
         if pastDeadline then
             stalledReasons[unitName] = "departureDeadline"
             stalledCount = stalledCount + 1
@@ -1555,16 +1549,6 @@ function AirIntercept:checkDeparture(groupName)
         end
     end
     return true
-end
-
----Get how long a unit on the ground can go without progress.
----@param watch InterceptGroundWatch
----@return number seconds Time without progress after which the unit is stuck
-function AirIntercept:stallTimeout(watch)
-    if watch.leftParking then
-        return self.config.departureStallTimeout
-    end
-    return self.config.departureParkingTimeout
 end
 
 ---Stop watching a unit that is airborne. The group's first airborne unit
