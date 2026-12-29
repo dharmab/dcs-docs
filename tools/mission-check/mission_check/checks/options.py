@@ -12,6 +12,7 @@ from ..schema import (
     check_fields,
     check_table,
     check_type,
+    iter_tables,
     short_repr,
 )
 from ..walk import index_map, iter_items
@@ -81,11 +82,8 @@ PICTURE_KEYS = (
 def check_options_tables(
     mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector
 ) -> None:
-    for key, failure in iter_items(mission.get("failures")):
-        fpath = f"mission.failures[{key}]"
-        if not check_table(fpath, failure, diag):
-            continue
-        failure = index_map(failure)
+    failures = mission.get("failures")
+    for key, fpath, failure in iter_tables("mission.failures", failures, diag):
         # Older missions key failures by ID without repeating it
         check_fields(fpath, failure, FAILURE_SPEC, diag, recommended=("id",))
         failure_id = failure.get("id")

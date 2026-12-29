@@ -11,8 +11,10 @@ from ..schema import (
     check_fields,
     check_table,
     check_type,
+    check_unique,
+    did_you_mean,
+    iter_tables,
     short_repr,
-    suggest_field,
 )
 from ..walk import index_map, iter_groups, iter_items
 from .mission import POINTS
@@ -101,11 +103,7 @@ def check_trigger_zones(
     if not check_table("mission.triggers.zones", zones, diag):
         return
     seen: dict[LuaKey, str] = {}
-    for zi, zone in iter_items(zones):
-        zpath = f"mission.triggers.zones[{zi}]"
-        if not check_table(zpath, zone, diag):
-            continue
-        zone = index_map(zone)
+    for _, zpath, zone in iter_tables("mission.triggers.zones", zones, diag):
         check_fields(
             zpath,
             zone,
@@ -117,12 +115,8 @@ def check_trigger_zones(
         )
         # check_fields reports a zoneId of the wrong type
         zone_id = zone.get("zoneId")
-        if is_key(zone_id) and zone_id in seen:
-            diag.fail(
-                zpath, f"duplicate zoneId {zone_id} (first seen at {seen[zone_id]})"
-            )
-        elif is_key(zone_id):
-            seen[zone_id] = zpath
+        if is_key(zone_id):
+            check_unique(zpath, "zoneId", zone_id, seen, diag)
 
         zone_type = zone.get("type")
         if zone_type == ZONE_TYPE_CIRCLE and "radius" not in zone:
@@ -155,11 +149,8 @@ def _check_predicate(
         diag.fail(path, "missing required field 'predicate'")
         return
     if not isinstance(predicate, str) or predicate not in known:
-        msg = f"unknown predicate {short_repr(predicate)}"
-        suggestion = suggest_field(str(predicate), set(known))
-        if suggestion:
-            msg += f" (did you mean '{suggestion}'?)"
-        diag.fail(path, msg)
+        hint = did_you_mean(str(predicate), set(known))
+        diag.fail(path, f"unknown predicate {short_repr(predicate)}{hint}")
         return
 
     # The game runs the compiled mission.trig, not these fields: older missions
@@ -210,11 +201,7 @@ def _check_ai_task_ref(
 def _check_conditions(
     path: str, rules: object, index: MissionIndex, diag: DiagnosticCollector
 ) -> None:
-    for ri, rule in iter_items(rules):
-        rpath = f"{path}[{ri}]"
-        if not check_table(rpath, rule, diag):
-            continue
-        rule = index_map(rule)
+    for _, rpath, rule in iter_tables(path, rules, diag):
         if rule.get("predicate") == "or":
             continue
         _check_predicate(rpath, rule, CONDITION_FIELDS, index, diag)
@@ -222,11 +209,8 @@ def _check_conditions(
 
 def check_trigrules(mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector) -> None:
     index = MissionIndex(mission)
-    for ti, trigger in iter_items(mission.get("trigrules")):
-        tpath = f"mission.trigrules[{ti}]"
-        if not check_table(tpath, trigger, diag):
-            continue
-        trigger = index_map(trigger)
+    trigrules = mission.get("trigrules")
+    for _, tpath, trigger in iter_tables("mission.trigrules", trigrules, diag):
         check_fields(
             tpath,
             trigger,
@@ -235,16 +219,11 @@ def check_trigrules(mission: dict[LuaKey, LuaValue], diag: DiagnosticCollector) 
             required=("predicate", "rules", "actions"),
         )
         _check_conditions(f"{tpath}.rules", trigger.get("rules"), index, diag)
-        for ai, action in iter_items(trigger.get("actions")):
-            apath = f"{tpath}.actions[{ai}]"
-            if check_table(apath, action, diag):
-                _check_predicate(apath, index_map(action), ACTION_FIELDS, index, diag)
+        actions = trigger.get("actions")
+        for _, apath, action in iter_tables(f"{tpath}.actions", actions, diag):
+            _check_predicate(apath, action, ACTION_FIELDS, index, diag)
 
-    for gi, goal in iter_items(mission.get("goals")):
-        gpath = f"mission.goals[{gi}]"
-        if not check_table(gpath, goal, diag):
-            continue
-        goal = index_map(goal)
+    for _, gpath, goal in iter_tables("mission.goals", mission.get("goals"), diag):
         check_fields(
             gpath,
             goal,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..diagnostics import DiagnosticCollector
 from ..lua import LuaKey, LuaValue, contains, is_integer, is_key
-from ..schema import OneOf, Spec, Table, check_fields, suggest_field
+from ..schema import OneOf, Spec, Table, check_fields, did_you_mean
 from ..walk import index_map, iter_groups, iter_items
 
 KNOWN_WAREHOUSE_FIELDS: set[str] = {
@@ -124,23 +124,19 @@ def _check_warehouse_entry(
 
     for field in sorted(entry, key=str):
         if field not in KNOWN_WAREHOUSE_FIELDS:
-            suggestion = suggest_field(str(field), KNOWN_WAREHOUSE_FIELDS)
-            msg = f"unknown field '{field}'"
-            if suggestion:
-                msg += f" (did you mean '{suggestion}'?)"
+            hint = did_you_mean(str(field), KNOWN_WAREHOUSE_FIELDS)
             # The game ignores unknown fields, such as the old 'fuel'
-            diag.warn(path, msg)
+            diag.warn(path, f"unknown field '{field}'{hint}")
 
     aircrafts = entry.get("aircrafts")
     if not isinstance(aircrafts, dict):
         return
     for category in sorted(aircrafts, key=str):
         if category not in ("planes", "helicopters"):
-            suggestion = suggest_field(str(category), {"planes", "helicopters"})
-            msg = f"unknown aircrafts category '{category}'"
-            if suggestion:
-                msg += f" (did you mean '{suggestion}'?)"
-            diag.fail(f"{path}.aircrafts", msg)
+            hint = did_you_mean(str(category), {"planes", "helicopters"})
+            diag.fail(
+                f"{path}.aircrafts", f"unknown aircrafts category '{category}'{hint}"
+            )
             continue
         stock = aircrafts[category]
         if not isinstance(stock, dict):
@@ -150,11 +146,11 @@ def _check_warehouse_entry(
                 continue
             for field in sorted(item, key=str):
                 if field not in KNOWN_AIRCRAFT_STOCK_FIELDS:
-                    suggestion = suggest_field(str(field), KNOWN_AIRCRAFT_STOCK_FIELDS)
-                    msg = f"unknown field '{field}'"
-                    if suggestion:
-                        msg += f" (did you mean '{suggestion}'?)"
-                    diag.warn(f"{path}.aircrafts.{category}[{type_name}]", msg)
+                    hint = did_you_mean(str(field), KNOWN_AIRCRAFT_STOCK_FIELDS)
+                    diag.warn(
+                        f"{path}.aircrafts.{category}[{type_name}]",
+                        f"unknown field '{field}'{hint}",
+                    )
 
 
 def normalize_warehouses(warehouses: dict[LuaKey, LuaValue]) -> None:

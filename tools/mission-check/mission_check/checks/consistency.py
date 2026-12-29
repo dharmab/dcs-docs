@@ -9,6 +9,7 @@ from collections.abc import Generator
 
 from ..diagnostics import DiagnosticCollector
 from ..lua import LuaKey, LuaValue, contains, is_key
+from ..schema import check_unique
 from ..walk import iter_groups, iter_items
 
 # ---------------------------------------------------------------------------
@@ -27,54 +28,22 @@ def check_id_uniqueness(
     for _side, _cat, _ci, _gi, path, group in iter_groups(mission):
         gid = group.get("groupId")
         if isinstance(gid, int):
-            if gid in group_ids:
-                diag.fail(
-                    path,
-                    f"duplicate groupId {gid} (first seen at {group_ids[gid]})",
-                )
-            else:
-                group_ids[gid] = path
-
+            check_unique(path, "groupId", gid, group_ids, diag)
         gname = group.get("name")
         if isinstance(gname, str):
-            if gname in group_names:
-                diag.fail(
-                    path,
-                    f"duplicate group name '{gname}' "
-                    f"(first seen at {group_names[gname]})",
-                )
-            else:
-                group_names[gname] = path
+            check_unique(path, "group name", gname, group_names, diag)
 
-        units = group.get("units")
-        if units is None:
-            continue
-        for ui, unit in iter_items(units):
+        for ui, unit in iter_items(group.get("units")):
             if not isinstance(unit, dict):
                 continue
             upath = f"{path}.units[{ui}]"
-
             uid = unit.get("unitId")
             if isinstance(uid, int):
-                if uid in unit_ids:
-                    diag.fail(
-                        upath,
-                        f"duplicate unitId {uid} (first seen at {unit_ids[uid]})",
-                    )
-                else:
-                    unit_ids[uid] = upath
-
+                check_unique(upath, "unitId", uid, unit_ids, diag)
             uname = unit.get("name")
             if isinstance(uname, str):
-                if uname in unit_names:
-                    # Shipped missions have some; Unit.getByName finds only one
-                    diag.warn(
-                        upath,
-                        f"duplicate unit name '{uname}' "
-                        f"(first seen at {unit_names[uname]})",
-                    )
-                else:
-                    unit_names[uname] = upath
+                # Shipped missions have duplicates; Unit.getByName finds only one
+                check_unique(upath, "unit name", uname, unit_names, diag.lenient())
 
 
 # ---------------------------------------------------------------------------

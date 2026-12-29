@@ -6,7 +6,7 @@ import re
 
 from ..diagnostics import DiagnosticCollector
 from ..lua import LuaKey, LuaValue
-from ..schema import Kind, OneOf, Spec, check_fields, check_table
+from ..schema import Kind, OneOf, Spec, check_fields, check_table, check_unique
 from ..walk import index_map, iter_items
 from .mission import POINTS
 
@@ -43,10 +43,8 @@ def check_drawing_layers(
                 lpath,
                 f"layer name {name!r} must be one of {', '.join(DRAWING_LAYERS)}",
             )
-        elif name in seen:
-            diag.fail(lpath, f"duplicate layer '{name}' (first seen at {seen[name]})")
         else:
-            seen[name] = lpath
+            check_unique(lpath, "layer", name, seen, diag)
 
     for name in DRAWING_LAYERS:
         if name not in seen:
