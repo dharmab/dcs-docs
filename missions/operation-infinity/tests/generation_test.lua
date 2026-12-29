@@ -967,7 +967,8 @@ h.test("players get one short mission summary with the target coordinates", func
             end
         end
         h.ok(summary, "no message with " .. heading)
-        h.ok(summary:find("Difficulty: Normal, Era: 1980s, Player Weapons: Unrestricted", 1, true), "settings in:\n" .. summary)
+        local settings = "Difficulty: Normal, Era: 1980s, Player Weapons: Unrestricted"
+        h.ok(summary:find(settings, 1, true), "settings in:\n" .. summary)
         for _, aerodrome in ipairs(OperationInfinity.state.battlefield.targetAerodromes) do
             local mgrs = OperationInfinity:formatMGRS(aerodrome)
             h.ok(summary:find(aerodrome.name .. ": " .. mgrs, 1, true), "no coordinates of " .. aerodrome.name)
