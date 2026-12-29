@@ -51,10 +51,31 @@ if _G.AirInterceptLoaded then
 end
 _G.AirInterceptLoaded = true
 
----Dynamic spawning of enemy interceptors from Erusean airfields. Aircraft
----types are selected by the era chosen in OperationInfinity.
----Airborne players inside the intercept zone draw interceptors from the
----launch airfield nearest to them.
+---Dynamic spawning of enemy interceptors from Erusean airfields. Call
+---`AirIntercept:init` once, then `AirIntercept:enable` when the battlefield
+---is ready.
+---
+---The functions are in the order in which a wave uses them:
+---
+---1. `checkAirfields` runs every `config.checkInterval`. It requests a wave
+---   for each airfield that has intruders assigned to it. If the zone is
+---   empty, `launchAgainstRaid` looks for inbound players instead.
+---2. `launchWave` stops the wave if the global cooldown is running or the
+---   active cap is reached, and reduces the wave to fit under the cap.
+---3. `planLaunch` chooses the airfields and fighter roles. `launchBlock` stops
+---   an airfield that is cooling down or that an intruder would be near at
+---   takeoff.
+---4. `spawnInterceptors` spawns a group for each part of the wave and starts
+---   the cooldown of its airfield.
+---5. `checkDeparture` watches each group until it takes off, and removes
+---   aircraft that are stuck. If a whole group is stuck, its airfield closes.
+---6. `releaseSlot` runs once for each interceptor that is gone.
+---
+---An interceptor uses a slot under the active cap from the time it spawns. If
+---it lands or gets stuck, its slot is freed at once (`releaseUnitNow`). If it
+---is destroyed, its slot is freed after a delay (`handleUnitKilled`).
+---
+---Every blocked launch is logged as `launch blocked` with a `reason`.
 AirIntercept = {}
 
 ---An Erusean airfield that launches interceptors.
@@ -705,7 +726,7 @@ end
 
 ---Get the most interceptors that can be active against a number of intruders.
 ---A lone intruder gets at most `config.loneIntruderMaxActive`.
----@param intruderCount integer Airborne intruders in the zone
+---@param intruderCount integer Intruders in the zone, or players in the raid
 ---@return integer
 function AirIntercept:maxActiveAgainst(intruderCount)
     local maxActive = self:calculateDynamicMaxActive()
@@ -827,7 +848,7 @@ end
 ---cooldown or the active cap blocks it. The wave is reduced to fit under
 ---the cap, then split by `AirIntercept:planLaunch`.
 ---@param front InterceptAirfield
----@param intruders InterceptIntruder[] Every airborne intruder in the zone
+---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param flightSize integer
 ---@param targetUnit Unit
 ---@return integer launched Aircraft spawned
@@ -886,7 +907,7 @@ end
 ---they launch from and which fighters they use. See `config.waveSplitChance`
 ---and `config.rearLaunchChance`.
 ---@param front InterceptAirfield The open airfield that the wave's intruders are assigned to
----@param intruders InterceptIntruder[] Every airborne intruder in the zone
+---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param flightSize integer Aircraft in the whole wave
 ---@return InterceptLaunch[] parts Up to two, each with at least one aircraft; none if no chosen airfield can launch now
 function AirIntercept:planLaunch(front, intruders, flightSize)
@@ -1007,7 +1028,7 @@ end
 ---cannot launch now. Without an open rear airfield, the wave is a last stand
 ---and uses the fighters of both roles.
 ---@param front InterceptAirfield
----@param intruders InterceptIntruder[] Every airborne intruder in the zone
+---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param flightSize integer
 ---@param openRearAirfields integer
 ---@return InterceptLaunch[] parts One part, or none
@@ -1063,7 +1084,7 @@ end
 ---threatened, because intruders near it can attack its launches the same as at
 ---the front airfield.
 ---@param rear InterceptAirfield[] Nearest the front airfield first
----@param intruders InterceptIntruder[] Every airborne intruder in the zone
+---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param waveLog table Logger with the front airfield's fields
 ---@return InterceptAirfield? airfield nil if no rear airfield can launch now
 function AirIntercept:selectRearAirfield(rear, intruders, waveLog)
@@ -1099,7 +1120,7 @@ end
 
 ---Check whether an airfield can launch now.
 ---@param airfield InterceptAirfield
----@param intruders InterceptIntruder[] Every airborne intruder in the zone
+---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@return InterceptLaunchBlock? block nil if the airfield can launch
 function AirIntercept:launchBlock(airfield, intruders)
     local cooldownRemaining = self:cooldownRemaining(airfield)
@@ -1581,7 +1602,7 @@ end
 
 AirIntercept.eventHandler = {}
 
----Pass DEAD, CRASH, UNIT_LOST, and LAND events to the unit handlers.
+---Pass DEAD, CRASH, UNIT_LOST, LAND, and TAKEOFF events to the unit handlers.
 ---@param event table
 function AirIntercept.eventHandler:onEvent(event)
     if
@@ -1627,8 +1648,9 @@ function AirIntercept:handleUnitKilled(unitName)
     self:scheduleSlotRelease(unitName, slotDelay)
 end
 
----Interceptors that RTB and land would otherwise count toward the airborne
----cap forever. Free the slot now and remove the parked aircraft later.
+---Free a landed interceptor's slot now and remove the parked aircraft later.
+---Otherwise, interceptors that RTB and land would count toward the active cap
+---forever.
 ---@param unit Unit?
 function AirIntercept:handleUnitLanded(unit)
     local LANDED_DESPAWN_DELAY_SECONDS = 60
