@@ -137,7 +137,6 @@ AirIntercept = {}
 ---An interceptor group from spawn until its last unit is airborne.
 ---@class InterceptDeparture
 ---@field airfieldName string
----@field flightSize integer
 ---@field spawnTime number
 ---@field tookOff boolean True once any unit is airborne
 ---@field units table<string, InterceptGroundWatch> Units still on the ground, by name
@@ -1452,7 +1451,6 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
     ---@type InterceptDeparture
     local departure = {
         airfieldName = airfield.name,
-        flightSize = #groupData.units,
         spawnTime = spawnTime,
         tookOff = false,
         units = {},
@@ -1617,8 +1615,8 @@ function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
     })
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
-    for i = 1, departure.flightSize do
-        self:releaseUnitNow(Names:interceptorUnit(groupName, i))
+    for unitName in pairs(departure.units) do
+        self:releaseUnitNow(unitName)
     end
     local group = Group.getByName(groupName)
     if group and group:isExist() then
