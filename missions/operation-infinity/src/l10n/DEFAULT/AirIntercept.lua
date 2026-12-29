@@ -919,14 +919,17 @@ function AirIntercept:planLaunch(front, intruders, flightSize)
     local rearCount, splitWave = self:drawRearCount(flightSize)
     local frontCount = flightSize - rearCount
 
-    local frontBlock = self:launchBlock(front, intruders)
+    local frontBlock = nil
+    if frontCount > 0 then
+        frontBlock = self:launchBlock(front, intruders)
+    end
     local rearAirfield = nil
     if rearCount > 0 then
         rearAirfield = self:selectRearAirfield(rear, intruders, waveLog)
     end
 
-    local frontIsBlocked = frontCount > 0 and frontBlock ~= nil
-    if frontBlock and frontIsBlocked then
+    local frontIsBlocked = frontBlock ~= nil
+    if frontBlock then
         waveLog.info("launch blocked", {
             reason = frontBlock.reason,
             launchAirfield = front.name,
@@ -955,14 +958,14 @@ function AirIntercept:planLaunch(front, intruders, flightSize)
     if not frontCanLaunch and not rearCanLaunch then
         return {}
     end
-    if rearAirfield and frontIsBlocked then
+    if frontIsBlocked and rearCanLaunch then
         waveLog.info("blocked aircraft reassigned", {
             launchAirfield = rearAirfield.name,
             role = "longRange",
             aircraft = frontCount,
         })
         frontCount, rearCount = 0, flightSize
-    elseif rearIsBlocked then
+    elseif rearIsBlocked and frontCanLaunch then
         waveLog.info("blocked aircraft reassigned", {
             launchAirfield = front.name,
             role = "frontline",
