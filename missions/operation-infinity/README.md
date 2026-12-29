@@ -154,11 +154,11 @@ ISAF ground forces use US equipment. Erusean ground forces mix Soviet, French, a
 
 To remove weapons that are newer than the era from the home airfield and the carrier, choose F10 → Mission Settings → Restrict Weapons → Era Approximate Weapons. Choose it first, because the settings lock once a difficulty, an era, and a target are selected.
 
-| Era           | Examples of Removed Weapons                                                                |
-| ------------- | ------------------------------------------------------------------------------------------ |
-| 1960s-1970s   | AIM-7F and later, AIM-9L and later, R-27, R-73, AGM-65D, AGM-88, and everything below      |
-| 1980s         | AIM-120, AIM-9X, R-77, JDAM, JSOW, CBU-97, APKWS, SD-10, and JF-17 air-to-surface missiles |
-| Post Cold War | None                                                                                       |
+| Era           | Removed Weapons                                                                                                                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1960s-1970s   | All-aspect infrared missiles, later semi-active radar missiles, infrared and laser-guided air-to-surface missiles, later anti-radiation and anti-ship missiles, later cluster and runway bombs, and everything removed in the 1980s |
+| 1980s         | Active radar missiles except the AIM-54, imaging infrared air-to-air missiles, satellite-guided bombs, glide weapons, guided and sensor-fuzed cluster bombs, laser-guided rockets, and modern Chinese air-to-surface missiles       |
+| Post Cold War | None                                                                                                                                                                                                                                |
 
 Older weapons stay available in later eras. In the 1980s, the JF-17 keeps the PL-5EII as a stand-in for older infrared missiles. The restriction does not cover aircraft, targeting pods, or other equipment. An aircraft that is already armed when the settings lock keeps its weapons until it rearms.
 
