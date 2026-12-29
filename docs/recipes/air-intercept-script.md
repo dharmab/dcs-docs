@@ -4,6 +4,8 @@ This recipe builds a script that spawns red interceptors from red airfields when
 
 For static pre-placed AI fighters configured in the mission file (CAP, Fighter Sweep, Escort), see [AI Air-to-Air Fighter Configuration](air-to-air-setup.md). This recipe spawns interceptors at runtime in response to player actions.
 
+[`AirIntercept.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/AirIntercept.lua) in Operation Infinity is a larger script for the same purpose. It also launches from rear airfields, responds to inbound groups of players before they reach the zone, and removes interceptors that get stuck while taxiing. It uses other scripts in that mission, so you cannot copy it into another mission on its own.
+
 ## Overview
 
 The script has these features:
@@ -37,7 +39,7 @@ The script has five parts:
 | State tracking      | Records airborne interceptors and total spawns                |
 | Detection loop      | Scans the defense zones for blue aircraft at a fixed interval |
 | Spawn function      | Creates interceptor groups and assigns their tasks            |
-| Event handlers      | Count interceptor losses so the airborne count stays correct  |
+| Event handlers      | Count losses and landings so the airborne count stays correct |
 
 ## Complete Script
 
@@ -416,6 +418,7 @@ function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
         airfield.lastSpawnTime = currentTime
         
         -- Track the spawned units, so the event handler can count their losses
+        -- and landings
         for _, unit in ipairs(groupData.units) do
             airfield.airborneUnits[unit.name] = true
         end
@@ -453,12 +456,14 @@ end
 
 AirfieldIntercept.eventHandler = {}
 
----Decrements an airfield's airborne count when one of its interceptors is lost.
+---Decrements an airfield's airborne count when one of its interceptors is lost
+---or lands.
 ---@param event table
 function AirfieldIntercept.eventHandler:onEvent(event)
     if event.id == world.event.S_EVENT_DEAD or 
        event.id == world.event.S_EVENT_CRASH or
-       event.id == world.event.S_EVENT_UNIT_LOST then
+       event.id == world.event.S_EVENT_UNIT_LOST or
+       event.id == world.event.S_EVENT_LAND then
         
         local unit = event.initiator
         if unit then
@@ -471,7 +476,7 @@ function AirfieldIntercept.eventHandler:onEvent(event)
                     -- Removing the name counts the loss only once.
                     airfield.airborneUnits[unitName] = nil
                     airfield.airborne = airfield.airborne - 1
-                    AirfieldIntercept:log(airfield.name .. ": Interceptor lost (" .. unitName .. ") - Airborne: " .. airfield.airborne)
+                    AirfieldIntercept:log(airfield.name .. ": Interceptor lost or landed (" .. unitName .. ") - Airborne: " .. airfield.airborne)
                     return
                 end
             end
