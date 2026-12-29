@@ -694,8 +694,7 @@ UnitTemplates.FighterPayloads = {
 ---@type table<Era, table<string, table>>
 UnitTemplates.EraFighterPayloads = {
     Eighties = {
-        -- 2 R-27ER, 2 R-27R, 2 R-27T, 4 R-73. No source found shows the Sorbtsiya
-        -- jammer pods on a Su-27 in the 1980s.
+        -- 2 R-27ER, 2 R-27R, 2 R-27T, 4 R-73
         ["Su-27"] = {
             pylons = {
                 [1] = { CLSID = "{FBC29BFE-3D24-4C64-B81D-941239D12249}" },
