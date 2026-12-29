@@ -37,15 +37,10 @@ from mission_check.lua_edit import format_lua_assignment, parse_lua_tree
 
 MISSION_DIR = Path(__file__).resolve().parent
 SOURCE_DIR = MISSION_DIR / "src"
-VARIANTS_FILE = MISSION_DIR / "variants.json"
 DICTIONARY = Path("l10n") / "DEFAULT" / "dictionary"
 # Recordings from generate_atis.py, and the path of a variant's own in its mission
 ATIS_DIR = MISSION_DIR / "atis"
 ATIS_RECORDING = Path("l10n") / "DEFAULT" / "ATIS.ogg"
-
-CARRIER_TEMPLATE_SUFFIX = " Stennis"
-RECOVERY_TANKER = "Arco 2"
-CARRIER_KNEEBOARD_PAGES = "KNEEBOARD/*/IMAGES/*-carrier.png"
 
 # Name, type, and meters ahead and to the right of the command post
 NASAMS_LAYOUT = (
@@ -163,7 +158,8 @@ def write_table(path: Path, table: LuaDict) -> None:
 
 
 def load_variants() -> Variants:
-    return cast(Variants, json.loads(VARIANTS_FILE.read_text(encoding="utf-8")))
+    path = MISSION_DIR / "variants.json"
+    return cast(Variants, json.loads(path.read_text(encoding="utf-8")))
 
 
 def seconds(clock: str) -> int:
@@ -193,8 +189,10 @@ def tables_with_position(value: Any) -> Iterator[LuaDict]:
 
 
 def is_carrier_aircraft(group: LuaDict) -> bool:
+    """Whether the group is the recovery tanker or a player template on the
+    carrier."""
     name = group["name"]
-    return name == RECOVERY_TANKER or name.endswith(CARRIER_TEMPLATE_SUFFIX)
+    return name == "Arco 2" or name.endswith(" Stennis")
 
 
 def remove_carrier(mission: LuaDict, warehouses: LuaDict) -> None:
@@ -374,7 +372,7 @@ def build_variants(output_dir: Path) -> list[Path]:
                 atis_recording(start, conditions), directory / ATIS_RECORDING
             )
             if "carrierArea" not in start:
-                for page in directory.glob(CARRIER_KNEEBOARD_PAGES):
+                for page in directory.glob("KNEEBOARD/*/IMAGES/*-carrier.png"):
                     page.unlink()
             built.append(directory)
     return built
