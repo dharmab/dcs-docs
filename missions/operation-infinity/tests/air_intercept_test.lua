@@ -151,9 +151,12 @@ h.test("every enemy fighter type has a payload", function()
     h.load()
     for era in pairs(UnitTemplates.Fighters) do
         for _, fighterType in ipairs(UnitTemplates:getFighterTypes(era, "all")) do
-            h.ok(UnitTemplates.FighterPayloads[fighterType], era .. " " .. fighterType .. " has no payload")
+            h.ok(UnitTemplates:getFighterPayload(era, fighterType), era .. " " .. fighterType .. " has no payload")
         end
     end
+    h.eq(UnitTemplates:getFighterPayload("Eighties", "Su-27"), UnitTemplates.EightiesFighterPayloads["Su-27"])
+    h.eq(UnitTemplates:getFighterPayload("PostColdWar", "Su-27"), UnitTemplates.FighterPayloads["Su-27"])
+    h.eq(UnitTemplates:getFighterPayload("Eighties", "MiG-23MLD"), UnitTemplates.FighterPayloads["MiG-23MLD"])
 end)
 
 h.test("only Post Cold War Su-27s carry jammer pods", function()

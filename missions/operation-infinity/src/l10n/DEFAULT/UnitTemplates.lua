@@ -1531,6 +1531,17 @@ function UnitTemplates:getFighterTypes(era, role)
     return types
 end
 
+---Get the air-to-air payload for a fighter type in an era.
+---@param era Era
+---@param aircraftType string
+---@return table? payload nil if the type has no entry in `UnitTemplates.FighterPayloads`
+function UnitTemplates:getFighterPayload(era, aircraftType)
+    if era == "Eighties" and self.EightiesFighterPayloads[aircraftType] then
+        return self.EightiesFighterPayloads[aircraftType]
+    end
+    return self.FighterPayloads[aircraftType]
+end
+
 ---Pick a random livery for a flight of Erusean fighters.
 ---@param aircraftType string
 ---@return string liveryID "default" if the type has no entry in `UnitTemplates.FighterLiveries`

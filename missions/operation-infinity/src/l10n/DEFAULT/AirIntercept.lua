@@ -1174,6 +1174,20 @@ function AirIntercept:spawnInterceptors(part, targetUnit)
     return group
 end
 
+-- Russian-made types take a numeric callsign; others take a named Chevy
+-- flight callsign
+local NUMERIC_CALLSIGN_TYPES = {
+    ["MiG-23MLD"] = true,
+    ["MiG-29A"] = true,
+    ["MiG-29S"] = true,
+    ["Su-27"] = true,
+    ["J-11A"] = true,
+    ["MiG-21Bis"] = true,
+    ["MiG-25PD"] = true,
+}
+-- Takeoff route speed, m/s
+local TAKEOFF_SPEED = 200
+
 ---Build a route turning point with no tasks.
 ---@param x number
 ---@param y number
@@ -1197,6 +1211,126 @@ local function turningPoint(x, y, alt, speed)
     }
 end
 
+---Build the aircraft unit entries for an interceptor flight.
+---@param spec { flightSize: integer, groupID: integer, groupName: string, aircraftType: string, skill: string, liveryID: string, payload: table, spawn: { x: number, y: number, alt: number }, heading: number }
+---@return table[] units
+local function buildInterceptorUnits(spec)
+    local NUMERIC_CALLSIGN_BASE = 100
+    local NUMERIC_CALLSIGN_RANGE = 100
+    local CHEVY_CALLSIGN_INDEX = 9
+    local CALLSIGN_DIGIT_BASE = 10
+    -- Board numbers have three digits
+    local ONBOARD_NUMBER_RANGE = 1000
+
+    local units = {}
+    for i = 1, spec.flightSize do
+        local unitID = IDs:getNextUnitID()
+        local callsign
+        if NUMERIC_CALLSIGN_TYPES[spec.aircraftType] then
+            callsign = NUMERIC_CALLSIGN_BASE + unitID % NUMERIC_CALLSIGN_RANGE
+        else
+            callsign = {
+                [1] = CHEVY_CALLSIGN_INDEX,
+                [2] = math.floor(spec.groupID / CALLSIGN_DIGIT_BASE) % CALLSIGN_DIGIT_BASE + 1,
+                [3] = i,
+                ["name"] = "Chevy" .. ((spec.groupID % CALLSIGN_DIGIT_BASE) + 1) .. i,
+            }
+        end
+
+        units[#units + 1] = {
+            unitId = unitID,
+            name = Names:interceptorUnit(spec.groupName, i),
+            type = spec.aircraftType,
+            skill = spec.skill,
+            x = spec.spawn.x,
+            y = spec.spawn.y,
+            alt = spec.spawn.alt,
+            alt_type = "BARO",
+            speed = TAKEOFF_SPEED,
+            heading = spec.heading,
+            psi = -spec.heading,
+            onboard_num = string.format("%03d", unitID % ONBOARD_NUMBER_RANGE),
+            livery_id = spec.liveryID,
+            payload = spec.payload,
+            callsign = callsign,
+        }
+    end
+    return units
+end
+
+---Build the three-waypoint route from hot parking to the target position, with
+---enroute air engagement and weapon/sensor options on waypoint 1.
+---@param spec { airfield: InterceptAirfield, targetPos: Vec3, rulesOfEngagement: integer }
+---@return table route
+local function buildInterceptRoute(spec)
+    local INTERCEPT_ALTITUDE_METERS = 6000
+    local INTERCEPT_SPEED = 250
+
+    local airfield = spec.airfield
+    local targetPos = spec.targetPos
+    local interceptPoint = {
+        x = (airfield.position.x + targetPos.x) / 2,
+        y = (airfield.position.y + targetPos.z) / 2,
+    }
+
+    return {
+        points = {
+            [1] = {
+                alt = airfield.altitude,
+                alt_type = "BARO",
+                type = "TakeOffParkingHot",
+                action = "From Parking Area Hot",
+                airdromeId = airfield.airdromeID,
+                x = airfield.position.x,
+                y = airfield.position.y,
+                speed = TAKEOFF_SPEED,
+                speed_locked = true,
+                ETA = 0,
+                ETA_locked = true,
+                formation_template = "",
+                task = {
+                    id = "ComboTask",
+                    params = {
+                        tasks = {
+                            [1] = {
+                                enabled = true,
+                                auto = false,
+                                id = "EngageTargets",
+                                number = 1,
+                                params = {
+                                    targetTypes = { "Air" },
+                                    priority = 0,
+                                },
+                            },
+                            [2] = Tasks:optionTask(2, AI.Option.Air.id.ROE, spec.rulesOfEngagement),
+                            [3] = Tasks:optionTask(
+                                3,
+                                AI.Option.Air.id.RADAR_USING,
+                                AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
+                            ),
+                            -- Not ALWAYS_USE, because some missiles home on a jammer
+                            [4] = Tasks:optionTask(
+                                4,
+                                AI.Option.Air.id.ECM_USING,
+                                AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR
+                            ),
+                            -- Not all weapons, because then an interceptor out of missiles
+                            -- would stay to attack with its gun
+                            [5] = Tasks:optionTask(
+                                5,
+                                AI.Option.Air.id.RTB_ON_OUT_OF_AMMO,
+                                Weapon.flag.AnyAAM
+                            ),
+                        },
+                    },
+                },
+            },
+            [2] = turningPoint(interceptPoint.x, interceptPoint.y, INTERCEPT_ALTITUDE_METERS, INTERCEPT_SPEED),
+            [3] = turningPoint(targetPos.x, targetPos.z, INTERCEPT_ALTITUDE_METERS, INTERCEPT_SPEED),
+        },
+    }
+end
+
 ---Build `coalition.addGroup` data for a flight that starts hot at the
 ---airfield's parking, takes off, and flies toward the target. In multiplayer
 ---DCS turns every AI runway start into a hot parking start, so the flight
@@ -1207,45 +1341,19 @@ end
 ---@param role FighterRole
 ---@return table? groupData nil if the target is gone
 function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, role)
-    -- Russian-made types take a numeric callsign; others take a named Chevy
-    -- flight callsign
-    local NUMERIC_CALLSIGN_TYPES = {
-        ["MiG-23MLD"] = true,
-        ["MiG-29A"] = true,
-        ["MiG-29S"] = true,
-        ["Su-27"] = true,
-        ["J-11A"] = true,
-        ["MiG-21Bis"] = true,
-        ["MiG-25PD"] = true,
-    }
-    local INTERCEPT_ALTITUDE_METERS = 6000
-    -- Route speeds, m/s
-    local TAKEOFF_SPEED = 200
-    local INTERCEPT_SPEED = 250
     local INTERCEPTOR_FREQUENCY_MHZ = 251
     local MODULATION_AM = 0
-    local NUMERIC_CALLSIGN_BASE = 100
-    local NUMERIC_CALLSIGN_RANGE = 100
-    local CHEVY_CALLSIGN_INDEX = 9
-    local CALLSIGN_DIGIT_BASE = 10
-    -- Board numbers have three digits
-    local ONBOARD_NUMBER_RANGE = 1000
 
-    -- Validate target unit still exists (it may have been destroyed between spawn request and processing)
     if not targetUnit or not targetUnit:isExist() then
         log.info("intercept target gone", { airfield = airfield.name })
         return nil
     end
 
-    -- Select random aircraft type
     local era = self.state.era
     ---@cast era -nil
     local fighterTypes = UnitTemplates:getFighterTypes(era, role)
     local aircraftType = fighterTypes[math.random(#fighterTypes)]
-    local payload = UnitTemplates.FighterPayloads[aircraftType]
-    if era == "Eighties" then
-        payload = UnitTemplates.EightiesFighterPayloads[aircraftType] or payload
-    end
+    local payload = UnitTemplates:getFighterPayload(era, aircraftType) or self.config.defaultPayload
     local skill = UnitTemplates:getRandomSkill()
     local liveryID = UnitTemplates:getRandomFighterLivery(aircraftType)
     local rulesOfEngagement = AI.Option.Air.val.ROE.WEAPON_FREE
@@ -1255,56 +1363,12 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
 
     local groupID = IDs:getNextGroupID()
     local groupName = Names:interceptorGroup()
-
     local spawn = { x = airfield.position.x, y = airfield.position.y, alt = airfield.altitude }
-
-    -- Get target position for intercept waypoint
     local targetPos = targetUnit:getPoint()
-    local interceptPoint = {
-        x = (spawn.x + targetPos.x) / 2,
-        y = (spawn.y + targetPos.z) / 2,
-    }
     -- Radians clockwise from north, toward the target
     local heading = math.atan2(targetPos.z - spawn.y, targetPos.x - spawn.x) % Measure.tau
 
-    -- Build units
-    local units = {}
-    for i = 1, flightSize do
-        local unitID = IDs:getNextUnitID()
-
-        local unit = {
-            unitId = unitID,
-            name = Names:interceptorUnit(groupName, i),
-            type = aircraftType,
-            skill = skill,
-            x = spawn.x,
-            y = spawn.y,
-            alt = spawn.alt,
-            alt_type = "BARO",
-            speed = TAKEOFF_SPEED,
-            heading = heading,
-            psi = -heading,
-            onboard_num = string.format("%03d", unitID % ONBOARD_NUMBER_RANGE),
-            livery_id = liveryID,
-            payload = payload or self.config.defaultPayload,
-        }
-
-        if NUMERIC_CALLSIGN_TYPES[aircraftType] then
-            unit.callsign = NUMERIC_CALLSIGN_BASE + unitID % NUMERIC_CALLSIGN_RANGE
-        else
-            unit.callsign = {
-                [1] = CHEVY_CALLSIGN_INDEX,
-                [2] = math.floor(groupID / CALLSIGN_DIGIT_BASE) % CALLSIGN_DIGIT_BASE + 1,
-                [3] = i,
-                ["name"] = "Chevy" .. ((groupID % CALLSIGN_DIGIT_BASE) + 1) .. i,
-            }
-        end
-
-        units[#units + 1] = unit
-    end
-
-    -- Build group data
-    local groupData = {
+    return {
         groupId = groupID,
         name = groupName,
         task = "CAP",
@@ -1316,66 +1380,23 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
         hidden = false,
         x = spawn.x,
         y = spawn.y,
-        units = units,
-        route = {
-            points = {
-                [1] = {
-                    alt = spawn.alt,
-                    alt_type = "BARO",
-                    type = "TakeOffParkingHot",
-                    action = "From Parking Area Hot",
-                    airdromeId = airfield.airdromeID,
-                    x = spawn.x,
-                    y = spawn.y,
-                    speed = TAKEOFF_SPEED,
-                    speed_locked = true,
-                    ETA = 0,
-                    ETA_locked = true,
-                    formation_template = "",
-                    task = {
-                        id = "ComboTask",
-                        params = {
-                            tasks = {
-                                [1] = {
-                                    enabled = true,
-                                    auto = false,
-                                    id = "EngageTargets",
-                                    number = 1,
-                                    params = {
-                                        targetTypes = { "Air" },
-                                        priority = 0,
-                                    },
-                                },
-                                [2] = Tasks:optionTask(2, AI.Option.Air.id.ROE, rulesOfEngagement),
-                                [3] = Tasks:optionTask(
-                                    3,
-                                    AI.Option.Air.id.RADAR_USING,
-                                    AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY
-                                ),
-                                -- Not ALWAYS_USE, because some missiles home on a jammer
-                                [4] = Tasks:optionTask(
-                                    4,
-                                    AI.Option.Air.id.ECM_USING,
-                                    AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR
-                                ),
-                                -- Not all weapons, because then an interceptor out of missiles
-                                -- would stay to attack with its gun
-                                [5] = Tasks:optionTask(
-                                    5,
-                                    AI.Option.Air.id.RTB_ON_OUT_OF_AMMO,
-                                    Weapon.flag.AnyAAM
-                                ),
-                            },
-                        },
-                    },
-                },
-                [2] = turningPoint(interceptPoint.x, interceptPoint.y, INTERCEPT_ALTITUDE_METERS, INTERCEPT_SPEED),
-                [3] = turningPoint(targetPos.x, targetPos.z, INTERCEPT_ALTITUDE_METERS, INTERCEPT_SPEED),
-            },
-        },
+        units = buildInterceptorUnits({
+            flightSize = flightSize,
+            groupID = groupID,
+            groupName = groupName,
+            aircraftType = aircraftType,
+            skill = skill,
+            liveryID = liveryID,
+            payload = payload,
+            spawn = spawn,
+            heading = heading,
+        }),
+        route = buildInterceptRoute({
+            airfield = airfield,
+            targetPos = targetPos,
+            rulesOfEngagement = rulesOfEngagement,
+        }),
     }
-
-    return groupData
 end
 
 ---Start watching a new group's departure. Every unit is checked each
