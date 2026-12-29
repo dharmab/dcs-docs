@@ -25,6 +25,8 @@
 -- The era decides the aircraft types and their missiles. Training (A2G) has no
 -- interceptors. On Training (A2A), interceptors launch but hold fire.
 --
+-- Interceptors return to base when they run out of air-to-air missiles.
+--
 -- The maximum number of airborne interceptors scales with the number of
 -- players, weighted by aircraft role. Air superiority fighters have the
 -- highest weight, followed by multirole fighters, then attack aircraft and
@@ -1356,6 +1358,13 @@ function AirIntercept:createInterceptorGroup(airfield, flightSize, targetUnit, r
                                     4,
                                     AI.Option.Air.id.ECM_USING,
                                     AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR
+                                ),
+                                -- Not all weapons, because then an interceptor out of missiles
+                                -- would stay to attack with its gun
+                                [5] = Tasks:optionTask(
+                                    5,
+                                    AI.Option.Air.id.RTB_ON_OUT_OF_AMMO,
+                                    Weapon.flag.AnyAAM
                                 ),
                             },
                         },

@@ -498,6 +498,12 @@ h.test("interceptors jam when a radar locks them", function()
     h.eq(airOption(g, AI.Option.Air.id.ECM_USING), AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR)
 end)
 
+h.test("interceptors return to base when out of air-to-air missiles", function()
+    local env = setup()
+    local g = mozdokWave(env, 1)
+    h.eq(airOption(g, AI.Option.Air.id.RTB_ON_OUT_OF_AMMO), Weapon.flag.AnyAAM)
+end)
+
 h.test("only Training (A2A) interceptors hold fire", function()
     for difficulty, holdFire in pairs({ TrainingAirToAir = true, Normal = false, Hard = false }) do
         local env = h.load()
