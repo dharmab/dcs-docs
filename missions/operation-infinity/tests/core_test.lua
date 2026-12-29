@@ -310,6 +310,28 @@ h.test("processArray completes immediately for an empty array", function()
     h.ok(completed)
 end)
 
+h.test("repeatEvery continues after an error and stops when the function returns false", function()
+    local env = h.load()
+    local start = timer.getTime()
+    local times = {}
+    BatchScheduler:repeatEvery({
+        name = "test",
+        log = Logging:create("Test"),
+        interval = 10,
+        firstDelay = 1,
+        fn = function()
+            times[#times + 1] = timer.getTime() - start
+            if #times == 2 then
+                error("second call failed")
+            end
+            return #times < 4
+        end,
+    })
+    env.advance(100)
+    h.eq(table.concat(times, ","), "1,11,21,31")
+    h.ok(env.logHasEvent("loop failed", "second call failed"), "error not logged")
+end)
+
 h.test("runSequence runs steps in order and stops on error", function()
     local env = h.load()
     local ran, failedStep = {}, nil

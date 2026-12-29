@@ -913,33 +913,30 @@ function CarrierOps:init()
     self:checkCarrier()
     self:spawnPlaneGuard(carrierUnit)
 
-    timer.scheduleFunction(function(_, time)
-        local ok, keepRunning = pcall(CarrierOps.checkCarrier, CarrierOps)
-        if not ok then
-            log.error("loop failed", { loop = "checkCarrier", reason = tostring(keepRunning) })
-            return time + CarrierOps.config.carrier.checkInterval
-        end
-        if keepRunning then
-            return time + CarrierOps.config.carrier.checkInterval
-        end
-        return nil
-    end, nil, timer.getTime() + self.config.carrier.checkInterval)
-
-    timer.scheduleFunction(function(_, time)
-        local ok, err = pcall(CarrierOps.updateEscorts, CarrierOps)
-        if not ok then
-            log.error("loop failed", { loop = "updateEscorts", reason = tostring(err) })
-        end
-        return time + CarrierOps.config.escortCheckInterval
-    end, nil, timer.getTime() + self.config.escortCheckInterval)
-
-    timer.scheduleFunction(function(_, time)
-        local ok, err = pcall(CarrierOps.updatePlaneGuard, CarrierOps)
-        if not ok then
-            log.error("loop failed", { loop = "updatePlaneGuard", reason = tostring(err) })
-        end
-        return time + CarrierOps.config.planeGuard.updateInterval
-    end, nil, timer.getTime() + self.config.planeGuard.updateInterval)
+    BatchScheduler:repeatEvery({
+        name = "checkCarrier",
+        log = log,
+        interval = self.config.carrier.checkInterval,
+        fn = function()
+            return CarrierOps:checkCarrier()
+        end,
+    })
+    BatchScheduler:repeatEvery({
+        name = "updateEscorts",
+        log = log,
+        interval = self.config.escortCheckInterval,
+        fn = function()
+            CarrierOps:updateEscorts()
+        end,
+    })
+    BatchScheduler:repeatEvery({
+        name = "updatePlaneGuard",
+        log = log,
+        interval = self.config.planeGuard.updateInterval,
+        fn = function()
+            CarrierOps:updatePlaneGuard()
+        end,
+    })
 
     log.info("carrier ops started")
 end

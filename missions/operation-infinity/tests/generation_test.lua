@@ -685,6 +685,29 @@ h.test("settings can only be chosen once", function()
     h.eq(#env.groups, groupCount, "a second generation spawned groups")
 end)
 
+h.test("each settings menu command sets its own setting", function()
+    local env = h.load()
+    local config, state = OperationInfinity.config, OperationInfinity.state
+    -- Without a difficulty, no choice starts generation
+    for _, era in ipairs(config.eraMenuOrder) do
+        env.runMenu(config.eraLabels[era])
+        h.eq(state.era, era)
+    end
+    for _, weapons in ipairs(config.availableWeaponsMenuOrder) do
+        env.runMenu(config.availableWeaponsLabels[weapons])
+        h.eq(state.availableWeapons, weapons)
+    end
+    for _, playtime in ipairs(config.playtimeMenu) do
+        env.runMenu(playtime.label)
+        h.eq(state.playtime, playtime.key)
+    end
+    for key, region in pairs(config.aerodromeRegions) do
+        env.runMenu(region.name)
+        h.eq(state.chosenRegionKey, key)
+    end
+    h.ok(not state.missionGenerated, "generated without a difficulty")
+end)
+
 h.test("F10 menu choices start generation and remove the settings menu", function()
     local env = h.load()
     env.runMenu("Normal: Enemies are active. Certain long-range SAMs are disabled.")

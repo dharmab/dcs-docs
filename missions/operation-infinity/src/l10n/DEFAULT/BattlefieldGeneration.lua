@@ -91,6 +91,23 @@ local function redGroundGroup(name, center, units)
     }
 end
 
+---Register a virtual Erusean ground group, and record it as placed, or as
+---skipped if it would exceed the unit budget.
+---@param kind string Target kind, for recordPlacement
+---@param name string
+---@param pos Vec2
+---@param units PlacedUnit[]
+---@param fields? LogFields Added to the name, position, and unit count in the log
+---@param options? VirtualGroupOptions
+local function registerTarget(kind, name, pos, units, fields, options)
+    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units), options)
+    local record = { name = name, position = Logging.position(pos), units = #units }
+    for key, value in pairs(fields or {}) do
+        record[key] = value
+    end
+    recordPlacement(kind, vGroup and "placed" or "overBudget", record)
+end
+
 ---@return Vec2 centroid Mean position of the target aerodromes
 local function targetCentroid()
     return Spatial:centroid(OperationInfinity.state.battlefield.targetAerodromes)
@@ -776,14 +793,7 @@ local function generateTargetSHORAD(targetName, center)
             and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
         if pos and units and not tooCloseToFront then
             local name = Names:group(Names.Side.FRE, Names.System.BehindLines, "SHORAD")
-            local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
-            local outcome = vGroup and "placed" or "overBudget"
-            recordPlacement("targetSHORAD", outcome, {
-                name = name,
-                target = targetName,
-                position = Logging.position(pos),
-                units = #units,
-            })
+            registerTarget("targetSHORAD", name, pos, units, { target = targetName })
             return
         end
     end
@@ -920,12 +930,7 @@ function BattlefieldGeneration:generateConvoy()
         return
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
-    recordPlacement("convoy", vGroup and "placed" or "overBudget", {
-        name = name,
-        position = Logging.position(pos),
-        units = #units,
-    })
+    registerTarget("convoy", name, pos, units)
 end
 
 ---Place an artillery battery behind a frontline platoon, firing at it, or near
@@ -1115,12 +1120,7 @@ function BattlefieldGeneration:generatePatrolGroup()
         return
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units))
-    recordPlacement("patrol", vGroup and "placed" or "overBudget", {
-        name = name,
-        position = Logging.position(pos),
-        units = #units,
-    })
+    registerTarget("patrol", name, pos, units)
 end
 
 ---Roll vehicles for a compound (see `UnitTemplates.SupplyDepot`): every
@@ -1444,12 +1444,7 @@ function BattlefieldGeneration:generateFuelStorage()
         return
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units), { hint = "FUEL STORAGE" })
-    recordPlacement("fuelStorage", vGroup and "placed" or "overBudget", {
-        name = name,
-        position = Logging.position(pos),
-        units = #units,
-    })
+    registerTarget("fuelStorage", name, pos, units, nil, { hint = "FUEL STORAGE" })
 end
 
 ---Get `config.approachRoute` with any keys from the region's
@@ -1683,13 +1678,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
         return
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup(groupName, pos, units))
-    recordPlacement("approachRoute", vGroup and "placed" or "overBudget", {
-        name = groupName,
-        waypoint = item.waypointIndex,
-        position = Logging.position(pos),
-        units = #units,
-    })
+    registerTarget("approachRoute", groupName, pos, units, { waypoint = item.waypointIndex })
 end
 
 ---Find flat, dry ground for an air defense site minDist-maxDist from center

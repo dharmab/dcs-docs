@@ -360,11 +360,6 @@ OperationInfinity.state = {
 
     -- Menu tracking
     settingsMenu = nil,
-    difficultyMenu = nil,
-    eraMenu = nil,
-    weaponsMenu = nil,
-    playtimeMenu = nil,
-    regionMenu = nil,
 
     -- Player tracking
     knownPlayers = {},
@@ -407,6 +402,13 @@ local PLAYER_CHECK_FIRST_DELAY = 2
 local PLAYER_CHECK_INTERVAL = 5
 
 local log = Logging:create("OperationInfinity")
+
+---Show a message to the blue coalition.
+---@param text string
+---@param seconds number How long the message stays on screen
+local function messageBlue(text, seconds)
+    trigger.action.outTextForCoalition(coalition.side.BLUE, text, seconds)
+end
 
 ---Allocate an ID for an F10 map mark or drawing. Marks and drawings share
 ---one ID space.
@@ -765,64 +767,46 @@ end
 ---Add the coalition-wide F10 Mission Settings menu: difficulty, era, available
 ---weapons, target by duration, and target aerodrome.
 function OperationInfinity:setupMenu()
-    -- Create root menu
-    self.state.settingsMenu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Mission Settings", nil)
+    local settingsMenu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Mission Settings", nil)
+    self.state.settingsMenu = settingsMenu
 
-    -- Difficulty submenu
-    self.state.difficultyMenu =
-        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Difficulty", self.state.settingsMenu)
+    ---Add a submenu of choices for one setting.
+    ---@param name string
+    ---@param onSelect fun(self: table, key: any) Method called with the key of the chosen command
+    ---@return fun(key: string, label: string) addChoice Adds a command to the submenu
+    local function addSubmenu(name, onSelect)
+        local menu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, name, settingsMenu)
+        return function(key, label)
+            missionCommands.addCommandForCoalition(coalition.side.BLUE, label, menu, function()
+                onSelect(OperationInfinity, key)
+            end)
+        end
+    end
 
+    local addDifficulty = addSubmenu("Difficulty", self.selectDifficulty)
     for _, key in ipairs(self.config.difficultyMenuOrder) do
         local settings = self.config.difficulties[key]
-        local label = settings.label .. ": " .. settings.description
-        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.difficultyMenu, function()
-            OperationInfinity:selectDifficulty(key)
-        end)
+        addDifficulty(key, settings.label .. ": " .. settings.description)
     end
 
-    -- Era submenu
-    self.state.eraMenu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Era", self.state.settingsMenu)
-
+    local addEra = addSubmenu("Era", self.selectEra)
     for _, key in ipairs(self.config.eraMenuOrder) do
-        local label = self.config.eraLabels[key]
-        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.eraMenu, function()
-            OperationInfinity:selectEra(key)
-        end)
+        addEra(key, self.config.eraLabels[key])
     end
 
-    -- Available weapons submenu
-    self.state.weaponsMenu =
-        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Restrict Weapons", self.state.settingsMenu)
-
+    local addWeapons = addSubmenu("Restrict Weapons", self.selectAvailableWeapons)
     for _, key in ipairs(self.config.availableWeaponsMenuOrder) do
-        local label = self.config.availableWeaponsLabels[key]
-        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.weaponsMenu, function()
-            OperationInfinity:selectAvailableWeapons(key)
-        end)
+        addWeapons(key, self.config.availableWeaponsLabels[key])
     end
 
-    -- Playtime submenu
-    self.state.playtimeMenu = missionCommands.addSubMenuForCoalition(
-        coalition.side.BLUE,
-        "Select Target by Duration",
-        self.state.settingsMenu
-    )
-
-    for _, pt in ipairs(self.config.playtimeMenu) do
-        missionCommands.addCommandForCoalition(coalition.side.BLUE, pt.label, self.state.playtimeMenu, function()
-            OperationInfinity:selectPlaytime(pt.key)
-        end)
+    local addPlaytime = addSubmenu("Select Target by Duration", self.selectPlaytime)
+    for _, playtime in ipairs(self.config.playtimeMenu) do
+        addPlaytime(playtime.key, playtime.label)
     end
 
-    -- Target aerodrome submenu
-    self.state.regionMenu =
-        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Select Target Aerodrome", self.state.settingsMenu)
-
+    local addRegion = addSubmenu("Select Target Aerodrome", self.selectRegion)
     for _, key in ipairs(self:getRegionKeysInMenuOrder()) do
-        local label = self.config.aerodromeRegions[key].name
-        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.regionMenu, function()
-            OperationInfinity:selectRegion(key)
-        end)
+        addRegion(key, self.config.aerodromeRegions[key].name)
     end
 end
 
@@ -830,7 +814,7 @@ end
 ---@return boolean generated True if the mission is already generated
 function OperationInfinity:rejectIfGenerated()
     if self.state.missionGenerated then
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "Mission already generated!", SETTING_MESSAGE_SECONDS)
+        messageBlue("Mission already generated!", SETTING_MESSAGE_SECONDS)
     end
     return self.state.missionGenerated
 end
@@ -846,7 +830,7 @@ function OperationInfinity:selectDifficulty(difficulty)
     self.state.difficulty = difficulty
     log.info("setting selected", { difficulty = difficulty })
     local label = self.config.difficulties[difficulty].label
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Difficulty set to: " .. label, SETTING_MESSAGE_SECONDS)
+    messageBlue("Difficulty set to: " .. label, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
@@ -862,7 +846,7 @@ function OperationInfinity:selectEra(era)
     self.state.era = era
     log.info("setting selected", { era = era })
     local label = self.config.eraLabels[era]
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Era set to: " .. label, SETTING_MESSAGE_SECONDS)
+    messageBlue("Era set to: " .. label, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
@@ -878,7 +862,7 @@ function OperationInfinity:selectAvailableWeapons(availableWeapons)
     self.state.availableWeapons = availableWeapons
     log.info("setting selected", { availableWeapons = availableWeapons })
     local label = self.config.availableWeaponsLabels[availableWeapons]
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Weapons set to: " .. label, SETTING_MESSAGE_SECONDS)
+    messageBlue("Weapons set to: " .. label, SETTING_MESSAGE_SECONDS)
 end
 
 ---F10 menu command: target a random region with this playtime. Replaces a
@@ -893,11 +877,7 @@ function OperationInfinity:selectPlaytime(playtime)
     self.state.playtime = playtime
     self.state.chosenRegionKey = nil
     log.info("setting selected", { playtime = playtime })
-    trigger.action.outTextForCoalition(
-        coalition.side.BLUE,
-        "Playtime set to: " .. playtime .. " minutes",
-        SETTING_MESSAGE_SECONDS
-    )
+    messageBlue("Playtime set to: " .. playtime .. " minutes", SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
@@ -914,7 +894,7 @@ function OperationInfinity:selectRegion(regionKey)
     self.state.playtime = nil
     log.info("setting selected", { region = regionKey })
     local regionName = self.config.aerodromeRegions[regionKey].name
-    trigger.action.outTextForCoalition(coalition.side.BLUE, "Target set to: " .. regionName, SETTING_MESSAGE_SECONDS)
+    messageBlue("Target set to: " .. regionName, SETTING_MESSAGE_SECONDS)
 
     self:checkAndGenerate()
 end
@@ -936,11 +916,6 @@ function OperationInfinity:lockSettings()
     if self.state.settingsMenu then
         missionCommands.removeItemForCoalition(coalition.side.BLUE, self.state.settingsMenu)
         self.state.settingsMenu = nil
-        self.state.difficultyMenu = nil
-        self.state.eraMenu = nil
-        self.state.weaponsMenu = nil
-        self.state.playtimeMenu = nil
-        self.state.regionMenu = nil
     end
 end
 
@@ -956,7 +931,7 @@ function OperationInfinity:generateBattlefield()
             reason = "noRegionForPlaytime",
             playtime = tostring(self.state.playtime),
         })
-        trigger.action.outTextForCoalition(coalition.side.BLUE, "ERROR: " .. message, ERROR_MESSAGE_SECONDS)
+        messageBlue("ERROR: " .. message, ERROR_MESSAGE_SECONDS)
         return
     end
 
@@ -1011,7 +986,7 @@ function OperationInfinity:generateBattlefield()
     ---Show a generation progress message to the blue coalition.
     ---@param msg string
     local function progress(msg)
-        trigger.action.outTextForCoalition(coalition.side.BLUE, msg, PROGRESS_MESSAGE_SECONDS)
+        messageBlue(msg, PROGRESS_MESSAGE_SECONDS)
     end
 
     -- Run generation as async sequence
@@ -1135,7 +1110,7 @@ function OperationInfinity:generateBattlefield()
                 .. "BATTLEFIELD READY\n\n"
                 .. "Good hunting, pilots!"
                 .. ctx.virtNote
-            trigger.action.outTextForCoalition(coalition.side.BLUE, completionMsg, COMPLETION_MESSAGE_SECONDS)
+            messageBlue(completionMsg, COMPLETION_MESSAGE_SECONDS)
 
             -- Display coordinates after a short delay
             timer.scheduleFunction(function()
@@ -1226,7 +1201,7 @@ function OperationInfinity:displayCoordinates(groupID)
     if groupID then
         trigger.action.outTextForGroup(groupID, msg, INFO_MESSAGE_SECONDS)
     else
-        trigger.action.outTextForCoalition(coalition.side.BLUE, msg, INFO_MESSAGE_SECONDS)
+        messageBlue(msg, INFO_MESSAGE_SECONDS)
     end
 end
 
@@ -1692,8 +1667,7 @@ function OperationInfinity:startMissionTimer()
                 and not OperationInfinity.state.missionTimer.warningsIssued[warning.remaining]
             then
                 OperationInfinity.state.missionTimer.warningsIssued[warning.remaining] = true
-                trigger.action.outTextForCoalition(
-                    coalition.side.BLUE,
+                messageBlue(
                     "=== MISSION TIME WARNING ===\n\n"
                     .. warning.text
                     .. " remaining until mission end.\n\n"
@@ -1707,8 +1681,7 @@ function OperationInfinity:startMissionTimer()
         if timeRemaining <= 0 and not OperationInfinity.state.missionTimer.expired then
             OperationInfinity.state.missionTimer.expired = true
             local durationHours = string.format("%g", OperationInfinity.config.missionDuration / Measure.hour)
-            trigger.action.outTextForCoalition(
-                coalition.side.BLUE,
+            messageBlue(
                 "=== MISSION COMPLETE ===\n\n"
                 .. "The "
                 .. durationHours

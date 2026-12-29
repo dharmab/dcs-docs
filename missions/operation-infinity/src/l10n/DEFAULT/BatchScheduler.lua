@@ -4,7 +4,7 @@
 -- game. This module divides long tasks into short calls with time between them:
 -- battlefield generation, drawing the F10 map markings, and the periodic
 -- check that spawns and despawns ground units near players. This keeps server
--- frame times stable.
+-- frame times stable. It also runs functions that repeat for the whole mission.
 
 -- Guard against multiple script loads
 if _G.BatchScheduler then
@@ -165,6 +165,25 @@ function BatchScheduler:runSequence(params)
     end
 
     scheduleNextCall(runNextStep)
+end
+
+---Call a function every `params.interval` seconds. An error in the function is
+---logged and the loop continues. The loop ends when the function returns false.
+---`params.firstDelay` is the number of seconds before the first call, by default
+---`params.interval`. `params.name` identifies the loop in log lines, which
+---`params.log` writes.
+---@param params { name: string, log: Logger, interval: number, firstDelay?: number, fn: fun(): boolean? }
+function BatchScheduler:repeatEvery(params)
+    local interval = params.interval
+    timer.scheduleFunction(function(_, time)
+        local ok, result = pcall(params.fn)
+        if not ok then
+            params.log.error("loop failed", { loop = params.name, reason = tostring(result) })
+        elseif result == false then
+            return nil
+        end
+        return time + interval
+    end, nil, timer.getTime() + (params.firstDelay or interval))
 end
 
 log.info("script loaded")
