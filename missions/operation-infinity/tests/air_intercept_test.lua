@@ -1285,7 +1285,7 @@ h.test("most waves launch from the rear by default", function()
     h.ok(rearWaves < WAVES, "no wave launched from the front")
 end)
 
--- The 2026-12-23 playtest: 45 nm away and inbound at 490 knots
+-- An intruder 45 nm away at 490 knots reaches the airfield in about 5.5 minutes
 h.test("the front airfield does not launch when an intruder would be near it at takeoff", function()
     local env = setup({ era = "PostColdWar" })
     local intruders = intruderNorthOf(env, "Kutaisi", 45, -490)
@@ -1344,7 +1344,6 @@ h.test("the intruder check reads player velocity", function()
     h.eq(#interceptorGroups(env), 1, "outbound")
 end)
 
--- The 2026-12-27 playtest: three players inbound to Mozdok from the west
 local RAID_RANGE_METERS = 150 * 1852
 
 ---Add a player west of Mozdok, outside every zone circle.

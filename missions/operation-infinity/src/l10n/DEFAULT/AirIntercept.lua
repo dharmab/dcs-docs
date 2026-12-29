@@ -143,19 +143,18 @@ AirIntercept = {}
 
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
-    -- Players this close to the player leading a raid are part of it. In a
-    -- playtest (2026-12-27), two of three players were 8 nm behind the first
-    -- one to enter the zone. The wave was sized for that player alone, and its
-    -- single fighter was shot down before any other interceptors arrived.
+    -- Players this close to the player leading a raid are part of it. Players in
+    -- a package can fly several miles apart, and the wave must be sized for all
+    -- of them, not only for the first one to arrive.
     raidRadius = 40 * Measure.nauticalMile,
 
     -- Interceptors in a wave against intruders in the zone, by number of
     -- intruders. More intruders use the last entry.
     zoneResponseSizes = { 1, 1, 2, 3, 4 },
     -- Interceptors in the wave against a raid, by number of players. Each list
-    -- entry is equally likely, and larger raids use the last list. This wave
-    -- is in addition to the waves in the zone, which playtests found hard
-    -- enough for one or two players.
+    -- entry is equally likely, and larger raids use the last list. The sizes
+    -- for one and two players are small because the players also face the waves
+    -- in the zone.
     raidResponseSizes = {
         { 0 },
         { 0, 1, 1, 2 },
@@ -172,8 +171,7 @@ AirIntercept.config = {
     -- The bonus for more players does not raise the limit above this number
     maxActiveCap = 8,
     -- While only one player is airborne in the intercept zone, at most this many
-    -- interceptors are active. A player on a solo strike reported about 6
-    -- interceptors (2026-12-24).
+    -- interceptors are active, even if many players are airborne elsewhere
     loneIntruderMaxActive = 3,
 
     spawnCooldownMin = 5 * Measure.minute, -- Minimum seconds between spawns
@@ -182,8 +180,8 @@ AirIntercept.config = {
     -- Below this weighted player count, spawnCooldownMin and spawnCooldownMax
     -- are multiplied by smallGroupCooldownScale. 5 is above two air
     -- superiority fighters (4) and three multirole fighters (4.5), and below
-    -- four multirole fighters (6). A 2-player playtest (2026-12-22) found the
-    -- unscaled cooldown too hard; 4 or more players found it balanced.
+    -- four multirole fighters (6). The unscaled cooldown is balanced for four or
+    -- more players and is too short for two.
     smallGroupWeightedCount = 5,
     smallGroupCooldownScale = 1.25,
     -- While only one player is airborne in the intercept zone, spawnCooldownMin
@@ -208,10 +206,10 @@ AirIntercept.config = {
     rearLaunchChance = 0.75,
     -- An airfield does not launch if any intruder, holding its course and
     -- speed, would come within minTakeoffSeparation of it in the next
-    -- departureLeadTime seconds. In a playtest (2026-12-23), interceptors took
-    -- off 200 and 430 seconds after they spawned. One spawned with a player
-    -- 45 nm away and inbound at 490 knots, took off at 17 nm, and shot the
-    -- player down 100 seconds later.
+    -- departureLeadTime seconds. Interceptors can take from 3 to 7 minutes to
+    -- start, taxi, and take off. In that time, a fast intruder can fly 45 nm.
+    -- Without this check, interceptors could take off within missile range of a
+    -- player who had no warning of them.
     departureLeadTime = 5 * Measure.minute,
     minTakeoffSeparation = 20 * Measure.nauticalMile,
 
@@ -731,8 +729,8 @@ end
 function AirIntercept:calculateDynamicMaxActive()
     local weightedCount = self:calculateWeightedPlayerCount()
     -- log2 without +1, so two multirole players (3) add one interceptor and
-    -- four (6) add two. With log2(count + 1), both added two, and a 2-player
-    -- playtest (2026-12-22) found that too hard.
+    -- four (6) add two. With log2(count + 1), both would add two, which is too
+    -- hard for two players.
     local playerBonus = math.floor(math.log(math.max(weightedCount, 1)) / math.log(2))
     local dynamicMax = self.config.baseMaxActive + playerBonus
 
