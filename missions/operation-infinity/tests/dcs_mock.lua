@@ -251,6 +251,7 @@ function Mock.install(options)
     })
     namespace(env, "Weapon", {
         Category = { SHELL = 0, MISSILE = 1, ROCKET = 2, BOMB = 3 },
+        flag = { AnyAAM = 264241152 },
         GuidanceType = {
             INS = 1,
             IR = 2,
@@ -266,7 +267,7 @@ function Mock.install(options)
     namespace(env, "AI", {
         Option = {
             Air = {
-                id = { ROE = 0, REACTION_ON_THREAT = 1, RADAR_USING = 3, ECM_USING = 13 },
+                id = { ROE = 0, REACTION_ON_THREAT = 1, RADAR_USING = 3, RTB_ON_OUT_OF_AMMO = 10, ECM_USING = 13 },
                 val = {
                     ROE = {
                         WEAPON_FREE = 0,
