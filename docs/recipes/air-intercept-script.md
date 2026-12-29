@@ -34,7 +34,7 @@ The script has five parts:
 | Part                | Purpose                                                       |
 | ------------------- | ------------------------------------------------------------- |
 | Configuration table | Defines airfields, zones, interceptor types, and limits       |
-| State tracking      | Records spawned groups, airborne counts, and total spawns     |
+| State tracking      | Records airborne interceptors and total spawns                |
 | Detection loop      | Scans the defense zones for blue aircraft at a fixed interval |
 | Spawn function      | Creates interceptor groups and assigns their tasks            |
 | Event handlers      | Count interceptor losses so the airborne count stays correct  |
@@ -59,7 +59,7 @@ AirfieldIntercept = {}
 ---@field airborne integer Set by the script
 ---@field totalSpawned integer Set by the script
 ---@field lastSpawnTime number Set by the script
----@field spawnedGroups {groupName: string, size: integer}[] Set by the script
+---@field airborneUnits table<string, true> Names of the interceptors that airborne counts. Set by the script
 
 ---Settings and airfield definitions.
 AirfieldIntercept.config = {
@@ -114,7 +114,7 @@ AirfieldIntercept.config = {
             airborne = 0,
             totalSpawned = 0,
             lastSpawnTime = 0,
-            spawnedGroups = {},
+            airborneUnits = {},
         },
         
         -- Example: Kutaisi with Su-27s
@@ -151,7 +151,7 @@ AirfieldIntercept.config = {
             airborne = 0,
             totalSpawned = 0,
             lastSpawnTime = 0,
-            spawnedGroups = {},
+            airborneUnits = {},
         },
     },
 }
@@ -415,11 +415,10 @@ function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
         airfield.totalSpawned = airfield.totalSpawned + flightSize
         airfield.lastSpawnTime = currentTime
         
-        -- Track the spawned group
-        table.insert(airfield.spawnedGroups, {
-            groupName = groupData.name,
-            size = flightSize,
-        })
+        -- Track the spawned units, so the event handler can count their losses
+        for _, unit in ipairs(groupData.units) do
+            airfield.airborneUnits[unit.name] = true
+        end
         
         self:log(airfield.name .. ": Spawned " .. flightSize .. " interceptor(s) - " .. groupData.name)
         self:log("  Airborne: " .. airfield.airborne .. "/" .. airfield.maxAirborne)
@@ -467,13 +466,13 @@ function AirfieldIntercept.eventHandler:onEvent(event)
             
             -- Check if this is one of our interceptors
             for _, airfield in ipairs(AirfieldIntercept.config.airfields) do
-                for i, spawnedGroup in ipairs(airfield.spawnedGroups) do
-                    if string.find(unitName, spawnedGroup.groupName) then
-                        -- Decrement airborne count
-                        airfield.airborne = math.max(0, airfield.airborne - 1)
-                        AirfieldIntercept:log(airfield.name .. ": Interceptor lost (" .. unitName .. ") - Airborne: " .. airfield.airborne)
-                        return
-                    end
+                if airfield.airborneUnits[unitName] then
+                    -- DCS can raise several of these events for one aircraft.
+                    -- Removing the name counts the loss only once.
+                    airfield.airborneUnits[unitName] = nil
+                    airfield.airborne = airfield.airborne - 1
+                    AirfieldIntercept:log(airfield.name .. ": Interceptor lost (" .. unitName .. ") - Airborne: " .. airfield.airborne)
+                    return
                 end
             end
         end
@@ -713,7 +712,7 @@ AirfieldIntercept.config.airfields = {
         airborne = 0,
         totalSpawned = 0,
         lastSpawnTime = 0,
-        spawnedGroups = {},
+        airborneUnits = {},
     },
     {
         name = "Nalchik",
@@ -731,7 +730,7 @@ AirfieldIntercept.config.airfields = {
         airborne = 0,
         totalSpawned = 0,
         lastSpawnTime = 0,
-        spawnedGroups = {},
+        airborneUnits = {},
     },
 }
 
@@ -845,7 +844,7 @@ In multiplayer, DCS turns every AI runway start at an airfield into a hot parkin
 ### Airborne Count Not Updating
 
 - Verify event handler is registered with `world.addEventHandler`
-- Check that group names match the pattern used in spawning
+- Check that `airborneUnits` contains the names of the spawned units
 - Dead and crash events may not fire for every way an aircraft is destroyed
 
 ## See Also
