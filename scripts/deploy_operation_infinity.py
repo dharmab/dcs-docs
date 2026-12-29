@@ -55,25 +55,7 @@ import structlog
 from mission_check.lua_edit import LuaEditor, ScalarNode
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
-CHECK_TOOL = REPO_ROOT / "tools" / "mission-check"
-BUILD_SCRIPT = REPO_ROOT / "missions" / "operation-infinity" / "build_variants.py"
-SRS_PRESETS = REPO_ROOT / "missions" / "operation-infinity" / "srs-presets"
-SRS_SETTINGS_SECTION = "General Settings"
-SRS_PRESET_PATTERNS = ("*.txt", "awacs-radios-custom.json")
-SRS_PRESET_KEYS = ("SERVER_PRESETS_ENABLED", "SERVER_EAM_RADIO_PRESET_ENABLED")
 SRS_DEFAULT_CONFIG = "server.cfg"
-# From the SRS source: AssemblyName in Server/Server.csproj and
-# ServerCommandLine/ServerCommandLine.csproj
-SRS_PROCESS_NAMES = {"srs-server.exe", "srs-server-commandline.exe"}
-# The SRS installer stores its install folder here and moves server.cfg into
-# its Server subfolder (Installer/MainWindow.xaml.cs)
-SRS_REGISTRY_KEY = r"SOFTWARE\DCS-SR-Standalone"
-SRS_REGISTRY_VALUE = "SRPathStandalone"
-DEFAULT_SERVER_EXE = Path(
-    r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
-)
-SERVER_PROCESS_NAMES = {"dcs_server.exe", "dcs.exe"}
 
 log = structlog.get_logger()
 
@@ -84,16 +66,19 @@ def find_server_processes() -> list[psutil.Process]:
     for proc in psutil.process_iter(["name", "exe"]):
         name = (proc.info["name"] or "").lower()
         exe = proc.info["exe"] or ""
-        if name in SERVER_PROCESS_NAMES and "server" in exe.lower():
+        if name in {"dcs_server.exe", "dcs.exe"} and "server" in exe.lower():
             found.append(proc)
     return found
 
 
 def find_srs_processes() -> list[psutil.Process]:
     """Find running SRS servers, GUI or command line."""
+    # From the SRS source: AssemblyName in Server/Server.csproj and
+    # ServerCommandLine/ServerCommandLine.csproj
+    process_names = {"srs-server.exe", "srs-server-commandline.exe"}
     found = []
     for proc in psutil.process_iter(["name"]):
-        if (proc.info["name"] or "").lower() in SRS_PROCESS_NAMES:
+        if (proc.info["name"] or "").lower() in process_names:
             found.append(proc)
     return found
 
@@ -104,9 +89,12 @@ def installed_srs_config() -> Path | None:
         return None
     import winreg
 
+    # The SRS installer stores its install folder here and moves server.cfg into
+    # its Server subfolder (Installer/MainWindow.xaml.cs)
+    registry_key = r"SOFTWARE\DCS-SR-Standalone"
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SRS_REGISTRY_KEY) as key:
-            install_dir, _ = winreg.QueryValueEx(key, SRS_REGISTRY_VALUE)
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, registry_key) as key:
+            install_dir, _ = winreg.QueryValueEx(key, "SRPathStandalone")
     except OSError:
         return None
     if not install_dir:
@@ -129,7 +117,7 @@ def enable_srs_setting(config: Path, name: str) -> bool:
     Edits lines in place so the rest of the file is untouched."""
     lines = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
     setting = f"{name}=true"
-    header = f"[{SRS_SETTINGS_SECTION}]"
+    header = "[General Settings]"
     key = re.compile(rf"^\s*{name}\s*=", re.IGNORECASE)
 
     start = next((i for i, line in enumerate(lines) if line.strip() == header), None)
@@ -162,8 +150,11 @@ def install_srs_presets(config: Path) -> bool:
     presets_dir = config.parent / "Presets"
     presets_dir.mkdir(exist_ok=True)
     changed = False
+    source_dir = REPO_ROOT / "missions" / "operation-infinity" / "srs-presets"
     sources = sorted(
-        path for pattern in SRS_PRESET_PATTERNS for path in SRS_PRESETS.glob(pattern)
+        path
+        for pattern in ("*.txt", "awacs-radios-custom.json")
+        for path in source_dir.glob(pattern)
     )
     for source in sources:
         target = presets_dir / source.name
@@ -172,7 +163,7 @@ def install_srs_presets(config: Path) -> bool:
         shutil.copyfile(source, target)
         log.info("installed SRS preset", path=str(target))
         changed = True
-    for name in SRS_PRESET_KEYS:
+    for name in ("SERVER_PRESETS_ENABLED", "SERVER_EAM_RADIO_PRESET_ENABLED"):
         if enable_srs_setting(config, name):
             log.info("enabled SRS setting", config=str(config), setting=name)
             changed = True
@@ -263,15 +254,18 @@ def pack_variants(build_dir: Path) -> list[Path]:
     # This script runs in its own uv environment; without this, uv run warns
     # that VIRTUAL_ENV doesn't match the tool's .venv
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    build_script = REPO_ROOT / "missions" / "operation-infinity" / "build_variants.py"
+    check_tool = REPO_ROOT / "tools" / "mission-check"
+    pack_tool = REPO_ROOT / "tools" / "pack-mission"
     variants_dir = build_dir / "variants"
     # The build script needs only mission_check, so it runs in that tool's
     # environment instead of the larger one for the whole repo
-    build_command = ["uv", "run", "--directory", str(CHECK_TOOL), "python"]
+    build_command = ["uv", "run", "--directory", str(check_tool), "python"]
     subprocess.run(
-        [*build_command, str(BUILD_SCRIPT), str(variants_dir)], check=True, env=env
+        [*build_command, str(build_script), str(variants_dir)], check=True, env=env
     )
 
-    pack_command = ["uv", "run", "--directory", str(PACK_TOOL), "pack-mission"]
+    pack_command = ["uv", "run", "--directory", str(pack_tool), "pack-mission"]
     packed = []
     for variant in sorted(variants_dir.iterdir()):
         miz = build_dir / f"{variant.name}.miz"
@@ -285,7 +279,9 @@ def main() -> int:
     parser.add_argument(
         "--server-exe",
         type=Path,
-        default=DEFAULT_SERVER_EXE,
+        default=Path(
+            r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
+        ),
         help="Used only when no server is running; otherwise the running "
         "server's path is reused",
     )

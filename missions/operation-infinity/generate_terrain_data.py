@@ -47,40 +47,13 @@ Z_MAX = 980_000
 # area, which only the test mock's surface types need
 MOCK_Z_MIN = 150_000
 
-# Each mask cell covers FACTOR x FACTOR raster pixels (100 m pixels -> 200 m cells)
-FACTOR = 2
-
 # Land cover classes from tools/terrain-geodata/README.md
 NODATA = 0
 FOREST = 3
 RIVER = 6
 LAKE = 7
 SEA = 8
-BLOCKED_CLASSES = (NODATA, FOREST, RIVER, LAKE, SEA)
-
-# land.SurfaceType values for each land cover class. The raster has no roads;
-# the mock reports ROAD near the road lines instead.
-SURFACE_LAND = 1
-SURFACE_SHALLOW_WATER = 2
-SURFACE_WATER = 3
-SURFACE_RUNWAY = 5
 RUNWAY = 9
-SURFACE_BY_CLASS = {
-    RIVER: SURFACE_SHALLOW_WATER,
-    LAKE: SURFACE_WATER,
-    SEA: SURFACE_WATER,
-    RUNWAY: SURFACE_RUNWAY,
-}
-
-# Road vertices are rounded to whole metres. Vertices closer than this to the
-# line through their neighbours are dropped to keep the file small.
-ROAD_SIMPLIFY_TOLERANCE_M = 2
-
-# GeoPackage binary header: magic, version, flags, srs_id, then an envelope
-# whose size the flags give
-GPKG_HEADER_SIZE = 8
-GPKG_ENVELOPE_SIZES = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}
-WKB_LINESTRING = 2
 
 
 def get_script_dir() -> Path:
@@ -123,17 +96,28 @@ def build_mask(landcover: Path) -> tuple[np.ndarray, float, float, float]:
     # GIS easting is DCS z, northing is DCS x
     data, north_x, west_z, pixel = read_window(landcover)
 
-    rows = data.shape[0] // FACTOR * FACTOR
-    cols = data.shape[1] // FACTOR * FACTOR
-    blocked = np.isin(data[:rows, :cols], BLOCKED_CLASSES)
-    blocks = blocked.reshape(rows // FACTOR, FACTOR, cols // FACTOR, FACTOR)
-    mask = blocks.sum(axis=(1, 3)) * 2 >= FACTOR * FACTOR
-    return mask, north_x, west_z, pixel * FACTOR
+    # Each cell covers factor x factor pixels (100 m pixels -> 200 m cells)
+    factor = 2
+    rows = data.shape[0] // factor * factor
+    cols = data.shape[1] // factor * factor
+    blocked = np.isin(data[:rows, :cols], (NODATA, FOREST, RIVER, LAKE, SEA))
+    blocks = blocked.reshape(rows // factor, factor, cols // factor, factor)
+    mask = blocks.sum(axis=(1, 3)) * 2 >= factor * factor
+    return mask, north_x, west_z, pixel * factor
 
 
 def surface_types(classes: np.ndarray) -> np.ndarray:
-    surface = np.full(classes.shape, SURFACE_LAND, dtype=np.uint8)
-    for land_class, surface_type in SURFACE_BY_CLASS.items():
+    """The land.SurfaceType value of each land cover class. The raster has no
+    roads; the mock reports ROAD near the road lines instead."""
+    land, shallow_water, water, runway = 1, 2, 3, 5
+    surface_by_class = {
+        RIVER: shallow_water,
+        LAKE: water,
+        SEA: water,
+        RUNWAY: runway,
+    }
+    surface = np.full(classes.shape, land, dtype=np.uint8)
+    for land_class, surface_type in surface_by_class.items():
         surface[classes == land_class] = surface_type
     return surface
 
@@ -149,12 +133,17 @@ def value_runs(row: np.ndarray) -> list[int]:
 
 def parse_linestring(blob: bytes) -> list[tuple[float, float]]:
     """Decode a GeoPackage LineString into (easting, northing) points."""
+    # The header is magic, version, flags, and srs_id, then an envelope whose
+    # size the flags give
+    header_size = 8
+    envelope_sizes = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}
+    linestring_type = 2
     flags = blob[3]
-    envelope_size = GPKG_ENVELOPE_SIZES[(flags >> 1) & 0b111]
-    wkb = blob[GPKG_HEADER_SIZE + envelope_size :]
+    envelope_size = envelope_sizes[(flags >> 1) & 0b111]
+    wkb = blob[header_size + envelope_size :]
     order = "<" if wkb[0] == 1 else ">"
     geometry_type, count = struct.unpack_from(order + "II", wkb, 1)
-    if geometry_type != WKB_LINESTRING:
+    if geometry_type != linestring_type:
         raise ValueError(f"expected a LineString, got WKB type {geometry_type}")
     flat = struct.unpack_from(order + "d" * (2 * count), wkb, 9)
     return list(zip(flat[0::2], flat[1::2], strict=True))
@@ -194,13 +183,16 @@ def in_mock_area(points: list[tuple[float, float]]) -> bool:
 
 def read_roads(features: Path) -> list[str]:
     """Road lines that touch the mock area, as "x,z,x,z,..." strings."""
+    # Vertices are rounded to whole metres. Vertices closer than this to the line
+    # through their neighbours are dropped to keep the file small.
+    tolerance_m = 2
     roads = []
     with sqlite3.connect(f"file:{features}?mode=ro", uri=True) as db:
         for (blob,) in db.execute("SELECT geom FROM roads ORDER BY fid"):
             points = parse_linestring(blob)
             if not in_mock_area(points):
                 continue
-            points = simplify(points, ROAD_SIMPLIFY_TOLERANCE_M)
+            points = simplify(points, tolerance_m)
             # GIS easting is DCS z, northing is DCS x
             coords = [f"{round(n)},{round(e)}" for e, n in points]
             roads.append(",".join(coords))

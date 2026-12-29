@@ -53,33 +53,8 @@ from typing import Literal, NoReturn, NotRequired, TypedDict, cast
 from mission_check.lua_edit import LuaEditor, ScalarNode, TableNode
 
 MISSION_DIR = Path(__file__).resolve().parent
-COMMS_FILE = MISSION_DIR / "comms.json"
-MISSION_FILE = MISSION_DIR / "src" / "mission"
-CARDS_DIR = MISSION_DIR / "comms"
-PRESETS_DIR = MISSION_DIR / "srs-presets"
-EAM_FILE = PRESETS_DIR / "awacs-radios-custom.json"
-
-# SRS requires exactly this many EAM radios, the intercom included
-# (Constants.MAX_RADIOS in the SRS source)
-EAM_RADIO_COUNT = 11
-SRS_INTERCOM = 2  # SRS Modulation enum; AM and FM match MODULATIONS
-# SRS DCSRadio FreqMode, VolumeMode, EncryptionMode, and RetransmitMode values
-# used by its default awacs-radios.json
-SRS_OVERLAY = 1
-SRS_RETRANSMIT_DISABLED = 2
-
-FREQ_TOLERANCE_MHZ = 0.001
 HZ_PER_MHZ = 1_000_000
 MODULATIONS = {"AM": 0, "FM": 1}  # DCS modulation enum
-MIN_COLUMN_WIDTH = 3  # the repo's Markdown formatter pads table columns to this
-GROUP_CATEGORIES = ("plane", "helicopter", "vehicle", "ship")
-TEMPLATE_PREFIX = "SELECT DYNAMIC ABOVE - "
-CARRIER_SUFFIX = " Stennis"
-PRIMARY_FIRST = "Strike"  # the primary radio is the one with Strike on channel 1
-# TACAN X channels 1-63 start at 962 MHz, 64-126 at 1151 MHz
-TACAN_X_LOW_BASE_MHZ = 962
-TACAN_X_HIGH_BASE_MHZ = 1151
-TACAN_HIGH_CHANNEL_START = 64
 
 type Modulation = Literal["AM", "FM"]
 
@@ -296,7 +271,7 @@ def mission_groups(root: TableNode) -> dict[str, TableNode]:
         if not isinstance(side, TableNode) or "country" not in side:
             continue
         for country in tables(side.table("country")):
-            for category in GROUP_CATEGORIES:
+            for category in ("plane", "helicopter", "vehicle", "ship"):
                 if category in country:
                     for group in tables(country.table(category).table("group")):
                         groups[str(group.scalar("name").value)] = group
@@ -306,9 +281,9 @@ def mission_groups(root: TableNode) -> dict[str, TableNode]:
 def templates(groups: dict[str, TableNode]) -> list[Template]:
     result = []
     for name, group in groups.items():
-        if not name.startswith(TEMPLATE_PREFIX):
+        if not name.startswith("SELECT DYNAMIC ABOVE - "):
             continue
-        base = "carrier" if name.endswith(CARRIER_SUFFIX) else "shore"
+        base = "carrier" if name.endswith(" Stennis") else "shore"
         unit = group.table("units").table(1)
         result.append(Template(name, str(unit.scalar("type").value), base))
     return result
@@ -335,10 +310,8 @@ def tacan_hz(tacan: Tacan) -> int:
     if tacan["mode"] != "X":
         fail(f"TACAN mode {tacan['mode']} is not supported")
     channel = tacan["channel"]
-    if channel < TACAN_HIGH_CHANNEL_START:
-        mhz = TACAN_X_LOW_BASE_MHZ + channel - 1
-    else:
-        mhz = TACAN_X_HIGH_BASE_MHZ + channel - TACAN_HIGH_CHANNEL_START
+    # X channels 1-63 start at 962 MHz, 64-126 at 1151 MHz
+    mhz = 962 + channel - 1 if channel < 64 else 1151 + channel - 64
     return mhz * HZ_PER_MHZ
 
 
@@ -445,8 +418,9 @@ def write_mission(plan: Plan, text: str) -> tuple[str, list[Template]]:
 
 def add_table(out: list[str], header: list[str], rows: list[list[str]]) -> None:
     """Markdown table padded the way the repo formatter pads it."""
+    min_width = 3  # the formatter pads every column to at least this
     widths = [
-        max([MIN_COLUMN_WIDTH, len(cell), *(len(row[i]) for row in rows)])
+        max([min_width, len(cell), *(len(row[i]) for row in rows)])
         for i, cell in enumerate(header)
     ]
 
@@ -474,8 +448,9 @@ def carrier_line(plan: Plan) -> str:
 
 
 def primary_radio(radios: list[Radio]) -> Radio | None:
+    """The radio with Strike on channel 1."""
     for radio in radios:
-        if radio.channels and radio.channels[0] == PRIMARY_FIRST:
+        if radio.channels and radio.channels[0] == "Strike":
             return radio
     return None
 
@@ -590,8 +565,9 @@ def srs_file_name(radio_name: str) -> str:
 
 
 def tunes(radio: SrsRadio, entry: Frequency) -> bool:
-    low = radio["minMhz"] - FREQ_TOLERANCE_MHZ
-    high = radio["maxMhz"] + FREQ_TOLERANCE_MHZ
+    tolerance_mhz = 0.001
+    low = radio["minMhz"] - tolerance_mhz
+    high = radio["maxMhz"] + tolerance_mhz
     in_range = low < entry["mhz"] < high
     return in_range and entry["modulation"] == radio["modulation"]
 
@@ -642,10 +618,12 @@ def eam_radio(
 ) -> dict[str, object]:
     """An SRS EAM radio, with the fields and modes of the SRS default
     awacs-radios.json. Frequencies are in Hz."""
+    # SRS DCSRadio EncryptionMode, FreqMode, VolumeMode, and RetransmitMode value
+    overlay = 1
     return {
         "enc": False,
         "encKey": 1,
-        "encMode": SRS_OVERLAY,
+        "encMode": overlay,
         "freqMax": high,
         "freqMin": low,
         "freq": freq,
@@ -653,12 +631,12 @@ def eam_radio(
         "name": name,
         "secFreq": guard,
         "volume": 1.0,
-        "freqMode": SRS_OVERLAY,
-        "volMode": SRS_OVERLAY,
+        "freqMode": overlay,
+        "volMode": overlay,
         "expansion": False,
         "channel": -1,
         "simul": False,
-        "rtMode": SRS_OVERLAY,
+        "rtMode": overlay,
     }
 
 
@@ -667,8 +645,10 @@ def render_eam(plan: Plan) -> str:
     eam = plan.comms["eam"]
     srs_radios = {radio["name"]: radio for radio in plan.comms["srsRadios"]}
     guard = plan.frequency(eam["guard"])
-    intercom = eam_radio("Intercom", SRS_INTERCOM, 100.0, 100.0, 100.0, 0.0)
-    intercom.update(encKey=0, encMode=0, freqMode=0, rtMode=SRS_RETRANSMIT_DISABLED)
+    intercom_modulation = 2  # SRS Modulation enum; AM and FM match MODULATIONS
+    retransmit_disabled = 2  # SRS DCSRadio RetransmitMode
+    intercom = eam_radio("Intercom", intercom_modulation, 100.0, 100.0, 100.0, 0.0)
+    intercom.update(encKey=0, encMode=0, freqMode=0, rtMode=retransmit_disabled)
     radios = [intercom]
     for spec in eam["radios"]:
         name = spec["name"]
@@ -696,7 +676,10 @@ def render_eam(plan: Plan) -> str:
                 guard_hz,
             )
         )
-    needed, found = EAM_RADIO_COUNT - 1, len(radios) - 1
+    # SRS requires exactly this many EAM radios, the intercom included
+    # (Constants.MAX_RADIOS in the SRS source)
+    radio_count = 11
+    needed, found = radio_count - 1, len(radios) - 1
     if found != needed:
         fail(f"SRS needs {needed} EAM radios, comms.json has {found}")
     return json.dumps(radios, indent=2) + "\n"
@@ -753,7 +736,8 @@ def sync(directory: Path, pattern: str, files: dict[str, str], check: bool) -> b
 
 
 def load_plan() -> Plan:
-    return Plan(cast(Comms, json.loads(COMMS_FILE.read_text(encoding="utf-8"))))
+    path = MISSION_DIR / "comms.json"
+    return Plan(cast(Comms, json.loads(path.read_text(encoding="utf-8"))))
 
 
 def main() -> int:
@@ -763,15 +747,20 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="fail if a file is stale")
     args = parser.parse_args()
 
+    mission_file = MISSION_DIR / "src" / "mission"
+    cards_dir = MISSION_DIR / "comms"
+    presets_dir = MISSION_DIR / "srs-presets"
+    eam_file = presets_dir / "awacs-radios-custom.json"
+
     plan = load_plan()
     mission, player_templates = write_mission(
-        plan, MISSION_FILE.read_text(encoding="utf-8")
+        plan, mission_file.read_text(encoding="utf-8")
     )
     results = [
-        sync_file(MISSION_FILE, mission, args.check),
-        sync(CARDS_DIR, "*.md", render_cards(plan, player_templates), args.check),
-        sync(PRESETS_DIR, "*.txt", render_presets(plan), args.check),
-        sync_file(EAM_FILE, render_eam(plan), args.check),
+        sync_file(mission_file, mission, args.check),
+        sync(cards_dir, "*.md", render_cards(plan, player_templates), args.check),
+        sync(presets_dir, "*.txt", render_presets(plan), args.check),
+        sync_file(eam_file, render_eam(plan), args.check),
     ]
     if not all(results):
         print("Run: uv run python generate_comms.py", file=sys.stderr)
