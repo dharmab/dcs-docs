@@ -68,13 +68,15 @@ function ATIS:init()
     local position = airbase:getPoint()
     position.y = position.y + cfg.antennaHeight
 
-    timer.scheduleFunction(function(_, time)
-        local ok, err = pcall(ATIS.broadcast, ATIS, position)
-        if not ok then
-            log.error("loop failed", { loop = "broadcast", reason = tostring(err) })
-        end
-        return time + cfg.interval
-    end, nil, timer.getTime() + 1)
+    BatchScheduler:repeatEvery({
+        name = "broadcast",
+        log = log,
+        interval = cfg.interval,
+        firstDelay = 1,
+        fn = function()
+            ATIS:broadcast(position)
+        end,
+    })
 
     log.info("ATIS started", {
         airfield = airfield,

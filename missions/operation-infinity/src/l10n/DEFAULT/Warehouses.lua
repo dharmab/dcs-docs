@@ -263,13 +263,15 @@ function Warehouses:restrictToEra(era)
 
     -- An aircraft that spawned before the restriction may return its weapons to
     -- the warehouse when it lands, so the removal repeats
-    timer.scheduleFunction(function(_, time)
-        local ok, err = pcall(Warehouses.removeWeapons, Warehouses, names)
-        if not ok then
-            log.error("loop failed", { loop = "removeWeapons", reason = tostring(err) })
-        end
-        return time + Warehouses.config.restrictionInterval
-    end, nil, timer.getTime() + 1)
+    BatchScheduler:repeatEvery({
+        name = "removeWeapons",
+        log = log,
+        interval = self.config.restrictionInterval,
+        firstDelay = 1,
+        fn = function()
+            Warehouses:removeWeapons(names)
+        end,
+    })
 end
 
 log.info("script loaded")

@@ -286,7 +286,7 @@ ModelTimeQuantizer: SAME MODEL TIME
 
 ED hasn't documented these messages. They appear during freezes from many causes, including mods, `Export.lua` hooks, and heavy mission scripts. If they appear while your script is running, the script is probably blocking too long.
 
-Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation with two functions:
+Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation. It has two functions for this:
 
 - `BatchScheduler:processArray` calls a callback for each item in an array. It processes a few items, waits, and then processes the next few, until every item is processed. The `itemsPerCall` parameter sets how many items it processes before each wait. The default is 1.
 - `BatchScheduler:runSequence` runs asynchronous steps in order. Each step receives a `done(err)` function and calls it when the step finishes. The scheduler then waits before it starts the next step.
