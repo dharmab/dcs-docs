@@ -7,9 +7,8 @@
 -- generated.
 --
 -- After generation, the F10 map shows the target aerodromes, the FEBA, and
--- hint circles around targets and armor concentrations. Each flight receives
--- an F10 Mission Info item with target aerodrome coordinates in lat/long and
--- MGRS, support aircraft frequencies and TACAN channels, and tanker tracks.
+-- hint circles around targets and armor concentrations. A message lists the
+-- target aerodromes with their MGRS coordinates.
 
 -- Guard against multiple script loads (belt-and-suspenders with trigger flag)
 if _G.OperationInfinity then
@@ -22,7 +21,6 @@ OperationInfinity = {}
 
 ---@class SupportAircraft
 ---@field name string Group name in the mission file
----@field role? string
 ---@field altitudeFt number
 ---@field iasKnots number
 ---@field tankerType? string
@@ -266,12 +264,8 @@ OperationInfinity.config = {
     -- Each aircraft gets its own altitude block; no per-index offset is added.
     ---@type SupportAircraft[]
     supportAircraft = {
-        {
-            name = "Magic",
-            role = "in-game E-3A AWACS, datalink only, no voice",
-            altitudeFt = 30000,
-            iasKnots = 280,
-        },
+        -- In-game E-3A AWACS, datalink only, no voice
+        { name = "Magic", altitudeFt = 30000, iasKnots = 280 },
         -- Tanker radio and TACAN are read from the group in the mission file
         { name = "Texaco", altitudeFt = 20000, iasKnots = 280, tankerType = "boom" },
         { name = "Arco", altitudeFt = 18000, iasKnots = 250, tankerType = "drogue" },
@@ -364,9 +358,6 @@ OperationInfinity.state = {
     -- Player tracking
     knownPlayers = {},
 
-    -- Group IDs with per-group F10 items, keyed by group name
-    menuGroups = {},
-
     -- Marker counter
     markerCounter = 1000,
 
@@ -387,13 +378,11 @@ local LINE_TYPE_DASHED = 2
 local PROGRESS_MESSAGE_SECONDS = 5
 local SETTING_MESSAGE_SECONDS = 10
 local ERROR_MESSAGE_SECONDS = 15
-local COMPLETION_MESSAGE_SECONDS = 15
 local INFO_MESSAGE_SECONDS = 30
 local MISSION_END_MESSAGE_SECONDS = 60
 
 -- Scheduling delays and intervals (seconds)
 local FIRE_TARGET_FIRST_UPDATE_DELAY = 15
-local COORDINATES_DELAY = 3
 local WELCOME_DELAY = 3
 local ORBIT_FIRST_CHECK_DELAY = 60
 local ORBIT_CHECK_INTERVAL = 30
@@ -946,18 +935,6 @@ function OperationInfinity:generateBattlefield()
             self.state.aerodromes[name]
     end
 
-    -- Build virtualization notice for longer missions. A region chosen
-    -- directly counts as its shortest playtime.
-    local effectivePlaytime = self.state.playtime or selected.region.playtimes[1]
-    local virtNote = ""
-    if effectivePlaytime == "90" or effectivePlaytime == "180" then
-        local spawnNm = Measure.toNauticalMiles(Virtualization.config.spawnDistance)
-        virtNote = "\n\nNote: For performance, ground units are virtualized "
-            .. "and spawn when a player is within "
-            .. spawnNm
-            .. " nm."
-    end
-
     local difficultySettings = self.config.difficulties[self.state.difficulty]
     Virtualization.config.redHoldsFire = difficultySettings.groundHoldsFire
     Virtualization.config.maxVirtualUnits = self.config.maxSpawnedUnits - self.config.airDefenseUnitReserve
@@ -977,12 +954,6 @@ function OperationInfinity:generateBattlefield()
         Warehouses:restrictToEra(self.state.era)
     end
 
-    -- Store context for async generation
-    local genContext = {
-        selected = selected,
-        virtNote = virtNote,
-    }
-
     ---Show a generation progress message to the blue coalition.
     ---@param msg string
     local function progress(msg)
@@ -991,7 +962,6 @@ function OperationInfinity:generateBattlefield()
 
     -- Run generation as async sequence
     BatchScheduler:runSequence({
-        context = genContext,
         steps = {
             {
                 name = "frontline",
@@ -1089,36 +1059,11 @@ function OperationInfinity:generateBattlefield()
                 end,
             },
         },
-        onComplete = function(ctx)
-            -- Display completion message
-            local playtimeLine = ""
-            if OperationInfinity.state.playtime then
-                playtimeLine = "Playtime: " .. OperationInfinity.state.playtime .. " minutes\n"
-            end
-            local completionMsg = "=== OPERATION INFINITY ===\n"
-                .. "Difficulty: "
-                .. difficultySettings.label
-                .. "\nEra: "
-                .. OperationInfinity.config.eraLabels[OperationInfinity.state.era]
-                .. "\nWeapons: "
-                .. OperationInfinity.config.availableWeaponsLabels[OperationInfinity.state.availableWeapons]
-                .. "\n"
-                .. playtimeLine
-                .. "Target Area: "
-                .. ctx.selected.region.name
-                .. "\n\n"
-                .. "BATTLEFIELD READY\n\n"
-                .. "Good hunting, pilots!"
-                .. ctx.virtNote
-            messageBlue(completionMsg, COMPLETION_MESSAGE_SECONDS)
-
-            -- Display coordinates after a short delay
-            timer.scheduleFunction(function()
-                OperationInfinity:displayCoordinates()
-            end, nil, timer.getTime() + COORDINATES_DELAY)
-
-            -- Add Mission Info menu for on-demand target info
-            OperationInfinity:setupMissionInfoMenu()
+        onComplete = function()
+            messageBlue(
+                "=== BATTLEFIELD READY ===\n" .. OperationInfinity:getMissionSummaryText(),
+                INFO_MESSAGE_SECONDS
+            )
 
             BattlefieldGeneration:logPlacementSummary()
             BattlefieldGeneration:logGroundSlopes()
@@ -1133,183 +1078,37 @@ function OperationInfinity:generateBattlefield()
     })
 end
 
----Format a position as latitude/longitude (degrees and decimal minutes) and MGRS.
+---Format a position as MGRS, for example "38TKM 56427 85692".
 ---@param pos Vec2
----@return string latLon
----@return string mgrs
-function OperationInfinity:formatCoordinates(pos)
-    local MINUTES_PER_DEGREE = 60
-
-    -- Convert to Lat/Lon
+---@return string
+function OperationInfinity:formatMGRS(pos)
     local lat, lon = coord.LOtoLL({ x = pos.x, y = 0, z = pos.y })
-
-    -- Convert to MGRS
     local mgrs = coord.LLtoMGRS(lat, lon)
-    local mgrsStr = mgrs.UTMZone
-        .. mgrs.MGRSDigraph
-        .. " "
-        .. string.format("%05d", math.floor(mgrs.Easting))
-        .. " "
-        .. string.format("%05d", math.floor(mgrs.Northing))
-
-    -- Format Lat/Lon
-    local latDir = lat >= 0 and "N" or "S"
-    local lonDir = lon >= 0 and "E" or "W"
-    local latDeg = math.floor(math.abs(lat))
-    local latMin = (math.abs(lat) - latDeg) * MINUTES_PER_DEGREE
-    local lonDeg = math.floor(math.abs(lon))
-    local lonMin = (math.abs(lon) - lonDeg) * MINUTES_PER_DEGREE
-
-    local llStr = string.format("%02d*%06.3f'%s %03d*%06.3f'%s", latDeg, latMin, latDir, lonDeg, lonMin, lonDir)
-
-    return llStr, mgrsStr
-end
-
----Show the target area, target aerodrome coordinates, support assets,
----difficulty, and era.
----@param groupID? number Group to show the message to; nil shows it to the blue coalition
-function OperationInfinity:displayCoordinates(groupID)
-    if not self.state.missionGenerated then
-        return
-    end
-
-    local region = self.state.battlefield.region
-    local aerodromes = self.state.battlefield.targetAerodromes
-
-    -- Build list of aerodrome coordinates
-    local coordLines = {}
-    for _, aerodrome in ipairs(aerodromes) do
-        local llStr, mgrsStr = self:formatCoordinates(aerodrome)
-        coordLines[#coordLines + 1] = string.format("  %s:\n    MGRS: %s\n    LL: %s", aerodrome.name, mgrsStr, llStr)
-    end
-
-    local msg = string.format(
-        "=== TARGET AREA ===\n"
-        .. "%s\n\n"
-        .. "Target Aerodromes:\n%s\n\n"
-        .. "Support Assets:\n%s\n\n"
-        .. "Difficulty: %s\n"
-        .. "Era: %s\n"
-        .. "Good hunting!",
-        region.name,
-        table.concat(coordLines, "\n"),
-        self:getSupportAssetText(),
-        self.config.difficulties[self.state.difficulty].label,
-        self.config.eraLabels[self.state.era]
+    return string.format(
+        "%s%s %05d %05d",
+        mgrs.UTMZone,
+        mgrs.MGRSDigraph,
+        math.floor(mgrs.Easting),
+        math.floor(mgrs.Northing)
     )
-
-    -- No group means the generation-complete announcement, which goes to everyone
-    if groupID then
-        trigger.action.outTextForGroup(groupID, msg, INFO_MESSAGE_SECONDS)
-    else
-        messageBlue(msg, INFO_MESSAGE_SECONDS)
-    end
 end
 
----Format the bearing (degrees true) and range (nm) of `point` from the home airbase, as "112/45".
----@param point Vec2
+---Format the target area, the MGRS coordinates of its aerodromes, and the
+---mission settings. Requires a selected region.
 ---@return string
-function OperationInfinity:formatFromHome(point)
-    local direction, range = Spatial:getDirection(self.state.homeAirbase, point)
-    local bearing = Measure.toHeadingDegrees(math.atan2(direction.y, direction.x))
-    return string.format("%03d/%d", bearing, Measure.toNauticalMiles(range))
-end
-
----Format the radio and TACAN of a mission-file group.
----@param groupName string
----@return string text "unknown" if the group is not in the mission file
-local function missionCommsText(groupName)
-    local groupData = MissionFile:getGroup(groupName)
-    if not groupData then
-        return "unknown"
+function OperationInfinity:getMissionSummaryText()
+    local lines = { "Target Area: " .. self.state.battlefield.region.name }
+    for _, aerodrome in ipairs(self.state.battlefield.targetAerodromes) do
+        lines[#lines + 1] = "  " .. aerodrome.name .. ": " .. self:formatMGRS(aerodrome)
     end
-    return MissionFile:getAircraftCommsText(groupData)
-end
-
----Format the callsigns and frequencies of all support assets, one per line.
----Once a region is selected, also the tanker track and each tanker's ARCP.
----@return string
-function OperationInfinity:getSupportAssetText()
-    -- CarrierOps.config.recoveryTanker.speed is the TAS for this IAS
-    local RECOVERY_TANKER_KIAS = 250
-
-    local regionKey = self.state.battlefield.regionKey
-    local noTankers = regionKey and self.config.aerodromeRegions[regionKey].noTankers
-    local lines = {}
-    for i, aircraft in ipairs(self.config.supportAircraft) do
-        if not aircraft.tankerType then
-            lines[#lines + 1] = string.format("  %s (%s)", aircraft.name, aircraft.role)
-        elseif not noTankers then
-            local line = string.format(
-                "  %s (%s): %s, %d ft, %d KIAS",
-                aircraft.name,
-                aircraft.tankerType,
-                missionCommsText(aircraft.name),
-                aircraft.altitudeFt,
-                aircraft.iasKnots
-            )
-            if regionKey then
-                local arcp = self:formatFromHome(self:getSupportOrbit(regionKey, i).arcp)
-                line = line .. ", ARCP " .. arcp .. " " .. self.config.homeAirbase
-            end
-            lines[#lines + 1] = line
-        end
-    end
-    if noTankers then
-        lines[#lines + 1] = "  No tankers fly from " .. self.config.homeAirbase .. " for this nearby target area"
-    elseif regionKey then
-        local orbit = self:getSupportOrbit(regionKey, 1)
-        lines[#lines + 1] = string.format(
-            "  Tanker tracks: hot leg %03dT ends at the ARCP, %d nm legs",
-            Measure.toHeadingDegrees(orbit.hotLegDir),
-            Measure.toNauticalMiles(orbit.legLength)
-        )
-    end
-    if CarrierOps:hasCarrier() then
-        lines[#lines + 1] = "  CVN-74 Stennis: " .. CarrierOps:getSystemsText()
-        -- Arco 2-1 is a mission-file group steered by CarrierOps, not on the regional racetrack
-        local recovery = CarrierOps.config.recoveryTanker
-        lines[#lines + 1] = string.format(
-            "  Arco 2-1 (S-3B basket): %s, %d ft, %d KIAS beside the carrier's into-wind leg",
-            missionCommsText(recovery.groupName),
-            Measure.toFeet(recovery.altitude),
-            RECOVERY_TANKER_KIAS
-        )
-    end
+    local era = self.config.eraLabels[self.state.era]
+    lines[#lines + 1] = string.format(
+        "Difficulty: %s, Era: %s, Player Weapons: %s",
+        self.config.difficulties[self.state.difficulty].label,
+        era,
+        self.state.availableWeapons == "era" and "Restricted to " .. era or "Unrestricted"
+    )
     return table.concat(lines, "\n")
-end
-
----Add (or replace) the group's F10 Mission Info command.
----@param groupID number
-function OperationInfinity:addMissionInfoMenu(groupID)
-    missionCommands.removeItemForGroup(groupID, { "Mission Info" })
-    missionCommands.addCommandForGroup(groupID, "Mission Info", nil, function()
-        OperationInfinity:displayCoordinates(groupID)
-    end)
-end
-
----Add the Mission Info command for every known player group.
-function OperationInfinity:setupMissionInfoMenu()
-    for _, groupID in pairs(self.state.menuGroups) do
-        self:addMissionInfoMenu(groupID)
-    end
-end
-
----Record a player group and, once the mission is generated, add its Mission
----Info command. Mission Info is per-group so replies go only to the requesting
----group. Called for every player group by `OperationInfinity:checkForNewPlayers`.
----@param group Group
-function OperationInfinity:setupGroupMenus(group)
-    local groupName = group:getName()
-    if self.state.menuGroups[groupName] then
-        return
-    end
-    local groupID = group:getID()
-    self.state.menuGroups[groupName] = groupID
-
-    if self.state.missionGenerated then
-        self:addMissionInfoMenu(groupID)
-    end
 end
 
 ---Add the FEBA shape, aerodrome objective marks, target hints, and enemy
@@ -1599,18 +1398,13 @@ function OperationInfinity:activateSupportAircraft(regionKey)
     end
 end
 
----Set up F10 menus for every player group, and send each new player a welcome
----message, or the mission info once the mission is generated.
+---Send each new player a welcome message, or the mission summary once the mission is generated.
 function OperationInfinity:checkForNewPlayers()
     local players = coalition.getPlayers(coalition.side.BLUE)
 
     for _, player in ipairs(players) do
         if player and player:isExist() then
             local group = player:getGroup()
-            if group then
-                self:setupGroupMenus(group)
-            end
-
             local name = player:getName()
             if group and not self.state.knownPlayers[name] then
                 local groupID = group:getID()
@@ -1624,8 +1418,11 @@ function OperationInfinity:checkForNewPlayers()
                 -- Schedule welcome/status message after a short delay
                 timer.scheduleFunction(function()
                     if OperationInfinity.state.missionGenerated then
-                        -- Mission already generated - show coordinates
-                        OperationInfinity:displayCoordinates(groupID)
+                        trigger.action.outTextForGroup(
+                            groupID,
+                            "=== OPERATION INFINITY ===\n" .. OperationInfinity:getMissionSummaryText(),
+                            INFO_MESSAGE_SECONDS
+                        )
                     else
                         -- Mission not yet generated - show welcome message with instructions
                         trigger.action.outTextForGroup(

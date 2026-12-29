@@ -1,10 +1,9 @@
 -- generate_comms.py writes the comm plan in comms.json into the mission file;
 -- `make check-comms` fails if it is stale. This test
--- covers the support asset text, which scripts build at runtime from the
+-- covers the carrier systems text, which scripts build at runtime from the
 -- mission file.
 local h = require("harness")
 
-local TANKERS = { "Texaco", "Arco", "Shell", "Arco 2" }
 local CARRIER_GROUP = "CVN-74 Stennis"
 local HZ_PER_MHZ = 1000000
 
@@ -42,14 +41,9 @@ local function carrierFacts(env)
     }
 end
 
-h.test("support asset text lists mission radios and TACANs", function()
+h.test("carrier systems text lists the mission radio, TACAN, ICLS, and Link 4", function()
     local env = h.load()
-    local text = OperationInfinity:getSupportAssetText()
-    for _, name in ipairs(TANKERS) do
-        local g = missionGroup(env, name)
-        local expected = string.format("%.1f MHz AM, TACAN %s", g.frequency, tacan(g))
-        h.ok(text:find(expected, 1, true), name .. ": " .. expected)
-    end
+    local text = CarrierOps:getSystemsText()
     for label, fact in pairs(carrierFacts(env)) do
         h.ok(text:find(fact, 1, true), "carrier " .. label)
     end
