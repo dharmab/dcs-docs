@@ -1520,13 +1520,19 @@ function AirIntercept:checkDeparture(groupName)
     end
 
     local pastDeadline = now - departure.spawnTime >= config.departureDeadline
-    local stalled = {}
+    ---@type table<string, string>
+    local stalledReasons = {}
+    local stalledCount = 0
     local unitsOnGround = 0
     for unitName, watch in pairs(departure.units) do
         unitsOnGround = unitsOnGround + 1
         local unitStalled = now - watch.anchorTime >= self:stallTimeout(watch)
-        if pastDeadline or unitStalled then
-            stalled[#stalled + 1] = unitName
+        if pastDeadline then
+            stalledReasons[unitName] = "departureDeadline"
+            stalledCount = stalledCount + 1
+        elseif unitStalled then
+            stalledReasons[unitName] = watch.leftParking and "stalledTaxiing" or "stalledAtParking"
+            stalledCount = stalledCount + 1
         end
     end
 
@@ -1534,14 +1540,15 @@ function AirIntercept:checkDeparture(groupName)
         self.state.departures[groupName] = nil
         return false
     end
-    local allUnitsStalled = #stalled == unitsOnGround
+    local allUnitsStalled = stalledCount == unitsOnGround
     if not departure.tookOff and allUnitsStalled then
-        self:removeStuckGroup(groupName, departure, pastDeadline)
+        local reason = pastDeadline and "departureDeadline" or "allUnitsStalled"
+        self:removeStuckGroup(groupName, departure, reason)
         return false
     end
     if departure.tookOff then
-        for _, unitName in ipairs(stalled) do
-            self:removeStuckUnit(departure, unitName, pastDeadline)
+        for unitName, reason in pairs(stalledReasons) do
+            self:removeStuckUnit(departure, unitName, reason)
         end
         if next(departure.units) == nil then
             self.state.departures[groupName] = nil
@@ -1603,15 +1610,15 @@ end
 ---Remove a group none of whose units got airborne, and close its airfield.
 ---@param groupName string
 ---@param departure InterceptDeparture
----@param pastDeadline boolean
-function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
+---@param reason string `departureDeadline` or `allUnitsStalled`
+function AirIntercept:removeStuckGroup(groupName, departure, reason)
     self.state.departures[groupName] = nil
     local afState = self.state.airfieldState[departure.airfieldName]
     afState.closedUntil = timer.getTime() + self.config.airfieldClosedDuration
     log.warning("interceptor group stuck", {
         group = groupName,
         airfield = departure.airfieldName,
-        reason = self:stuckReason(pastDeadline),
+        reason = reason,
         secondsAfterSpawn = math.floor(timer.getTime() - departure.spawnTime),
         airfieldClosedDuration = self.config.airfieldClosedDuration,
     })
@@ -1630,9 +1637,8 @@ end
 ---off. The airfield stays open, because that unit got out.
 ---@param departure InterceptDeparture
 ---@param unitName string
----@param pastDeadline boolean
-function AirIntercept:removeStuckUnit(departure, unitName, pastDeadline)
-    local reason = self:stuckReason(pastDeadline, departure.units[unitName])
+---@param reason string `departureDeadline`, `stalledAtParking`, or `stalledTaxiing`
+function AirIntercept:removeStuckUnit(departure, unitName, reason)
     departure.units[unitName] = nil
     log.warning("interceptor unit stuck", {
         unit = unitName,
@@ -1646,23 +1652,6 @@ function AirIntercept:removeStuckUnit(departure, unitName, pastDeadline)
     if unit and unit:isExist() then
         unit:destroy()
     end
-end
-
----Name why a unit on the ground counts as stuck, for the log.
----@param pastDeadline boolean
----@param watch InterceptGroundWatch? The stuck unit; nil for a whole group
----@return string reason `departureDeadline`, `stalledAtParking`, `stalledTaxiing`, or `allUnitsStalled`
-function AirIntercept:stuckReason(pastDeadline, watch)
-    if pastDeadline then
-        return "departureDeadline"
-    end
-    if not watch then
-        return "allUnitsStalled"
-    end
-    if watch.leftParking then
-        return "stalledTaxiing"
-    end
-    return "stalledAtParking"
 end
 
 AirIntercept.eventHandler = {}
