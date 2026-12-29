@@ -9,9 +9,7 @@
 
 ---`elevation` has little-endian int16 heights in meters. `towns` has one bit per
 ---cell, set in towns, with each row padded to whole bytes.
----@class TerrainGrids
----@field elevation TerrainGrid
----@field towns TerrainGrid
+---@alias TerrainGrids table<"elevation"|"towns", TerrainGrid>
 
 ---Answers the mock's land, coord, and scenery queries from the terrain export in
 ---docs/data/terrains. Surface types and roads come from mock_terrain.lua, which

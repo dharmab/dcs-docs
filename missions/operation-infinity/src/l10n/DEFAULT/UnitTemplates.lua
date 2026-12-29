@@ -1494,6 +1494,17 @@ function UnitTemplates:getRoleTag(unitType)
     return self.RoleTags[unitType] or DEFAULT_ROLE_TAG
 end
 
+---Check whether a ground unit type has a radar. Includes vehicles of short-range
+---SAMs, most of which have one.
+---@param unitType string
+---@return boolean
+function UnitTemplates:hasRadar(unitType)
+    local RADAR_ROLES = { SAM = true, SR = true, TR = true, STR = true, EWR = true }
+    -- Each Buk launcher has its own fire control radar
+    local RADAR_LAUNCHER = "SA-11 Buk LN 9A310M1"
+    return RADAR_ROLES[self:getRoleTag(unitType)] == true or unitType == RADAR_LAUNCHER
+end
+
 ---@alias FighterRole "frontline"|"longRange"|"all"
 
 ---Get the fighter types of a role. "all" is both lists without duplicates.
