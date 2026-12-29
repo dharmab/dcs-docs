@@ -830,7 +830,7 @@ end
 function AirIntercept:shortenTimers(intruderCount, cooldownScale)
     -- A lone intruder who leaves the zone or dies also lowers the scale, but
     -- that must not bring the next wave sooner
-    if intruderCount < 2 then
+    if intruderCount <= 1 then
         return
     end
     local scale = cooldownScale or self:cooldownScale(intruderCount)
@@ -1665,15 +1665,19 @@ function AirIntercept:stuckReason(pastDeadline, watch)
     return "stalledAtParking"
 end
 
+local UNIT_LOSS_EVENTS = {
+    [world.event.S_EVENT_DEAD] = true,
+    [world.event.S_EVENT_CRASH] = true,
+    [world.event.S_EVENT_UNIT_LOST] = true,
+}
+
 AirIntercept.eventHandler = {}
 
 ---Pass DEAD, CRASH, UNIT_LOST, LAND, and TAKEOFF events to the unit handlers.
 ---@param event table
 function AirIntercept.eventHandler:onEvent(event)
     local id = event.id
-    local isLoss = id == world.event.S_EVENT_DEAD
-        or id == world.event.S_EVENT_CRASH
-        or id == world.event.S_EVENT_UNIT_LOST
+    local isLoss = UNIT_LOSS_EVENTS[id] == true
     local isHandled = isLoss or id == world.event.S_EVENT_LAND or id == world.event.S_EVENT_TAKEOFF
     if not isHandled then
         return
