@@ -17,6 +17,7 @@ mapResource = {
     ["ResKey_AirIntercept"] = "AirIntercept.lua",
     ["ResKey_BattlefieldGeneration"] = "BattlefieldGeneration.lua",
     ["ResKey_CarrierOps"] = "CarrierOps.lua",
+    ["ResKey_Warehouses"] = "Warehouses.lua",
     ["ResKey_OperationInfinity"] = "OperationInfinity.lua",
     ["ResKey_ATIS"] = "ATIS.lua",
     ["ResKey_ATISRecording"] = "ATIS.ogg",

@@ -72,7 +72,7 @@ In missions with a carrier, the following aircraft can also spawn on CVN-74 John
 - F-14B Tomcat
 - F-14B(U) Tomcat
 
-The warehouse is configured for unlimited weapons.
+Weapons are effectively unlimited: each base has 1,000,000 of each type. By default, every weapon is available in every era. See [Era Weapon Restriction](#era-weapon-restriction).
 
 ## Communications Plan
 
@@ -149,6 +149,18 @@ ISAF ground forces use US equipment. Erusean ground forces mix Soviet, French, a
 | Post Cold War | M1 Abrams, M2 Bradley, M6 Linebacker | T-72B, Leclerc, Leopard 2A5 and 2A6, T-80U, T-90 (uncommon), Marder, BMP-2, BMP-3, BTR-80 | 2S3, 2S19, BM-21, BM-27, BM-30 | ZU-23, ZSU-23-4, Gepard, SA-9, SA-13, SA-19, Roland, SA-18 |
 
 > ℹ️ In the areas without the SA-5, Normal and Hard are the same in the 1960s-1970s era.
+
+## Era Weapon Restriction
+
+To remove weapons that are newer than the era from the home airfield and the carrier, choose F10 → Mission Settings → Weapons (Optional) → Only Weapons from the Era. Choose it before the last of the difficulty, era, and target, because those three lock the settings.
+
+| Era           | Examples of Removed Weapons                                                                |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| 1960s-1970s   | AIM-7F and later, AIM-9L and later, R-27, R-73, AGM-65D, AGM-88, and everything below      |
+| 1980s         | AIM-120, AIM-9X, R-77, JDAM, JSOW, CBU-97, APKWS, SD-10, and JF-17 air-to-surface missiles |
+| Post Cold War | None                                                                                       |
+
+Older weapons stay available in later eras. In the 1980s, the JF-17 keeps the PL-5EII as a stand-in for older infrared missiles. The restriction does not cover aircraft, targeting pods, or other equipment. An aircraft that is already armed when the settings lock keeps its weapons until it rearms.
 
 ## Target Selection
 

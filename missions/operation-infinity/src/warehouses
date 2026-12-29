@@ -10,7 +10,9 @@ warehouses = {
             ["supplier"] = true,
             ["unlimitedAircrafts"] = false,
             ["unlimitedFuel"] = true,
-            ["unlimitedMunitions"] = true,
+            -- Warehouses.lua stocks the weapons when the mission starts. Scripts
+            -- cannot remove weapons if munitions are unlimited.
+            ["unlimitedMunitions"] = false,
             ["OperatingLevel_Air"] = 10,
             ["OperatingLevel_Eqp"] = 10,
             ["OperatingLevel_Fuel"] = 10,
@@ -158,7 +160,9 @@ warehouses = {
             ["supplier"] = true,
             ["unlimitedAircrafts"] = false,
             ["unlimitedFuel"] = true,
-            ["unlimitedMunitions"] = true,
+            -- Warehouses.lua stocks the weapons when the mission starts. Scripts
+            -- cannot remove weapons if munitions are unlimited.
+            ["unlimitedMunitions"] = false,
             ["OperatingLevel_Air"] = 10,
             ["OperatingLevel_Eqp"] = 10,
             ["OperatingLevel_Fuel"] = 10,

@@ -94,6 +94,14 @@ Template groups have `lateActivation = true`. Players can still select a templat
 
 Not yet checked in a server test: `C-130J-30`, `C-101EB`, `C-101CC`, `MB-339A`, `L-39C`, and `L-39ZA`. The `C-130J-30` wsType is copied from stock ME-saved missions. The others' wsTypes are the first three numbers of the datamine `attribute` plus `WorldID`.
 
+## Weapon Stock
+
+The home airfield and the carrier have limited munitions in `src/warehouses`, and `Warehouses.lua` stocks every weapon when the mission starts. Do not set `unlimitedMunitions` there. Otherwise, the era weapon restriction will have no effect.
+
+`Warehouses.WeaponsByFirstEra` lists the weapons to remove. When you add a player aircraft, add its weapons that are newer than the 1960s-1970s era. Otherwise, they stay available in every era. Take the names from `_unique_resource_name` in the DCS Lua Datamine. Nothing in the tests checks them.
+
+Not yet checked in a server test: whether scripted stock reaches every player, including players who join late, whether every weapon, pylon, pod, and fuel tank is available without the restriction, and whether guns have ammunition.
+
 ## Comms Plan
 
 Follow `docs/recipes/comm-plan.md`. On the primary radio, every channel means the same thing in every aircraft except ch4-7 (home block, by spawn base) and ch8-9 (tankers, by boom or probe). The list has 18 channels so the F-4E fits.

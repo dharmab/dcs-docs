@@ -198,9 +198,13 @@ mission = {
                 },
                 [19] = {
                     ["predicate"] = "a_do_script_file",
-                    ["file"] = "ResKey_OperationInfinity",
+                    ["file"] = "ResKey_Warehouses",
                 },
                 [20] = {
+                    ["predicate"] = "a_do_script_file",
+                    ["file"] = "ResKey_OperationInfinity",
+                },
+                [21] = {
                     ["predicate"] = "a_do_script_file",
                     ["file"] = "ResKey_ATIS",
                 },
@@ -228,7 +232,7 @@ mission = {
     },
     ["trig"] = {
         ["actions"] = {
-            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Measure\")); a_do_script_file(getValueResourceByKey(\"ResKey_IDs\")); a_do_script_file(getValueResourceByKey(\"ResKey_Names\")); a_do_script_file(getValueResourceByKey(\"ResKey_MissionFile\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasks\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_Scenarios\")); a_do_script_file(getValueResourceByKey(\"ResKey_BatchScheduler\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_Terrain\")); a_do_script_file(getValueResourceByKey(\"ResKey_UnitTemplates\")); a_do_script_file(getValueResourceByKey(\"ResKey_Formations\")); a_do_script_file(getValueResourceByKey(\"ResKey_Virtualization\")); a_do_script_file(getValueResourceByKey(\"ResKey_IADS\")); a_do_script_file(getValueResourceByKey(\"ResKey_AirIntercept\")); a_do_script_file(getValueResourceByKey(\"ResKey_BattlefieldGeneration\")); a_do_script_file(getValueResourceByKey(\"ResKey_CarrierOps\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationInfinity\")); a_do_script_file(getValueResourceByKey(\"ResKey_ATIS\")); mission.trig.func[1]=nil;",
+            [1] = "a_do_script_file(getValueResourceByKey(\"ResKey_Logging\")); a_do_script_file(getValueResourceByKey(\"ResKey_Measure\")); a_do_script_file(getValueResourceByKey(\"ResKey_IDs\")); a_do_script_file(getValueResourceByKey(\"ResKey_Names\")); a_do_script_file(getValueResourceByKey(\"ResKey_MissionFile\")); a_do_script_file(getValueResourceByKey(\"ResKey_Tasks\")); a_do_script_file(getValueResourceByKey(\"ResKey_Spatial\")); a_do_script_file(getValueResourceByKey(\"ResKey_Scenarios\")); a_do_script_file(getValueResourceByKey(\"ResKey_BatchScheduler\")); a_do_script_file(getValueResourceByKey(\"ResKey_TerrainData\")); a_do_script_file(getValueResourceByKey(\"ResKey_Terrain\")); a_do_script_file(getValueResourceByKey(\"ResKey_UnitTemplates\")); a_do_script_file(getValueResourceByKey(\"ResKey_Formations\")); a_do_script_file(getValueResourceByKey(\"ResKey_Virtualization\")); a_do_script_file(getValueResourceByKey(\"ResKey_IADS\")); a_do_script_file(getValueResourceByKey(\"ResKey_AirIntercept\")); a_do_script_file(getValueResourceByKey(\"ResKey_BattlefieldGeneration\")); a_do_script_file(getValueResourceByKey(\"ResKey_CarrierOps\")); a_do_script_file(getValueResourceByKey(\"ResKey_Warehouses\")); a_do_script_file(getValueResourceByKey(\"ResKey_OperationInfinity\")); a_do_script_file(getValueResourceByKey(\"ResKey_ATIS\")); mission.trig.func[1]=nil;",
             [2] = "a_end_mission(\"blue\", getValueDictByKey(\"DictKey_missionEnd_1\"), 0); mission.trig.func[2]=nil;",
         },
         ["events"] = {},
