@@ -1,9 +1,13 @@
 # /// script
 # requires-python = ">=3.15"
 # dependencies = [
+#     "mission-check",
 #     "psutil",
 #     "structlog>=26.1.0",
 # ]
+#
+# [tool.uv.sources]
+# mission-check = { path = "../tools/mission-check", editable = true }
 # ///
 """
 Pull the latest repo, rebuild every Operation Infinity variant, and restart the
@@ -48,6 +52,7 @@ from pathlib import Path
 
 import psutil
 import structlog
+from mission_check.lua_edit import LuaEditor, ScalarNode
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
@@ -69,10 +74,6 @@ DEFAULT_SERVER_EXE = Path(
     r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
 )
 SERVER_PROCESS_NAMES = {"dcs_server.exe", "dcs.exe"}
-LUA_STRING = rb'"(?:[^"\\]|\\.)*"'
-MISSION_LIST = re.compile(
-    rb'\["missionList"\]\s*=\s*\{(?:[^"}]|' + LUA_STRING + rb")*\}", re.DOTALL
-)
 
 log = structlog.get_logger()
 
@@ -240,25 +241,21 @@ def stop_server(timeout: int) -> Path | None:
 
 
 def shuffle_mission_list(settings: Path) -> None:
-    """Shuffle missionList in serverSettings.lua. The server must be stopped.
-    Swaps the paths in place so the rest of the file is untouched."""
-    if not settings.exists():
-        log.warning("no server settings; mission list not shuffled", path=str(settings))
+    """Shuffle missionList in serverSettings.lua. The server must be stopped. If
+    the file can't be read, log a warning so the server still starts."""
+    try:
+        editor = LuaEditor(settings.read_text(encoding="utf-8"))
+        entries = editor.root.table("missionList").sequence()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        log.warning("mission list not shuffled", path=str(settings), error=repr(error))
         return
-    content = settings.read_bytes()
-    block = MISSION_LIST.search(content)
-    if block is None:
-        log.warning("no mission list in server settings", path=str(settings))
-        return
-    # The first string is the "missionList" key itself
-    paths = list(re.finditer(LUA_STRING, block[0], re.DOTALL))[1:]
-    order = [path[0] for path in paths]
-    random.shuffle(order)
-    shuffled = bytearray(block[0])
-    for path, new in reversed(list(zip(paths, order, strict=True))):
-        shuffled[path.start() : path.end()] = new
-    settings.write_bytes(content[: block.start()] + shuffled + content[block.end() :])
-    log.info("shuffled mission list", path=str(settings), missions=len(order))
+    missions = [entry for entry in entries if isinstance(entry, ScalarNode)]
+    shuffled = [mission.value for mission in missions]
+    random.shuffle(shuffled)
+    for mission, path in zip(missions, shuffled, strict=True):
+        editor.set(mission, path)
+    settings.write_text(editor.text(), encoding="utf-8", newline="\n")
+    log.info("shuffled mission list", path=str(settings), missions=len(missions))
 
 
 def pack_variants(build_dir: Path) -> list[Path]:
