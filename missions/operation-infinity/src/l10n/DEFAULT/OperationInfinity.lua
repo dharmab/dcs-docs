@@ -1,9 +1,10 @@
 -- Operation Infinity main script
 --
 -- Generates a randomized battlefield for each session. Players select a
--- difficulty, an era, and a target area in the F10 Mission Settings menu. When
--- all three settings are made, the menu is removed and the battlefield is
--- generated. Before that, players can also restrict weapons to the era.
+-- difficulty, an era, and a target area in the F10 Mission Settings menu, and
+-- can optionally restrict weapons to the era. When the difficulty, era, and
+-- target area are selected, the menu is removed and the battlefield is
+-- generated.
 --
 -- After generation, the F10 map shows the target aerodromes, the FEBA, and
 -- hint circles around targets and armor concentrations. Each flight receives
@@ -867,8 +868,8 @@ function OperationInfinity:selectEra(era)
     self:checkAndGenerate()
 end
 
----F10 menu command. The choice applies when the mission is generated, and does
----not generate it.
+---F10 menu command. Sets which weapons are in stock once the mission is
+---generated. This setting is optional, so choosing it never starts generation.
 ---@param availableWeapons "all"|"era"
 function OperationInfinity:selectAvailableWeapons(availableWeapons)
     if self:rejectIfGenerated() then
