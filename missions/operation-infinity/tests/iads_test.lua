@@ -210,7 +210,7 @@ h.test("destroyed site is dropped", function()
     end
     ctx.env.advance(IADS.config.updateInterval)
     h.ok(not ctx.samSite.alive)
-    h.eq(IADS:getStats().activeRadars, 0)
+    h.ok(not ctx.samSite.emitting, "destroyed site still emitting")
 end)
 
 h.test("only the training difficulties leave emission to DCS default AI", function()

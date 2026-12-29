@@ -323,7 +323,6 @@ OperationInfinity.state = {
     -- Target selection: either a playtime (random region) or a region key
     playtime = nil,
     chosenRegionKey = nil,
-    settingsLockedBy = nil,
 
     -- Generated battlefield
     battlefield = {
@@ -1626,25 +1625,6 @@ function OperationInfinity:checkForNewPlayers()
             end
         end
     end
-end
-
----Get mission settings and the stats of Virtualization, AirIntercept, and IADS.
----@return table
-function OperationInfinity:getStats()
-    local virtStats = Virtualization:getStats()
-    local airStats = AirIntercept:getStats()
-    local iadsStats = IADS:getStats()
-
-    return {
-        missionGenerated = self.state.missionGenerated,
-        difficulty = self.state.difficulty,
-        era = self.state.era,
-        playtime = self.state.playtime,
-        frontlinePlatoons = #self.state.battlefield.frontline.isafPositions,
-        virtualization = virtStats,
-        airIntercept = airStats,
-        iads = iadsStats,
-    }
 end
 
 ---Schedule the mission time limit: warnings before the end, then the end
