@@ -100,8 +100,8 @@ OperationInfinity.config = {
     -- F10 menu labels of the available weapons
     ---@type table<"all"|"era", string>
     availableWeaponsLabels = {
-        all = "All Weapons (Default)",
-        era = "Only Weapons from the Era",
+        all = "All Weapons",
+        era = "Era Approximate Weapons",
     },
     availableWeaponsMenuOrder = { "all", "era" },
 
@@ -793,7 +793,7 @@ function OperationInfinity:setupMenu()
 
     -- Available weapons submenu
     self.state.weaponsMenu =
-        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Weapons (Optional)", self.state.settingsMenu)
+        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Restrict Weapons", self.state.settingsMenu)
 
     for _, key in ipairs(self.config.availableWeaponsMenuOrder) do
         local label = self.config.availableWeaponsLabels[key]
@@ -1662,7 +1662,7 @@ function OperationInfinity:checkForNewPlayers()
                             .. "  2. Era\n"
                             .. "  3. Target, by duration or by aerodrome\n\n"
                             .. "Settings lock for all players once all three are selected.\n\n"
-                            .. "To allow only weapons from the era, use the Weapons menu first.\n\n"
+                            .. "To limit weapons to the era, use the Restrict Weapons menu first.\n\n"
                             .. "Support assets will launch after settings are selected.\n\n"
                             .. "See your kneeboard for comms plan",
                             INFO_MESSAGE_SECONDS

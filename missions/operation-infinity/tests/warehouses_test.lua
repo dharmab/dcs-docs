@@ -50,7 +50,7 @@ h.test("the restriction removes only weapons newer than the era", function()
 
     for era, availableCount in pairs(AVAILABLE_COUNT) do
         local env = h.load()
-        env.runMenu("Only Weapons from the Era")
+        env.runMenu("Era Approximate Weapons")
         h.generate(env, "Normal", "45", "northwest", era)
         for _, base in ipairs({ "Krymsk", CARRIER }) do
             for i, weapon in ipairs(WEAPONS) do
@@ -62,15 +62,15 @@ end)
 
 h.test("the restriction can be turned off before generation", function()
     local env = h.load()
-    env.runMenu("Only Weapons from the Era")
-    env.runMenu("All Weapons (Default)")
+    env.runMenu("Era Approximate Weapons")
+    env.runMenu("All Weapons")
     h.generate(env, "Normal", "45", "northwest", "Seventies")
     h.ok(isInStock("Krymsk", "missiles.AIM_120C"))
 end)
 
 h.test("a restricted weapon that returns to stock is removed again", function()
     local env = h.load()
-    env.runMenu("Only Weapons from the Era")
+    env.runMenu("Era Approximate Weapons")
     h.generate(env, "Normal", "45", "northwest", "Eighties")
     Airbase.getByName("Krymsk"):getWarehouse():setItem("weapons.missiles.AIM_120C", 2)
     env.advance(60)

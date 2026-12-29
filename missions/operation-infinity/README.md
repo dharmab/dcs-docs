@@ -152,7 +152,7 @@ ISAF ground forces use US equipment. Erusean ground forces mix Soviet, French, a
 
 ## Era Weapon Restriction
 
-To remove weapons that are newer than the era from the home airfield and the carrier, choose F10 → Mission Settings → Weapons (Optional) → Only Weapons from the Era. Choose it first, because the settings lock once a difficulty, an era, and a target are selected.
+To remove weapons that are newer than the era from the home airfield and the carrier, choose F10 → Mission Settings → Restrict Weapons → Era Approximate Weapons. Choose it first, because the settings lock once a difficulty, an era, and a target are selected.
 
 | Era           | Examples of Removed Weapons                                                                |
 | ------------- | ------------------------------------------------------------------------------------------ |
