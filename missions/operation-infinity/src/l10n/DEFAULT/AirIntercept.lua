@@ -312,9 +312,10 @@ AirIntercept.state = {
     ---unitName -> delay before the slot of a destroyed interceptor is freed
     ---@type table<string, InterceptSlotDelay>
     slotDelays = {},
-    ---unitName -> true; DEAD/CRASH/UNIT_LOST can all fire for one unit
+    ---unitName -> true for units that died, landed, or were removed as stuck;
+    ---DEAD/CRASH/UNIT_LOST can all fire for one unit
     ---@type table<string, boolean>
-    deadUnits = {},
+    goneUnits = {},
     ---@type number?
     lastGlobalSpawnTime = nil,
 }
@@ -1769,10 +1770,10 @@ function AirIntercept:markUnitGone(unitName)
 
     -- One loss can raise DEAD, CRASH and UNIT_LOST, and a landed unit is
     -- counted on LAND before it is destroyed; count each unit only once
-    if self.state.deadUnits[unitName] then
+    if self.state.goneUnits[unitName] then
         return nil
     end
-    self.state.deadUnits[unitName] = true
+    self.state.goneUnits[unitName] = true
     return groupName
 end
 
