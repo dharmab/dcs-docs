@@ -4,11 +4,10 @@
 -- rules of engagement, immortality, and invisibility.
 
 -- Guard against multiple script loads
-if _G.TasksLoaded then
+if _G.Tasks then
     Logging:create("Tasks").info("script already loaded")
     return
 end
-_G.TasksLoaded = true
 
 ---Builders for ComboTask entries in spawned group routes.
 Tasks = {}

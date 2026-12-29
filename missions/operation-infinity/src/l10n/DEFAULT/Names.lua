@@ -15,11 +15,10 @@
 -- The group's name is the first three parts, FRE-AD-SA11-2.
 
 -- Guard against multiple script loads
-if _G.NamesLoaded then
+if _G.Names then
     Logging:create("Names").info("script already loaded")
     return
 end
-_G.NamesLoaded = true
 
 ---Builds the names of spawned groups, units, and statics.
 Names = {}

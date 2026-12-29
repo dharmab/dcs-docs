@@ -18,11 +18,10 @@
 -- interesting.
 
 -- Guard against multiple script loads
-if _G.UnitTemplatesLoaded then
+if _G.UnitTemplates then
     Logging:create("UnitTemplates").info("script already loaded")
     return
 end
-_G.UnitTemplatesLoaded = true
 
 ---Unit compositions for all eras.
 UnitTemplates = {}

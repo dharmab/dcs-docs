@@ -4,11 +4,10 @@
 -- assigns an unused ID to each group and unit that the mission scripts spawn.
 
 -- Guard against multiple script loads
-if _G.IDsLoaded then
+if _G.IDs then
     Logging:create("IDs").info("script already loaded")
     return
 end
-_G.IDsLoaded = true
 
 ---Centralized ID generation to prevent collisions across scripts.
 IDs = {}

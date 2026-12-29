@@ -14,11 +14,10 @@
 -- buildings, and slopes too steep for vehicles.
 
 -- Guard against multiple script loads
-if _G.BattlefieldGenerationLoaded then
+if _G.BattlefieldGeneration then
     Logging:create("BattlefieldGeneration").info("script already loaded")
     return
 end
-_G.BattlefieldGenerationLoaded = true
 
 ---All spawning logic for ground units. Functions follow the order of the
 ---generation sequence in OperationInfinity.lua: frontline, behind-lines

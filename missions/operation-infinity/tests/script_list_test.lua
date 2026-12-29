@@ -62,3 +62,31 @@ h.test("the load trigger runs the scripts in order", function()
     end
     eqList(actionKeys, expectedResKeys(), "trig.actions")
 end)
+
+h.test("each script defines one global, named after its file", function()
+    h.load()
+    local globals = {}
+    for name in pairs(h.scriptEnv) do
+        -- Test globals are also in _G. The script environment adds only the
+        -- scripts' own.
+        if rawget(_G, name) == nil then
+            globals[#globals + 1] = name
+        end
+    end
+    local expected = { unpack(h.scripts) }
+    table.sort(globals)
+    table.sort(expected)
+    eqList(globals, expected, "globals")
+end)
+
+h.test("running a script again keeps the loaded module", function()
+    h.load()
+    for _, name in ipairs(h.scripts) do
+        -- TerrainData is only data, so it has no guard
+        if name ~= "TerrainData" then
+            local module = h.scriptEnv[name]
+            h.runScript(name)
+            h.ok(h.scriptEnv[name] == module, name .. " was replaced")
+        end
+    end
+end)

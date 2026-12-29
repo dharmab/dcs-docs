@@ -5,11 +5,10 @@
 -- fields. See the Logging section of AGENTS.md for the rules on what to log.
 
 -- Guard against multiple script loads
-if _G.LoggingLoaded then
+if _G.Logging then
     env.info('{"event":"script already loaded","module":"Logging"}')
     return
 end
-_G.LoggingLoaded = true
 
 local RUN_ID_DIGITS = 8
 local HEX_DIGITS = "0123456789abcdef"

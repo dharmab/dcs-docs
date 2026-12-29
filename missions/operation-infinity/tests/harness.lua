@@ -96,8 +96,8 @@ for k in pairs(_G) do
     baselineGlobals[k] = true
 end
 
----Remove every global created since the harness loaded: mock namespaces,
----script modules, and the scripts' "already loaded" guards.
+---Remove every global created since the harness loaded: mock namespaces and
+---script modules.
 local function resetGlobals()
     local extra = {}
     for k in pairs(_G) do
@@ -108,6 +108,18 @@ local function resetGlobals()
     for _, k in ipairs(extra) do
         _G[k] = nil
     end
+end
+
+---Global table of the mission scripts that `Harness.load` loaded last.
+---@type table
+Harness.scriptEnv = {}
+
+---Run a mission script in `Harness.scriptEnv`.
+---@param name string Name in `Harness.scripts`
+function Harness.runScript(name)
+    local chunk = assert(loadfile(scriptsDir .. "/" .. name .. ".lua"))
+    setfenv(chunk, Harness.scriptEnv)
+    chunk()
 end
 
 ---Load the mission into a fresh environment and return the mock state.
@@ -134,11 +146,9 @@ function Harness.load(options)
     options.shipWarehouses = warehouses.warehouses
     local env = Mock.install(options)
     env.mission = env.loadMission(dir .. "/mission")
-    local scriptEnv = newScriptEnvironment()
+    Harness.scriptEnv = newScriptEnvironment()
     for _, name in ipairs(Harness.scripts) do
-        local chunk = assert(loadfile(scriptsDir .. "/" .. name .. ".lua"))
-        setfenv(chunk, scriptEnv)
-        chunk()
+        Harness.runScript(name)
     end
     return env
 end

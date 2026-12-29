@@ -4,11 +4,10 @@
 -- radians and degrees.
 
 -- Guard against multiple script loads
-if _G.MeasureLoaded then
+if _G.Measure then
     Logging:create("Measure").info("script already loaded")
     return
 end
-_G.MeasureLoaded = true
 
 local DEGREES_PER_TURN = 360
 
