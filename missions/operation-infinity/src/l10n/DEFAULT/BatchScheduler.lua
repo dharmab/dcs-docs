@@ -34,16 +34,24 @@ local function scheduleNextCall(fn)
     timer.scheduleFunction(fn, nil, timer.getTime() + BatchScheduler.config.callInterval)
 end
 
+---Work to do in a later call. Can return another step to continue in the call
+---after that.
+---@alias BatchStep fun(): BatchStep?
+
 ---Process array items a few at a time, with `config.callInterval` seconds
 ---between calls.
 ---
 ---`params.itemsPerCall` is the number of items in each call, by default
 ---`config.itemsPerCall`. Raise it only for cheap items.
----`params.callback` is called for each item. An error in the callback is
+---`params.callback` is called for each item. If one item is too much work for
+---one call, the callback can do part of it and return a function that does the
+---next part. That function runs in place of the next item, and can return
+---another function in turn. The next item starts when nothing is returned.
+---An error in the callback or a returned function ends that item. The error is
 ---logged and the remaining items are still processed. `params.onComplete` is
 ---called when all items are processed. `params.context` is passed to both.
 ---`params.name` identifies the batch in log lines.
----@param params { name: string, array: any[], callback: fun(item: any, index: integer, context: table), onComplete?: fun(context: table), context?: table, itemsPerCall?: integer }
+---@param params { name: string, array: any[], callback: fun(item: any, index: integer, context: table): BatchStep?, onComplete?: fun(context: table), context?: table, itemsPerCall?: integer }
 function BatchScheduler:processArray(params)
     local array = params.array
     local callback = params.callback
@@ -55,6 +63,8 @@ function BatchScheduler:processArray(params)
     local total = #array
     local failed = 0
     local calls = 0
+    ---@type BatchStep?
+    local nextStep = nil
 
     if total == 0 then
         if onComplete then
@@ -68,18 +78,33 @@ function BatchScheduler:processArray(params)
     local function processBatch()
         calls = calls + 1
 
-        for _ = 1, math.min(itemsPerCall, total - index + 1) do
-            local ok, err = pcall(callback, array[index], index, context)
-            if not ok then
+        for _ = 1, itemsPerCall do
+            if index > total then
+                break
+            end
+
+            local ok, result
+            if nextStep then
+                ok, result = pcall(nextStep)
+            else
+                ok, result = pcall(callback, array[index], index, context)
+            end
+            nextStep = nil
+
+            if ok and type(result) == "function" then
+                nextStep = result
+            elseif not ok then
                 failed = failed + 1
                 log.error("batch item failed", {
                     batch = name,
                     index = index,
                     total = total,
-                    reason = tostring(err),
+                    reason = tostring(result),
                 })
             end
-            index = index + 1
+            if not nextStep then
+                index = index + 1
+            end
         end
 
         if index <= total then

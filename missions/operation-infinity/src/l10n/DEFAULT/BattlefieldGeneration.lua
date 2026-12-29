@@ -1706,63 +1706,68 @@ local function steepestRadarSlope(units)
     return steepest
 end
 
----Find flat, dry ground for an air defense site minDist-maxDist from center
----and lay out its units there with buildUnits. terrainOptions and
----positionAttempts override the defaults for SAM sites.
+---Called when a search for an air defense position ends. pos and units are nil
+---if no valid ground was found. radarSlope is the slope in degrees under the
+---steepest radar. Can return a step to continue in the next scheduled call.
+---@alias AirDefenseSearchCallback fun(pos?: Vec2, units?: PlacedUnit[], radarSlope?: number): BatchStep?
+
+---@class AirDefenseSearch
+---@field center Vec2
+---@field minDist number Meters from center
+---@field maxDist number Meters from center
+---@field searchRadius number Meters around each try
+---@field buildUnits fun(pos: Vec2): PlacedUnit[]?
+---@field positionAttempts integer
+---@field terrainOptions? TerrainOptions Default is the limits for SAM sites
+
+---Find flat, dry ground for an air defense site and lay out its units there.
+---Returns a step for BatchScheduler:processArray. Each scheduled call tries one
+---position, because trying them all in one call can take longer than a frame.
 ---
 ---Radars tilt with the ground, so the search stops at the first layout whose
 ---radars are all on ground of RADAR_TARGET_SLOPE_DEGREES or less. If no layout
----is that flat, it returns the one with the lowest slope under its steepest radar.
----@param center Vec2
----@param minDist number Meters
----@param maxDist number Meters
----@param searchRadius number Meters around each try
----@param buildUnits fun(pos: Vec2): PlacedUnit[]?
----@param terrainOptions? TerrainOptions
----@param positionAttempts? integer Default AIR_DEFENSE_POSITION_ATTEMPTS
----@return Vec2? pos
----@return PlacedUnit[]? units
----@return number? radarSlope Degrees under the steepest radar
-local function findAirDefenseLayout(
-    center,
-    minDist,
-    maxDist,
-    searchRadius,
-    buildUnits,
-    terrainOptions,
-    positionAttempts
-)
-    -- Defaults for SAM sites
+---is that flat, it uses the one with the lowest slope under its steepest radar.
+---@param search AirDefenseSearch
+---@param onComplete AirDefenseSearchCallback
+---@return BatchStep
+local function findAirDefenseLayout(search, onComplete)
+    -- Default for SAM sites
     local AIR_DEFENSE_MAX_ROUGHNESS_METERS = 5
-    local AIR_DEFENSE_POSITION_ATTEMPTS = 5
     -- The slope limit that ED recommends for EWRs
     local RADAR_TARGET_SLOPE_DEGREES = EWR_MAX_SLOPE_DEGREES
 
-    terrainOptions = terrainOptions or {
-        maxSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
-        -- Launchers and remote radars can be kilometers from the center
-        maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
-        maxRoughness = AIR_DEFENSE_MAX_ROUGHNESS_METERS,
-    }
-    positionAttempts = positionAttempts or AIR_DEFENSE_POSITION_ATTEMPTS
+    local terrainOptions = search.terrainOptions
+        or {
+            maxSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
+            -- Launchers and remote radars can be kilometers from the center
+            maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
+            maxRoughness = AIR_DEFENSE_MAX_ROUGHNESS_METERS,
+        }
 
     local bestPos, bestUnits, bestSlope
-    for _ = 1, positionAttempts do
-        local initialPos = Spatial:randomPointInRing(center, minDist, maxDist)
-        local validPos, units = Terrain:findValidLayout(initialPos, searchRadius, buildUnits, terrainOptions)
+    local attempts = 0
 
-        if validPos and units then
+    ---@return BatchStep?
+    local function tryPosition()
+        attempts = attempts + 1
+        local initialPos = Spatial:randomPointInRing(search.center, search.minDist, search.maxDist)
+        local pos, units = Terrain:findValidLayout(initialPos, search.searchRadius, search.buildUnits, terrainOptions)
+
+        if pos and units then
             local slope = steepestRadarSlope(units)
             if not bestSlope or slope < bestSlope then
-                bestPos, bestUnits, bestSlope = validPos, units, slope
-            end
-            if slope <= RADAR_TARGET_SLOPE_DEGREES then
-                break
+                bestPos, bestUnits, bestSlope = pos, units, slope
             end
         end
+
+        local isFlatEnough = bestSlope and bestSlope <= RADAR_TARGET_SLOPE_DEGREES
+        if isFlatEnough or attempts >= search.positionAttempts then
+            return onComplete(bestPos, bestUnits, bestSlope)
+        end
+        return tryPosition
     end
 
-    return bestPos, bestUnits, bestSlope
+    return tryPosition
 end
 
 ---Roll the number of sites of each SAM type for the era. Very hard SAMs spawn
@@ -1866,12 +1871,13 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
         name = "samSites",
         array = workItems,
         callback = function(item)
-            local pos = BattlefieldGeneration:generateSAMSite(item.samType, item.template)
-            local pd = item.pointDefense
-            if pd then
-                -- Falls back to random placement if the site itself failed
-                BattlefieldGeneration:generateSAMSite(pd.samType, pd.template, pos)
-            end
+            return BattlefieldGeneration:generateSAMSite(item.samType, item.template, nil, function(pos)
+                local pd = item.pointDefense
+                if pd then
+                    -- Falls back to random placement if the site itself failed
+                    return BattlefieldGeneration:generateSAMSite(pd.samType, pd.template, pos)
+                end
+            end)
         end,
         onComplete = function()
             onComplete()
@@ -1879,12 +1885,15 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
     })
 end
 
----Generate a SAM site as a permanent group and register it with IADS.
+---Generate a SAM site as a permanent group and register it with IADS. Returns a
+---step for BatchScheduler:processArray, which searches for a position over
+---several scheduled calls and then places the site.
 ---@param samType string Key in `IADS.siteTypes`
 ---@param template table[] Unit entries with type, count, and optional launcher or remote
 ---@param anchor? Vec2 Place the site 1-3 km from anchor as point defense; without it, near a random target aerodrome
----@return Vec2? pos nil if no valid terrain was found
-function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
+---@param onComplete? fun(pos?: Vec2): BatchStep? Called after the site is placed, or with nil if no valid terrain was found
+---@return BatchStep
+function BattlefieldGeneration:generateSAMSite(samType, template, anchor, onComplete)
     -- Point defense is this far (min/max meters) from the site it covers
     local POINT_DEFENSE_DISTANCE_METERS = { 1000, 3000 }
     local POINT_DEFENSE_SEARCH_RADIUS_METERS = 500
@@ -1895,11 +1904,11 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
     local SAM_CLOSE_IN_TYPES = { SA5 = true, SA10 = true, SA11 = true }
     local SAM_CLOSE_IN_MAX_DISTANCE_METERS = 15000
     local SAM_SEARCH_RADIUS_METERS = 3000
-    -- More tries than other air defenses, because launchers and remote radars
-    -- need flat ground far from the center. Also the most layouts to compare.
+    -- More tries than SHORAD, because launchers and remote radars need flat
+    -- ground far from the center. Also the most layouts to compare.
     local SAM_POSITION_ATTEMPTS = 20
 
-    local state = OperationInfinity.state
+    local name = Names:group(Names.Side.FRE, Names.System.AirDefense, samType)
 
     ---@param candidate Vec2
     ---@return PlacedUnit[]?
@@ -1907,71 +1916,80 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
         return self:buildSAMUnits(samType, template, candidate)
     end
 
-    local name = Names:group(Names.Side.FRE, Names.System.AirDefense, samType)
-    local pos, units, radarSlope
-    if anchor then
-        pos, units, radarSlope = findAirDefenseLayout(
-            anchor,
-            POINT_DEFENSE_DISTANCE_METERS[1],
-            POINT_DEFENSE_DISTANCE_METERS[2],
-            POINT_DEFENSE_SEARCH_RADIUS_METERS,
-            buildUnits,
-            nil,
-            SAM_POSITION_ATTEMPTS
-        )
-        if not pos then
-            log.warning("point defense placed at random", {
+    ---@param pos? Vec2
+    ---@param units? PlacedUnit[]
+    ---@param radarSlope? number Degrees
+    ---@param isPointDefense boolean
+    ---@return BatchStep?
+    local function placeSite(pos, units, radarSlope, isPointDefense)
+        if pos and units then
+            -- Register as permanent group (always spawned - SAM radars need to be active)
+            local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
+
+            -- Register with IADS (ignores SHORAD types)
+            IADS:registerSAMSite(pGroup, samType, pos)
+
+            recordPlacement("samSite", "placed", {
                 name = name,
-                anchor = Logging.position(anchor),
-                reason = "noTerrainNearSite",
+                samType = samType,
+                position = Logging.position(pos),
+                units = #units,
+                pointDefense = isPointDefense,
+                radarSlopeDegrees = radarSlope and roundToTenth(radarSlope),
             })
+        else
+            log.warning("SAM site not placed", { name = name, samType = samType, reason = "noTerrain" })
+            recordPlacement("samSite", "noTerrain", { name = name, samType = samType })
+        end
+
+        if onComplete then
+            return onComplete(pos)
         end
     end
-    local isPointDefense = pos ~= nil
 
-    if not pos then
+    ---@return BatchStep
+    local function searchNearAerodrome()
         -- Pick a random target aerodrome and position SAM site near it
-        local aerodromes = state.battlefield.targetAerodromes
-        local aerodrome = aerodromes[math.random(#aerodromes)]
-
-        local minDist, maxDist = SAM_AERODROME_DISTANCE_METERS[1], SAM_AERODROME_DISTANCE_METERS[2]
+        local aerodromes = OperationInfinity.state.battlefield.targetAerodromes
+        local maxDist = SAM_AERODROME_DISTANCE_METERS[2]
         if SAM_CLOSE_IN_TYPES[samType] then
             maxDist = SAM_CLOSE_IN_MAX_DISTANCE_METERS
         end
 
-        pos, units, radarSlope = findAirDefenseLayout(
-            aerodrome,
-            minDist,
-            maxDist,
-            SAM_SEARCH_RADIUS_METERS,
-            buildUnits,
-            nil,
-            SAM_POSITION_ATTEMPTS
-        )
+        return findAirDefenseLayout({
+            center = aerodromes[math.random(#aerodromes)],
+            minDist = SAM_AERODROME_DISTANCE_METERS[1],
+            maxDist = maxDist,
+            searchRadius = SAM_SEARCH_RADIUS_METERS,
+            buildUnits = buildUnits,
+            positionAttempts = SAM_POSITION_ATTEMPTS,
+        }, function(pos, units, radarSlope)
+            return placeSite(pos, units, radarSlope, false)
+        end)
     end
 
-    if not pos or not units then
-        log.warning("SAM site not placed", { name = name, samType = samType, reason = "noTerrain" })
-        recordPlacement("samSite", "noTerrain", { name = name, samType = samType })
-        return nil
+    if not anchor then
+        return searchNearAerodrome()
     end
 
-    -- Register as permanent group (always spawned - SAM radars need to be active)
-    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
-
-    -- Register with IADS (ignores SHORAD types)
-    IADS:registerSAMSite(pGroup, samType, pos)
-
-    recordPlacement("samSite", "placed", {
-        name = name,
-        samType = samType,
-        position = Logging.position(pos),
-        units = #units,
-        pointDefense = isPointDefense,
-        radarSlopeDegrees = radarSlope and roundToTenth(radarSlope),
-    })
-
-    return pos
+    return findAirDefenseLayout({
+        center = anchor,
+        minDist = POINT_DEFENSE_DISTANCE_METERS[1],
+        maxDist = POINT_DEFENSE_DISTANCE_METERS[2],
+        searchRadius = POINT_DEFENSE_SEARCH_RADIUS_METERS,
+        buildUnits = buildUnits,
+        positionAttempts = SAM_POSITION_ATTEMPTS,
+    }, function(pos, units, radarSlope)
+        if pos then
+            return placeSite(pos, units, radarSlope, true)
+        end
+        log.warning("point defense placed at random", {
+            name = name,
+            anchor = Logging.position(anchor),
+            reason = "noTerrainNearSite",
+        })
+        return searchNearAerodrome()
+    end)
 end
 
 ---Get the heading from pos toward the threat axis: across the frontline
@@ -2187,99 +2205,85 @@ local function buildEWRLayout(template, candidate)
     return layout
 end
 
----Find dry ground no steeper than EWR_MAX_SLOPE_DEGREES for an EWR near
----aerodrome. The group center check samples 50 m out and maxUnitSlope samples around each
----radar.
+---Place one EWR near an aerodrome, on dry ground no steeper than
+---EWR_MAX_SLOPE_DEGREES, and register it with IADS. Returns a step for
+---BatchScheduler:processArray, which searches for a position over several
+---scheduled calls and then places the EWR.
 ---@param aerodrome Vec2
 ---@param template TemplateEntry[]
----@return Vec2? pos
----@return PlacedUnit[]? units
----@return number? radarSlope Degrees under the steepest radar
-local function findEWRLayout(aerodrome, template)
-    -- Flat ground is rarer than the 10 degrees SAM sites accept, so EWRs try
-    -- more positions, each searched within this radius
+---@param onComplete fun(placed: boolean): BatchStep? placed is false if no ground near the aerodrome was flat enough
+---@return BatchStep
+local function placeEWR(aerodrome, template, onComplete)
+    -- Flat ground is rarer than the 10 degrees SAM sites accept, so each
+    -- position is searched within a wide radius
     local EWR_POSITION_ATTEMPTS = 15
     local EWR_SEARCH_RADIUS_METERS = 3000
     local EWR_MAX_ROUGHNESS_METERS = 5
 
-    local terrainOptions = {
-        maxSlope = EWR_MAX_SLOPE_DEGREES,
-        maxUnitSlope = EWR_MAX_SLOPE_DEGREES,
-        maxRoughness = EWR_MAX_ROUGHNESS_METERS,
-    }
-    return findAirDefenseLayout(
-        aerodrome,
-        EWR_MIN_DISTANCE_METERS,
-        EWR_MAX_DISTANCE_METERS,
-        EWR_SEARCH_RADIUS_METERS,
-        function(candidate)
+    return findAirDefenseLayout({
+        center = aerodrome,
+        minDist = EWR_MIN_DISTANCE_METERS,
+        maxDist = EWR_MAX_DISTANCE_METERS,
+        searchRadius = EWR_SEARCH_RADIUS_METERS,
+        buildUnits = function(candidate)
             return buildEWRLayout(template, candidate)
         end,
-        terrainOptions,
-        EWR_POSITION_ATTEMPTS
-    )
-end
-
----Place one EWR near an aerodrome and register it with IADS.
----@param aerodrome Vec2
----@param template TemplateEntry[]
----@return boolean placed False if no ground near the aerodrome was flat enough
-local function placeEWR(aerodrome, template)
-    local pos, units, radarSlope = findEWRLayout(aerodrome, template)
-    if not pos or not units then
-        return false
-    end
-    local name = Names:group(Names.Side.FRE, Names.System.AirDefense, "EWR")
-    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
-    IADS:registerEWR(pGroup)
-    recordPlacement("ewr", "placed", {
-        name = name,
-        position = Logging.position(pos),
-        radarSlopeDegrees = radarSlope and roundToTenth(radarSlope),
-    })
-    return true
+        positionAttempts = EWR_POSITION_ATTEMPTS,
+        terrainOptions = {
+            -- Samples 50 m out from the group center
+            maxSlope = EWR_MAX_SLOPE_DEGREES,
+            -- Samples around each radar
+            maxUnitSlope = EWR_MAX_SLOPE_DEGREES,
+            maxRoughness = EWR_MAX_ROUGHNESS_METERS,
+        },
+    }, function(pos, units, radarSlope)
+        if not pos or not units then
+            return onComplete(false)
+        end
+        local name = Names:group(Names.Side.FRE, Names.System.AirDefense, "EWR")
+        local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
+        IADS:registerEWR(pGroup)
+        recordPlacement("ewr", "placed", {
+            name = name,
+            position = Logging.position(pos),
+            radarSlopeDegrees = radarSlope and roundToTenth(radarSlope),
+        })
+        return onComplete(true)
+    end)
 end
 
 ---Place the EWR that every battlefield needs. Tries the target aerodromes in
----turn, one in each call, until one has flat ground. The slope limit is never
----relaxed, because a tilted EWR is useless.
+---turn until one has flat ground. The slope limit is never relaxed, because a
+---tilted EWR is useless. Returns a step for BatchScheduler:processArray.
 ---@param aerodromes Vec2[]
 ---@param template TemplateEntry[]
----@param onComplete fun()
-local function placeRequiredEWR(aerodromes, template, onComplete)
+---@return BatchStep
+local function placeRequiredEWR(aerodromes, template)
     -- Stops generation from running forever in a region with no flat ground.
-    -- Each try checks up to 315 positions.
+    -- 100 failed tries take about 75 seconds.
     local MAX_TRIES = 100
 
     local firstIndex = math.random(#aerodromes)
     ---@param try integer
-    local function tryNext(try)
-        local placed = false
-        BatchScheduler:processArray({
-            name = "requiredEWR",
-            array = { aerodromes[(firstIndex + try - 2) % #aerodromes + 1] },
-            callback = function(aerodrome)
-                placed = placeEWR(aerodrome, template)
-            end,
-            onComplete = function()
-                if placed then
-                    log.info("required EWR placed", { tries = try })
-                    onComplete()
-                elseif try < MAX_TRIES then
-                    tryNext(try + 1)
-                else
-                    log.warning("required EWR not placed", {
-                        tries = try,
-                        maxSlope = EWR_MAX_SLOPE_DEGREES,
-                        reason = "noTerrain",
-                    })
-                    recordPlacement("ewr", "noTerrain", { required = true })
-                    onComplete()
-                end
-            end,
-        })
+    ---@return BatchStep
+    local function tryAerodrome(try)
+        local aerodrome = aerodromes[(firstIndex + try - 2) % #aerodromes + 1]
+        return placeEWR(aerodrome, template, function(placed)
+            if placed then
+                log.info("required EWR placed", { tries = try })
+            elseif try < MAX_TRIES then
+                return tryAerodrome(try + 1)
+            else
+                log.warning("required EWR not placed", {
+                    tries = try,
+                    maxSlope = EWR_MAX_SLOPE_DEGREES,
+                    reason = "noTerrain",
+                })
+                recordPlacement("ewr", "noTerrain", { required = true })
+            end
+        end)
     end
-    tryNext(1)
+    return tryAerodrome(1)
 end
 
 ---Generation step 5: EWRs near the target aerodromes, registered with IADS,
@@ -2293,27 +2297,30 @@ function BattlefieldGeneration:generateEWRsBatched(onComplete)
     local template = UnitTemplates.EWRs[state.era]
     local aerodromes = state.battlefield.targetAerodromes
 
-    local count = math.max(math.random(ewrCountRange[1], ewrCountRange[2]), 1)
-    log.info("EWRs generating", { ewrs = count })
+    local ewrIndices = {}
+    for i = 1, math.max(math.random(ewrCountRange[1], ewrCountRange[2]), 1) do
+        ewrIndices[#ewrIndices + 1] = i
+    end
+    log.info("EWRs generating", { ewrs = #ewrIndices })
 
-    placeRequiredEWR(aerodromes, template, function()
-        local optionalEWRs = {}
-        for i = 2, count do
-            optionalEWRs[#optionalEWRs + 1] = i
-        end
-        BatchScheduler:processArray({
-            name = "ewrs",
-            array = optionalEWRs,
-            callback = function()
-                if not placeEWR(aerodromes[math.random(#aerodromes)], template) then
+    BatchScheduler:processArray({
+        name = "ewrs",
+        array = ewrIndices,
+        callback = function(i)
+            local isRequired = i == 1
+            if isRequired then
+                return placeRequiredEWR(aerodromes, template)
+            end
+            return placeEWR(aerodromes[math.random(#aerodromes)], template, function(placed)
+                if not placed then
                     recordPlacement("ewr", "noTerrain")
                 end
-            end,
-            onComplete = function()
-                onComplete()
-            end,
-        })
-    end)
+            end)
+        end,
+        onComplete = function()
+            onComplete()
+        end,
+    })
 end
 
 ---Generation step 6: SHORAD near each target aerodrome, in batches.
@@ -2330,7 +2337,7 @@ function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
         array = aerodromes,
         context = { template = shoradTemplate },
         callback = function(aerodrome, _, ctx)
-            BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, ctx.template)
+            return BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, ctx.template)
         end,
         onComplete = function()
             onComplete()
@@ -2339,13 +2346,17 @@ function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
 end
 
 ---Place a SHORAD group close to the aerodrome, facing the threat axis, to
----defend against low-level attacks.
+---defend against low-level attacks. Returns a step for
+---BatchScheduler:processArray, which searches for a position over several
+---scheduled calls and then places the group.
 ---@param aerodrome { name: string, x: number, y: number }
 ---@param template TemplateEntry[]
+---@return BatchStep
 function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
     -- Close to the airbase (min/max meters) against low-level attacks
     local AIRBASE_SHORAD_DISTANCE_METERS = { 1000, 3000 }
     local AIRBASE_SHORAD_SEARCH_RADIUS_METERS = 500
+    local AIRBASE_SHORAD_POSITION_ATTEMPTS = 5
     local AIRBASE_SHORAD_MAX_SLOPE_DEGREES = 12
     local AIRBASE_SHORAD_SPACING_METERS = 40
 
@@ -2362,30 +2373,34 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
         })
     end
 
-    local pos, units = findAirDefenseLayout(
-        aerodrome,
-        AIRBASE_SHORAD_DISTANCE_METERS[1],
-        AIRBASE_SHORAD_DISTANCE_METERS[2],
-        AIRBASE_SHORAD_SEARCH_RADIUS_METERS,
-        buildUnits,
-        { maxSlope = AIRBASE_SHORAD_MAX_SLOPE_DEGREES, maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES }
-    )
+    return findAirDefenseLayout({
+        center = aerodrome,
+        minDist = AIRBASE_SHORAD_DISTANCE_METERS[1],
+        maxDist = AIRBASE_SHORAD_DISTANCE_METERS[2],
+        searchRadius = AIRBASE_SHORAD_SEARCH_RADIUS_METERS,
+        buildUnits = buildUnits,
+        positionAttempts = AIRBASE_SHORAD_POSITION_ATTEMPTS,
+        terrainOptions = {
+            maxSlope = AIRBASE_SHORAD_MAX_SLOPE_DEGREES,
+            maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
+        },
+    }, function(pos, units)
+        local groupName = Names:group(Names.Side.FRE, Names.System.AirbaseDefense, "SHORAD")
 
-    local groupName = Names:group(Names.Side.FRE, Names.System.AirbaseDefense, "SHORAD")
+        if not pos or not units then
+            recordPlacement("airbaseSHORAD", "noTerrain", { name = groupName, aerodrome = aerodrome.name })
+            return
+        end
 
-    if not pos or not units then
-        recordPlacement("airbaseSHORAD", "noTerrain", { name = groupName, aerodrome = aerodrome.name })
-        return
-    end
-
-    -- Register as permanent group (always spawned - needs to be active for airbase defense)
-    Virtualization:registerPermanentGroup(redGroundGroup(groupName, pos, units))
-    recordPlacement("airbaseSHORAD", "placed", {
-        name = groupName,
-        aerodrome = aerodrome.name,
-        position = Logging.position(pos),
-        units = #units,
-    })
+        -- Register as permanent group (always spawned - needs to be active for airbase defense)
+        Virtualization:registerPermanentGroup(redGroundGroup(groupName, pos, units))
+        recordPlacement("airbaseSHORAD", "placed", {
+            name = groupName,
+            aerodrome = aerodrome.name,
+            position = Logging.position(pos),
+            units = #units,
+        })
+    end)
 end
 
 ---@param vGroup VirtualGroup An ISAF platoon with fireTargets

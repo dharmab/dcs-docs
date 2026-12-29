@@ -288,7 +288,7 @@ ED hasn't documented these messages. They appear during freezes from many causes
 
 Spread large jobs across frames with a batch scheduler. Operation Infinity's [`BatchScheduler.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BatchScheduler.lua) is a reference implementation. It has two functions for this:
 
-- `BatchScheduler:processArray` calls a callback for each item in an array. It processes a few items, waits, and then processes the next few, until every item is processed. The `itemsPerCall` parameter sets how many items it processes before each wait. The default is 1.
+- `BatchScheduler:processArray` calls a callback for each item in an array. It processes a few items, waits, and then processes the next few, until every item is processed. The `itemsPerCall` parameter sets how many items it processes before each wait. The default is 1. If one item is too much work for one frame, the callback can do part of it and return a function that does the next part. The scheduler calls that function after the next wait, before it starts the next item.
 - `BatchScheduler:runSequence` runs asynchronous steps in order. Each step receives a `done(err)` function and calls it when the step finishes. The scheduler then waits before it starts the next step.
 
 Both functions wait 0.05 seconds by default. Set `BatchScheduler.config.callInterval` to change the wait. It must be longer than a simulation frame, which lasts about 0.017 seconds at 60 frames per second (FPS), 0.006 seconds at 180 FPS, and 0.042 seconds at 24 FPS. Otherwise, the game may run several batches in the same frame, because it runs every scheduled function whose time has passed.

@@ -852,7 +852,18 @@ local function placeSiteOnSlopes(unitSlope)
         end
         return pos, units
     end
-    h.ok(BattlefieldGeneration:generateSAMSite("SA3", UnitTemplates.SAMSites.SA3), "site not placed")
+    local sitePos
+    BatchScheduler:processArray({
+        name = "test",
+        array = { "SA3" },
+        callback = function(samType)
+            return BattlefieldGeneration:generateSAMSite(samType, UnitTemplates.SAMSites[samType], nil, function(pos)
+                sitePos = pos
+            end)
+        end,
+    })
+    env.advance(10)
+    h.ok(sitePos, "site not placed")
     local groups = Virtualization.state.permanentGroups
     return considered, radarSlope(groups[#groups].units)
 end
@@ -871,6 +882,35 @@ h.test("a SAM site uses the first layout whose radars are on flat ground", funct
         return 1
     end)
     h.eq(#considered, 1)
+end)
+
+h.test("air defense searches try one position in each call", function()
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    -- No unit position is flat enough, so every search uses all of its tries
+    local calculateMaxSlope = Terrain.calculateMaxSlope
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.calculateMaxSlope = function(self, center, sampleRadius)
+        return sampleRadius and 12 or calculateMaxSlope(self, center)
+    end
+    local searches, lastTime = 0, nil
+    local findValidLayout = Terrain.findValidLayout
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.findValidLayout = function(self, center, radius, buildUnits, options, maxAttempts)
+        -- SAM sites, EWRs, and SHORAD set maxUnitSlope. Artillery does too, but
+        -- is generated in one call for each battery.
+        local isAirDefense = options and (options.maxUnitSlope == 10 or options.maxUnitSlope == 1)
+        if isAirDefense then
+            searches = searches + 1
+            h.ok(timer.getTime() ~= lastTime, "two positions tried in one call")
+            lastTime = timer.getTime()
+        end
+        return findValidLayout(self, center, radius, buildUnits, options, maxAttempts)
+    end
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    h.ok(searches > 100, "only " .. searches .. " positions tried")
+    h.ok(not env.logHasEvent("batch item failed"), "a batch item failed")
+    h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete")
 end)
 
 h.test("the ground slope under every generated group is logged", function()

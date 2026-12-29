@@ -297,6 +297,62 @@ h.test("processArray waits longer than a frame between calls", function()
     h.ok(times[3] - times[2] > SLOW_FRAME_SECONDS, "third call due in the same frame")
 end)
 
+h.test("processArray runs a returned function in the next call, before the next item", function()
+    local env = h.load()
+    local seen, times = {}, {}
+    local function record(entry)
+        seen[#seen + 1] = entry
+        times[#times + 1] = timer.getTime()
+    end
+    local completed = 0
+    BatchScheduler:processArray({
+        name = "test",
+        array = { "a", "b" },
+        callback = function(item)
+            record(item .. "1")
+            return function()
+                record(item .. "2")
+                return function()
+                    record(item .. "3")
+                end
+            end
+        end,
+        onComplete = function()
+            completed = completed + 1
+        end,
+    })
+    env.advance(10)
+    h.eq(table.concat(seen, ","), "a1,a2,a3,b1,b2,b3")
+    h.eq(completed, 1)
+    for i = 2, #times do
+        h.ok(times[i] > times[i - 1], "two parts ran in one call")
+    end
+end)
+
+h.test("processArray skips to the next item when a returned function fails", function()
+    local env = h.load()
+    local seen, completed = {}, 0
+    BatchScheduler:processArray({
+        name = "test",
+        array = { "a", "b" },
+        callback = function(item)
+            return function()
+                if item == "a" then
+                    error("boom")
+                end
+                seen[#seen + 1] = item
+            end
+        end,
+        onComplete = function()
+            completed = completed + 1
+        end,
+    })
+    env.advance(10)
+    h.eq(table.concat(seen, ","), "b")
+    h.eq(completed, 1)
+    h.ok(env.logHasEvent("batch item failed", "boom"), "error not logged")
+end)
+
 h.test("processArray completes immediately for an empty array", function()
     h.load()
     local completed = false
