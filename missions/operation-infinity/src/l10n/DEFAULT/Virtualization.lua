@@ -10,11 +10,10 @@
 -- A respawned group keeps its group and unit names.
 
 -- Guard against multiple script loads
-if _G.VirtualizationLoaded then
+if _G.Virtualization then
     Logging:create("Virtualization").info("script already loaded")
     return
 end
-_G.VirtualizationLoaded = true
 
 ---Spawns and despawns ground units based on player proximity to reduce unit count.
 Virtualization = {}

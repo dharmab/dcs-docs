@@ -6,11 +6,10 @@
 -- roads.
 
 -- Guard against multiple script loads
-if _G.TerrainLoaded then
+if _G.Terrain then
     Logging:create("Terrain").info("script already loaded")
     return
 end
-_G.TerrainLoaded = true
 
 ---Terrain validation utilities for ground unit placement.
 Terrain = {}

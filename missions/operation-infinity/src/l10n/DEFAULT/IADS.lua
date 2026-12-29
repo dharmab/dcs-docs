@@ -20,11 +20,10 @@
 -- control: SAM sites hold fire and leave their radars on.
 
 -- Guard against multiple script loads
-if _G.IADSLoaded then
+if _G.IADS then
     Logging:create("IADS").info("script already loaded")
     return
 end
-_G.IADSLoaded = true
 
 ---Turns SAM site radars on and off with `Group:enableEmission`. Only site
 ---types with role "SAM" in `IADS.siteTypes` are registered.

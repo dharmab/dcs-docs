@@ -13,11 +13,10 @@
 -- so a new player hears the next one.
 
 -- Guard against multiple script loads
-if _G.ATISLoaded then
+if _G.ATIS then
     Logging:create("ATIS").info("script already loaded")
     return
 end
-_G.ATISLoaded = true
 
 ---Broadcasts the ATIS recording from the home airfield.
 ATIS = {}

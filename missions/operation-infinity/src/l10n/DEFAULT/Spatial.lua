@@ -6,11 +6,10 @@
 -- bearing and range.
 
 -- Guard against multiple script loads
-if _G.SpatialLoaded then
+if _G.Spatial then
     Logging:create("Spatial").info("script already loaded")
     return
 end
-_G.SpatialLoaded = true
 
 ---2D geometry functions for distance calculations and random positioning.
 ---Map coordinates: x is north, y is east, angles are radians clockwise from

@@ -12,11 +12,10 @@
 -- MGRS, support aircraft frequencies and TACAN channels, and tanker tracks.
 
 -- Guard against multiple script loads (belt-and-suspenders with trigger flag)
-if _G.OperationInfinityLoaded then
+if _G.OperationInfinity then
     Logging:create("OperationInfinity").info("script already loaded")
     return
 end
-_G.OperationInfinityLoaded = true
 
 ---Main mission script: F10 menu, battlefield orchestration, and coordinate display.
 OperationInfinity = {}

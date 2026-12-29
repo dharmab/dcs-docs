@@ -7,11 +7,10 @@
 -- frame times stable.
 
 -- Guard against multiple script loads
-if _G.BatchSchedulerLoaded then
+if _G.BatchScheduler then
     Logging:create("BatchScheduler").info("script already loaded")
     return
 end
-_G.BatchSchedulerLoaded = true
 
 ---Splits long work into short calls so that it does not freeze the game.
 ---

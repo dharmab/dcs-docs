@@ -9,11 +9,10 @@
 -- script gives them more of every weapon than players can use.
 
 -- Guard against multiple script loads
-if _G.WarehousesLoaded then
+if _G.Warehouses then
     Logging:create("Warehouses").info("script already loaded")
     return
 end
-_G.WarehousesLoaded = true
 
 ---Weapon stock of the player bases.
 Warehouses = {}

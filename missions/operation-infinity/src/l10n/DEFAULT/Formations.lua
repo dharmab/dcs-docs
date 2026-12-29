@@ -5,11 +5,10 @@
 -- so groups of the same type differ in composition.
 
 -- Guard against multiple script loads
-if _G.FormationsLoaded then
+if _G.Formations then
     Logging:create("Formations").info("script already loaded")
     return
 end
-_G.FormationsLoaded = true
 
 ---Formation generators and unit positioning logic.
 Formations = {}

@@ -14,11 +14,10 @@
 -- script does nothing.
 
 -- Guard against multiple script loads
-if _G.CarrierOpsLoaded then
+if _G.CarrierOps then
     Logging:create("CarrierOps").info("script already loaded")
     return
 end
-_G.CarrierOpsLoaded = true
 
 ---Keeps the CVN-74 carrier strike group steaming into the wind, holds the
 ---escorts on station, and flies a plane guard helicopter on the carrier's

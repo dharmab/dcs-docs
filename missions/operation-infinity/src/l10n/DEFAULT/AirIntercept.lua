@@ -47,11 +47,10 @@
 -- place.
 
 -- Guard against multiple script loads
-if _G.AirInterceptLoaded then
+if _G.AirIntercept then
     Logging:create("AirIntercept").info("script already loaded")
     return
 end
-_G.AirInterceptLoaded = true
 
 ---Spawns enemy interceptors from Erusean airfields to attack airborne players.
 ---Call `AirIntercept:init` to start the script, then `AirIntercept:enable` to

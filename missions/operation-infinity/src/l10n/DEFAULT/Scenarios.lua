@@ -8,11 +8,10 @@
 -- airbase in the blue coalition.
 
 -- Guard against multiple script loads
-if _G.ScenariosLoaded then
+if _G.Scenarios then
     Logging:create("Scenarios").info("script already loaded")
     return
 end
-_G.ScenariosLoaded = true
 
 ---A target region offered in the F10 menu.
 ---@class AerodromeRegion

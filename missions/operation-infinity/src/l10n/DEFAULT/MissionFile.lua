@@ -4,11 +4,10 @@
 -- placed in the Mission Editor, for display in F10 Mission Info.
 
 -- Guard against multiple script loads
-if _G.MissionFileLoaded then
+if _G.MissionFile then
     Logging:create("MissionFile").info("script already loaded")
     return
 end
-_G.MissionFileLoaded = true
 
 ---Lookups of groups as placed in the mission file (`env.mission`).
 ---generate_comms.py writes the comm plan into the mission file, so scripts
