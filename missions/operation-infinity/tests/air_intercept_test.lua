@@ -1486,6 +1486,64 @@ h.test("a lone player draws no wave before entering the zone", function()
     h.ok(env.logHasEvent("raid skipped", "drewNoInterceptors"), "skip not logged")
 end)
 
+h.test("a lone player draws no wave after an earlier raid launched", function()
+    local env = setupRaid()
+    AirIntercept.config.raidResponseSizes = { { 0 }, { 2 }, { 3 } }
+    local p1 = addPlayerWestOfMozdok(env, "Viper1", 130, 490)
+    local p2 = addPlayerWestOfMozdok(env, "Viper2", 132, 490)
+    local p3 = addPlayerWestOfMozdok(env, "Viper3", 134, 490)
+    env.advance(AirIntercept.config.checkInterval)
+
+    local first = interceptorGroups(env)[1]
+    assert(first, "raid wave did not launch")
+    for _, u in ipairs(first.units) do
+        env.fireEvent({ id = world.event.S_EVENT_LAND, initiator = u.object })
+    end
+    env.removePlayer(p2)
+    env.removePlayer(p3)
+    p1.vz = 490 * Measure.knot
+
+    env.advance(select(2, AirIntercept:spawnCooldownRange()) + AirIntercept.config.globalSpawnCooldown)
+    h.eq(#interceptorGroups(env), 1, "lone player inherited earlier raid draw")
+end)
+
+h.test("a raid that shrinks before launching redraws for its new size", function()
+    local env = setupRaid()
+    AirIntercept.config.raidResponseSizes = { { 0 }, { 1 }, { 3 } }
+    addPlayerWestOfMozdok(env, "Viper1", 130, 490)
+    addPlayerWestOfMozdok(env, "Viper2", 132, 490)
+    local p3 = addPlayerWestOfMozdok(env, "Viper3", 134, 490)
+    startCooldown("Mozdok")
+
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "wave launched during cooldown")
+    h.eq(AirIntercept.state.raidDraw.responseSize, 3, "initial draw")
+
+    -- Shrink to two players: redraws for two instead of keeping the three-ship draw
+    env.removePlayer(p3)
+    AirIntercept.state.airfieldState.Mozdok.nextCooldownDuration = 0
+    env.advance(AirIntercept.config.checkInterval)
+    local groups = interceptorGroups(env)
+    h.eq(#groups, 1, "wave after shrinking to two")
+    h.eq(#groups[1].units, 1, "flight size after shrinking to two")
+
+    -- Shrink from three to one before launching: draws no wave
+    local env2 = setupRaid()
+    AirIntercept.config.raidResponseSizes = { { 0 }, { 1 }, { 3 } }
+    addPlayerWestOfMozdok(env2, "Viper1", 130, 490)
+    local q2 = addPlayerWestOfMozdok(env2, "Viper2", 132, 490)
+    local q3 = addPlayerWestOfMozdok(env2, "Viper3", 134, 490)
+    startCooldown("Mozdok")
+
+    env2.advance(AirIntercept.config.checkInterval)
+    env2.removePlayer(q2)
+    env2.removePlayer(q3)
+    AirIntercept.state.airfieldState.Mozdok.nextCooldownDuration = 0
+    env2.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env2), 0, "lone player drew a wave after raid shrank")
+    h.eq(AirIntercept:raidResponseSize(0), 0, "zero players")
+end)
+
 h.test("the raid range ends short of the support aircraft tracks", function()
     h.load()
     for regionKey, region in pairs(OperationInfinity.config.aerodromeRegions) do

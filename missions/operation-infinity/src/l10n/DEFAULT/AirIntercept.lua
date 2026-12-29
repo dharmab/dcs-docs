@@ -501,7 +501,9 @@ function AirIntercept:launchAgainstRaid()
         target = lead.unit:getName(),
         leadDistanceNm = Measure.toNauticalMiles(Spatial:getDistance2D(lead, front.position)),
     })
-    self:launchWave(front, raid, responseSize, lead.unit)
+    if self:launchWave(front, raid, responseSize, lead.unit) > 0 then
+        self.state.raidDraw = nil
+    end
 end
 
 ---Find the airborne blue players outside every exclusion.
@@ -677,16 +679,25 @@ function AirIntercept:calculateResponseSize(intruderCount)
 end
 
 ---Get the number of interceptors in a wave against a raid, drawn at random
----from `config.raidResponseSizes`. The draw is kept for
----`config.raidDrawDuration`, or until more players join the raid.
+---from `config.raidResponseSizes`. A zero draw is kept for
+---`config.raidDrawDuration` unless more players join the raid; a positive
+---draw is kept for the same raid size until a wave launches or the draw
+---expires.
 ---@param raidSize integer Players in the raid
 ---@return integer flightSize 0 if the raid draws no wave
 function AirIntercept:raidResponseSize(raidSize)
+    if raidSize <= 0 then
+        return 0
+    end
+
     local now = timer.getTime()
     local draw = self.state.raidDraw
-    local canReuseDraw = draw and now < draw.expires and raidSize <= draw.raidSize
-    if draw and canReuseDraw then
-        return draw.responseSize
+    if draw and now < draw.expires then
+        local reuseZeroDraw = draw.responseSize == 0 and raidSize <= draw.raidSize
+        local reusePositiveDraw = draw.responseSize > 0 and raidSize == draw.raidSize
+        if reuseZeroDraw or reusePositiveDraw then
+            return draw.responseSize
+        end
     end
 
     local sizesByRaidSize = self.config.raidResponseSizes
