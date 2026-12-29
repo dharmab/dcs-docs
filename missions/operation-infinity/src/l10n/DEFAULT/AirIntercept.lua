@@ -1051,7 +1051,7 @@ function AirIntercept:drawRearCount(flightSize)
     if roundUp then
         rearCount = rearCount + 1
     end
-    return rearCount, true
+    return rearCount, rearCount > 0 and rearCount < flightSize
 end
 
 ---Plan a wave that launches whole from the front airfield, or nothing if it

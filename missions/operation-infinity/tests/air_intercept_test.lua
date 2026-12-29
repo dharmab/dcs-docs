@@ -1076,6 +1076,28 @@ h.test("a split wave with a rear share of 0 or 1 has one part", function()
     launch = onlyPart(AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2))
     h.eq(launch.airfield.name, "Tbilisi-Lochini")
     h.eq(launch.role, "longRange")
+    h.ok(not env.logHasEvent("launch planned", '"splitWave":true'), "unsplit wave logged as split")
+end)
+
+h.test("a split draw that rounds to one airfield logs splitWave false", function()
+    local env = setup({ era = "PostColdWar" })
+    AirIntercept.config.rearLaunchChance = 0.75
+    AirIntercept.config.waveSplitChance = 1
+    local intruders = intrudersOver(env, "Kutaisi")
+    local singleCount, splitCount = 0, 0
+    for _ = 1, 30 do
+        local parts = AirIntercept:planLaunch(airfield("Kutaisi"), intruders, 2)
+        if #parts == 1 then
+            singleCount = singleCount + 1
+        else
+            splitCount = splitCount + 1
+        end
+    end
+    h.ok(singleCount > 0, "never rounded to a single-airfield wave")
+    h.ok(splitCount > 0, "never produced a two-airfield wave")
+    h.eq(#env.logEvents("launch planned", '"splitWave":false'), singleCount,
+        "single-airfield waves logged splitWave false")
+    h.eq(#env.logEvents("launch planned", '"splitWave":true'), splitCount, "two-airfield waves logged splitWave true")
 end)
 
 -- Three intruders draw a response of two, split one and one
