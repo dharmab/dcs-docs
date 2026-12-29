@@ -160,7 +160,7 @@ To remove weapons that are newer than the era from the home airfield and the car
 | 1980s         | Active radar missiles except the AIM-54, imaging infrared air-to-air missiles, satellite-guided bombs, glide weapons, guided and sensor-fuzed cluster bombs, laser-guided rockets, and modern Chinese air-to-surface missiles       |
 | Post Cold War | None                                                                                                                                                                                                                                |
 
-Older weapons stay available in later eras. In the 1980s, the JF-17 keeps the PL-5EII as a stand-in for older infrared missiles. The restriction does not cover aircraft, targeting pods, or other equipment. An aircraft that is already armed when the settings lock keeps its weapons until it rearms.
+Older weapons stay available in later eras. In the 1980s, the JF-17 keeps the PL-5EII as a stand-in for older infrared missiles. The restriction does not cover aircraft, targeting pods, or other equipment.
 
 ## Target Selection
 
