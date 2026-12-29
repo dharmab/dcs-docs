@@ -12,6 +12,7 @@ from ..schema import (
     check_fields,
     check_table,
     check_type,
+    iter_tables,
     short_repr,
 )
 from ..walk import AIRCRAFT_CATEGORIES, index_map, iter_groups, iter_items
@@ -134,11 +135,7 @@ TASK_ENTRY_SPEC: dict[LuaKey, Spec] = {
 
 def _check_task_entries(path: str, tasks: object, diag: DiagnosticCollector) -> None:
     """Check an array of task entries, as in ComboTask params.tasks."""
-    for position, entry in index_map(tasks).items():
-        epath = f"{path}[{position}]"
-        if not check_table(epath, entry, diag):
-            continue
-        entry = index_map(entry)
+    for position, epath, entry in iter_tables(path, index_map(tasks), diag):
         check_fields(epath, entry, TASK_ENTRY_SPEC, diag, required=("id",))
         number = entry.get("number")
         number_is_wrong = number is not None and number != position

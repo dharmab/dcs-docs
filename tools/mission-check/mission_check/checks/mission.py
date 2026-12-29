@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from ..diagnostics import DiagnosticCollector
 from ..lua import LuaKey, LuaValue, is_number
-from ..schema import Lenient, OneOf, Spec, Table, check_fields, check_table, check_type
-from ..walk import UNIT_CATEGORIES, index_map, iter_items
+from ..schema import (
+    Lenient,
+    OneOf,
+    Spec,
+    Table,
+    check_fields,
+    check_table,
+    check_type,
+    iter_tables,
+)
+from ..walk import UNIT_CATEGORIES, iter_items
 
 MISSION_REQUIRED_KEYS = {
     "coalition",
@@ -111,11 +120,8 @@ def _check_coalition_side(
 ) -> None:
     check_fields(f"mission.coalition.{side}", data, COALITION_SIDE_SPEC, diag)
 
-    for ci, country in iter_items(data.get("country") or {}):
-        cpath = f"coalition.{side}.country[{ci}]"
-        if not check_table(cpath, country, diag):
-            continue
-        country = index_map(country)
+    countries = data.get("country")
+    for _, cpath, country in iter_tables(f"coalition.{side}.country", countries, diag):
         check_fields(
             cpath, country, {"id": "integer", "name": "string"}, diag, required=("id",)
         )

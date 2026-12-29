@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Generator, Mapping
 from dataclasses import dataclass
 
 from .diagnostics import DiagnosticCollector
@@ -39,6 +39,12 @@ def suggest_field(unknown: str, known: set[str]) -> str | None:
     if best is not None and best_dist <= threshold:
         return best
     return None
+
+
+def did_you_mean(unknown: str, known: set[str]) -> str:
+    """Return a " (did you mean ...?)" message suffix, or "" if no name is close."""
+    suggestion = suggest_field(unknown, known)
+    return f" (did you mean '{suggestion}'?)" if suggestion else ""
 
 
 _TYPE_TESTS = {
@@ -170,6 +176,34 @@ def check_table(path: str, value: object, diag: DiagnosticCollector) -> bool:
         return True
     diag.fail(path, f"must be a table, got {short_repr(value)}")
     return False
+
+
+def iter_tables(
+    path: str, tables: object, diag: DiagnosticCollector
+) -> Generator[tuple[LuaKey, str, dict[LuaKey, LuaValue]]]:
+    """Yield (key, path, table) for each entry of a table of tables.
+
+    Each yielded table is keyed by its Lua keys. Fails for each entry that is not
+    a table, and skips it.
+    """
+    for key, value in iter_items(tables):
+        entry_path = f"{path}[{key}]"
+        if check_table(entry_path, value, diag):
+            yield key, entry_path, index_map(value)
+
+
+def check_unique[K: LuaKey](
+    path: str, label: str, value: K, seen: dict[K, str], diag: DiagnosticCollector
+) -> None:
+    """Fail if value is already in seen, which maps each value to its first path.
+
+    Otherwise, add it.
+    """
+    if value in seen:
+        shown = f"'{value}'" if isinstance(value, str) else value
+        diag.fail(path, f"duplicate {label} {shown} (first seen at {seen[value]})")
+    else:
+        seen[value] = path
 
 
 def check_one_of(
