@@ -51,31 +51,19 @@ if _G.AirInterceptLoaded then
 end
 _G.AirInterceptLoaded = true
 
----Dynamic spawning of enemy interceptors from Erusean airfields. Call
----`AirIntercept:init` once, then `AirIntercept:enable` when the battlefield
----is ready.
+---Spawns enemy interceptors from Erusean airfields to attack airborne players.
+---Call `AirIntercept:init` to start the script, then `AirIntercept:enable` to
+---set the airfields that launch interceptors and the zone they defend.
 ---
----The functions are in the order in which a wave uses them:
+---The number of interceptors that can be active at once is limited. Each active
+---interceptor occupies one slot, starting when it spawns. The slot is freed when
+---the interceptor lands or is removed because it is stuck on the ground. When
+---an interceptor is destroyed, its slot is freed after a delay, so that a
+---replacement does not launch immediately.
 ---
----1. `checkAirfields` runs every `config.checkInterval`. It requests a wave
----   for each airfield that has intruders assigned to it. If the zone is
----   empty, `launchAgainstRaid` looks for inbound players instead.
----2. `launchWave` stops the wave if the global cooldown is running or the
----   active cap is reached, and reduces the wave to fit under the cap.
----3. `planLaunch` chooses the airfields and fighter roles. `launchBlock` stops
----   an airfield that is cooling down or that an intruder would be near at
----   takeoff.
----4. `spawnInterceptors` spawns a group for each part of the wave and starts
----   the cooldown of its airfield.
----5. `checkDeparture` watches each group until it takes off, and removes
----   aircraft that are stuck. If a whole group is stuck, its airfield closes.
----6. `releaseSlot` runs once for each interceptor that is gone.
----
----An interceptor uses a slot under the active cap from the time it spawns. If
----it lands or gets stuck, its slot is freed at once (`releaseUnitNow`). If it
----is destroyed, its slot is freed after a delay (`handleUnitKilled`).
----
----Every blocked launch is logged as `launch blocked` with a `reason`.
+---To follow the code, start at `AirIntercept:checkAirfields`, which runs on a
+---timer and decides when to request a wave. The functions after it are in the
+---order that a wave uses them.
 AirIntercept = {}
 
 ---An Erusean airfield that launches interceptors.
@@ -121,7 +109,7 @@ AirIntercept = {}
 ---@field cooldownScale number `AirIntercept:cooldownScale()` that nextCooldownDuration includes
 ---@field closedUntil number Mission time; the airfield does not launch before it
 
----A destroyed interceptor that still counts toward the cap.
+---A destroyed interceptor that still occupies a slot.
 ---@class InterceptSlotDelay
 ---@field groupName string
 ---@field startTime number
@@ -137,7 +125,7 @@ AirIntercept = {}
 ---An interceptor group with units that have not died, landed, or been removed.
 ---@class InterceptGroup
 ---@field airfieldName string
----@field activeCount integer Units that count toward the cap
+---@field activeCount integer Units that occupy a slot
 
 ---Where an interceptor on the ground last made progress.
 ---@class InterceptGroundWatch
@@ -181,11 +169,11 @@ AirIntercept.config = {
 
     -- Most interceptors active at once, before the bonus for more players
     baseMaxActive = 4,
-    -- Most interceptors active at once with the bonus, however many players
+    -- The bonus for more players does not raise the limit above this number
     maxActiveCap = 8,
-    -- Replaces a higher limit while only one player is airborne in the intercept
-    -- zone. A player on a solo strike reported about 6 interceptors
-    -- (2026-12-24).
+    -- While only one player is airborne in the intercept zone, at most this many
+    -- interceptors are active. A player on a solo strike reported about 6
+    -- interceptors (2026-12-24).
     loneIntruderMaxActive = 3,
 
     spawnCooldownMin = 5 * Measure.minute, -- Minimum seconds between spawns
@@ -198,8 +186,9 @@ AirIntercept.config = {
     -- unscaled cooldown too hard; 4 or more players found it balanced.
     smallGroupWeightedCount = 5,
     smallGroupCooldownScale = 1.25,
-    -- Replaces smallGroupCooldownScale while only one player is airborne in the
-    -- intercept zone
+    -- While only one player is airborne in the intercept zone, spawnCooldownMin
+    -- and spawnCooldownMax are multiplied by this number instead of
+    -- smallGroupCooldownScale
     loneIntruderCooldownScale = 2,
 
     -- Intruders this close to the front airfield can launch on its fighters
@@ -845,8 +834,8 @@ function AirIntercept:shortenTimers(intruderCount)
 end
 
 ---Launch a wave against a front airfield's intruders unless the global
----cooldown or the active cap blocks it. The wave is reduced to fit under
----the cap, then split by `AirIntercept:planLaunch`.
+---cooldown is running or every slot is occupied. The wave is reduced to the
+---number of free slots, then split by `AirIntercept:planLaunch`.
 ---@param front InterceptAirfield
 ---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param flightSize integer
@@ -1002,8 +991,8 @@ function AirIntercept:planLaunch(front, intruders, flightSize)
     return parts
 end
 
----Draw at random how many aircraft of a wave launch from a rear airfield: all,
----none, or, if the wave splits, a share of them.
+---Choose at random how many aircraft of a wave launch from a rear airfield. If
+---the wave splits, some of them do. Otherwise, either all or none of them do.
 ---@param flightSize integer Aircraft in the whole wave
 ---@return integer rearCount
 ---@return boolean splitWave
@@ -1621,10 +1610,10 @@ function AirIntercept.eventHandler:onEvent(event)
     end
 end
 
----Remove a destroyed interceptor from the active count after a random
----delay in `AirIntercept:spawnCooldownRange()`, so a kill does not free a slot
----for a replacement at once. Landed and stuck interceptors free their slots at
----once (`AirIntercept:releaseUnitNow`).
+---Free the slot of a destroyed interceptor after a random delay in
+---`AirIntercept:spawnCooldownRange()`, so that a replacement does not launch
+---immediately. `AirIntercept:releaseUnitNow` frees the slots of landed and
+---stuck interceptors without a delay.
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:handleUnitKilled(unitName)
     local groupName = self:markUnitGone(unitName)
@@ -1648,9 +1637,9 @@ function AirIntercept:handleUnitKilled(unitName)
     self:scheduleSlotRelease(unitName, slotDelay)
 end
 
----Free a landed interceptor's slot now and remove the parked aircraft later.
----Otherwise, interceptors that RTB and land would count toward the active cap
----forever.
+---Free the slot of an interceptor that landed, and remove the parked aircraft
+---later. If the slot were not freed, interceptors that return to base would
+---occupy their slots for the rest of the mission.
 ---@param unit Unit?
 function AirIntercept:handleUnitLanded(unit)
     local LANDED_DESPAWN_DELAY_SECONDS = 60
@@ -1672,7 +1661,7 @@ function AirIntercept:handleUnitLanded(unit)
     end, nil, timer.getTime() + LANDED_DESPAWN_DELAY_SECONDS)
 end
 
----Remove an interceptor from the active count now, once per unit. Used for
+---Free an interceptor's slot now, once per unit. Used for
 ---interceptors that landed or were removed.
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:releaseUnitNow(unitName)
