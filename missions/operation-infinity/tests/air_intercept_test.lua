@@ -1520,3 +1520,66 @@ h.test("every era has fighters in both roles", function()
         h.ok(#UnitTemplates:getFighterTypes(era, "longRange") > 0, era .. " has no long-range interceptors")
     end
 end)
+
+h.test("airfield check loop continues after an error", function()
+    local env = setup()
+    local mozdok = airfield("Mozdok")
+    local player = env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
+
+    local getPoint = player.object.getPoint
+    local failedOnce = false
+    player.object.getPoint = function(self)
+        if not failedOnce then
+            failedOnce = true
+            error("simulated player lookup failure")
+        end
+        return getPoint(self)
+    end
+
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 0, "wave spawned on failed check")
+    h.ok(env.logHasEvent("loop failed", "checkAirfields"), "loop failure not logged")
+
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 1, "loop stopped after error")
+end)
+
+h.test("departure check loop continues after an error", function()
+    local env = setup()
+    local g = mozdokWave(env, 1)
+    stopLaunching()
+
+    local getUnit = Unit.getByName
+    local targetUnitName = g.units[1].name
+    local failedOnce = false
+    Unit.getByName = function(name)
+        if name == targetUnitName and not failedOnce then
+            failedOnce = true
+            error("simulated unit lookup failure")
+        end
+        return getUnit(name)
+    end
+
+    env.advance(AirIntercept.config.departureCheckInterval)
+    h.ok(env.logHasEvent("loop failed", g.name), "departure loop failure not logged with group")
+    h.ok(g.object:isExist(), "group removed on failed check")
+
+    env.advance(AirIntercept.config.departureParkingTimeout)
+    h.ok(not g.object:isExist(), "departure loop stopped after error")
+    h.ok(AirIntercept.state.airfieldState.Mozdok.closedUntil > timer.getTime(), "Mozdok not closed")
+end)
+
+h.test("event handler logs an error instead of raising it", function()
+    local env = setup()
+    local g = mozdokWave(env, 1)
+
+    local schedule = timer.scheduleFunction
+    ---@diagnostic disable-next-line: duplicate-set-field
+    timer.scheduleFunction = function()
+        error("simulated handler failure")
+    end
+
+    env.fireEvent({ id = world.event.S_EVENT_DEAD, initiator = g.units[1].object })
+    timer.scheduleFunction = schedule
+    h.ok(env.logHasEvent("event handler failed", "simulated handler failure"), "handler failure not logged")
+end)

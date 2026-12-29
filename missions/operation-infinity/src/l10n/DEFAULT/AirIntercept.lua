@@ -352,10 +352,15 @@ function AirIntercept:init()
     -- Register event handler
     world.addEventHandler(self.eventHandler)
 
-    -- Schedule main check loop
-    timer.scheduleFunction(function()
-        return AirIntercept:checkAirfields()
-    end, nil, timer.getTime() + FIRST_CHECK_DELAY_SECONDS)
+    BatchScheduler:repeatEvery({
+        name = "checkAirfields",
+        log = log,
+        interval = self.config.checkInterval,
+        firstDelay = FIRST_CHECK_DELAY_SECONDS,
+        fn = function()
+            AirIntercept:checkAirfields()
+        end,
+    })
 
     self.state.initialized = true
     log.info("initialized")
@@ -417,23 +422,20 @@ function AirIntercept:resolveAirfield(name, depth)
     }
 end
 
----Scheduled function: request a wave against the intruders of each launch
----airfield that is the nearest one to an airborne blue player in the
----intercept zone. `AirIntercept:planLaunch` chooses the airfields that
----launch it. While the zone is empty, request a wave against an inbound raid
----instead.
----@return number nextTime
+---Request a wave against the intruders of each launch airfield that is the
+---nearest one to an airborne blue player in the intercept zone.
+---`AirIntercept:planLaunch` chooses the airfields that launch it. While the
+---zone is empty, request a wave against an inbound raid instead.
 function AirIntercept:checkAirfields()
-    local nextTime = timer.getTime() + self.config.checkInterval
     if not self.state.enabled then
-        return nextTime
+        return
     end
 
     local zoneIntruders = self:findZoneIntruders()
     self:shortenTimers(#zoneIntruders)
     if #zoneIntruders == 0 then
         self:launchAgainstRaid()
-        return nextTime
+        return
     end
 
     -- Each intruder is assigned to the launch airfield nearest to it, and
@@ -467,8 +469,6 @@ function AirIntercept:checkAirfields()
             self:launchWave(airfield, zoneIntruders, responseSize, targetUnit)
         end
     end
-
-    return nextTime
 end
 
 ---Launch a wave against a raid that has not reached the intercept zone. Does
@@ -1406,22 +1406,27 @@ function AirIntercept:watchDeparture(groupData, airfield, spawnTime)
     local groupName = groupData.name
     self.state.departures[groupName] = departure
 
-    timer.scheduleFunction(function()
-        return AirIntercept:checkDeparture(groupName)
-    end, nil, spawnTime + self.config.departureCheckInterval)
+    BatchScheduler:repeatEvery({
+        name = "checkDeparture",
+        log = log.with({ group = groupName }),
+        interval = self.config.departureCheckInterval,
+        fn = function()
+            return AirIntercept:checkDeparture(groupName)
+        end,
+    })
 end
 
----Scheduled function: check each unit of a group that is still on the
----ground. Before any unit is airborne, the group is stuck when every unit
----has stalled; it is removed and its airfield closed, so the next intruder
----check launches from the next nearest open airfield. After that, a stalled
----unit is removed alone and the airfield stays open.
+---Check each unit of a group that is still on the ground. Before any unit is
+---airborne, the group is stuck when every unit has stalled; it is removed and
+---its airfield closed, so the next intruder check launches from the next
+---nearest open airfield. After that, a stalled unit is removed alone and the
+---airfield stays open.
 ---@param groupName string
----@return number? nextTime nil when no unit of the group is left on the ground
+---@return boolean keepRunning false when no unit of the group is left on the ground
 function AirIntercept:checkDeparture(groupName)
     local departure = self.state.departures[groupName]
     if not departure then
-        return nil
+        return false
     end
     local config = self.config
     local now = timer.getTime()
@@ -1462,12 +1467,12 @@ function AirIntercept:checkDeparture(groupName)
 
     if unitsOnGround == 0 then
         self.state.departures[groupName] = nil
-        return nil
+        return false
     end
     local allUnitsStalled = #stalled == unitsOnGround
     if not departure.tookOff and allUnitsStalled then
         self:removeStuckGroup(groupName, departure, pastDeadline)
-        return nil
+        return false
     end
     if departure.tookOff then
         for _, unitName in ipairs(stalled) do
@@ -1475,10 +1480,10 @@ function AirIntercept:checkDeparture(groupName)
         end
         if next(departure.units) == nil then
             self.state.departures[groupName] = nil
-            return nil
+            return false
         end
     end
-    return now + config.departureCheckInterval
+    return true
 end
 
 ---Get how long a unit on the ground can go without progress.
@@ -1600,19 +1605,29 @@ AirIntercept.eventHandler = {}
 ---Pass DEAD, CRASH, UNIT_LOST, LAND, and TAKEOFF events to the unit handlers.
 ---@param event table
 function AirIntercept.eventHandler:onEvent(event)
-    if
-        event.id == world.event.S_EVENT_DEAD
-        or event.id == world.event.S_EVENT_CRASH
-        or event.id == world.event.S_EVENT_UNIT_LOST
-    then
-        local unitName = safeUnitName(event.initiator)
-        if unitName then
-            AirIntercept:handleUnitKilled(unitName)
+    local id = event.id
+    local isLoss = id == world.event.S_EVENT_DEAD
+        or id == world.event.S_EVENT_CRASH
+        or id == world.event.S_EVENT_UNIT_LOST
+    local isHandled = isLoss or id == world.event.S_EVENT_LAND or id == world.event.S_EVENT_TAKEOFF
+    if not isHandled then
+        return
+    end
+
+    local ok, err = pcall(function()
+        if isLoss then
+            local unitName = safeUnitName(event.initiator)
+            if unitName then
+                AirIntercept:handleUnitKilled(unitName)
+            end
+        elseif id == world.event.S_EVENT_LAND then
+            AirIntercept:handleUnitLanded(event.initiator)
+        elseif id == world.event.S_EVENT_TAKEOFF then
+            AirIntercept:handleUnitTakeoff(event.initiator)
         end
-    elseif event.id == world.event.S_EVENT_LAND then
-        AirIntercept:handleUnitLanded(event.initiator)
-    elseif event.id == world.event.S_EVENT_TAKEOFF then
-        AirIntercept:handleUnitTakeoff(event.initiator)
+    end)
+    if not ok then
+        log.error("event handler failed", { eventID = id, reason = tostring(err) })
     end
 end
 
