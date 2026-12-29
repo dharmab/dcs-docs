@@ -1056,6 +1056,8 @@ function BattlefieldGeneration:generateArtilleryBattery()
     -- trees at a forest edge do not block their fire
     local layoutOptions = {
         maxSlope = ARTILLERY_MAX_SLOPE_DEGREES,
+        -- Guns can be far enough from the center to be on a steeper slope
+        maxUnitSlope = ARTILLERY_MAX_SLOPE_DEGREES,
         landCoverClearance = ARTILLERY_LAND_COVER_CLEARANCE_METERS,
     }
     local pos, units = placeWithRetries(pickAnchor, function(anchor)
@@ -1681,6 +1683,9 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
     registerTarget("approachRoute", groupName, pos, units, { waypoint = item.waypointIndex })
 end
 
+-- Slope limit for a SAM site's center and for the ground under each of its units
+local AIR_DEFENSE_MAX_SLOPE_DEGREES = 10
+
 ---Find flat, dry ground for an air defense site minDist-maxDist from center
 ---and lay out its units there with buildUnits. terrainOptions and
 ---positionAttempts override the defaults for SAM sites.
@@ -1703,26 +1708,45 @@ local function findAirDefenseLayout(
     positionAttempts
 )
     -- Defaults for SAM sites
-    local AIR_DEFENSE_MAX_SLOPE_DEGREES = 10
     local AIR_DEFENSE_MAX_ROUGHNESS_METERS = 5
     local AIR_DEFENSE_POSITION_ATTEMPTS = 5
 
     terrainOptions = terrainOptions or {
         maxSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
+        -- Launchers and remote radars can be kilometers from the center
+        maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
         maxRoughness = AIR_DEFENSE_MAX_ROUGHNESS_METERS,
     }
     positionAttempts = positionAttempts or AIR_DEFENSE_POSITION_ATTEMPTS
 
-    for _ = 1, positionAttempts do
-        local initialPos = Spatial:randomPointInRing(center, minDist, maxDist)
-        local validPos, units = Terrain:findValidLayout(initialPos, searchRadius, buildUnits, terrainOptions)
-
-        if validPos then
-            return validPos, units
+    ---@param options TerrainOptions
+    ---@return Vec2? pos
+    ---@return PlacedUnit[]? units
+    local function search(options)
+        for _ = 1, positionAttempts do
+            local initialPos = Spatial:randomPointInRing(center, minDist, maxDist)
+            local validPos, units = Terrain:findValidLayout(initialPos, searchRadius, buildUnits, options)
+            if validPos then
+                return validPos, units
+            end
         end
+        return nil
     end
 
-    return nil
+    local pos, units = search(terrainOptions)
+    if pos or not terrainOptions.maxUnitSlope then
+        return pos, units
+    end
+
+    -- A site with some units on a slope is better than no site
+    pos, units = search({ maxSlope = terrainOptions.maxSlope, maxRoughness = terrainOptions.maxRoughness })
+    if pos then
+        log.warning("air defense unit slope relaxed", {
+            position = Logging.position(pos),
+            maxUnitSlope = terrainOptions.maxUnitSlope,
+        })
+    end
+    return pos, units
 end
 
 ---Roll the number of sites of each SAM type for the era. Very hard SAMs spawn
@@ -1933,9 +1957,17 @@ function BattlefieldGeneration:threatFacing(pos)
     return math.atan2(home.y - pos.y, home.x - pos.x)
 end
 
+---Check that a SAM site unit can stand at a position: on open ground that is not
+---too steep.
+---@param pos Vec2
+---@return boolean
+local function isValidAirDefensePosition(pos)
+    return Terrain:isValidUnitPosition(pos) and Terrain:areOnFlatGround({ pos }, AIR_DEFENSE_MAX_SLOPE_DEGREES)
+end
+
 ---Spread count positions evenly on a circle around center, from a random
----start angle, each nudged by up to the given jitter. A position on forest or
----water is re-rolled up to attempts times, each retry pulled in by shrink
+---start angle, each nudged by up to the given jitter. A position on forest, water,
+---or a steep slope is re-rolled up to attempts times, each retry pulled in by shrink
 ---toward the open ground the site center was validated on. findValidLayout
 ---rejects the layout if one is still invalid.
 ---@param center Vec2
@@ -1956,7 +1988,7 @@ local function ringPositions(center, count, radius, radiusJitter, angleJitter, a
             local angle = slotAngle + Spatial:randomSigned(angleJitter)
             local r = (radius + Spatial:randomSigned(radiusJitter)) * scale
             positions[i] = Spatial:pointAt(center, angle, r)
-            if Terrain:isValidUnitPosition(positions[i]) then
+            if isValidAirDefensePosition(positions[i]) then
                 break
             end
         end
@@ -1965,7 +1997,7 @@ local function ringPositions(center, count, radius, radiusJitter, angleJitter, a
 end
 
 ---Place count positions at random minDistance-maxDistance from center, each on
----open ground and at least minSpacing from the others. Unlike ringPositions,
+---open, flat ground and at least minSpacing from the others. Unlike ringPositions,
 ---the positions need not surround the center, so they can bunch on one side.
 ---@param center Vec2
 ---@param count integer
@@ -1985,7 +2017,7 @@ local function scatterPositions(center, count, scatter, attempts)
                     break
                 end
             end
-            if spaced and Terrain:isValidUnitPosition(candidate) then
+            if spaced and isValidAirDefensePosition(candidate) then
                 found = candidate
                 break
             end
@@ -2397,6 +2429,72 @@ function BattlefieldGeneration:updateFireTargets()
     end
 
     log.debug("fire targets updated", { groups = updated })
+end
+
+---@param value number
+---@return number
+local function roundToTenth(value)
+    return math.floor(value * 10 + 0.5) / 10
+end
+
+---Log the ground under every generated group, in batches. The offline tests use
+---coarse elevation data, so these lines show the real slopes and whether any
+---unit stands on ground that is steeper than its group's center allows.
+function BattlefieldGeneration:logGroundSlopes()
+    local groups = {}
+    for _, list in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, vGroup in ipairs(list) do
+            groups[#groups + 1] = vGroup
+        end
+    end
+
+    local steepSlope = Terrain.config.defaultMaxSlope
+    local unitCount, steepUnits, steepGroups = 0, 0, 0
+    BatchScheduler:processArray({
+        name = "groundSlopes",
+        array = groups,
+        callback = function(vGroup)
+            local steepest, steepestSlope = nil, -1
+            local steepInGroup = 0
+            for _, vUnit in ipairs(vGroup.units) do
+                local slope = Terrain:calculateMaxSlope(vUnit, Terrain.config.unitSampleRadius)
+                if slope > steepestSlope then
+                    steepest, steepestSlope = vUnit, slope
+                end
+                if slope > steepSlope then
+                    steepInGroup = steepInGroup + 1
+                end
+            end
+            unitCount = unitCount + #vGroup.units
+            steepUnits = steepUnits + steepInGroup
+            if steepInGroup > 0 then
+                steepGroups = steepGroups + 1
+            end
+            if not steepest then
+                return
+            end
+            log.debug("ground slope measured", {
+                group = vGroup.name,
+                position = Logging.position(vGroup.center),
+                heightMeters = roundToTenth(land.getHeight(vGroup.center)),
+                centerSlopeDegrees = roundToTenth(Terrain:calculateMaxSlope(vGroup.center)),
+                steepestUnit = steepest.name,
+                steepestUnitType = steepest.type,
+                steepestUnitPosition = Logging.position(steepest),
+                steepestUnitSlopeDegrees = roundToTenth(steepestSlope),
+                steepUnits = steepInGroup,
+            })
+        end,
+        onComplete = function()
+            log.info("ground slopes measured", {
+                groups = #groups,
+                units = unitCount,
+                steepSlopeDegrees = steepSlope,
+                steepUnits = steepUnits,
+                steepGroups = steepGroups,
+            })
+        end,
+    })
 end
 
 log.info("script loaded")

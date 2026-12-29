@@ -50,6 +50,7 @@ MOCK_Z_MIN = 150_000
 # Land cover classes from tools/terrain-geodata/README.md
 NODATA = 0
 FOREST = 3
+TOWN = 4
 RIVER = 6
 LAKE = 7
 SEA = 8

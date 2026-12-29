@@ -408,6 +408,18 @@ function Virtualization:despawnGroup(vGroup)
             group = vGroup.name,
             spawnedGroup = vGroup.spawnedGroupName,
         })
+    else
+        -- A group stops existing when its last unit dies. If the death events
+        -- were missed, it would otherwise respawn at full health.
+        log.info("group gone at despawn", {
+            group = vGroup.name,
+            spawnedGroup = vGroup.spawnedGroupName,
+            alreadyDestroyed = vGroup.destroyed,
+        })
+        for _, vUnit in ipairs(vGroup.units) do
+            vUnit.health = 0
+        end
+        self:checkGroupDestroyed(vGroup)
     end
 
     vGroup.isSpawned = false

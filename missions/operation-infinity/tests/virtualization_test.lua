@@ -114,6 +114,7 @@ h.test("group with every unit destroyed never respawns", function()
     placePlayer(player, 50)
     nextUpdate(env)
     h.ok(not vGroup.isSpawned)
+    h.ok(vGroup.destroyed, "not marked destroyed after its death events were missed")
     h.eq(#env.groups, groupCount)
 end)
 

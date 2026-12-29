@@ -80,6 +80,31 @@ local function checkGroundPlacement(env)
     end
 end
 
+-- Every SAM and artillery unit, not only its group's center, is on ground that is
+-- within the slope limit for its group, unless the site was logged as a fallback
+local function checkUnitSlopes(env)
+    local limits = {
+        { prefix = "^FRE%-AD%-SA", maxSlope = 10 },
+        { prefix = "^FRE%-BL%-Artillery%-", maxSlope = 8 },
+    }
+    for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
+        for _, vGroup in ipairs(groups) do
+            for _, limit in ipairs(limits) do
+                local position = Logging.position(vGroup.center)
+                local positionField = '"position":{"x":' .. position.x .. ',"y":' .. position.y .. "}"
+                local isFallback = env.logHasEvent("air defense unit slope relaxed", positionField)
+                if vGroup.name:find(limit.prefix) and not isFallback then
+                    for _, unit in ipairs(vGroup.units) do
+                        local slope = Terrain:calculateMaxSlope(unit, Terrain.config.unitSampleRadius)
+                        local message = string.format("%s is on a %.1f degree slope", unit.name, slope)
+                        h.ok(slope <= limit.maxSlope, message)
+                    end
+                end
+            end
+        end
+    end
+end
+
 -- Every battlefield has at least the minimum artillery count and a supply
 -- depot to attack
 local function checkRequiredTargets(label)
@@ -348,6 +373,7 @@ for _, combo in ipairs(combos) do
                 checkTargetSeparation(env)
                 checkTargetSHORAD(era)
                 checkUnitSpacing()
+                checkUnitSlopes(env)
                 checkUnitBudget()
                 checkNoIsafTypesInRedGroups()
                 checkAirDefenseFacing()
@@ -757,6 +783,35 @@ h.test("first EWR is placed without terrain checks when no ground is valid", fun
     local env = generateWithSlope(45)
     h.eq(countEWRs(), 1)
     h.ok(env.logHasEvent("EWR placed without terrain checks"))
+end)
+
+h.test("SAM sites are placed on steep ground when no ground is flat enough for every unit", function()
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    -- Every unit's own ground is steep, but every group's center is flat
+    local calculateMaxSlope = Terrain.calculateMaxSlope
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.calculateMaxSlope = function(self, center, sampleRadius)
+        return sampleRadius and 12 or calculateMaxSlope(self, center)
+    end
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    local sites = 0
+    for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
+        if pGroup.name:find("^FRE%-AD%-SA") then
+            sites = sites + 1
+        end
+    end
+    h.ok(sites > 0, "no SAM sites")
+    h.ok(env.logHasEvent("air defense unit slope relaxed"))
+end)
+
+h.test("the ground slope under every generated group is logged", function()
+    local combo = combos[1]
+    local env = h.load({ start = combo.start })
+    h.generate(env, "Normal", combo.playtime, combo.region)
+    local groups = #Virtualization.state.virtualGroups + #Virtualization.state.permanentGroups
+    h.eq(#env.logEvents("ground slope measured"), groups)
+    h.ok(env.logHasEvent("ground slopes measured", '"groups":' .. groups))
 end)
 
 h.test("every region has a target aerodrome menu item", function()

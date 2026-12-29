@@ -59,6 +59,34 @@ h.test("surface types follow the land cover", function()
     h.eq(land.getSurfaceType({ x = -300000, y = 669000 }), surface.SHALLOW_WATER, "river")
 end)
 
+-- Expected heights are cells of elevation.tif, read at their centers
+h.test("ground height follows the elevation export", function()
+    h.load()
+    h.eq(land.getHeight({ x = -309500, y = 884500 }), 542, "Tbilisi")
+    h.eq(land.getHeight({ x = -276500, y = 646500 }), 201, "Senaki")
+    h.eq(land.getHeight({ x = -70500, y = 225500 }), 0, "Black Sea")
+    -- Halfway between two cell centers
+    local west = land.getHeight({ x = -309500, y = 884500 })
+    local east = land.getHeight({ x = -309500, y = 885500 })
+    h.near(land.getHeight({ x = -309500, y = 885000 }), (west + east) / 2, 1e-6, "between cells")
+end)
+
+h.test("a group whose units are all dead does not exist", function()
+    local env = h.load()
+    local group = env.addGroup(country.id.CJTF_RED, Group.Category.GROUND, {
+        name = "Platoon",
+        units = { { name = "Tank", type = "T-72B", x = 0, y = 0 } },
+    })
+    local unit = group:getUnit(1)
+    h.ok(group:isExist() and Group.getByName("Platoon"), "live group missing")
+    env.killUnit("Tank")
+    h.ok(not group:isExist(), "dead group exists")
+    h.eq(Group.getByName("Platoon"), nil)
+    h.ok(not pcall(group.getController, group), "dead group has a controller")
+    h.ok(not pcall(unit.getPoint, unit), "dead unit has a position")
+    h.eq(unit:getName(), "Tank", "death events can read the name")
+end)
+
 h.test("the closest road point is on a road", function()
     h.load()
     local x, y = land.getClosestPointOnRoads("roads", -276848, 646568)

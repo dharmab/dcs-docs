@@ -547,6 +547,14 @@ h.test("road-bound layouts are placed near the road nearest the anchor", functio
     h.ok(Spatial:getDistance2D(pos, road) <= maxRoadDistance, "position is too far from the road")
 end)
 
+h.test("positions near a building are rejected", function()
+    h.load()
+    -- Senaki, a town in landcover.tif
+    local town = { x = -276848, y = 646568 }
+    h.ok(Terrain:hasSceneryNearby(town), "no building in Senaki")
+    h.ok(not Terrain:hasSceneryNearby(OPEN_GROUND), "building on open ground")
+end)
+
 h.test("layouts with maxUnitSlope skip positions where a unit is on a slope", function()
     h.load()
     -- Flat ground except a 10 degree hillside east of OPEN_GROUND.y + 20

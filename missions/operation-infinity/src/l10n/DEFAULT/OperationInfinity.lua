@@ -1121,6 +1121,7 @@ function OperationInfinity:generateBattlefield()
             OperationInfinity:setupMissionInfoMenu()
 
             BattlefieldGeneration:logPlacementSummary()
+            BattlefieldGeneration:logGroundSlopes()
             local stats = Virtualization:getStats()
             log.info("battlefield generated", {
                 durationSeconds = math.floor(timer.getTime() - generationStartTime),
