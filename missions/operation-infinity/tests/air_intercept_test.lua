@@ -113,28 +113,28 @@ h.test("response grows with the number of intruders", function()
     end
 end)
 
-h.test("airborne cap scales with weighted player count", function()
+h.test("active cap scales with weighted player count", function()
     local env = setup()
-    local base = AirIntercept.config.baseMaxAirborne
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), base, "no players")
+    local base = AirIntercept.config.baseMaxActive
+    h.eq(AirIntercept:calculateDynamicMaxActive(), base, "no players")
     env.addPlayer("Eagle", 0, 0, { type = "F-15C" }) -- weight 2
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), base + 1, "one fighter")
+    h.eq(AirIntercept:calculateDynamicMaxActive(), base + 1, "one fighter")
     for i = 1, 20 do
         env.addPlayer("Eagle" .. i, 0, 0, { type = "F-15C" })
     end
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), 8, "capped")
+    h.eq(AirIntercept:calculateDynamicMaxActive(), AirIntercept.config.maxActiveCap, "capped")
 end)
 
-h.test("two players face a lower airborne cap than four", function()
+h.test("two players face a lower active cap than four", function()
     local env = setup()
-    local base = AirIntercept.config.baseMaxAirborne
+    local base = AirIntercept.config.baseMaxActive
     env.addPlayer("Viper1", 0, 0, { type = "F-16C_50" })
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), base, "one player")
+    h.eq(AirIntercept:calculateDynamicMaxActive(), base, "one player")
     env.addPlayer("Viper2", 0, 0, { type = "F-16C_50" })
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), base + 1, "two players")
+    h.eq(AirIntercept:calculateDynamicMaxActive(), base + 1, "two players")
     env.addPlayer("Viper3", 0, 0, { type = "F-16C_50" })
     env.addPlayer("Viper4", 0, 0, { type = "F-16C_50" })
-    h.eq(AirIntercept:calculateDynamicMaxAirborne(), base + 2, "four players")
+    h.eq(AirIntercept:calculateDynamicMaxActive(), base + 2, "four players")
 end)
 
 h.test("every player aircraft type has a threat weight", function()
@@ -375,12 +375,12 @@ h.test("a lone intruder faces at most the lone intruder cap", function()
         env.addPlayer("Eagle" .. i, 0, 0, { type = "F-15C" })
     end
     env.addPlayer("Viper1", mozdok.position.x, mozdok.position.y)
-    local cap = AirIntercept.config.loneIntruderMaxAirborne
-    h.ok(AirIntercept:calculateDynamicMaxAirborne() > cap, "test needs a higher cap for groups")
+    local cap = AirIntercept.config.loneIntruderMaxActive
+    h.ok(AirIntercept:calculateDynamicMaxActive() > cap, "test needs a higher cap for groups")
     AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = cap }
     env.advance(AirIntercept.config.checkInterval)
     h.eq(#interceptorGroups(env), 0, "one intruder: interceptor groups")
-    h.ok(env.logHasEvent("launch blocked", "maxAirborne"), "cap block not logged")
+    h.ok(env.logHasEvent("launch blocked", "maxActive"), "cap block not logged")
 
     env.addPlayer("Viper2", mozdok.position.x, mozdok.position.y)
     env.advance(AirIntercept.config.checkInterval)
@@ -389,10 +389,10 @@ end)
 
 h.test("the lone intruder cap does not raise a lower cap", function()
     setup()
-    AirIntercept.config.baseMaxAirborne = 2
-    local cap = AirIntercept:calculateDynamicMaxAirborne()
-    h.ok(cap < AirIntercept.config.loneIntruderMaxAirborne, "test needs a cap below the lone intruder cap")
-    h.eq(AirIntercept:maxAirborneAgainst(1), cap)
+    AirIntercept.config.baseMaxActive = 2
+    local cap = AirIntercept:calculateDynamicMaxActive()
+    h.ok(cap < AirIntercept.config.loneIntruderMaxActive, "test needs a cap below the lone intruder cap")
+    h.eq(AirIntercept:maxActiveAgainst(1), cap)
 end)
 
 h.test("one loss raising several events frees one slot", function()
@@ -516,14 +516,14 @@ h.test("no interceptors before the system is enabled", function()
     h.eq(#interceptorGroups(env), 0)
 end)
 
-h.test("wave size is limited to the free slots under the airborne cap", function()
+h.test("wave size is limited to the free slots under the active cap", function()
     local env = setup()
-    AirIntercept.config.baseMaxAirborne = 2
+    AirIntercept.config.baseMaxActive = 2
     local mozdok = airfield("Mozdok")
     for i = 1, 5 do
         env.addPlayer("Hog" .. i, mozdok.position.x, mozdok.position.y, { type = "A-10C_2" })
     end
-    local cap = AirIntercept:calculateDynamicMaxAirborne()
+    local cap = AirIntercept:calculateDynamicMaxActive()
     h.ok(cap < AirIntercept:calculateResponseSize(5), "test needs a cap below the response size")
 
     env.advance(AirIntercept.config.checkInterval)
@@ -546,7 +546,7 @@ h.test("two airfields launch one wave per global cooldown", function()
     local kutaisi, kobuleti = airfield("Kutaisi"), airfield("Kobuleti")
     env.addPlayer("Viper1", kutaisi.position.x, kutaisi.position.y)
     env.addPlayer("Viper2", kobuleti.position.x, kobuleti.position.y)
-    h.ok(AirIntercept:calculateDynamicMaxAirborne() >= 2, "test needs room for two waves")
+    h.ok(AirIntercept:calculateDynamicMaxActive() >= 2, "test needs room for two waves")
 
     local interval = AirIntercept.config.checkInterval
     local globalCooldown = AirIntercept.config.globalSpawnCooldown
@@ -605,7 +605,7 @@ h.test("loss in a group does not count against a group with a longer name", func
     local state = AirIntercept.state
     state.groups["FRE-IN-Flight-1"] = { airfieldName = "Mozdok", activeCount = 1 }
     state.groups["FRE-IN-Flight-12"] = { airfieldName = "Mozdok", activeCount = 2 }
-    AirIntercept:handleUnitDeath("FRE-IN-Flight-12-Fighter-1")
+    AirIntercept:releaseUnitNow("FRE-IN-Flight-12-Fighter-1")
     h.eq(groupActiveCount("FRE-IN-Flight-1"), 1, "group 1")
     h.eq(groupActiveCount("FRE-IN-Flight-12"), 1, "group 12")
     h.eq(AirIntercept:activeInterceptorCount(), 2)
@@ -1149,15 +1149,15 @@ h.test("a split part that fails to spawn does not stop the other part", function
     h.ok(env.logHasEvent("wave launched", '"aircraft":1'), "outcome not logged")
 end)
 
-h.test("a wave at the airborne cap does not launch", function()
+h.test("a wave at the active cap does not launch", function()
     local env = setup()
     local mozdok = airfield("Mozdok")
     env.addPlayer("Viper", mozdok.position.x, mozdok.position.y)
-    local cap = AirIntercept:calculateDynamicMaxAirborne()
+    local cap = AirIntercept:calculateDynamicMaxActive()
     AirIntercept.state.groups["FRE-IN-Flight-99"] = { airfieldName = "Mozdok", activeCount = cap }
     env.advance(AirIntercept.config.checkInterval)
     h.eq(#interceptorGroups(env), 0, "interceptor groups")
-    h.ok(env.logHasEvent("launch blocked", "maxAirborne"), "cap block not logged")
+    h.ok(env.logHasEvent("launch blocked", "maxActive"), "cap block not logged")
 end)
 
 h.test("a rear launch skips rear airfields near the intruders", function()

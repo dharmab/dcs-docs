@@ -134,30 +134,39 @@ AirIntercept = {}
 
 AirIntercept.config = {
     checkInterval = 30, -- Seconds between zone checks
+    -- Players this close to the player leading a raid are part of it. In a
+    -- playtest (2026-12-27), two of three players were 8 nm behind the first
+    -- one to enter the zone. The wave was sized for that player alone, and its
+    -- single fighter was shot down before any other interceptors arrived.
+    raidRadius = 40 * Measure.nauticalMile,
+
+    -- Interceptors in a wave against intruders in the zone, by number of
+    -- intruders. More intruders use the last entry.
+    zoneResponseSizes = { 1, 1, 2, 3, 4 },
+    -- Interceptors in the wave against a raid, by number of players. Each list
+    -- entry is equally likely, and larger raids use the last list. This wave
+    -- is in addition to the waves in the zone, which playtests found hard
+    -- enough for one or two players.
+    raidResponseSizes = {
+        { 0 },
+        { 0, 1, 1, 2 },
+        { 2, 2, 3, 4 },
+        { 2, 3, 4, 4 },
+    },
+    -- Seconds that a drawn size is kept. Otherwise, a raid that drew 0 would
+    -- draw again at every check until it drew a wave. Longer than a slow
+    -- aircraft takes to fly from the raid range to the zone.
+    raidDrawDuration = 20 * Measure.minute,
+
     -- Most interceptors active at once, before the bonus for more players
-    baseMaxAirborne = 4,
-    -- Interceptors on the ground are checked at this interval until they take
-    -- off. They start hot at parking and taxi to the runway. AI on a runway
-    -- damaged by an OCA strike stops moving, and AI blocked on a taxiway
-    -- stops partway.
-    departureCheckInterval = 30,
-    -- An aircraft that has not moved departureProgressDistance meters in this
-    -- many seconds is stuck. Longer than a normal hold short of the runway.
-    departureStallTimeout = 3 * Measure.minute,
-    departureProgressDistance = 20,
-    -- Replaces departureStallTimeout until an aircraft first leaves its
-    -- parking spot, because AI can wait at parking for taxi clearance or
-    -- landing traffic
-    departureParkingTimeout = 6 * Measure.minute,
-    -- Seconds after spawn by which every aircraft must be airborne, so one
-    -- that creeps without reaching the runway is removed too
-    departureDeadline = 10 * Measure.minute,
-    -- Seconds a closed airfield does not launch. Most DCS craters despawn
-    -- about an hour after the strike. Craters from runway-denial munitions
-    -- last 8 hours or more (not verified), which is the whole mission. The
-    -- strike time is unknown, so the airfield retries at this interval: a
-    -- flight that gets stuck again closes it again.
-    airfieldClosedDuration = 15 * Measure.minute,
+    baseMaxActive = 4,
+    -- Most interceptors active at once with the bonus, however many players
+    maxActiveCap = 8,
+    -- Replaces a higher limit while only one player is airborne in the intercept
+    -- zone. A player on a solo strike reported about 6 interceptors
+    -- (2026-12-24).
+    loneIntruderMaxActive = 3,
+
     spawnCooldownMin = 5 * Measure.minute, -- Minimum seconds between spawns
     spawnCooldownMax = 13 * Measure.minute, -- Maximum seconds between spawns
     globalSpawnCooldown = 3 * Measure.minute, -- Minimum seconds between spawns from ANY airfield
@@ -168,13 +177,10 @@ AirIntercept.config = {
     -- unscaled cooldown too hard; 4 or more players found it balanced.
     smallGroupWeightedCount = 5,
     smallGroupCooldownScale = 1.25,
-    -- While only one player is airborne in the intercept zone, at most
-    -- loneIntruderMaxAirborne interceptors are active, and spawnCooldownMin
-    -- and spawnCooldownMax are multiplied by loneIntruderCooldownScale instead
-    -- of smallGroupCooldownScale. A player on a solo strike reported about 6
-    -- interceptors (2026-12-24).
-    loneIntruderMaxAirborne = 3,
+    -- Replaces smallGroupCooldownScale while only one player is airborne in the
+    -- intercept zone
     loneIntruderCooldownScale = 2,
+
     -- Intruders this close to the front airfield can launch on its fighters
     -- before they climb and form up. A CAP flies a racetrack (CAP lane) whose
     -- hot end is at missile range from the airfield, so its cold end is one
@@ -198,25 +204,29 @@ AirIntercept.config = {
     -- player down 100 seconds later.
     departureLeadTime = 5 * Measure.minute,
     minTakeoffSeparation = 20 * Measure.nauticalMile,
-    -- Players this close to the player leading a raid are part of it. In a
-    -- playtest (2026-12-27), two of three players were 8 nm behind the first
-    -- one to enter the zone. The wave was sized for that player alone, and its
-    -- single fighter was shot down before any other interceptors arrived.
-    raidRadius = 40 * Measure.nauticalMile,
-    -- Interceptors in the wave against a raid, by number of players. Each list
-    -- entry is equally likely, and larger raids use the last list. This wave
-    -- is in addition to the waves in the zone, which playtests found hard
-    -- enough for one or two players.
-    raidResponseSizes = {
-        { 0 },
-        { 0, 1, 1, 2 },
-        { 2, 2, 3, 4 },
-        { 2, 3, 4, 4 },
-    },
-    -- Seconds that a drawn size is kept. Otherwise, a raid that drew 0 would
-    -- draw again at every check until it drew a wave. Longer than a slow
-    -- aircraft takes to fly from the raid range to the zone.
-    raidDrawDuration = 20 * Measure.minute,
+
+    -- Interceptors on the ground are checked at this interval until they take
+    -- off. They start hot at parking and taxi to the runway. AI on a runway
+    -- damaged by an OCA strike stops moving, and AI blocked on a taxiway
+    -- stops partway.
+    departureCheckInterval = 30,
+    -- An aircraft that has not moved departureProgressDistance meters in this
+    -- many seconds is stuck. Longer than a normal hold short of the runway.
+    departureStallTimeout = 3 * Measure.minute,
+    departureProgressDistance = 20,
+    -- Replaces departureStallTimeout until an aircraft first leaves its
+    -- parking spot, because AI can wait at parking for taxi clearance or
+    -- landing traffic
+    departureParkingTimeout = 6 * Measure.minute,
+    -- Seconds after spawn by which every aircraft must be airborne, so one
+    -- that creeps without reaching the runway is removed too
+    departureDeadline = 10 * Measure.minute,
+    -- Seconds a closed airfield does not launch. Most DCS craters despawn
+    -- about an hour after the strike. Craters from runway-denial munitions
+    -- last 8 hours or more (not verified), which is the whole mission. The
+    -- strike time is unknown, so the airfield retries at this interval: a
+    -- flight that gets stuck again closes it again.
+    airfieldClosedDuration = 15 * Measure.minute,
 
     -- Payload for an aircraft type with none in UnitTemplates
     defaultPayload = {
@@ -648,16 +658,13 @@ end
 
 ---Get the number of interceptors in a wave against a number of intruders.
 ---@param intruderCount integer
----@return integer flightSize Interceptors per wave, at most MAX_FLIGHT_SIZE
+---@return integer flightSize From `config.zoneResponseSizes`; 0 if there are no intruders
 function AirIntercept:calculateResponseSize(intruderCount)
-    -- Interceptors per wave by number of intruders; more intruders get MAX_FLIGHT_SIZE
-    local RESPONSE_SIZE_BY_INTRUDERS = { 1, 1, 2, 3 }
-    local MAX_FLIGHT_SIZE = 4
-
     if intruderCount <= 0 then
         return 0
     end
-    return RESPONSE_SIZE_BY_INTRUDERS[intruderCount] or MAX_FLIGHT_SIZE
+    local sizes = self.config.zoneResponseSizes
+    return sizes[math.min(intruderCount, #sizes)]
 end
 
 ---Get the number of interceptors in a wave against a raid, drawn at random
@@ -697,31 +704,29 @@ function AirIntercept:activeInterceptorCount()
 end
 
 ---Get the most interceptors that can be active against a number of intruders.
----A lone intruder gets at most `config.loneIntruderMaxAirborne`.
+---A lone intruder gets at most `config.loneIntruderMaxActive`.
 ---@param intruderCount integer Airborne intruders in the zone
 ---@return integer
-function AirIntercept:maxAirborneAgainst(intruderCount)
-    local maxAirborne = self:calculateDynamicMaxAirborne()
+function AirIntercept:maxActiveAgainst(intruderCount)
+    local maxActive = self:calculateDynamicMaxActive()
     if intruderCount == 1 then
-        return math.min(maxAirborne, self.config.loneIntruderMaxAirborne)
+        return math.min(maxActive, self.config.loneIntruderMaxActive)
     end
-    return maxAirborne
+    return maxActive
 end
 
----Get `config.baseMaxAirborne`, plus log2 of the weighted player count,
----capped at MAX_AIRBORNE_CAP. Weighted counts below 1 add nothing.
+---Get `config.baseMaxActive`, plus log2 of the weighted player count,
+---capped at `config.maxActiveCap`. Weighted counts below 1 add nothing.
 ---@return integer
-function AirIntercept:calculateDynamicMaxAirborne()
-    local MAX_AIRBORNE_CAP = 8
-
+function AirIntercept:calculateDynamicMaxActive()
     local weightedCount = self:calculateWeightedPlayerCount()
     -- log2 without +1, so two multirole players (3) add one interceptor and
     -- four (6) add two. With log2(count + 1), both added two, and a 2-player
     -- playtest (2026-12-22) found that too hard.
     local playerBonus = math.floor(math.log(math.max(weightedCount, 1)) / math.log(2))
-    local dynamicMax = self.config.baseMaxAirborne + playerBonus
+    local dynamicMax = self.config.baseMaxActive + playerBonus
 
-    return math.min(dynamicMax, MAX_AIRBORNE_CAP)
+    return math.min(dynamicMax, self.config.maxActiveCap)
 end
 
 ---Count blue players, weighted by `config.aircraftWeights` (default 1.0).
@@ -819,7 +824,7 @@ function AirIntercept:shortenTimers(intruderCount)
 end
 
 ---Launch a wave against a front airfield's intruders unless the global
----cooldown or the airborne cap blocks it. The wave is reduced to fit under
+---cooldown or the active cap blocks it. The wave is reduced to fit under
 ---the cap, then split by `AirIntercept:planLaunch`.
 ---@param front InterceptAirfield
 ---@param intruders InterceptIntruder[] Every airborne intruder in the zone
@@ -837,18 +842,18 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         return 0
     end
 
-    local maxAirborne = self:maxAirborneAgainst(#intruders)
+    local maxActive = self:maxActiveAgainst(#intruders)
     local activeCount = self:activeInterceptorCount()
-    if activeCount >= maxAirborne then
+    if activeCount >= maxActive then
         frontLog.info("launch blocked", {
-            reason = "maxAirborne",
+            reason = "maxActive",
             activeInterceptors = activeCount,
-            maxAirborne = maxAirborne,
-            zoneIntruders = #intruders,
+            maxActive = maxActive,
+            intruders = #intruders,
         })
         return 0
     end
-    local waveSize = math.min(flightSize, maxAirborne - activeCount)
+    local waveSize = math.min(flightSize, maxActive - activeCount)
 
     local parts = self:planLaunch(front, intruders, waveSize)
     if #parts == 0 then
@@ -860,8 +865,8 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         waveSize = waveSize,
         parts = #parts,
         activeInterceptors = activeCount,
-        maxAirborne = maxAirborne,
-        zoneIntruders = #intruders,
+        maxActive = maxActive,
+        intruders = #intruders,
     })
     local launched = 0
     for _, part in ipairs(parts) do
@@ -1401,7 +1406,7 @@ function AirIntercept:checkDeparture(groupName)
             departure.units[unitName] = nil
             -- Free the slot; DCS may raise no event for a unit destroyed by
             -- another script
-            self:handleUnitDeath(unitName)
+            self:releaseUnitNow(unitName)
         elseif unit:inAir() then
             self:markAirborne(departure, unitName, now)
         else
@@ -1517,7 +1522,7 @@ function AirIntercept:removeStuckGroup(groupName, departure, pastDeadline)
 
     -- Free the slots before removal; DCS may raise no event for a destroyed group
     for i = 1, departure.flightSize do
-        self:handleUnitDeath(Names:interceptorUnit(groupName, i))
+        self:releaseUnitNow(Names:interceptorUnit(groupName, i))
     end
     local group = Group.getByName(groupName)
     if group and group:isExist() then
@@ -1540,7 +1545,7 @@ function AirIntercept:removeStuckUnit(departure, unitName, pastDeadline)
         secondsAfterSpawn = math.floor(timer.getTime() - departure.spawnTime),
     })
     -- Free the slot before removal; DCS may raise no event for a destroyed unit
-    self:handleUnitDeath(unitName)
+    self:releaseUnitNow(unitName)
     local unit = Unit.getByName(unitName)
     if unit and unit:isExist() then
         unit:destroy()
@@ -1585,10 +1590,10 @@ function AirIntercept.eventHandler:onEvent(event)
     end
 end
 
----Remove a destroyed interceptor from the airborne count after a random
+---Remove a destroyed interceptor from the active count after a random
 ---delay in `AirIntercept:spawnCooldownRange()`, so a kill does not free a slot
 ---for a replacement at once. Landed and stuck interceptors free their slots at
----once (`AirIntercept:handleUnitDeath`).
+---once (`AirIntercept:releaseUnitNow`).
 ---@param unitName string "<groupName>-<N>"
 function AirIntercept:handleUnitKilled(unitName)
     local groupName = self:markUnitGone(unitName)
@@ -1624,7 +1629,7 @@ function AirIntercept:handleUnitLanded(unit)
     end
 
     log.info("interceptor landed", { unit = unitName })
-    self:handleUnitDeath(unitName)
+    self:releaseUnitNow(unitName)
 
     timer.scheduleFunction(function()
         local landed = Unit.getByName(unitName)
@@ -1635,10 +1640,10 @@ function AirIntercept:handleUnitLanded(unit)
     end, nil, timer.getTime() + LANDED_DESPAWN_DELAY_SECONDS)
 end
 
----Remove an interceptor from the airborne count now, once per unit. Used for
+---Remove an interceptor from the active count now, once per unit. Used for
 ---interceptors that landed or were removed.
 ---@param unitName string "<groupName>-<N>"
-function AirIntercept:handleUnitDeath(unitName)
+function AirIntercept:releaseUnitNow(unitName)
     local groupName = self:markUnitGone(unitName)
     if groupName then
         self:releaseSlot(groupName, unitName)
