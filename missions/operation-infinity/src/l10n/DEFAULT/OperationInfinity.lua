@@ -1,8 +1,9 @@
 -- Operation Infinity main script
 --
 -- Generates a randomized battlefield for each session. Players select a
--- difficulty, an era, and a target area in the F10 Mission Settings menu. When
--- all three settings are made, the menu is removed and the battlefield is
+-- difficulty, an era, and a target area in the F10 Mission Settings menu, and
+-- can optionally restrict weapons to the era. When the difficulty, era, and
+-- target area are selected, the menu is removed and the battlefield is
 -- generated.
 --
 -- After generation, the F10 map shows the target aerodromes, the FEBA, and
@@ -95,6 +96,14 @@ OperationInfinity.config = {
         PostColdWar = "Post Cold War",
     },
     eraMenuOrder = { "Seventies", "Eighties", "PostColdWar" },
+
+    -- F10 menu labels of the available weapons
+    ---@type table<"all"|"era", string>
+    availableWeaponsLabels = {
+        all = "All Weapons",
+        era = "Era Approximate Weapons",
+    },
+    availableWeaponsMenuOrder = { "all", "era" },
 
     -- Ground unit budget. The scripting engine becomes unreliable above about
     -- 1000 units (docs/wisdom.md), and aircraft, ships, and weapons also count.
@@ -320,6 +329,9 @@ OperationInfinity.state = {
     difficulty = nil,
     ---@type Era?
     era = nil,
+    -- "era" removes the weapons that are newer than the era
+    ---@type "all"|"era"
+    availableWeapons = "all",
     -- Target selection: either a playtime (random region) or a region key
     playtime = nil,
     chosenRegionKey = nil,
@@ -351,6 +363,7 @@ OperationInfinity.state = {
     settingsMenu = nil,
     difficultyMenu = nil,
     eraMenu = nil,
+    weaponsMenu = nil,
     playtimeMenu = nil,
     regionMenu = nil,
 
@@ -750,8 +763,8 @@ function OperationInfinity:buildInterceptZone()
     return { circles = circles, exclusions = exclusions }
 end
 
----Add the coalition-wide F10 Mission Settings menu: difficulty, era, target by
----duration, and target aerodrome.
+---Add the coalition-wide F10 Mission Settings menu: difficulty, era, available
+---weapons, target by duration, and target aerodrome.
 function OperationInfinity:setupMenu()
     -- Create root menu
     self.state.settingsMenu = missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Mission Settings", nil)
@@ -775,6 +788,17 @@ function OperationInfinity:setupMenu()
         local label = self.config.eraLabels[key]
         missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.eraMenu, function()
             OperationInfinity:selectEra(key)
+        end)
+    end
+
+    -- Available weapons submenu
+    self.state.weaponsMenu =
+        missionCommands.addSubMenuForCoalition(coalition.side.BLUE, "Restrict Weapons", self.state.settingsMenu)
+
+    for _, key in ipairs(self.config.availableWeaponsMenuOrder) do
+        local label = self.config.availableWeaponsLabels[key]
+        missionCommands.addCommandForCoalition(coalition.side.BLUE, label, self.state.weaponsMenu, function()
+            OperationInfinity:selectAvailableWeapons(key)
         end)
     end
 
@@ -844,6 +868,20 @@ function OperationInfinity:selectEra(era)
     self:checkAndGenerate()
 end
 
+---F10 menu command. Sets which weapons are in stock once the mission is
+---generated. This setting is optional, so choosing it never starts generation.
+---@param availableWeapons "all"|"era"
+function OperationInfinity:selectAvailableWeapons(availableWeapons)
+    if self:rejectIfGenerated() then
+        return
+    end
+
+    self.state.availableWeapons = availableWeapons
+    log.info("setting selected", { availableWeapons = availableWeapons })
+    local label = self.config.availableWeaponsLabels[availableWeapons]
+    trigger.action.outTextForCoalition(coalition.side.BLUE, "Weapons set to: " .. label, SETTING_MESSAGE_SECONDS)
+end
+
 ---F10 menu command: target a random region with this playtime. Replaces a
 ---chosen region. Generates the mission once a difficulty and an era are also
 ---chosen.
@@ -901,6 +939,7 @@ function OperationInfinity:lockSettings()
         self.state.settingsMenu = nil
         self.state.difficultyMenu = nil
         self.state.eraMenu = nil
+        self.state.weaponsMenu = nil
         self.state.playtimeMenu = nil
         self.state.regionMenu = nil
     end
@@ -953,11 +992,16 @@ function OperationInfinity:generateBattlefield()
     log.info("battlefield generating", {
         difficulty = self.state.difficulty,
         era = self.state.era,
+        availableWeapons = self.state.availableWeapons,
         playtime = tostring(self.state.playtime),
         region = selected.key,
         regionChosenByPlayer = self.state.chosenRegionKey ~= nil,
         maxVirtualUnits = Virtualization.config.maxVirtualUnits,
     })
+
+    if self.state.availableWeapons == "era" then
+        Warehouses:restrictToEra(self.state.era)
+    end
 
     -- Store context for async generation
     local genContext = {
@@ -1082,6 +1126,8 @@ function OperationInfinity:generateBattlefield()
                 .. difficultySettings.label
                 .. "\nEra: "
                 .. OperationInfinity.config.eraLabels[OperationInfinity.state.era]
+                .. "\nWeapons: "
+                .. OperationInfinity.config.availableWeaponsLabels[OperationInfinity.state.availableWeapons]
                 .. "\n"
                 .. playtimeLine
                 .. "Target Area: "
@@ -1616,6 +1662,7 @@ function OperationInfinity:checkForNewPlayers()
                             .. "  2. Era\n"
                             .. "  3. Target, by duration or by aerodrome\n\n"
                             .. "Settings lock for all players once all three are selected.\n\n"
+                            .. "To limit weapons to the era, use the Restrict Weapons menu first.\n\n"
                             .. "Support assets will launch after settings are selected.\n\n"
                             .. "See your kneeboard for comms plan",
                             INFO_MESSAGE_SECONDS
@@ -1704,7 +1751,7 @@ function OperationInfinity:resolveAirbasePositions()
     end
 end
 
----Read airbase positions, add the F10 menu, and start the mission timer and
+---Read airbase positions, stock weapons, add the F10 menu, and start the mission timer and
 ---player check loop. Runs once.
 function OperationInfinity:init()
     if self.state.initialized then
@@ -1713,6 +1760,7 @@ function OperationInfinity:init()
     end
 
     self:resolveAirbasePositions()
+    Warehouses:stockAllWeapons()
 
     -- Random number generator seeding is not required in this environment
 

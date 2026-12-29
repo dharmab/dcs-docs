@@ -107,13 +107,15 @@ end
 ---
 ---`options.terrain` (required) is a TerrainModel that answers surface, road,
 ---and coordinate queries. `options.surfaceAt(x, z)` overrides the terrain's
----surface type. `options.wind` is the `{ x, z }` wind vector (default calm).
+---surface type. `options.airports` and `options.shipWarehouses` are the
+---`airports` and `warehouses` tables of the `warehouses` file. `options.wind` is the `{ x, z }` wind vector (default calm).
 ---@param options table
 ---@return MockEnv env
 function Mock.install(options)
     options = options or {}
     local terrain = assert(options.terrain, "Mock.install needs options.terrain")
     assert(options.airports, "Mock.install needs options.airports")
+    assert(options.shipWarehouses, "Mock.install needs options.shipWarehouses")
 
     ---Mock state, with test helpers such as `env.advance`.
     ---@class MockEnv
@@ -818,10 +820,56 @@ function Mock.install(options)
         return env.unitObject(name)
     end
 
+    -- Enough of the real map to test stocking and restricting weapons: each
+    -- item category, a gun shell, an aircraft, and weapons from every era
+    local RESOURCE_MAP = {
+        ["F-16C_50"] = { 1, 1, 1, 275 },
+        ["weapons.shells.M61_20_HE"] = { 0, 0, 0, 0 },
+        ["weapons.adapters.lau-88"] = { 4, 15, 47, 1 },
+        ["weapons.containers.LANTIRN"] = { 4, 15, 44, 2 },
+        ["weapons.droptanks.F15-PTB"] = { 1, 3, 43, 3 },
+        ["weapons.bombs.Mk_82"] = { 4, 5, 9, 4 },
+        ["weapons.bombs.GBU_38"] = { 4, 5, 36, 5 },
+        ["weapons.nurs.C_8"] = { 4, 7, 33, 6 },
+        ["weapons.missiles.AIM-7E"] = { 4, 4, 7, 7 },
+        ["weapons.missiles.AIM_9"] = { 4, 4, 7, 8 },
+        ["weapons.missiles.AIM_120C"] = { 4, 4, 7, 9 },
+        ["weapons.missiles.AGR_20A"] = { 4, 4, 8, 10 },
+    }
+    namespace(env, "Warehouse", {
+        getResourceMap = function()
+            return RESOURCE_MAP
+        end,
+    })
+
+    ---@param entry table Entry of the `warehouses` file
+    ---@return MockWarehouse
+    local function newWarehouse(entry)
+        local UNLIMITED_COUNT = 2 ^ 30
+        local counts = {}
+        ---@class MockWarehouse: Warehouse
+        local warehouse = {}
+        function warehouse:getItemCount(item)
+            return entry.unlimitedMunitions and UNLIMITED_COUNT or counts[item] or 0
+        end
+
+        -- No effect on unlimited munitions
+        function warehouse:setItem(item, count)
+            counts[item] = count
+        end
+
+        return warehouse
+    end
+
     local airbaseObjects = {}
     for _, a in ipairs(AIRBASES) do
         ---@class MockAirbase: Airbase
         local airbase = {}
+        local warehouse = newWarehouse(options.airports[a.id] or { unlimitedMunitions = true })
+        function airbase:getWarehouse()
+            return warehouse
+        end
+
         function airbase:getName()
             return a.name
         end
@@ -842,6 +890,26 @@ function Mock.install(options)
 
         airbaseObjects[#airbaseObjects + 1] = airbase
     end
+    local shipAirbases = {}
+
+    ---@param name string Unit name
+    ---@return Airbase? airbase nil if the unit is not a ship with a warehouse
+    local function shipAirbase(name)
+        local ship = env.unitsByName[name]
+        local entry = ship and options.shipWarehouses[ship.unitID]
+        if entry and not shipAirbases[name] then
+            local warehouse = newWarehouse(entry)
+            shipAirbases[name] = {
+                getName = function()
+                    return name
+                end,
+                getWarehouse = function()
+                    return warehouse
+                end,
+            }
+        end
+        return shipAirbases[name]
+    end
     namespace(env, "Airbase", {
         getByName = function(name)
             for _, airbase in ipairs(airbaseObjects) do
@@ -849,7 +917,7 @@ function Mock.install(options)
                     return airbase
                 end
             end
-            return nil
+            return shipAirbase(name)
         end,
     })
 

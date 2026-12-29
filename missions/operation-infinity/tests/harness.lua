@@ -29,6 +29,7 @@ Harness.scripts = {
     "AirIntercept",
     "BattlefieldGeneration",
     "CarrierOps",
+    "Warehouses",
     "OperationInfinity",
     "ATIS",
 }
@@ -115,7 +116,8 @@ end
 ---env.info output out of the console (default true). `options.start` is the
 ---start in variants.json whose mission to load (default "Krymsk"). All options
 ---are passed to `Mock.install`, with `options.terrain` set to the shared terrain
----model and `options.airports` to the airfields in the `warehouses` file.
+---model, and `options.airports` and `options.shipWarehouses` to the airfields and
+---ships in the `warehouses` file.
 ---@param options? table
 ---@return MockEnv env Mock state returned by `Mock.install`
 function Harness.load(options)
@@ -127,7 +129,9 @@ function Harness.load(options)
     local start = options.start or "Krymsk"
     -- The start's scripts are the same files as in scriptsDir
     local dir = assert(Harness.variantDirs[start], "no start " .. start .. " in variants.json")
-    options.airports = Harness.loadDataFile(dir .. "/warehouses", "warehouses").airports
+    local warehouses = Harness.loadDataFile(dir .. "/warehouses", "warehouses")
+    options.airports = warehouses.airports
+    options.shipWarehouses = warehouses.warehouses
     local env = Mock.install(options)
     env.mission = env.loadMission(dir .. "/mission")
     local scriptEnv = newScriptEnvironment()
