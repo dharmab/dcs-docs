@@ -1647,3 +1647,45 @@ h.test("event handler logs an error instead of raising it", function()
     timer.scheduleFunction = schedule
     h.ok(env.logHasEvent("event handler failed", "simulated handler failure"), "handler failure not logged")
 end)
+
+h.test("airfield check scans airborne players once per tick", function()
+    local env = setup({ era = "PostColdWar" })
+    splitWaveAtMozdok(env)
+    local velocityCalls = 0
+    for _, player in ipairs(env.players) do
+        local getVelocity = player.object.getVelocity
+        player.object.getVelocity = function(self)
+            velocityCalls = velocityCalls + 1
+            return getVelocity(self)
+        end
+    end
+
+    env.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env), 2, "split wave groups")
+    h.eq(velocityCalls, #env.players, "split wave scanned players more than once")
+
+    -- Empty zone checking for an inbound raid also scans once
+    local env2 = setupRaid()
+    AirIntercept.config.raidResponseSizes = { { 0 }, { 2 } }
+    local p1 = addPlayerWestOfMozdok(env2, "Viper1", 130, 490)
+    local p2 = addPlayerWestOfMozdok(env2, "Viper2", 132, 490)
+    local raidVelocityCalls = 0
+    for _, player in ipairs({ p1, p2 }) do
+        local getVelocity = player.object.getVelocity
+        player.object.getVelocity = function(self)
+            raidVelocityCalls = raidVelocityCalls + 1
+            return getVelocity(self)
+        end
+    end
+
+    env2.advance(AirIntercept.config.checkInterval)
+    h.eq(#interceptorGroups(env2), 1, "raid wave launched")
+    h.eq(raidVelocityCalls, 2, "raid check scanned players more than once")
+end)
+
+h.test("spawnCooldownRange applies an explicit scale", function()
+    setup()
+    local minSeconds, maxSeconds = AirIntercept:spawnCooldownRange(2)
+    h.eq(minSeconds, AirIntercept.config.spawnCooldownMin * 2)
+    h.eq(maxSeconds, AirIntercept.config.spawnCooldownMax * 2)
+end)

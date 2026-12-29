@@ -431,12 +431,15 @@ function AirIntercept:checkAirfields()
         return
     end
 
-    local zoneIntruders = self:findZoneIntruders()
-    self:shortenTimers(#zoneIntruders)
+    local airbornePlayers = self:findAirbornePlayers()
+    local zoneIntruders = self:findZoneIntruders(airbornePlayers)
     if #zoneIntruders == 0 then
-        self:launchAgainstRaid()
+        self:launchAgainstRaid(airbornePlayers)
         return
     end
+
+    local cooldownScale = self:cooldownScale(#zoneIntruders)
+    self:shortenTimers(#zoneIntruders, cooldownScale)
 
     -- Each intruder is assigned to the launch airfield nearest to it, and
     -- each airfield's wave targets the intruders assigned to it.
@@ -466,7 +469,7 @@ function AirIntercept:checkAirfields()
                 responseSize = responseSize,
                 target = targetUnit:getName(),
             })
-            self:launchWave(airfield, zoneIntruders, responseSize, targetUnit)
+            self:launchWave(airfield, zoneIntruders, responseSize, targetUnit, cooldownScale)
         end
     end
 end
@@ -474,8 +477,9 @@ end
 ---Launch a wave against a raid that has not reached the intercept zone. Does
 ---nothing while any interceptor is active, so a raid draws one wave on its way
 ---in.
-function AirIntercept:launchAgainstRaid()
-    local raid, front, lead = self:findRaid()
+---@param airbornePlayers? InterceptIntruder[] Already-fetched airborne players outside exclusions
+function AirIntercept:launchAgainstRaid(airbornePlayers)
+    local raid, front, lead = self:findRaid(airbornePlayers)
     if not front or not lead then
         return
     end
@@ -501,7 +505,9 @@ function AirIntercept:launchAgainstRaid()
         target = lead.unit:getName(),
         leadDistanceNm = Measure.toNauticalMiles(Spatial:getDistance2D(lead, front.position)),
     })
-    if self:launchWave(front, raid, responseSize, lead.unit) > 0 then
+    -- A raid only launches while the intercept zone is empty
+    local cooldownScale = self:cooldownScale(0)
+    if self:launchWave(front, raid, responseSize, lead.unit, cooldownScale) > 0 then
         self.state.raidDraw = nil
     end
 end
@@ -527,12 +533,28 @@ function AirIntercept:findAirbornePlayers()
     return airborne
 end
 
+---Check whether a position is inside any zone circle.
+---@param circles InterceptCircle[]
+---@param pos Vec2
+---@return boolean
+local function inZoneCircle(circles, pos)
+    for _, circle in ipairs(circles) do
+        if Spatial:getDistance2D(pos, circle.center) < circle.radius then
+            return true
+        end
+    end
+    return false
+end
+
 ---Find the airborne blue players in the intercept zone.
+---@param airbornePlayers? InterceptIntruder[] Already-fetched airborne players outside exclusions
 ---@return InterceptIntruder[]
-function AirIntercept:findZoneIntruders()
+function AirIntercept:findZoneIntruders(airbornePlayers)
+    local players = airbornePlayers or self:findAirbornePlayers()
+    local circles = self.state.zone.circles
     local intruders = {}
-    for _, player in ipairs(self:findAirbornePlayers()) do
-        if self:isInZone(player) then
+    for _, player in ipairs(players) do
+        if inZoneCircle(circles, player) then
             intruders[#intruders + 1] = player
         end
     end
@@ -546,12 +568,7 @@ function AirIntercept:isInZone(pos)
     if self:isExcluded(pos) then
         return false
     end
-    for _, circle in ipairs(self.state.zone.circles) do
-        if Spatial:getDistance2D(pos, circle.center) < circle.radius then
-            return true
-        end
-    end
-    return false
+    return inZoneCircle(self.state.zone.circles, pos)
 end
 
 ---Check whether a position is in an exclusion, where players never draw
@@ -571,11 +588,15 @@ end
 ---player nearest an open airfield, among those within `state.raidRange` of it
 ---and getting closer to it. Every player within `config.raidRadius` of the lead
 ---is in the raid.
+---@param airbornePlayers? InterceptIntruder[] Already-fetched airborne players outside exclusions
 ---@return InterceptIntruder[] raid Empty if no player is inbound
 ---@return InterceptAirfield? front The airfield nearest the lead; nil if no player is inbound
 ---@return InterceptIntruder? lead
-function AirIntercept:findRaid()
-    local players = self:findAirbornePlayers()
+function AirIntercept:findRaid(airbornePlayers)
+    if self.state.raidRange <= 0 then
+        return {}, nil, nil
+    end
+    local players = airbornePlayers or self:findAirbornePlayers()
     local lead, front, leadDistance = nil, nil, self.state.raidRange
     for _, player in ipairs(players) do
         local airfield = self:nearestAirfield(player)
@@ -767,20 +788,24 @@ function AirIntercept:calculateWeightedPlayerCount()
 end
 
 ---Get the range of an airfield's cooldown between waves, and of the delay
----before a destroyed interceptor's slot is freed, multiplied by
----`AirIntercept:cooldownScale()`.
+---before a destroyed interceptor's slot is freed, multiplied by `scale` (or
+---`AirIntercept:cooldownScale()` if omitted).
+---@param scale? number
 ---@return integer minSeconds
 ---@return integer maxSeconds
-function AirIntercept:spawnCooldownRange()
-    local scale = self:cooldownScale()
-    return math.floor(self.config.spawnCooldownMin * scale), math.floor(self.config.spawnCooldownMax * scale)
+function AirIntercept:spawnCooldownRange(scale)
+    local resolvedScale = scale or self:cooldownScale()
+    return math.floor(self.config.spawnCooldownMin * resolvedScale),
+        math.floor(self.config.spawnCooldownMax * resolvedScale)
 end
 
 ---Get the multiplier for cooldowns and slot delays. A lone intruder gets the
 ---largest, and small groups of players get a larger one than large groups.
+---@param zoneIntruderCount? integer Airborne intruders in the zone; counted if omitted
 ---@return number
-function AirIntercept:cooldownScale()
-    if #self:findZoneIntruders() == 1 then
+function AirIntercept:cooldownScale(zoneIntruderCount)
+    local intruders = zoneIntruderCount or #self:findZoneIntruders()
+    if intruders == 1 then
         return self.config.loneIntruderCooldownScale
     end
     if self:calculateWeightedPlayerCount() < self.config.smallGroupWeightedCount then
@@ -801,13 +826,14 @@ end
 ---scale than the current one, for example against a lone intruder who has
 ---since been joined by other players. Timers are never lengthened.
 ---@param intruderCount integer Airborne intruders in the zone
-function AirIntercept:shortenTimers(intruderCount)
+---@param cooldownScale? number Scale from `AirIntercept:cooldownScale`; computed if omitted
+function AirIntercept:shortenTimers(intruderCount, cooldownScale)
     -- A lone intruder who leaves the zone or dies also lowers the scale, but
     -- that must not bring the next wave sooner
     if intruderCount < 2 then
         return
     end
-    local scale = self:cooldownScale()
+    local scale = cooldownScale or self:cooldownScale(intruderCount)
     local now = timer.getTime()
 
     for airfieldName, afState in pairs(self.state.airfieldState) do
@@ -850,8 +876,9 @@ end
 ---@param intruders InterceptIntruder[] Every intruder in the zone, or every player in the raid
 ---@param flightSize integer
 ---@param targetUnit Unit
+---@param cooldownScale? number Scale from `AirIntercept:cooldownScale`; computed if omitted
 ---@return integer launched Aircraft spawned
-function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
+function AirIntercept:launchWave(front, intruders, flightSize, targetUnit, cooldownScale)
     local frontLog = log.with({ airfield = front.name })
 
     -- Several airfields can respond in one check; space out waves across all airfields too
@@ -888,9 +915,10 @@ function AirIntercept:launchWave(front, intruders, flightSize, targetUnit)
         maxActive = maxActive,
         intruders = #intruders,
     })
+    local scale = cooldownScale or self:cooldownScale()
     local launched = 0
     for _, part in ipairs(parts) do
-        if self:spawnInterceptors(part, targetUnit) then
+        if self:spawnInterceptors(part, targetUnit, scale) then
             launched = launched + part.flightSize
         end
     end
@@ -1139,8 +1167,9 @@ end
 ---Spawn one part of a wave and start its airfield's cooldown.
 ---@param part InterceptLaunch
 ---@param targetUnit Unit
+---@param cooldownScale? number Scale from `AirIntercept:cooldownScale`; computed if omitted
 ---@return Group? group
-function AirIntercept:spawnInterceptors(part, targetUnit)
+function AirIntercept:spawnInterceptors(part, targetUnit, cooldownScale)
     local airfield = part.airfield
     local flightSize = part.flightSize
     local afState = self.state.airfieldState[airfield.name]
@@ -1172,9 +1201,10 @@ function AirIntercept:spawnInterceptors(part, targetUnit)
         return nil
     end
 
+    local scale = cooldownScale or self:cooldownScale()
     afState.lastSpawnTime = currentTime
-    afState.nextCooldownDuration = math.random(self:spawnCooldownRange())
-    afState.cooldownScale = self:cooldownScale()
+    afState.nextCooldownDuration = math.random(self:spawnCooldownRange(scale))
+    afState.cooldownScale = scale
     self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
 
     groupLog.info("interceptors spawned", {
@@ -1677,7 +1707,8 @@ function AirIntercept:handleUnitKilled(unitName)
         return
     end
 
-    local delay = math.random(self:spawnCooldownRange())
+    local scale = self:cooldownScale()
+    local delay = math.random(self:spawnCooldownRange(scale))
     log.info("interceptor destroyed", {
         unit = unitName,
         slotFreesIn = delay,
@@ -1687,7 +1718,7 @@ function AirIntercept:handleUnitKilled(unitName)
         groupName = groupName,
         startTime = timer.getTime(),
         duration = delay,
-        scale = self:cooldownScale(),
+        scale = scale,
     }
     self.state.slotDelays[unitName] = slotDelay
     self:scheduleSlotRelease(unitName, slotDelay)
