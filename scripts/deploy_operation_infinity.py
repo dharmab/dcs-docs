@@ -15,10 +15,12 @@ DCS server.
 3. Install the SRS channel presets and restart the SRS server if they changed
 4. Stop any running DCS server
 5. Move the packed missions to Saved Games/DCS.dcs_serverrelease/Missions
-6. Start the DCS server
+6. Shuffle the mission list in the server's Config/serverSettings.lua, so a
+   different variant can start each time
+7. Start the DCS server
 
-The script does not change the mission list in serverSettings.lua. Add a new
-variant to the list yourself. Missions of variants that were removed from
+The script shuffles every mission in the list but does not add or remove any.
+Add a new variant to the list yourself. Missions of variants that were removed from
 variants.json stay in the folder.
 
 SRS reads presets from a Presets folder next to its config file and pushes them
@@ -36,6 +38,7 @@ Requires git and uv on PATH. Run as the same user as the DCS server:
 
 import argparse
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -66,6 +69,10 @@ DEFAULT_SERVER_EXE = Path(
     r"C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe"
 )
 SERVER_PROCESS_NAMES = {"dcs_server.exe", "dcs.exe"}
+LUA_STRING = rb'"(?:[^"\\]|\\.)*"'
+MISSION_LIST = re.compile(
+    rb'\["missionList"\]\s*=\s*\{(?:[^"}]|' + LUA_STRING + rb")*\}", re.DOTALL
+)
 
 log = structlog.get_logger()
 
@@ -232,6 +239,28 @@ def stop_server(timeout: int) -> Path | None:
     return exe
 
 
+def shuffle_mission_list(settings: Path) -> None:
+    """Shuffle missionList in serverSettings.lua. The server must be stopped.
+    Swaps the paths in place so the rest of the file is untouched."""
+    if not settings.exists():
+        log.warning("no server settings; mission list not shuffled", path=str(settings))
+        return
+    content = settings.read_bytes()
+    block = MISSION_LIST.search(content)
+    if block is None:
+        log.warning("no mission list in server settings", path=str(settings))
+        return
+    # The first string is the "missionList" key itself
+    paths = list(re.finditer(LUA_STRING, block[0], re.DOTALL))[1:]
+    order = [path[0] for path in paths]
+    random.shuffle(order)
+    shuffled = bytearray(block[0])
+    for path, new in reversed(list(zip(paths, order, strict=True))):
+        shuffled[path.start() : path.end()] = new
+    settings.write_bytes(content[: block.start()] + shuffled + content[block.end() :])
+    log.info("shuffled mission list", path=str(settings), missions=len(order))
+
+
 def pack_variants(build_dir: Path) -> list[Path]:
     """Build every mission variant and pack each into a .miz in build_dir."""
     # This script runs in its own uv environment; without this, uv run warns
@@ -275,7 +304,8 @@ def main() -> int:
     args = parser.parse_args()
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
 
-    missions_dir = args.saved_games / args.write_dir / "Missions"
+    write_dir = args.saved_games / args.write_dir
+    missions_dir = write_dir / "Missions"
 
     log.info("pulling repository", path=str(REPO_ROOT))
     subprocess.run(["git", "-C", str(REPO_ROOT), "pull", "--ff-only"], check=True)
@@ -300,6 +330,8 @@ def main() -> int:
             target = missions_dir / miz.name
             log.info("installing mission", path=str(target))
             shutil.move(miz, target)
+
+    shuffle_mission_list(write_dir / "Config" / "serverSettings.lua")
 
     if not server_exe.exists():
         log.error(
