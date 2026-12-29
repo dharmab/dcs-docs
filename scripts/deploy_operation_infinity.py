@@ -1,9 +1,13 @@
 # /// script
 # requires-python = ">=3.15"
 # dependencies = [
+#     "mission-check",
 #     "psutil",
 #     "structlog>=26.1.0",
 # ]
+#
+# [tool.uv.sources]
+# mission-check = { path = "../tools/mission-check", editable = true }
 # ///
 """
 Pull the latest repo, rebuild every Operation Infinity variant, and restart the
@@ -15,10 +19,12 @@ DCS server.
 3. Install the SRS channel presets and restart the SRS server if they changed
 4. Stop any running DCS server
 5. Move the packed missions to Saved Games/DCS.dcs_serverrelease/Missions
-6. Start the DCS server
+6. Shuffle the mission list in the server's Config/serverSettings.lua, so a
+   different variant can start each time
+7. Start the DCS server
 
-The script does not change the mission list in serverSettings.lua. Add a new
-variant to the list yourself. Missions of variants that were removed from
+The script shuffles every mission in the list but does not add or remove any.
+Add a new variant to the list yourself. Missions of variants that were removed from
 variants.json stay in the folder.
 
 SRS reads presets from a Presets folder next to its config file and pushes them
@@ -36,6 +42,7 @@ Requires git and uv on PATH. Run as the same user as the DCS server:
 
 import argparse
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -45,6 +52,7 @@ from pathlib import Path
 
 import psutil
 import structlog
+from mission_check.lua_edit import LuaEditor, ScalarNode
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACK_TOOL = REPO_ROOT / "tools" / "pack-mission"
@@ -232,6 +240,24 @@ def stop_server(timeout: int) -> Path | None:
     return exe
 
 
+def shuffle_mission_list(settings: Path) -> None:
+    """Shuffle missionList in serverSettings.lua. The server must be stopped. If
+    the file can't be read, log a warning so the server still starts."""
+    try:
+        editor = LuaEditor(settings.read_text(encoding="utf-8"))
+        entries = editor.root.table("missionList").sequence()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        log.warning("mission list not shuffled", path=str(settings), error=repr(error))
+        return
+    missions = [entry for entry in entries if isinstance(entry, ScalarNode)]
+    shuffled = [mission.value for mission in missions]
+    random.shuffle(shuffled)
+    for mission, path in zip(missions, shuffled, strict=True):
+        editor.set(mission, path)
+    settings.write_text(editor.text(), encoding="utf-8", newline="\n")
+    log.info("shuffled mission list", path=str(settings), missions=len(missions))
+
+
 def pack_variants(build_dir: Path) -> list[Path]:
     """Build every mission variant and pack each into a .miz in build_dir."""
     # This script runs in its own uv environment; without this, uv run warns
@@ -275,7 +301,8 @@ def main() -> int:
     args = parser.parse_args()
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
 
-    missions_dir = args.saved_games / args.write_dir / "Missions"
+    write_dir = args.saved_games / args.write_dir
+    missions_dir = write_dir / "Missions"
 
     log.info("pulling repository", path=str(REPO_ROOT))
     subprocess.run(["git", "-C", str(REPO_ROOT), "pull", "--ff-only"], check=True)
@@ -300,6 +327,8 @@ def main() -> int:
             target = missions_dir / miz.name
             log.info("installing mission", path=str(target))
             shutil.move(miz, target)
+
+    shuffle_mission_list(write_dir / "Config" / "serverSettings.lua")
 
     if not server_exe.exists():
         log.error(
