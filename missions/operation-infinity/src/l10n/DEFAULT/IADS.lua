@@ -754,22 +754,4 @@ function IADS:init()
     log.info("initialized")
 end
 
----@return { enabled: boolean, ewrCount: integer, samSiteCount: integer, activeRadars: integer, trackedARMs: integer }
-function IADS:getStats()
-    local activeRadars = 0
-    for _, samSite in ipairs(self.state.samSites) do
-        if samSite.alive and samSite.emitting then
-            activeRadars = activeRadars + 1
-        end
-    end
-
-    return {
-        enabled = self.state.enabled,
-        ewrCount = #self.state.ewrs,
-        samSiteCount = #self.state.samSites,
-        activeRadars = activeRadars,
-        trackedARMs = #self.state.trackedARMs,
-    }
-end
-
 log.info("script loaded")

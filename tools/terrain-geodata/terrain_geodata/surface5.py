@@ -123,7 +123,6 @@ _NODE_RX = re.compile(re.escape(IDENTITY_ROTATION))
 
 @dataclass
 class TileRecord:
-    material_class: str
     material: str
     streams: dict[str, Stream]
 
@@ -212,9 +211,7 @@ def _scan_tile(seg: bytes, tile: Tile) -> None:
     for m in _MATERIAL_RX.finditer(seg):
         if m.group(1)[0] != len(m.group(2)) or m.group(3)[0] != len(m.group(4)):
             continue
-        events.append(
-            (m.start(), "material", (m.group(2).decode(), m.group(4).decode()))
-        )
+        events.append((m.start(), "material", m.group(4).decode()))
     events.sort(key=lambda e: e[0])
     pending: dict[str, Stream] = {}
     for _, kind, value in events:
@@ -222,8 +219,8 @@ def _scan_tile(seg: bytes, tile: Tile) -> None:
             assert isinstance(value, Stream)
             pending[value.name] = value
         else:
-            assert isinstance(value, tuple)
-            tile.records.append(TileRecord(value[0], value[1], pending))
+            assert isinstance(value, str)
+            tile.records.append(TileRecord(value, pending))
             pending = {}
     tile.pbase = pending.get("Pbase")
 

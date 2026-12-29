@@ -25,7 +25,6 @@ local DEGREES_PER_TURN = 360
 Measure = {}
 
 Measure.foot = 0.3048
-Measure.kilometer = 1000
 Measure.nauticalMile = 1852
 Measure.minute = 60
 Measure.hour = 60 * Measure.minute

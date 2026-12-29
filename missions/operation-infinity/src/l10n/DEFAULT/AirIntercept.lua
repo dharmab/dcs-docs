@@ -98,7 +98,6 @@ AirIntercept = {}
 ---@field lastSpawnTime number
 ---@field nextCooldownDuration number Seconds
 ---@field cooldownScale number `AirIntercept:cooldownScale()` that nextCooldownDuration includes
----@field totalSpawned integer
 ---@field closedUntil number Mission time; the airfield does not launch before it
 
 ---A destroyed interceptor that still counts toward the cap.
@@ -1192,7 +1191,6 @@ function AirIntercept:spawnInterceptors(part, targetUnit)
     afState.lastSpawnTime = currentTime
     afState.nextCooldownDuration = math.random(self:spawnCooldownRange())
     afState.cooldownScale = self:cooldownScale()
-    afState.totalSpawned = afState.totalSpawned + 1
     self.state.groups[groupData.name] = { airfieldName = airfield.name, activeCount = flightSize }
 
     groupLog.info("interceptors spawned", {
@@ -1673,7 +1671,6 @@ function AirIntercept:enable(options, airfieldNames, zone)
                 lastSpawnTime = 0,
                 nextCooldownDuration = 0,
                 cooldownScale = 1,
-                totalSpawned = 0,
                 closedUntil = 0,
             }
         end
@@ -1709,28 +1706,6 @@ function AirIntercept:init()
 
     self.state.initialized = true
     log.info("initialized")
-end
-
----Get the enabled state, interceptor counts, and per-airfield launch counts.
----@return { enabled: boolean, era: Era?, activeInterceptors: integer, maxAirborne: integer, airfields: table<string, { totalSpawned: integer, activeGroups: integer }> }
-function AirIntercept:getStats()
-    local stats = {
-        enabled = self.state.enabled,
-        era = self.state.era,
-        activeInterceptors = self:activeInterceptorCount(),
-        maxAirborne = self:calculateDynamicMaxAirborne(),
-        airfields = {},
-    }
-
-    for afName, afState in pairs(self.state.airfieldState) do
-        stats.airfields[afName] = { totalSpawned = afState.totalSpawned, activeGroups = 0 }
-    end
-    for _, group in pairs(self.state.groups) do
-        local airfieldStats = stats.airfields[group.airfieldName]
-        airfieldStats.activeGroups = airfieldStats.activeGroups + 1
-    end
-
-    return stats
 end
 
 log.info("script loaded")

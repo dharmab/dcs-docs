@@ -93,12 +93,6 @@ function Spatial:turnDiameter(trueAirspeed, bank)
     return 2 * trueAirspeed * trueAirspeed / (Measure.gravity * math.tan(bank))
 end
 
----@param pos Vec2
----@return string text Position rounded down to whole meters, as "(x, y)"
-function Spatial:formatPosition(pos)
-    return "(" .. math.floor(pos.x) .. ", " .. math.floor(pos.y) .. ")"
-end
-
 ---Get the point at a distance and angle from a center point.
 ---@param center Vec2
 ---@param angle number Radians clockwise from north
