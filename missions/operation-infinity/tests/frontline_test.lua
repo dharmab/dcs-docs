@@ -274,6 +274,31 @@ h.test("frontline platoons rejected by the unit budget are recorded as overBudge
     )
 end)
 
+h.test("frontline SHORAD records placed and skipped outcomes", function()
+    local env = h.load()
+    h.generate(env, "Normal", "180", "northeast")
+    h.ok(
+        env.logHasEvent("target placed", '"kind":"frontlineSHORAD"'),
+        "frontlineSHORAD placement not logged"
+    )
+
+    local skippedEnv = h.load()
+    local findValidLayout = Terrain.findValidLayout
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Terrain.findValidLayout = function(self, center, radius, buildUnits, options, maxAttempts)
+        if options and options.maxUnitSlope == 10 then
+            return nil
+        end
+        return findValidLayout(self, center, radius, buildUnits, options, maxAttempts)
+    end
+    h.generate(skippedEnv, "Normal", "180", "northeast")
+    Terrain.findValidLayout = findValidLayout
+    h.ok(
+        skippedEnv.logHasEvent("target skipped", '"kind":"frontlineSHORAD"'),
+        "skipped frontlineSHORAD not logged"
+    )
+end)
+
 local function checkCompoundsBehindFrontline(battlefieldName)
     local config = OperationInfinity.config.behindLines
     -- Minimum meters behind the front for each compound name prefix

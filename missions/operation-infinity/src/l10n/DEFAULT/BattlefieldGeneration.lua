@@ -676,11 +676,13 @@ function BattlefieldGeneration:generateFrontlineSHORAD(onComplete)
                         facing = math.atan2(-engageDir.y, -engageDir.x),
                     })
                 end, { maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES })
+            local name = Names:group(Names.Side.FRE, Names.System.Frontline, "SHORAD")
             if validPos and units then
                 -- Invisible so ISAF platoons in gun range cannot target it, like
                 -- the Erusea platoons
-                local name = Names:group(Names.Side.FRE, Names.System.Frontline, "SHORAD")
-                Virtualization:registerGroup(redGroundGroup(name, validPos, units), { invisible = true })
+                registerTarget("frontlineSHORAD", name, validPos, units, nil, { invisible = true })
+            else
+                recordPlacement("frontlineSHORAD", "noTerrain", { name = name })
             end
         end,
         onComplete = function()
