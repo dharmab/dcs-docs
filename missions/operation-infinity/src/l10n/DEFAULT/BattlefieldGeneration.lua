@@ -1768,6 +1768,17 @@ local function findAirDefenseLayout(
     return bestPos, bestUnits, bestSlope
 end
 
+---@param tbl table<string, any>
+---@return string[]
+local function sortedKeys(tbl)
+    local keys = {}
+    for key in pairs(tbl) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
 ---Roll the number of sites of each SAM type for the era. Very hard SAMs spawn
 ---only on Hard. On the other difficulties, easier types replace them. The SA-5
 ---is also replaced on Hard in regions where it could reach the tanker tracks
@@ -1779,8 +1790,10 @@ local function rollSAMCounts()
     local allowsVeryHardSAMs = config.difficulties[state.difficulty].veryHardSAMs
     local allowsSA5 = state.battlefield.region.allowsSA5
 
+    local eraCounts = config.samCounts[state.era]
     local counts = {}
-    for samType, countRange in pairs(config.samCounts[state.era]) do
+    for _, samType in ipairs(sortedKeys(eraCounts)) do
+        local countRange = eraCounts[samType]
         local spawnedType = samType
         local substitute = UnitTemplates.VeryHardSAMSubstitutes[samType]
         local isAllowed = allowsVeryHardSAMs and (samType ~= "SA5" or allowsSA5)
@@ -1807,12 +1820,14 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
     log.info("air defenses generating", { era = state.era, difficulty = state.difficulty })
 
     local counts = rollSAMCounts()
+    local samTypes = sortedKeys(counts)
 
     -- Long-range sites first, longest range first, so the most valuable
     -- sites get point defense when there isn't enough SHORAD for all
     local longRangeItems = {}
     local otherItems = {}
-    for samType, count in pairs(counts) do
+    for _, samType in ipairs(samTypes) do
+        local count = counts[samType]
         local typeData = IADS.siteTypes[samType]
         if not typeData or typeData.role ~= "SHORAD" then
             for i = 1, count do
@@ -1826,7 +1841,15 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
         end
     end
     table.sort(longRangeItems, function(a, b)
-        return IADS.siteTypes[a.samType].maxRange > IADS.siteTypes[b.samType].maxRange
+        local rangeA = IADS.siteTypes[a.samType].maxRange
+        local rangeB = IADS.siteTypes[b.samType].maxRange
+        if rangeA ~= rangeB then
+            return rangeA > rangeB
+        end
+        if a.samType ~= b.samType then
+            return a.samType < b.samType
+        end
+        return a.index < b.index
     end)
 
     -- One SHORAD per long-range site, never two
@@ -1856,7 +1879,8 @@ function BattlefieldGeneration:generateAirDefensesBatched(onComplete)
     end
 
     -- Leftover SHORAD keeps random placement
-    for samType, count in pairs(counts) do
+    for _, samType in ipairs(samTypes) do
+        local count = counts[samType]
         local typeData = IADS.siteTypes[samType]
         if typeData and typeData.role == "SHORAD" then
             for i = (nextIndex[samType] or 0) + 1, count do

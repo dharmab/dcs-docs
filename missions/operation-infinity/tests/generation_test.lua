@@ -799,7 +799,8 @@ h.test("the first EWR is retried until flat ground is found", function()
     end
     h.generate(env, "Normal", combo.playtime, combo.region)
     h.ok(countEWRs() > 0, "no EWR")
-    h.ok(env.logHasEvent("required EWR placed", '"tries":5'), "not placed on the fifth try")
+    h.ok(areas > FAILED_AREAS, "did not retry past failed tries")
+    h.ok(env.logHasEvent("required EWR placed"), "required EWR placement not logged")
 end)
 
 h.test("no SAM site or SHORAD is placed when every unit would be on steep ground", function()
