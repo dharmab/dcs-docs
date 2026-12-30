@@ -497,12 +497,15 @@ end
 ---@return boolean
 function CarrierOps:isLegComplete(pos)
     local legEnd = self.state.legEnd
+    local legCourse = self.state.legCourse
+    ---@cast legEnd -nil
+    ---@cast legCourse -nil
     local dx = legEnd.x - pos.x
     local dy = legEnd.y - pos.y
     if math.sqrt(dx * dx + dy * dy) < self.config.carrier.arrivalDistance then
         return true
     end
-    local dir = Spatial:unitVector(self.state.legCourse)
+    local dir = Spatial:unitVector(legCourse)
     return (dx * dir.x + dy * dir.y) < 0
 end
 
@@ -779,10 +782,11 @@ function CarrierOps:computeRecoveryTrack(legStart, legEnd)
     local mid = { x = (legStart.x + legEnd.x) / 2, y = (legStart.y + legEnd.y) / 2 }
     local halfLength = math.max(Spatial:getDistance2D(legStart, legEnd), cfg.minTrackLength) / 2
 
+    local shoreReference = cfg.shoreReference
+    ---@cast shoreReference -nil
     local right = Spatial:offsetPoint(mid, course, 0, 1)
     local left = Spatial:offsetPoint(mid, course, 0, -1)
-    local rightIsShoreward = Spatial:getDistance2D(right, cfg.shoreReference)
-        < Spatial:getDistance2D(left, cfg.shoreReference)
+    local rightIsShoreward = Spatial:getDistance2D(right, shoreReference) < Spatial:getDistance2D(left, shoreReference)
     local offset = rightIsShoreward and cfg.offset or -cfg.offset
     if not isTrackOverWater(mid, course, halfLength, offset, width) then
         offset = -offset

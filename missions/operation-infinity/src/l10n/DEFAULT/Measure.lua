@@ -33,18 +33,21 @@ Measure.tau = 2 * math.pi
 ---Standard gravity, m/s²
 Measure.gravity = 9.81
 
+---Convert meters to whole feet.
 ---@param meters number
 ---@return integer feet Rounded
 function Measure.toFeet(meters)
     return math.floor(meters / Measure.foot + 0.5)
 end
 
+---Convert meters to whole nautical miles.
 ---@param meters number
 ---@return integer nauticalMiles Rounded
 function Measure.toNauticalMiles(meters)
     return math.floor(meters / Measure.nauticalMile + 0.5)
 end
 
+---Convert meters per second to whole knots.
 ---@param metersPerSecond number
 ---@return integer knots Rounded
 function Measure.toKnots(metersPerSecond)

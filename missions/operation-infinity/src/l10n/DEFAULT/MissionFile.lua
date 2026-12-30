@@ -62,6 +62,7 @@ function MissionFile:getWaypointActions(groupData)
     return actions
 end
 
+---Convert a DCS radio modulation number to its display name.
 ---@param modulation number 0 for AM, 1 for FM
 ---@return string name "AM", "FM", or the number as a string
 function MissionFile:getModulationName(modulation)

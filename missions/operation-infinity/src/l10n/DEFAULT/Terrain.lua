@@ -294,6 +294,7 @@ function Terrain:calculateTerrainRoughness(center, checkRadius)
     return math.sqrt(variance)
 end
 
+---Calculate the distance from `pos` to the nearest road.
 ---@param pos Vec2
 ---@return number distance Meters; math.huge if there is no road
 function Terrain:getDistanceToNearestRoad(pos)

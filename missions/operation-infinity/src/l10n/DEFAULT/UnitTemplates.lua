@@ -133,6 +133,19 @@ UnitTemplates.SHORAD = {
     },
 }
 
+---A SAM site unit entry with optional placement flags.
+---@class SAMTemplateEntry: TemplateEntry
+---@field launcher? boolean Placed on the launcher scatter/ring
+---@field remote? boolean Placed away from the site center
+
+---Air-to-air fighter payload configuration.
+---@class FighterPayload
+---@field pylons table<integer, { CLSID: string }>
+---@field fuel number Kilograms
+---@field flare integer
+---@field chaff integer
+---@field gun integer Percent
+
 ---SAM site compositions, laid out by
 ---`BattlefieldGeneration:buildSAMUnits` to match docs/recipes/sam-site-setup.md.
 ---`OperationInfinity.config.samCounts` sets which types each era has.
@@ -141,6 +154,7 @@ UnitTemplates.SHORAD = {
 ---in `UnitTemplates.SAMLauncherRings`. Units with `remote = true`
 ---are placed away from the center, at the radius in `UnitTemplates.SAMRemoteRings`.
 ---The first remaining unit is placed at the center, and the rest close to it.
+---@type table<string, SAMTemplateEntry[]>
 UnitTemplates.SAMSites = {
     -- Keep the P-19: there is no solid evidence the SNR-75 can acquire targets
     -- on its own in DCS.
@@ -443,11 +457,13 @@ UnitTemplates.FighterLiveries = {
 }
 
 ---Fighter pilot skills, picked at random per flight.
+---@type string[]
 UnitTemplates.FighterSkills = { "Good", "High", "Excellent" }
 
 ---Fighter payloads by aircraft type. Use only stores that the type's
 ---`Pylons` table in Quaggles' DCS Lua Datamine lists for the station.
 ---Otherwise, the fighter may spawn without the store.
+---@type table<string, FighterPayload>
 UnitTemplates.FighterPayloads = {
     -- 2 R-3R, 2 R-13M
     ["MiG-21Bis"] = {
@@ -691,7 +707,7 @@ UnitTemplates.FighterPayloads = {
 
 ---Payloads that replace `FighterPayloads` in a specific era, keyed by era then
 ---aircraft type.
----@type table<Era, table<string, table>>
+---@type table<Era, table<string, FighterPayload>>
 UnitTemplates.EraFighterPayloads = {
     Eighties = {
         -- 2 R-27ER, 2 R-27R, 2 R-27T, 4 R-73
@@ -1358,6 +1374,7 @@ UnitTemplates.ArmorPatrols = {
     },
 }
 
+---Pick a random armored patrol template for `era`.
 ---@param era Era
 ---@return TemplateEntry[]
 function UnitTemplates:getRandomArmorPatrol(era)
@@ -1540,7 +1557,7 @@ end
 ---Get the air-to-air payload for a fighter type in an era.
 ---@param era Era
 ---@param aircraftType string
----@return table? payload nil if the type has no entry in `UnitTemplates.EraFighterPayloads` or `UnitTemplates.FighterPayloads`
+---@return FighterPayload? payload nil if the type has no entry in `UnitTemplates.EraFighterPayloads` or `UnitTemplates.FighterPayloads`
 function UnitTemplates:getFighterPayload(era, aircraftType)
     local eraPayloads = self.EraFighterPayloads[era]
     if eraPayloads and eraPayloads[aircraftType] then
@@ -1560,6 +1577,7 @@ function UnitTemplates:getRandomFighterLivery(aircraftType)
     return liveries[math.random(#liveries)]
 end
 
+---Pick a random pilot skill for an interceptor flight.
 ---@return string skill
 function UnitTemplates:getRandomSkill()
     return self.FighterSkills[math.random(#self.FighterSkills)]

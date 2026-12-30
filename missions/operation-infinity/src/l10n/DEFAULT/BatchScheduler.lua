@@ -29,6 +29,7 @@ BatchScheduler.config = {
 
 local log = Logging:create("BatchScheduler")
 
+---Schedule a function to run after `BatchScheduler.config.callInterval` seconds.
 ---@param fn function
 local function scheduleNextCall(fn)
     timer.scheduleFunction(fn, nil, timer.getTime() + BatchScheduler.config.callInterval)
@@ -126,6 +127,7 @@ function BatchScheduler:runSequence(params)
 
     ---Run the next step, or call onComplete if no steps remain. Called by
     ---timer.scheduleFunction.
+    ---@return nil
     local function runNextStep()
         if stepIndex > #steps then
             if onComplete then
