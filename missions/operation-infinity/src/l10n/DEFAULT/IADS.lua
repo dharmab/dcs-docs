@@ -77,7 +77,11 @@ IADS = {}
 ---@field triggered table<IADSSite, boolean> True once this ARM shut the site down
 
 ---@class CuedTarget: Vec2
----@field source string "EWR cue" or "spy report"
+---@field source "ewrCue"|"spyReport"
+
+---@class SpyReport: Vec2
+---@field activeAt number
+---@field expiresAt number
 
 IADS.config = {
     initialUpdateDelay = 5, -- Seconds before the first main update
@@ -112,7 +116,7 @@ IADS.config = {
 ---emission control; role "SHORAD" sites stay on DCS default AI. Sites with
 ---hasPointDefense get a SHORAD site of the era's `UnitTemplates.PointDefense`
 ---type 1-3 km away at generation.
----@type table<string, { role: string, maxRange?: number, hasPointDefense?: boolean }>
+---@type table<string, { role: "SAM"|"SHORAD", maxRange?: number, hasPointDefense?: boolean }>
 IADS.siteTypes = {
     SA2 = { role = "SAM", maxRange = 43000 },
     SA3 = { role = "SAM", maxRange = 18000, hasPointDefense = true },
@@ -138,7 +142,7 @@ IADS.state = {
     harmLoopRunning = false,
     ---@type Vec2[]
     spyAerodromes = {},
-    ---@type { x: number, y: number, activeAt: number, expiresAt: number }[]
+    ---@type SpyReport[]
     spyReports = {},
     nextSpyReportTime = 0,
     ---Cued targets from the last main update
@@ -315,6 +319,50 @@ function IADS:startDarkPeriod(samSite, now, reason)
     self:setEmission(samSite, false, reason)
 end
 
+---Rule 1 (HARM defense): check whether an ARM is aimed at one site and start a
+---dark period once its time to impact drops below the site's rolled ETA.
+---@param arm TrackedARM
+---@param samSite IADSSite
+---@param pos Vec3
+---@param vel Vec3
+---@param speed number Horizontal m/s
+---@param cosCone number Cosine of the HARM cone half-angle
+---@param now number
+local function checkARMAgainstSite(arm, samSite, pos, vel, speed, cosCone, now)
+    if not samSite.alive then
+        return
+    end
+
+    local dx = samSite.center.x - pos.x
+    local dy = samSite.center.y - pos.z
+    local distance = math.sqrt(dx * dx + dy * dy)
+    if distance == 0 then
+        return
+    end
+
+    local cosAngle = (dx * vel.x + dy * vel.z) / (distance * speed)
+    if cosAngle < cosCone then
+        return
+    end
+
+    local eta = distance / speed
+    local roll = arm.rolls[samSite]
+    if not roll then
+        roll = IADS:rollShutdownETA()
+        arm.rolls[samSite] = roll
+        log.info("ARM aimed at site", {
+            site = samSite.name,
+            etaSeconds = math.floor(eta),
+            shutdownETASeconds = math.floor(roll),
+        })
+    end
+
+    if not arm.triggered[samSite] and eta <= roll then
+        arm.triggered[samSite] = true
+        IADS:startDarkPeriod(samSite, now, "harmETA")
+    end
+end
+
 ---Rule 1 (HARM defense): start a dark period at each live site the ARM is
 ---aimed at, once its time to impact drops below the site's rolled ETA.
 ---@param arm TrackedARM
@@ -331,31 +379,7 @@ function IADS:checkARM(arm, now)
     local cosCone = math.cos(self.config.harmCone)
 
     for _, samSite in ipairs(self.state.samSites) do
-        if samSite.alive then
-            local dx = samSite.center.x - pos.x
-            local dy = samSite.center.y - pos.z
-            local distance = math.sqrt(dx * dx + dy * dy)
-            if distance > 0 then
-                local cosAngle = (dx * vel.x + dy * vel.z) / (distance * speed)
-                if cosAngle >= cosCone then
-                    local eta = distance / speed
-                    local roll = arm.rolls[samSite]
-                    if not roll then
-                        roll = self:rollShutdownETA()
-                        arm.rolls[samSite] = roll
-                        log.info("ARM aimed at site", {
-                            site = samSite.name,
-                            etaSeconds = math.floor(eta),
-                            shutdownETASeconds = math.floor(roll),
-                        })
-                    end
-                    if not arm.triggered[samSite] and eta <= roll then
-                        arm.triggered[samSite] = true
-                        self:startDarkPeriod(samSite, now, "harmETA")
-                    end
-                end
-            end
-        end
+        checkARMAgainstSite(arm, samSite, pos, vel, speed, cosCone, now)
     end
 end
 
