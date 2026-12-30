@@ -1491,7 +1491,6 @@ end
 ---@class ApproachRouteItem
 ---@field type string "patrol", "armor", "convoy", or "checkpoint"
 ---@field waypointIndex integer
----@field targetIndex integer
 ---@field waypointCenter Vec2
 ---@field approachDir Vec2 Unit vector from the home airbase toward the targets
 ---@field perpDir Vec2 Unit vector across the route
@@ -1645,11 +1644,10 @@ function BattlefieldGeneration:generateApproachRouteTargetsBatched(onComplete)
                 counts[i] = math.random(range[1], range[2])
             end
             for i, target in ipairs(APPROACH_ROUTE_TARGET_TYPES) do
-                for targetIndex = 1, counts[i] do
+                for _ = 1, counts[i] do
                     workItems[#workItems + 1] = {
                         type = target.type,
                         waypointIndex = waypointIndex,
-                        targetIndex = targetIndex,
                         waypointCenter = waypointCenter,
                         approachDir = approachDir,
                         perpDir = perpDir,
