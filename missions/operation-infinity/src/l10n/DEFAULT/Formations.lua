@@ -57,6 +57,10 @@ function Formations:getFormationPositions(unitCount, formationType, spacing, wid
     widthMultiplier = widthMultiplier or 1.0
     local positions = {}
 
+    if unitCount <= 0 then
+        return positions
+    end
+
     if formationType == self.FormationType.LINE then
         -- Units spread perpendicular to facing direction
         local startOffset = -((unitCount - 1) * spacing) / 2
@@ -142,7 +146,7 @@ function Formations:randomizeTemplate(template, options)
 
     for _, def in ipairs(template) do
         -- Chance each unit definition is "missing" (casualties/detachments)
-        if math.random() > missingChance then
+        if math.random() >= missingChance then
             -- Vary count within +/-variance of base
             local baseCount = def.count
             local minCount = math.max(1, math.floor(baseCount * (1 - variance)))

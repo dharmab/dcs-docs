@@ -27,6 +27,7 @@ function Spatial:getDistance2D(pos1, pos2)
 end
 
 ---Get the unit vector and distance from one point to another.
+---Returns `{ x = 0, y = 0 }, 0` when `from` and `to` coincide.
 ---@param from Vec2
 ---@param to Vec2
 ---@return Vec2 direction Unit vector
@@ -35,6 +36,9 @@ function Spatial:getDirection(from, to)
     local dx = to.x - from.x
     local dy = to.y - from.y
     local distance = math.sqrt(dx * dx + dy * dy)
+    if distance == 0 then
+        return { x = 0, y = 0 }, 0
+    end
     return { x = dx / distance, y = dy / distance }, distance
 end
 

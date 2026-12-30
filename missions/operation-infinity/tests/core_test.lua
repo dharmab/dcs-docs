@@ -613,3 +613,16 @@ h.test("BatchScheduler catches errors in onComplete and onError callbacks", func
     h.ok(env.logHasEvent("batch onComplete failed"))
     h.ok(env.logHasEvent("sequence onError failed"))
 end)
+
+h.test("Spatial:getDirection returns zero vector for coinciding points", function()
+    h.load()
+    local dir, dist = Spatial:getDirection({ x = 100, y = 200 }, { x = 100, y = 200 })
+    h.eq(dir.x, 0)
+    h.eq(dir.y, 0)
+    h.eq(dist, 0)
+end)
+
+h.test("Formations:getFormationPositions returns empty table for zero units in wedge", function()
+    h.load()
+    h.eq(#Formations:getFormationPositions(0, Formations.FormationType.WEDGE), 0)
+end)

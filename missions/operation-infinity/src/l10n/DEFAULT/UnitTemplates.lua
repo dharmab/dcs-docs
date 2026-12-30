@@ -1404,7 +1404,7 @@ function UnitTemplates:getSubstitute(unitType, chance)
     chance = chance or DEFAULT_SUBSTITUTION_CHANCE
 
     -- Only substitute with given probability
-    if math.random() > chance then
+    if math.random() >= chance then
         return unitType
     end
 

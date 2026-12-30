@@ -20,6 +20,10 @@ MissionFile = {}
 function MissionFile:getGroup(name)
     local MISSION_GROUP_CATEGORIES = { "plane", "helicopter", "vehicle", "ship" }
 
+    if not (env.mission and env.mission.coalition) then
+        return nil
+    end
+
     for _, side in pairs(env.mission.coalition) do
         for _, countryData in ipairs(side.country or {}) do
             for _, category in ipairs(MISSION_GROUP_CATEGORIES) do
@@ -40,7 +44,12 @@ end
 ---@return table<string, table> actions Params keyed by action id
 function MissionFile:getWaypointActions(groupData)
     local actions = {}
-    for _, task in ipairs(groupData.route.points[1].task.params.tasks) do
+    local firstPoint = groupData.route and groupData.route.points and groupData.route.points[1]
+    local tasks = firstPoint and firstPoint.task and firstPoint.task.params and firstPoint.task.params.tasks
+    if not tasks then
+        return actions
+    end
+    for _, task in ipairs(tasks) do
         local action = task.params and task.params.action
         if action then
             local params = {}
