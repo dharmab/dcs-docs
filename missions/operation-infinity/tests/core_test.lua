@@ -556,7 +556,7 @@ h.test("layouts with maxUnitSlope skip positions where a unit is on a slope", fu
     local function buildPair(pos)
         return { { type = "Ural-375", x = pos.x, y = pos.y }, { type = "FARP Tent", x = pos.x, y = pos.y + 30 } }
     end
-    local options = { maxUnitSlope = 4 }
+    local options = { maxUnitSlope = math.rad(4) }
     h.eq(Terrain:findValidLayout(OPEN_GROUND, 0, buildPair, options, 0), nil)
     -- Without the option, the center check alone accepts it
     h.ok(Terrain:findValidLayout(OPEN_GROUND, 0, buildPair, {}, 0), "flat center rejected")
