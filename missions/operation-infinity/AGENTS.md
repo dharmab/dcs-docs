@@ -4,16 +4,13 @@ Player-facing overview is in `README.md`. Tunables (difficulties, eras, SAM coun
 
 ## Variants
 
-`src` is one mission: the Krymsk start in daytime. `build_variants.py` builds it and every other combination of the starts and conditions in `variants.json`. `scripts/deploy_operation_infinity.py` installs all of them.
+`src` is the Krymsk daytime mission. `build_variants.py` builds every start and conditions combination in `variants.json` (see its docstring for how starts and conditions transform `src`), and `scripts/deploy_operation_infinity.py` installs them.
 
-- For new weather, a new season, or a new time of day, add an entry to `conditions` in `variants.json`. Its `dewPoint` is only for the ATIS. For rain or snow, keep the cloud base as high as is plausible, so that aircraft can still see targets.
-- What depends on the start (home airbase, regions, tanker tracks, carrier area) is in `src/l10n/DEFAULT/Scenarios.lua`. The scripts select the scenario whose home airbase is blue.
-- Edit groups in `src/mission` for the Krymsk start. For another start, the build moves the aircraft to its airfield, the Patriot batteries to its `patriotSites` (or replaces them with NASAMS at its `nasamsSite`), and the carrier group to its `carrierArea`. Without a `carrierArea`, it removes the carrier group.
-- For a new start, add an entry to `starts` in `variants.json` and a scenario to `Scenarios.lua`. The tests read the starts from `variants.json`. The center of `opArea` in the scenario must be the same as `carrierArea`.
+- Edit groups in `src/mission` for the Krymsk start. For a new start, add an entry to `starts` in `variants.json` and a matching scenario to `src/l10n/DEFAULT/Scenarios.lua`.
 - Do not write `Krymsk` in scripts outside `Scenarios.lua`. Use `OperationInfinity.config.homeAirbase`.
-- Each variant has its own ATIS recording. After a change to a start, conditions, or the weather in `src/mission`, run `uv run python generate_atis.py`. It needs Windows, for its speech synthesizer, and `ffmpeg`. After a change to the voice or its speed, add `--all`. `make check-atis` fails if a recording is stale. The runways do not depend on the wind: `landingRunways` and `departureRunways` in `variants.json` set them.
-- The tests build the missions into `build/variants` and load them from there, so they need `uv`. Two test runs at the same time conflict. Pass `start = "Vaziani"` or another airfield to `Harness.load` for its mission.
-- SRS presets are installed once for the server, so every variant has the same comm plan. The Vaziani missions keep the channels of the carrier and its tanker, which are not there.
+- For rain or snow conditions, keep the cloud base as high as is plausible so aircraft can still see targets.
+- After changing a start, conditions, or weather in `src/mission`, run `uv run python generate_atis.py` (needs Windows and `ffmpeg`). `make check-atis` fails if a recording is stale.
+- SRS presets are installed once for the server, so every variant shares one comm plan. The Vaziani missions keep the carrier and recovery tanker channels.
 
 Not yet checked in a server test: everything in the Vaziani and Batumi missions, including the parking spots of the templates, which are Krymsk's numbers, the light level of the dawn missions, and the visibility of targets in the rain and snow missions.
 
@@ -52,35 +49,30 @@ The carrier group, its escorts, and the support aircraft keep their Mission Edit
 
 ## Tests
 
-`tests/` runs the scripts offline on Lua 5.1, like DCS: `make test-lua` from the repository root, or `uv run python tests/run.py` from this directory. To run some of the tests, pass their files: `uv run python tests/run.py tests/iads_test.lua`. `generation_test.lua` runs seeds 1-3 for every start, region, and playtime on the difficulty and era pairs in `SETTINGS`. Set `GENERATION_SEEDS=N` to run seeds 1-N.
+`tests/` runs the scripts offline on Lua 5.1, like DCS: `make test-lua` from the repository root, or `uv run python tests/run.py [tests/file.lua]` from this directory. Set `GENERATION_SEEDS=N` to run seeds 1-N in `generation_test.lua`. The tests build missions into `build/variants`, so two test runs at the same time conflict.
 
 Scripts run without `io`, `lfs`, `os`, `require`, `loadlib`, and `package`, as in DCS. Test code reads script globals through `_G`.
 
-The mock has no AI. Units only move when a test moves them. As in DCS, a group stops existing when its last unit dies, and methods of dead groups and units raise errors. When a script needs an API the mock lacks, add it to `dcs_mock.lua` with behavior checked against `docs/scripting/reference`.
+The mock has no AI, and units only move when a test moves them. When a script needs an API the mock lacks, add it to `dcs_mock.lua` with behavior checked against `docs/scripting/reference`.
 
-The terrain model's heights are from `elevation.tif`, which has one height per kilometer, so slopes are gentler offline than in DCS. To test steep ground, set `env.heightAt`. Every town cell in `landcover.tif` has one building. The model has fewer roads than the 3D terrain, so road placement fails more often offline than in DCS.
+The offline terrain model uses 1 km elevation data, so slopes are gentler than in DCS. Set `env.heightAt` to test steep ground. The model also has fewer roads than the 3D terrain, so road placement fails more often offline.
 
-After each generation, the scripts log the height and slope of every ground group (`ground slope measured`) and a summary (`ground slopes measured`). Compare them with the offline slopes after a server run.
-
-Not yet checked in a server test: how the slopes in those log lines compare with the offline slopes.
+Not yet checked in a server test: how the slopes logged in `ground slope measured` and `ground slopes measured` compare with the offline slopes.
 
 ## Difficulties and Eras
 
-`OperationInfinity.config.difficulties` sets who shoots and whether very hard SAMs spawn. The era selects the equipment in `UnitTemplates`. Keep the two separate: do not add equipment that depends on the difficulty.
+Difficulty sets who shoots and whether very hard SAMs spawn, while era selects equipment in `UnitTemplates`. Keep them separate: do not make equipment depend on difficulty.
 
-ISAF ground units are US equipment. Erusean ground units are Soviet, French, German, or Italian equipment, and never a type that ISAF uses in any era. A type that does not fit every era needs an entry in `FIRST_ERAS` in `tests/generation_test.lua`. Otherwise, the tests do not catch it in an earlier era.
+Register red ground groups through `Virtualization` so `Virtualization.config.redHoldsFire` applies on training difficulties.
 
-`Virtualization.config.redHoldsFire` makes every red ground group hold fire. Register red groups through `Virtualization`. Otherwise, they will shoot on the training difficulties.
+When adding units or loadouts in `UnitTemplates.lua`:
 
-Before adding a store to `UnitTemplates.FighterPayloads` or `UnitTemplates.EraFighterPayloads`, check that the aircraft's `Pylons` table in the DCS Lua Datamine lists it for that station. Nothing in the tests checks this.
+- Add any ground unit type that does not fit every era to `FIRST_ERAS` in `tests/generation_test.lua`. Otherwise, the tests do not catch it in an earlier era.
+- Add an entry to `UnitTemplates.GroundLiveries` or `UnitTemplates.FighterLiveries` if `docs/data/liveries.csv` has a matching `scheme`. Patriot liveries are in `src/mission`, and the NASAMS livery is in `build_variants.py`.
+- Check that the aircraft's `Pylons` table in the DCS Lua Datamine lists each store for its station in `FighterPayloads` and `EraFighterPayloads`. Nothing in the tests checks this.
+- Do not use `PT_76`: DCS does not include its textures.
 
-Not yet checked in a server test: hold fire on red SAM sites and interceptors, the SA-5 site, `P14_SR` and `p-19 s-125 sr` as EWRs, the fighter payloads, and the ground units of each era, including whether `Roland ADS` engages without a `Roland Radar`.
-
-Liveries are in `UnitTemplates.GroundLiveries` (woodland or green, both sides) and `UnitTemplates.FighterLiveries` (woodland, green, tan, or dark, except the gray MiG-25PD, MiG-29A, and Su-27, one per flight). Choose them by `scheme` in `docs/data/liveries.csv`. A new ground unit or fighter type needs an entry if it has such a livery. The Patriot liveries are in `src/mission`, and the NASAMS livery is in `build_variants.py`.
-
-The ground unit types without an entry have green or woodland textures built into their models. Do not use the `PT_76`: DCS does not include its textures.
-
-Not yet checked in a server test: the liveries.
+Not yet checked in a server test: hold fire on red SAM sites and interceptors, the SA-5 site, `P14_SR` and `p-19 s-125 sr` as EWRs, the fighter payloads, the liveries, and the ground units of each era, including whether `Roland ADS` engages without a `Roland Radar`.
 
 ## Terrain Data
 
@@ -100,9 +92,9 @@ Not yet checked in a server test: `C-130J-30`, `C-101EB`, `C-101CC`, `MB-339A`, 
 
 ## Weapon Stock
 
-The home airfield and the carrier have limited munitions in `src/warehouses`, and `Warehouses.lua` stocks every weapon when the mission starts. Do not set `unlimitedMunitions` there. Otherwise, the era weapon restriction will have no effect.
+Do not set `unlimitedMunitions` in `src/warehouses`. `Warehouses.lua` stocks the home airfield and the carrier at mission start so the era weapon restriction can remove later weapons.
 
-`Warehouses.WeaponsByFirstEra` lists the weapons to remove. When you add a player aircraft, add its weapons that are newer than the 1960s-1970s era. Otherwise, they stay available in every era. Take the names from `_unique_resource_name` in the DCS Lua Datamine. Nothing in the tests checks them.
+When adding a player aircraft, add its weapons newer than the 1960s-1970s era to `Warehouses.WeaponsByFirstEra`. Otherwise, they stay available in every era. Nothing in the tests checks this.
 
 Not yet checked in a server test: whether scripted stock reaches every player, including players who join late, whether every weapon, pylon, pod, and fuel tank is available without the restriction, and whether guns have ammunition.
 
@@ -118,8 +110,6 @@ After changing `comms.json`:
 2. Run `uv run python render_kneeboard.py` to re-render the kneeboard pages. Nothing checks that pages are current. Rendering on a different OS than last time rewrites every page.
 
 Scripts read comms values from the mission file at runtime. The briefing and the welcome message have no comms values. They point to the kneeboard.
-
-The ATIS is on ch18 of the primary radio. It is a DCS radio transmission, so it is not in SRS: `cockpitOnly` in `comms.json` leaves it out of the SRS presets and the Flaming Cliffs cards. `ATIS.lua` has its own copy of the frequency, which `tests/atis_test.lua` compares with the presets.
 
 Not yet checked in a server test: whether players hear the ATIS, including players who join late, and whether its wind matches the wind at each airfield.
 
