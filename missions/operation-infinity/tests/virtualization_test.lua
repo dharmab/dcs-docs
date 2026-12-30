@@ -265,7 +265,7 @@ h.test("an update during a slow spawn pass does not spawn a group twice", functi
     h.ok(not Virtualization.state.passRunning, "pass still marked as running")
 end)
 
-h.test("spawned groups despawn when the last player disconnects", function()
+h.test("spawned groups despawn after emptyServerDespawnDelay with no players", function()
     local env = h.load()
     local vGroup = Virtualization:registerGroup({
         name = "Test-Platoon-Disconnect",
@@ -279,6 +279,9 @@ h.test("spawned groups despawn when the last player disconnects", function()
     h.ok(vGroup.isSpawned, "group did not spawn for nearby player")
 
     player.alive = false
-    env.advance(Virtualization.config.updateInterval + 1)
-    h.ok(not vGroup.isSpawned, "group stayed spawned after last player disconnected")
+    env.advance(Virtualization.config.emptyServerDespawnDelay / 2)
+    h.ok(vGroup.isSpawned, "group despawned before emptyServerDespawnDelay elapsed")
+
+    env.advance(Virtualization.config.emptyServerDespawnDelay)
+    h.ok(not vGroup.isSpawned, "group stayed spawned after emptyServerDespawnDelay elapsed")
 end)
