@@ -174,10 +174,10 @@ end
 ---@generic T
 ---@param pickAnchor fun(): Vec2
 ---@param place fun(anchor: Vec2): Vec2?, T[]?
----@param isApproachRoute? boolean True for approach route targets
+---@param options? { isApproachRoute?: boolean }
 ---@return Vec2? pos nil if no try found a position
 ---@return T[]? units
-local function placeWithRetries(pickAnchor, place, isApproachRoute)
+local function placeWithRetries(pickAnchor, place, options)
     -- Anchor points tried per target group. The layout search only covers a
     -- few hundred meters around each anchor, and anchors near the coast or in
     -- forest often have no valid ground in that radius.
@@ -212,7 +212,8 @@ local function placeWithRetries(pickAnchor, place, isApproachRoute)
         })
     end
     local placed = OperationInfinity.state.battlefield.placedTargets
-    placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y, isApproachRoute = isApproachRoute == true }
+    local isApproachRoute = options ~= nil and options.isApproachRoute == true
+    placed[#placed + 1] = { x = fallbackPos.x, y = fallbackPos.y, isApproachRoute = isApproachRoute }
     return fallbackPos, fallbackUnits
 end
 
@@ -1689,7 +1690,7 @@ function BattlefieldGeneration:generateApproachRouteTarget(item)
 
     local label, place = APPROACH_ROUTE_TARGETS_BY_TYPE[item.type].roll()
     local groupName = Names:group(Names.Side.FRE, Names.System.ApproachRoute, label)
-    local pos, units = placeWithRetries(pickAnchor, place, true)
+    local pos, units = placeWithRetries(pickAnchor, place, { isApproachRoute = true })
     if not pos or not units then
         recordPlacement("approachRoute", "noTerrain", { name = groupName, waypoint = item.waypointIndex })
         return
