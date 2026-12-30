@@ -70,6 +70,9 @@ Virtualization.config = {
     spawnDistance = SPAWN_DISTANCE_NM * Measure.nauticalMile,
     despawnDistance = DESPAWN_DISTANCE_NM * Measure.nauticalMile, -- Farther than spawnDistance for hysteresis
     updateInterval = 15, -- Seconds between update checks
+    -- Seconds with no slotted blue players before spawned groups are despawned,
+    -- so a solo player re-slotting does not reset damaged units
+    emptyServerDespawnDelay = 10 * Measure.minute,
     -- registerGroup rejects groups past this many total virtual units; nil means no cap
     maxVirtualUnits = nil,
     -- True makes every red group registered afterward hold fire
@@ -80,6 +83,9 @@ Virtualization.state = {
     initialized = false,
     ---True from the start of an update pass until its queues are processed
     passRunning = false,
+    ---Mission time when the server first became empty while groups were spawned
+    ---@type number?
+    emptySince = nil,
     ---@type VirtualGroup[]
     virtualGroups = {},
     ---Groups that are always spawned (EWRs, radars)
@@ -481,11 +487,7 @@ function Virtualization:update()
         return
     end
 
-    local players = coalition.getPlayers(coalition.side.BLUE)
-
-    if #players == 0 then
-        return
-    end
+    local players = coalition.getPlayers(coalition.side.BLUE) or {}
 
     -- Cache player positions once per update cycle
     local playerPositions = {}
@@ -496,7 +498,24 @@ function Virtualization:update()
     end
 
     if #playerPositions == 0 then
-        return
+        if self:getStats().spawnedGroups == 0 then
+            self.state.emptySince = nil
+            return
+        end
+        local now = timer.getTime()
+        if not self.state.emptySince then
+            self.state.emptySince = now
+            log.info("server empty with spawned groups", {
+                despawnDelaySeconds = self.config.emptyServerDespawnDelay,
+            })
+            return
+        end
+        if now - self.state.emptySince < self.config.emptyServerDespawnDelay then
+            return
+        end
+        self.state.emptySince = nil
+    else
+        self.state.emptySince = nil
     end
 
     -- Start batched processing of virtual groups
