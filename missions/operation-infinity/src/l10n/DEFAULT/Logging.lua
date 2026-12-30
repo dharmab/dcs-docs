@@ -108,6 +108,7 @@ local function merge(...)
     return merged
 end
 
+---Format and emit one structured log line if its level meets `Logging.config.level`.
 ---@param module string
 ---@param level LogLevel
 ---@param event string

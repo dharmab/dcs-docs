@@ -114,6 +114,7 @@ function Formations:rotatePosition(relPos, heading)
     }
 end
 
+---Pick a random ground formation type.
 ---@return FormationType
 function Formations:getRandomFormationType()
     local types = {

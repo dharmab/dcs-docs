@@ -52,6 +52,7 @@ function Spatial:toVec3OnGround(pos)
     return { x = pos.x, y = land.getHeight(pos), z = pos.y }
 end
 
+---Calculate the arithmetic mean position of a non-empty list of points.
 ---@param points Vec2[] At least one point
 ---@return Vec2 centroid Mean position of the points
 function Spatial:centroid(points)
@@ -65,6 +66,7 @@ function Spatial:centroid(points)
     return centroid
 end
 
+---Build a unit vector pointing along `angle`.
 ---@param angle number Radians clockwise from north
 ---@return Vec2
 function Spatial:unitVector(angle)
@@ -104,6 +106,7 @@ function Spatial:pointAt(center, angle, distance)
     }
 end
 
+---Return a uniformly distributed random number in `[min, max)`.
 ---@param min number
 ---@param max number
 ---@return number value Uniformly distributed in [min, max)
@@ -111,6 +114,7 @@ function Spatial:randomBetween(min, max)
     return min + math.random() * (max - min)
 end
 
+---Return a uniformly distributed random number in `[-magnitude, magnitude)`.
 ---@param magnitude number
 ---@return number value Uniformly distributed in [-magnitude, magnitude)
 function Spatial:randomSigned(magnitude)

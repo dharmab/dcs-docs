@@ -16,13 +16,15 @@ IDs.state = {
     unitCounter = 1000,
 }
 
----@return number groupID
+---Return the next unique group ID.
+---@return integer groupID
 function IDs:getNextGroupID()
     self.state.groupCounter = self.state.groupCounter + 1
     return self.state.groupCounter
 end
 
----@return number unitID
+---Return the next unique unit ID.
+---@return integer unitID
 function IDs:getNextUnitID()
     self.state.unitCounter = self.state.unitCounter + 1
     return self.state.unitCounter

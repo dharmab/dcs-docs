@@ -47,6 +47,8 @@ end
 ---Scenario definitions, keyed by name, and the choice between them.
 Scenarios = {}
 
+local log = Logging:create("Scenarios")
+
 -- Region spawnConstraints override the defaults in OperationInfinity.config:
 --   angleMin/angleMax: radians clockwise from north: 0=North, pi/2=East, pi=South, 3pi/2=West
 --   minDistance/maxDistance: meters from aerodrome
@@ -142,13 +144,13 @@ Scenarios.definitions = {
             central_coast = {
                 offset = { x = -(50 * Measure.nauticalMile * 0.64), y = 50 * Measure.nauticalMile * 0.77 },
                 legLength = 60000,
-                hotLegHeading = math.pi * 0.75, -- 135, along the route
+                hotLegHeading = math.rad(135), -- along the route
             },
             -- Kobuleti/Senaki/Kutaisi: 50 nm SE of Krymsk
             southwest_coast = {
                 offset = { x = -(50 * Measure.nauticalMile * 0.64), y = 50 * Measure.nauticalMile * 0.77 },
                 legLength = 60000,
-                hotLegHeading = math.pi * 0.75,
+                hotLegHeading = math.rad(135),
             },
             -- Mozdok: 100 nm east of Krymsk along the Krymsk-Mozdok axis (~98 degrees)
             northeast = {
@@ -160,7 +162,7 @@ Scenarios.definitions = {
             southeast = {
                 offset = { x = -(180 * Measure.nauticalMile * 0.45), y = 180 * Measure.nauticalMile * 0.89 },
                 legLength = 80000,
-                hotLegHeading = math.pi * 0.65, -- 117, along the route
+                hotLegHeading = math.rad(117), -- along the route
             },
         },
     },
@@ -413,7 +415,6 @@ Scenarios.definitions = {
 ---error if there is none or more than one.
 ---@return Scenario
 function Scenarios:select()
-    local log = Logging:create("Scenarios")
     local names = {}
     for name in pairs(self.definitions) do
         names[#names + 1] = name
@@ -448,4 +449,4 @@ end
 ---The scenario of the running mission.
 Scenarios.selected = Scenarios:select()
 
-Logging:create("Scenarios").info("script loaded")
+log.info("script loaded")

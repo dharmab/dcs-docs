@@ -51,6 +51,7 @@ local SEPARATOR = "-"
 local INTERCEPTOR_GROUP_TYPE = "Flight"
 local INTERCEPTOR_UNIT_TYPE = "Fighter"
 
+---Join name parts with `SEPARATOR`.
 ---@param ... string|integer Name parts
 ---@return string name
 local function join(...)
@@ -79,6 +80,7 @@ function Names:unit(groupName, unitType, number)
     return join(groupName, unitType, number)
 end
 
+---Return true if `groupName` was generated for the frontline system.
 ---@param groupName string
 ---@return boolean isFrontline True for groups named with `Names.System.Frontline`
 function Names:isFrontline(groupName)
@@ -86,11 +88,13 @@ function Names:isFrontline(groupName)
     return string.find(groupName, "^%u+" .. sep .. self.System.Frontline .. sep) ~= nil
 end
 
+---Name the next interceptor flight.
 ---@return string name Next interceptor flight
 function Names:interceptorGroup()
     return self:group(self.Side.FRE, self.System.Interceptors, INTERCEPTOR_GROUP_TYPE)
 end
 
+---Name an aircraft within an interceptor flight.
 ---@param groupName string
 ---@param number integer Position in the flight
 ---@return string name
