@@ -847,6 +847,7 @@ function BattlefieldGeneration:generateBehindLinesTargetsBatched(onComplete)
     -- Every battlefield has at least the minimum artillery count and one
     -- depot, so players always have batteries to hunt
     local requiredArtillery = math.max(cfg.artilleryCount[1], 1)
+    numArtillery = math.max(numArtillery, requiredArtillery)
     numDepots = math.max(numDepots, 1)
 
     -- Optional targets. The required artillery and first depot are added before
