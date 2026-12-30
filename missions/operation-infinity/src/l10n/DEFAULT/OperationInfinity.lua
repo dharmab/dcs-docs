@@ -594,14 +594,14 @@ function OperationInfinity:addFEBAShape()
 
     -- Add FEBA label at center of the frontline (behind friendly lines)
     local centerPos = positions[math.ceil(#positions / 2)]
+    local labelPos = {
+        x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
+        y = centerPos.y - centerPos.engageDir.y * FEBA_LABEL_OFFSET_METERS,
+    }
     trigger.action.textToAll(
         coalition.side.BLUE,
         self:nextMarkerID(),
-        {
-            x = centerPos.x - centerPos.engageDir.x * FEBA_LABEL_OFFSET_METERS,
-            y = land.getHeight(centerPos),
-            z = centerPos.y - centerPos.engageDir.y * FEBA_LABEL_OFFSET_METERS,
-        },
+        Spatial:toVec3OnGround(labelPos),
         FEBA_LINE_COLOR,
         TRANSPARENT, -- background
         FEBA_LABEL_FONT_SIZE,
@@ -702,12 +702,19 @@ end
 ---@return number meters
 function OperationInfinity:getRaidRange(airfieldNames)
     local config = self.config.airIntercept
+    local regionKey = self.state.battlefield.regionKey
+    ---@cast regionKey -nil
+    local region = self.config.aerodromeRegions[regionKey]
+    local noTankers = region and region.noTankers
     local range = config.maxRaidRange
-    for i in ipairs(self.config.supportAircraft) do
-        local arcp = self:getSupportOrbit(self.state.battlefield.regionKey, i).arcp
-        for _, name in ipairs(airfieldNames) do
-            local distance = Spatial:getDistance2D(arcp, self.state.aerodromes[name])
-            range = math.min(range, distance - config.supportSeparation)
+    for i, aircraft in ipairs(self.config.supportAircraft) do
+        local skipTanker = aircraft.tankerType and noTankers
+        if not skipTanker then
+            local arcp = self:getSupportOrbit(regionKey, i).arcp
+            for _, name in ipairs(airfieldNames) do
+                local distance = Spatial:getDistance2D(arcp, self.state.aerodromes[name])
+                range = math.min(range, distance - config.supportSeparation)
+            end
         end
     end
     return math.max(range, 0)
@@ -738,8 +745,8 @@ function OperationInfinity:buildInterceptZone()
 
     ---@type InterceptCircle[]
     local exclusions = {}
-    for _, group in ipairs(coalition.getGroups(coalition.side.BLUE, Group.Category.GROUND)) do
-        for _, unit in ipairs(group:getUnits()) do
+    for _, group in ipairs(coalition.getGroups(coalition.side.BLUE, Group.Category.GROUND) or {}) do
+        for _, unit in ipairs(group:getUnits() or {}) do
             local range = config.launcherRanges[unit:getTypeName()]
             if range then
                 exclusions[#exclusions + 1] = { center = Spatial:toVec2(unit:getPoint()), radius = range }
@@ -894,7 +901,6 @@ function OperationInfinity:checkAndGenerate()
     local targetIsChosen = self.state.playtime ~= nil or self.state.chosenRegionKey ~= nil
     local allSettingsChosen = self.state.difficulty ~= nil and self.state.era ~= nil and targetIsChosen
     if allSettingsChosen and not self.state.missionGenerated then
-        self:lockSettings()
         self:generateBattlefield()
     end
 end
@@ -911,8 +917,6 @@ end
 ---Select the target region and run battlefield generation as a batched
 ---sequence of steps.
 function OperationInfinity:generateBattlefield()
-    self.state.missionGenerated = true
-
     local selected = self:selectTargetRegion()
     if not selected then
         local message = "No region available for playtime " .. tostring(self.state.playtime)
@@ -923,6 +927,9 @@ function OperationInfinity:generateBattlefield()
         messageBlue("ERROR: " .. message, ERROR_MESSAGE_SECONDS)
         return
     end
+
+    self.state.missionGenerated = true
+    self:lockSettings()
 
     self.state.battlefield.region = selected.region
     self.state.battlefield.regionKey = selected.key
@@ -1122,9 +1129,13 @@ function OperationInfinity:generateMapMarkersBatched(onComplete)
     local markerItems = {}
 
     -- FEBA shape (single frontline)
-    markerItems[#markerItems + 1] = {
-        type = "feba_shape",
-    }
+    if #self.state.battlefield.frontline.isafPositions > 0 then
+        markerItems[#markerItems + 1] = {
+            type = "feba_shape",
+        }
+    else
+        log.info("FEBA skipped", { reason = "noISAFPositions" })
+    end
 
     -- Aerodrome objective markers
     for _, aerodrome in ipairs(self.state.battlefield.targetAerodromes) do
@@ -1256,15 +1267,31 @@ function OperationInfinity:activateSupportGroup(regionKey, index)
     local aircraftLog = log.with({ group = aircraft.name })
     -- Activate late activation group (spawns the aircraft)
     local group = Group.getByName(aircraft.name)
-    if group then
-        group:activate()
+    if not group then
+        aircraftLog.warning("support aircraft not found")
+        return
+    end
+
+    local activateOk, activateErr = pcall(group.activate, group)
+    if not activateOk then
+        aircraftLog.error("support aircraft activate failed", { reason = tostring(activateErr) })
+        return
+    end
+    local controller = group:getController()
+    if controller then
         -- The mission can run 8 hours; without this the aircraft go
         -- bingo, RTB and are never replaced
-        group:getController():setCommand({ id = "SetUnlimitedFuel", params = { value = true } })
-        aircraftLog.info("support aircraft activated")
+        local fuelOk, fuelErr = pcall(controller.setCommand, controller, {
+            id = "SetUnlimitedFuel",
+            params = { value = true },
+        })
+        if not fuelOk then
+            aircraftLog.error("unlimited fuel command failed", { reason = tostring(fuelErr) })
+        end
     else
-        aircraftLog.warning("support aircraft not found")
+        aircraftLog.error("support aircraft controller missing")
     end
+    aircraftLog.info("support aircraft activated")
 
     -- Each aircraft's track is shifted right of the previous one; altitude
     -- separation comes from each aircraft's own altitudeFt block
@@ -1387,7 +1414,8 @@ function OperationInfinity:activateSupportAircraft(regionKey)
         hotLegDegrees = Measure.toHeadingDegrees(racetrack.hotLegHeading),
     })
 
-    local noTankers = self.config.aerodromeRegions[regionKey].noTankers
+    local region = self.config.aerodromeRegions[regionKey]
+    local noTankers = region and region.noTankers
     for i, aircraft in ipairs(self.config.supportAircraft) do
         if aircraft.tankerType and noTankers then
             log.info("tanker not needed", { group = aircraft.name, region = regionKey })
@@ -1399,7 +1427,7 @@ end
 
 ---Send each new player a welcome message, or the mission summary once the mission is generated.
 function OperationInfinity:checkForNewPlayers()
-    local players = coalition.getPlayers(coalition.side.BLUE)
+    local players = coalition.getPlayers(coalition.side.BLUE) or {}
 
     for _, player in ipairs(players) do
         if player and player:isExist() then
