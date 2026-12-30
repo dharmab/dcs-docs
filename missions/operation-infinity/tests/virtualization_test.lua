@@ -282,6 +282,16 @@ h.test("spawned groups despawn after emptyServerDespawnDelay with no players", f
     env.advance(Virtualization.config.emptyServerDespawnDelay / 2)
     h.ok(vGroup.isSpawned, "group despawned before emptyServerDespawnDelay elapsed")
 
+    -- A player reconnecting during the delay cancels the countdown
+    player.alive = true
+    env.advance(Virtualization.config.updateInterval + 1)
+    h.eq(Virtualization.state.emptySince, nil, "emptySince not cleared when player reconnected")
+
+    -- Disconnecting again starts a fresh countdown
+    player.alive = false
+    env.advance(Virtualization.config.emptyServerDespawnDelay * 0.75)
+    h.ok(vGroup.isSpawned, "group despawned before the restarted delay elapsed")
+
     env.advance(Virtualization.config.emptyServerDespawnDelay)
     h.ok(not vGroup.isSpawned, "group stayed spawned after emptyServerDespawnDelay elapsed")
 end)
