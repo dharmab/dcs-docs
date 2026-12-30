@@ -103,3 +103,18 @@ h.test("weapon removal continues after a single item raises an error", function(
     h.ok(not isInStock("Krymsk", "missiles.AIM_120C"), "remaining restricted weapon was not removed")
     h.ok(env.logHasEvent("weapon count unreadable"), "lookup failure was not logged")
 end)
+
+h.test("missing warehouse error is logged once across repeated checks", function()
+    local env = h.load()
+    local originalGetByName = Airbase.getByName
+    ---@diagnostic disable-next-line: duplicate-set-field
+    Airbase.getByName = function(name)
+        if name == CARRIER then
+            return nil
+        end
+        return originalGetByName(name)
+    end
+    Warehouses:getPlayerWarehouses()
+    Warehouses:getPlayerWarehouses()
+    h.eq(#env.logEvents("warehouse not found"), 1, "missing warehouse should only log once")
+end)
