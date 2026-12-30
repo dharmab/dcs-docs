@@ -279,11 +279,9 @@ end
 local function randomFrontlineCurve(frontlineConfig)
     local curve = {}
     for i = 1, frontlineConfig.curveWaveCount do
-        local amplitudeRange = frontlineConfig.curveAmplitudeMax - frontlineConfig.curveAmplitudeMin
-        local wavelengthRange = frontlineConfig.curveWavelengthMax - frontlineConfig.curveWavelengthMin
         curve[i] = {
-            amplitude = frontlineConfig.curveAmplitudeMin + math.random() * amplitudeRange,
-            wavelength = frontlineConfig.curveWavelengthMin + math.random() * wavelengthRange,
+            amplitude = Spatial:randomBetween(frontlineConfig.curveAmplitudeMin, frontlineConfig.curveAmplitudeMax),
+            wavelength = Spatial:randomBetween(frontlineConfig.curveWavelengthMin, frontlineConfig.curveWavelengthMax),
             phase = math.random() * Measure.tau,
         }
     end
@@ -405,7 +403,7 @@ function BattlefieldGeneration:generateFrontline(onComplete)
             local normal = BattlefieldGeneration:frontlineNormalAt(along)
             local skew = Spatial:randomSigned(config.frontline.engagementSkewMax)
             local engageAngle = math.atan2(normal.y, normal.x) + skew
-            local engageDir = { x = math.cos(engageAngle), y = math.sin(engageAngle) }
+            local engageDir = Spatial:unitVector(engageAngle)
 
             -- Search for valid flat terrain
             local validPos = Terrain:findValidPosition(initialPos, config.frontline.terrainSearchRadius)
@@ -476,7 +474,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     -- Enemy platoons after the first are spread at this range of factors of
     -- frontline.enemySpreadRadius
     local ENEMY_SPREAD_MIN_FACTOR = 0.5
-    local ENEMY_SPREAD_FACTOR_RANGE = 1.5
+    local ENEMY_SPREAD_MAX_FACTOR = 2.0
     local FIRE_OFFSET_RADIUS_METERS = 50
     local FIRE_EXPENDITURE_QUANTITY = 200
 
@@ -539,7 +537,8 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         local eruseaSearchPos, eruseaSearchRadius = eruseaValidPos, PLATOON_SEARCH_RADIUS_METERS
         if e > 1 then
             local spreadAngle = math.random() * Measure.tau
-            local spreadDistance = spreadRadius * (ENEMY_SPREAD_MIN_FACTOR + math.random() * ENEMY_SPREAD_FACTOR_RANGE)
+            local spreadDistance = spreadRadius
+                * Spatial:randomBetween(ENEMY_SPREAD_MIN_FACTOR, ENEMY_SPREAD_MAX_FACTOR)
             eruseaSearchPos = Spatial:pointAt(eruseaValidPos, spreadAngle, spreadDistance)
             eruseaSearchRadius = ENEMY_SPREAD_SEARCH_RADIUS_METERS
         end
