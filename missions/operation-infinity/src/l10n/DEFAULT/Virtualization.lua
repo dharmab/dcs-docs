@@ -487,11 +487,7 @@ function Virtualization:update()
         return
     end
 
-    local players = coalition.getPlayers(coalition.side.BLUE)
-
-    if #players == 0 then
-        return
-    end
+    local players = coalition.getPlayers(coalition.side.BLUE) or {}
 
     -- Cache player positions once per update cycle
     local playerPositions = {}
@@ -501,7 +497,7 @@ function Virtualization:update()
         end
     end
 
-    if #playerPositions == 0 then
+    if #playerPositions == 0 and self:getStats().spawnedGroups == 0 then
         return
     end
 
