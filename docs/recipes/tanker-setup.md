@@ -293,7 +293,13 @@ The `SetFrequency` command sets the radio frequency that players use to request 
 
 The Orbit task defines the tanker's track. `Race-Track` flies back and forth between `point` and `point2`. Set `point` to the ARCP and `point2` to the start of the hot leg.
 
-The `speed` parameter is **true airspeed (TAS) in m/s**, not indicated airspeed (IAS). Convert your target IAS to TAS at the orbit altitude, or the tanker will fly much slower than intended at high altitude:
+The `speed` parameter is **true airspeed (TAS) in m/s**, not indicated airspeed (IAS). Below 11 km (~36,000 ft), convert target IAS (`knots × 0.514444`) to TAS at altitude `h` (meters) using the ISA troposphere density ratio:
+
+```text
+TAS = IAS / (1 - 2.25577e-5 × h)^2.12794
+```
+
+Without this conversion, the tanker flies slower than intended at high altitude:
 
 | Receiver Type    | Altitude  | Target IAS | Orbit `speed` (TAS) |
 | ---------------- | --------- | ---------- | ------------------- |

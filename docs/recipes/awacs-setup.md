@@ -182,7 +182,7 @@ All setup tasks are assigned on the first waypoint using a `ComboTask` container
 | 6   | `SetFrequency`     | Sets radio frequency (only needed for voice AWACS) |
 | 7   | `Orbit`            | Defines the patrol pattern                         |
 
-> ℹ️ The `Orbit` task's `speed` field is true airspeed (TAS) in m/s, not indicated airspeed (IAS). Convert your target IAS to TAS at the orbit altitude (for example, 280 KIAS at 30,000 ft is about 235 m/s TAS). If a script pushes a new `Mission` route to move the orbit at runtime, include `{ id = "AWACS", params = {} }` in the same `ComboTask` as `Orbit` so the aircraft keeps broadcasting.
+> ℹ️ The `Orbit` task's `speed` field is true airspeed (TAS) in m/s, not indicated airspeed (IAS). Below 11 km (~36,000 ft), convert target IAS (`knots × 0.514444`) to TAS at altitude `h` (meters) using the ISA troposphere density ratio: `TAS = IAS / (1 - 2.25577e-5 × h)^2.12794` (for example, 280 KIAS at 30,000 ft is about 235 m/s TAS). If a script pushes a new `Mission` route to move the orbit at runtime, include `{ id = "AWACS", params = {} }` in the same `ComboTask` as `Orbit` so the aircraft keeps broadcasting.
 
 ### AWACS Task
 
