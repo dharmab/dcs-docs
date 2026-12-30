@@ -73,7 +73,7 @@ warehouses = {
 }
 ```
 
-The key is `aircrafts` (plural), not `aircraft`. When `unlimitedAircrafts = true`, the `aircrafts` table can be empty, but templates will not be linked with `linkDynTempl`. If a mission script restricts weapons at runtime (such as [`Warehouses.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/Warehouses.lua) in Operation Infinity), set `unlimitedMunitions = false` and stock weapons by script, because scripts cannot remove weapons from a warehouse with unlimited munitions.
+The key is `aircrafts` (plural), not `aircraft`. When `unlimitedAircrafts = true`, the `aircrafts` table can be empty, but templates will not be linked with `linkDynTempl`. If a mission script restricts weapons at runtime, set `unlimitedMunitions = false` and stock weapons by script, because scripts cannot remove weapons from a warehouse with unlimited munitions.
 
 ### Enabling Dynamic Spawn on a Ship
 

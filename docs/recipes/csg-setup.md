@@ -16,25 +16,15 @@ A typical CSG consists of:
 | Oliver Hazard Perry Frigate   | 1        | FFG Oliver Hazard Perry | `PERRY`                 |
 | Plane Guard Helicopter        | 1        | SH-60B Seahawk          | `SH-60B`                |
 
-Place escorts 3-4 nautical miles (5.5-7.5 km) around the carrier. For a static mission-file route, all ships can share one group so they hold formation automatically. If a script steers the carrier dynamically, put each escort in its own ship group so the script can keep them on parallel tracks without crossing during downwind turns.
+Place escorts 5-12 nautical miles (9-22 km) around the carrier to form a realistic inner defense screen. For a static mission-file route, all ships can share one group so they hold formation automatically. If a script steers the carrier dynamically, put each escort in its own ship group so the script can keep them on parallel tracks without crossing during downwind turns.
 
 You can also pair the CSG with an S-3B recovery tanker flying a racetrack parallel to the carrier's into-wind leg (see [Aerial Refueling Tanker Setup](tanker-setup.md)).
-
-## Unit Type Strings
-
-| Unit                    | Type String             |
-| ----------------------- | ----------------------- |
-| CVN-74 John C. Stennis  | `Stennis`               |
-| CG Ticonderoga          | `TICONDEROG`            |
-| DDG Arleigh Burke IIa   | `USS_Arleigh_Burke_IIa` |
-| FFG Oliver Hazard Perry | `PERRY`                 |
-| SH-60B Seahawk          | `SH-60B`                |
 
 > ℹ️ The Stennis is recommended because it is free to all DCS users and does not require the Supercarrier DLC.
 
 ## Wind and Course Calculation
 
-Carriers steam into the wind during flight operations to maintain about 25 knots (12.9 m/s) of wind over deck (WOD) for launch and recovery.
+Carriers steam into the wind during flight operations to maintain 25-30 knots (12.9-15.4 m/s) of wind over deck (WOD) for launch and recovery.
 
 Because the carrier's angled landing deck points about 9° to port of the bow, steer 9° to the right of the wind direction so the wind blows straight down the angled deck:
 
@@ -130,44 +120,44 @@ This example places the carrier at (x, y) with escorts around it. All ships shar
             ["frequency"] = 254700000,  -- 254.7 MHz AM
             ["modulation"] = 0,
         },
-        -- Ticonderoga cruiser (3 nm ahead, 1 nm starboard)
+        -- Ticonderoga cruiser (7 nm ahead, 2 nm starboard)
         [2] = {
             ["unitId"] = 102,
             ["name"] = "CG-47 Ticonderoga",
             ["type"] = "TICONDEROG",
             ["skill"] = "Excellent",
-            ["x"] = -198236,
-            ["y"] = 505586,
+            ["x"] = -195377,
+            ["y"] = 512665,
             ["heading"] = 0.942,
         },
-        -- Arleigh Burke #1 (1 nm ahead, 3 nm port)
+        -- Arleigh Burke #1 (2 nm ahead, 6 nm port)
         [3] = {
             ["unitId"] = 103,
             ["name"] = "DDG-51 Arleigh Burke",
             ["type"] = "USS_Arleigh_Burke_IIa",
             ["skill"] = "Excellent",
-            ["x"] = -194414,
-            ["y"] = 498236,
+            ["x"] = -188833,
+            ["y"] = 496465,
             ["heading"] = 0.942,
         },
-        -- Arleigh Burke #2 (3 nm starboard)
+        -- Arleigh Burke #2 (6 nm starboard)
         [4] = {
             ["unitId"] = 104,
             ["name"] = "DDG-52 Barry",
             ["type"] = "USS_Arleigh_Burke_IIa",
             ["skill"] = "Excellent",
-            ["x"] = -204496,
-            ["y"] = 503266,
+            ["x"] = -208990,
+            ["y"] = 506532,
             ["heading"] = 0.942,
         },
-        -- Oliver Hazard Perry frigate (4 nm astern)
+        -- Oliver Hazard Perry frigate (8 nm astern)
         [5] = {
             ["unitId"] = 105,
             ["name"] = "FFG-7 Oliver Hazard Perry",
             ["type"] = "PERRY",
             ["skill"] = "Excellent",
-            ["x"] = -204354,
-            ["y"] = 494007,
+            ["x"] = -208709,
+            ["y"] = 488014,
             ["heading"] = 0.942,
         },
     },
@@ -547,17 +537,17 @@ The following diagram illustrates escort positioning relative to the carrier:
 
 ## Rescue Helicopter (Plane Guard)
 
-During flight operations, an SH-60B plane guard helicopter holds station on the carrier's starboard side, clear of the Case I pattern (break, downwind, and approach are all on the port side).
+During flight operations, an SH-60B plane guard helicopter holds station in Starboard Delta (045°-110° relative bearing, 1-3 nm off the starboard side, 300 ft AGL per CV NATOPS / NAVAIR 00-80T-105), clear of the Case I pattern on the port side. Positioning it abeam or slightly astern on the starboard quarter (~099° relative bearing) also keeps it outside the 360°-090° forward-firing ordnance arc during recovery.
 
 ### Helicopter Position
 
 The plane guard helicopter maintains:
 
-| Parameter | Value                                                 |
-| --------- | ----------------------------------------------------- |
-| Altitude  | 91 meters (300 feet)                                  |
-| Ahead     | 300 meters ahead of the carrier's bow                 |
-| Starboard | 900 meters to starboard (right of the carrier course) |
+| Parameter | Value                                                  |
+| --------- | ------------------------------------------------------ |
+| Altitude  | 91 meters (300 feet)                                   |
+| Ahead     | -300 meters (300 m astern of the carrier's center)     |
+| Starboard | 1,852 meters (1 nm to starboard of the carrier course) |
 
 ### Following the Carrier
 
@@ -581,8 +571,8 @@ Place the helicopter group in `coalition.[side].country[n].helicopter.group`:
             ["name"] = "Angel-1",
             ["type"] = "SH-60B",
             ["skill"] = "Excellent",
-            ["x"] = -200552,               -- 300 m ahead + 900 m starboard (at 54° heading)
-            ["y"] = 500772,
+            ["x"] = -201674,               -- 300 m astern + 1,852 m starboard (at 54° heading)
+            ["y"] = 500846,
             ["alt"] = 91,
             ["alt_type"] = "RADIO",
             ["speed"] = 5.0,               -- Match carrier speed
@@ -604,8 +594,8 @@ Place the helicopter group in `coalition.[side].country[n].helicopter.group`:
             },
         },
     },
-    ["x"] = -200552,
-    ["y"] = 500772,
+    ["x"] = -201674,
+    ["y"] = 500846,
     ["communication"] = true,
     ["frequency"] = 254.7,
     ["modulation"] = 0,
@@ -629,11 +619,11 @@ helo_x = carrier_x + (ahead × cos(θ)) - (starboard × sin(θ))
 helo_y = carrier_y + (ahead × sin(θ)) + (starboard × cos(θ))
 ```
 
-At heading 054° (0.942 rad), `cos(θ) = 0.588` and `sin(θ) = 0.809`. For 300 m ahead and 900 m starboard:
+At heading 054° (0.942 rad), `cos(θ) = 0.588` and `sin(θ) = 0.809`. For -300 m ahead (300 m astern) and 1,852 m starboard:
 
 ```
-helo_x = carrier_x + 300×0.588 - 900×0.809 = carrier_x - 552
-helo_y = carrier_y + 300×0.809 + 900×0.588 = carrier_y + 772
+helo_x = carrier_x + (-300)×0.588 - 1852×0.809 = carrier_x - 1674
+helo_y = carrier_y + (-300)×0.809 + 1852×0.588 = carrier_y + 846
 ```
 
 ### Complete Helicopter Waypoint Example
@@ -642,14 +632,14 @@ helo_y = carrier_y + 300×0.809 + 900×0.588 = carrier_y + 772
 ["route"] = {
     ["routeRelativeTOT"] = true,
     ["points"] = {
-        -- Waypoint 1: Starting position (starboard of carrier WP1)
+        -- Waypoint 1: Starting position (starboard quarter of carrier WP1)
         [1] = {
             ["alt"] = 91,
             ["alt_type"] = "RADIO",
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200552,              -- 300 m ahead + 900 m starboard
-            ["y"] = 500772,
+            ["x"] = -201674,              -- 300 m astern + 1,852 m starboard
+            ["y"] = 500846,
             ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
@@ -697,8 +687,8 @@ helo_y = carrier_y + 300×0.809 + 900×0.588 = carrier_y + 772
             ["alt_type"] = "RADIO",
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000 - 552,
-            ["y"] = 500000 + 65000 + 772,
+            ["x"] = -200000 + 65000 - 1674,
+            ["y"] = 500000 + 65000 + 846,
             ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
@@ -722,15 +712,15 @@ Before finalizing the CSG setup, verify:
 
 - [ ] Wind `atGround` speed is nonzero (or the carrier steams fast enough to make 25 knots WOD on its own)
 - [ ] Carrier heading is into the wind plus 9° for the angled deck
-- [ ] Ship speed + headwind along deck ≈ 25 knots (12.9 m/s) for WOD
+- [ ] Ship speed + headwind along deck ≈ 25-30 knots (12.9-15.4 m/s) for WOD
 - [ ] TACAN activated with channel 74X, frequency 1161000000 Hz, and `unitId`
 - [ ] ICLS activated with channel 4 and `unitId`
 - [ ] Link 4 (336.0 MHz) and ACLS activated with `unitId`
 - [ ] Radio frequency set to 254.7 MHz AM (`254700000` Hz)
 - [ ] Scripted route changes re-issue TACAN, ICLS, Link 4, ACLS, and `SetFrequency`
 - [ ] Route forms a closed loop with longest leg into the wind
-- [ ] Escorts placed 3-4 nm from the carrier (in one group for a static route, or separate groups if scripted)
-- [ ] SH-60B plane guard holds station on the starboard side (clear of the Case I pattern) at 300 ft
+- [ ] Escorts placed 5-12 nm from the carrier (in one group for a static route, or separate groups if scripted)
+- [ ] SH-60B plane guard holds station on the starboard quarter (clear of the Case I pattern and forward-firing ordnance arc) at 300 ft
 - [ ] Plane guard has `SetUnlimitedFuel` and `ROE = WEAPON_HOLD`
 - [ ] All `groupId` and `unitId` values are unique within the mission
 

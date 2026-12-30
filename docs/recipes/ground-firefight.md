@@ -39,12 +39,13 @@ A firefight needs:
 
 Any vehicle with the `warehouse` attribute reloads nearby units (within about 100 m; place trucks within 80 m to leave room for drift):
 
-| Unit                   | Type ID      | Coalition / Era |
-| ---------------------- | ------------ | --------------- |
-| M939 5-Ton Truck       | `M 818`      | Blue (Cold War) |
-| M1083 MTV              | `CHAP_M1083` | Blue (Modern)   |
-| Ural-375               | `Ural-375`   | Red             |
-| Ammo M30 Cargo Carrier | `M30_CC`     | Blue (tracked)  |
+| Unit                   | Type ID       | Coalition | Era            |
+| ---------------------- | ------------- | --------- | -------------- |
+| M939 5-Ton Truck       | `M 818`       | Blue      | 1960s-1980s    |
+| M1083 MTV              | `CHAP_M1083`  | Blue      | Post Cold War  |
+| Ural-375               | `Ural-375`    | Red       | All            |
+| KAMAZ-43101            | `KAMAZ Truck` | Red       | 1980s+         |
+| Ammo M30 Cargo Carrier | `M30_CC`      | Blue      | WWII (tracked) |
 
 ### Short-Range Air Defense
 
@@ -913,7 +914,7 @@ The fire then falls across the whole enemy line instead of on one point.
 
 ### Target Point Wandering and Cease Fire
 
-In a scripted mission (such as [`BattlefieldGeneration.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BattlefieldGeneration.lua) in Operation Infinity), you can keep the firefight dynamic and clean up when players clear a sector:
+In a scripted mission, you can keep the firefight dynamic and clean up when players clear a sector:
 
 - Periodically move each group's `FireAtPoint` target to a random point within ~150 m of its original target (every 15 seconds) so tracers and impacts shift across the line instead of hitting one spot.
 - Once every Red group facing a Blue group is destroyed, call `controller:resetTask()` on the Blue group so it stops shelling empty ground.

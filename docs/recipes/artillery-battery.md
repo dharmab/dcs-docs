@@ -58,13 +58,13 @@ Towed guns and mortars are less visually impressive than self-propelled artiller
 
 Any vehicle with the `warehouse` attribute reloads nearby units (within about 100 m; place trucks ~60 m behind the gun line, one per two guns):
 
-| Unit                   | Type ID       | Coalition |
-| ---------------------- | ------------- | --------- |
-| Ural-375               | `Ural-375`    | Red       |
-| KAMAZ-43101            | `KAMAZ Truck` | Red       |
-| M939 5-Ton Truck       | `M 818`       | Blue      |
-| M1083 MTV              | `CHAP_M1083`  | Blue      |
-| Ammo M30 Cargo Carrier | `M30_CC`      | Blue      |
+| Unit                   | Type ID       | Coalition | Era            |
+| ---------------------- | ------------- | --------- | -------------- |
+| Ural-375               | `Ural-375`    | Red       | All            |
+| KAMAZ-43101            | `KAMAZ Truck` | Red       | 1980s+         |
+| M939 5-Ton Truck       | `M 818`       | Blue      | 1960s-1980s    |
+| M1083 MTV              | `CHAP_M1083`  | Blue      | Post Cold War  |
+| Ammo M30 Cargo Carrier | `M30_CC`      | Blue      | WWII (tracked) |
 
 ## Mission File Structure
 
