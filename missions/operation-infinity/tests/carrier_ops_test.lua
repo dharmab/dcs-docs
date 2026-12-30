@@ -237,3 +237,19 @@ h.test("recovery tanker keeps its racetrack when the next leg runs along it", fu
     env.advance(CarrierOps.config.carrier.checkInterval)
     h.eq(#tasks, count + 1, "recovery tanker not retasked after the wind shift")
 end)
+
+h.test("getSystemsText tolerates missing carrier actions", function()
+    h.load({ wind = windFrom(0, 10 * KNOTS) })
+    local groupData = MissionFile:getGroup(CarrierOps.config.carrier.groupName)
+    groupData.route.points[1].task.params.tasks = {}
+    local text = CarrierOps:getSystemsText()
+    h.ok(text:find("MHz", 1, true) ~= nil, "frequency missing from systems text")
+end)
+
+h.test("carrier, escort, and plane guard loops stop when the carrier is destroyed", function()
+    local env = h.load({ wind = windFrom(0, 10 * KNOTS) })
+    env.unitsByName[CarrierOps.config.carrier.unitName].alive = false
+    h.eq(CarrierOps:checkCarrier(), false, "checkCarrier did not stop")
+    h.eq(CarrierOps:updateEscorts(), false, "updateEscorts did not stop")
+    h.eq(CarrierOps:updatePlaneGuard(), false, "updatePlaneGuard did not stop")
+end)

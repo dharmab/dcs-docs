@@ -287,17 +287,20 @@ function CarrierOps:getSystemsText()
         return "unknown"
     end
     local unitData = groupData.units[1]
+    local parts = {
+        string.format("%.1f MHz %s", unitData.frequency / HZ_PER_MHZ, MissionFile:getModulationName(unitData.modulation)),
+    }
     local beacon, icls, link4 = actions.ActivateBeacon, actions.ActivateICLS, actions.ActivateLink4
-    return string.format(
-        "%.1f MHz %s, TACAN %d%s %s, ICLS %d, Link 4 %.1f",
-        unitData.frequency / HZ_PER_MHZ,
-        MissionFile:getModulationName(unitData.modulation),
-        beacon.channel,
-        beacon.modeChannel,
-        beacon.callsign,
-        icls.channel,
-        link4.frequency / HZ_PER_MHZ
-    )
+    if beacon then
+        parts[#parts + 1] = string.format("TACAN %d%s %s", beacon.channel, beacon.modeChannel, beacon.callsign)
+    end
+    if icls then
+        parts[#parts + 1] = string.format("ICLS %d", icls.channel)
+    end
+    if link4 then
+        parts[#parts + 1] = string.format("Link 4 %.1f", link4.frequency / HZ_PER_MHZ)
+    end
+    return table.concat(parts, ", ")
 end
 
 ---Re-issue the carrier systems on the Stennis's first waypoint, and set its
@@ -334,7 +337,11 @@ function CarrierOps:activateCarrierSystems(carrierUnit)
         },
     })
 
-    log.info("carrier systems activated", { systems = self:getSystemsText() .. ", ACLS on" })
+    local systems = self:getSystemsText()
+    if actions.ActivateACLS then
+        systems = systems .. ", ACLS on"
+    end
+    log.info("carrier systems activated", { systems = systems })
 end
 
 ---Build a Mission task that sails from fromPos to toPos.
@@ -548,10 +555,14 @@ end
 
 ---Steer each escort toward its station relative to the carrier, adjusting
 ---speed to close the distance along the leg.
+---@return boolean keepRunning false once the carrier is destroyed
 function CarrierOps:updateEscorts()
     local carrierUnit = self:getCarrierUnit()
-    if not carrierUnit or not self.state.phase then
-        return
+    if not carrierUnit then
+        return false
+    end
+    if not self.state.phase then
+        return true
     end
 
     local axis = self.state.windAxis
@@ -560,7 +571,7 @@ function CarrierOps:updateEscorts()
     local legIsPlanned = axis and legCourse and legEnd
     if not legIsPlanned then
         log.warning("escort update without leg", { phase = tostring(self.state.phase) })
-        return
+        return true
     end
     ---@cast axis -nil
     ---@cast legCourse -nil
@@ -589,6 +600,7 @@ function CarrierOps:updateEscorts()
             end
         end
     end
+    return true
 end
 
 ---Spawn the plane guard helicopter on the carrier's starboard side, with
@@ -648,11 +660,12 @@ end
 
 ---Keep the plane guard on station beside the carrier, and respawn it after a
 ---delay if it is lost.
+---@return boolean keepRunning false once the carrier is destroyed
 function CarrierOps:updatePlaneGuard()
     local cfg = self.config.planeGuard
     local carrierUnit = self:getCarrierUnit()
     if not carrierUnit then
-        return
+        return false
     end
 
     local group = Group.getByName(cfg.groupName)
@@ -672,7 +685,7 @@ function CarrierOps:updatePlaneGuard()
             end
             self:spawnPlaneGuard(carrierUnit)
         end
-        return
+        return true
     end
 
     local carrierPos = getUnitPosition2D(carrierUnit)
@@ -719,6 +732,7 @@ function CarrierOps:updatePlaneGuard()
         id = "Mission",
         params = { route = { points = { point(heloPos), point(aimPoint) } } },
     })
+    return true
 end
 
 ---Check that a track is over water whether the tanker turns left or right:
@@ -942,7 +956,7 @@ function CarrierOps:init()
         log = log,
         interval = self.config.escortCheckInterval,
         fn = function()
-            CarrierOps:updateEscorts()
+            return CarrierOps:updateEscorts()
         end,
     })
     BatchScheduler:repeatEvery({
@@ -950,7 +964,7 @@ function CarrierOps:init()
         log = log,
         interval = self.config.planeGuard.updateInterval,
         fn = function()
-            CarrierOps:updatePlaneGuard()
+            return CarrierOps:updatePlaneGuard()
         end,
     })
 
