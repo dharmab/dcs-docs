@@ -42,7 +42,6 @@ Virtualization = {}
 ---@field immortal? boolean
 ---@field invisible? boolean
 ---@field holdFire? boolean
----@field task? table
 ---@field fireAtPoint? FireAtPointOptions
 ---@field hint? string Map hint label; the group gets a fuzzed hint marker when set
 
@@ -52,7 +51,6 @@ Virtualization = {}
 ---@field name string
 ---@field category number Group.Category
 ---@field countryID number country.id
----@field coalition number coalition.side
 ---@field center Vec2
 ---@field units VirtualUnit[]
 ---@field isSpawned boolean
@@ -115,7 +113,7 @@ local function nameUnits(groupName, units)
     end
 end
 
----Build an unspawned red group from its definition and options.
+---Build an unspawned group from its definition and options.
 ---@param groupData VirtualGroupData
 ---@param options VirtualGroupOptions
 ---@return VirtualGroup
@@ -133,7 +131,6 @@ local function newGroup(groupData, options)
         name = groupData.name,
         category = groupData.category or Group.Category.GROUND,
         countryID = countryID,
-        coalition = coalition.side.RED,
         center = groupData.center,
         units = groupData.units,
         isSpawned = false,
@@ -143,7 +140,6 @@ local function newGroup(groupData, options)
             immortal = options.immortal or false,
             invisible = options.invisible or false,
             holdFire = options.holdFire or mustHoldFire,
-            task = options.task,
             fireAtPoint = fireAtPoint,
         },
     }
@@ -537,9 +533,13 @@ function Virtualization:updateBatched(playerPositions)
             end
 
             -- Queue spawn/despawn decisions
-            if vGroup.isSpawned and minDist > Virtualization.config.despawnDistance then
+            local shouldDespawn = vGroup.isSpawned and minDist > Virtualization.config.despawnDistance
+            local shouldSpawn = not vGroup.isSpawned
+                and not vGroup.destroyed
+                and minDist < Virtualization.config.spawnDistance
+            if shouldDespawn then
                 ctx.despawnQueue[#ctx.despawnQueue + 1] = vGroup
-            elseif not vGroup.isSpawned and not vGroup.destroyed and minDist < Virtualization.config.spawnDistance then
+            elseif shouldSpawn then
                 ctx.spawnQueue[#ctx.spawnQueue + 1] = vGroup
             end
         end,
@@ -599,25 +599,26 @@ Virtualization.eventHandler = {}
 ---Record unit deaths from DEAD, CRASH, and UNIT_LOST events.
 ---@param event table
 function Virtualization.eventHandler:onEvent(event)
-    if
-        event.id == world.event.S_EVENT_DEAD
+    local isDeathEvent = event.id == world.event.S_EVENT_DEAD
         or event.id == world.event.S_EVENT_CRASH
         or event.id == world.event.S_EVENT_UNIT_LOST
-    then
-        local unit = event.initiator
-        if unit then
-            local ok, unitName = pcall(function()
-                return unit:getName()
-            end)
-            if ok and unitName then
-                Virtualization:handleUnitDeath(unitName)
-            else
-                log.warning("death event unreadable", {
-                    eventID = event.id,
-                    reason = tostring(unitName),
-                })
-            end
-        end
+    if not isDeathEvent then
+        return
+    end
+    local unit = event.initiator
+    if not unit then
+        return
+    end
+    local ok, unitName = pcall(function()
+        return unit:getName()
+    end)
+    if ok and unitName then
+        Virtualization:handleUnitDeath(unitName)
+    else
+        log.warning("death event unreadable", {
+            eventID = event.id,
+            reason = tostring(unitName),
+        })
     end
 end
 

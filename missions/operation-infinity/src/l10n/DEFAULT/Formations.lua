@@ -217,11 +217,7 @@ function Formations:buildPlatoonUnits(template, center, options)
     for _, def in ipairs(template) do
         for _ = 1, def.count do
             local formPos = formationPositions[unitIndex] or { x = 0, y = 0 }
-
-            -- Rotate position to face the correct direction
-            local rotatedPos = self:rotatePosition(formPos, facing)
-
-            local slot = { x = center.x + rotatedPos.x, y = center.y + rotatedPos.y }
+            local slot = Spatial:offsetPoint(center, facing, formPos.x, formPos.y)
             local pos = Spatial:randomPointInRing(slot, jitterMin, jitterMax)
 
             units[#units + 1] = {
@@ -240,19 +236,39 @@ function Formations:buildPlatoonUnits(template, center, options)
     return units
 end
 
----Append trucks of truckType to units until every unit is within maxDistance
----of one. Each truck is placed rearOffset meters behind (against facing) the first
----unit not yet in reach, or behind the midpoint of that unit and its nearest
----unserved neighbor when both stay in reach.
+---Find the nearest unserved unit after `fromIndex` in `units[1..unitCount]`.
+---@param units PlacedUnit[]
+---@param served table<integer, boolean>
+---@param fromIndex integer
+---@param unitCount integer
+---@return PlacedUnit? partner
+local function findNearestUnserved(units, served, fromIndex, unitCount)
+    local unit = units[fromIndex]
+    local partner, partnerDistance
+    for j = fromIndex + 1, unitCount do
+        if not served[j] then
+            local distance = Spatial:getDistance2D(unit, units[j])
+            if not partnerDistance or distance < partnerDistance then
+                partner, partnerDistance = units[j], distance
+            end
+        end
+    end
+    return partner
+end
+
+---Append trucks of `options.truckType` to `units` until every unit is within
+---`options.maxDistance` of one. Each truck is placed `options.rearOffset`
+---meters behind (against `options.facing`) the first unit not yet in reach, or
+---behind the midpoint of that unit and its nearest unserved neighbor when both
+---stay in reach.
 ---@param units PlacedUnit[] Modified in place
----@param truckType string
----@param facing number Radians
----@param maxDistance number Meters
----@param rearOffset number Meters
+---@param options { truckType: string, facing: number, maxDistance: number, rearOffset: number }
 ---@return integer trucks Number of trucks added
-function Formations:addAmmoTrucks(units, truckType, facing, maxDistance, rearOffset)
-    local behindX = -math.cos(facing) * rearOffset
-    local behindY = -math.sin(facing) * rearOffset
+function Formations:addAmmoTrucks(units, options)
+    local truckType = options.truckType
+    local facing = options.facing
+    local maxDistance = options.maxDistance
+    local rearOffset = options.rearOffset
     local unitCount = #units
     local served = {}
     local trucks = 0
@@ -260,35 +276,26 @@ function Formations:addAmmoTrucks(units, truckType, facing, maxDistance, rearOff
     for i = 1, unitCount do
         if not served[i] then
             local unit = units[i]
+            local truckPos = Spatial:pointAt(unit, facing, -rearOffset)
+
+            local partner = findNearestUnserved(units, served, i, unitCount)
+            if partner then
+                local midpoint = Spatial:centroid({ unit, partner })
+                local shared = Spatial:pointAt(midpoint, facing, -rearOffset)
+                local reachesUnit = Spatial:getDistance2D(shared, unit) <= maxDistance
+                local reachesPartner = Spatial:getDistance2D(shared, partner) <= maxDistance
+                if reachesUnit and reachesPartner then
+                    truckPos = shared
+                end
+            end
+
             local truck = {
                 type = truckType,
-                x = unit.x + behindX,
-                y = unit.y + behindY,
+                x = truckPos.x,
+                y = truckPos.y,
                 heading = facing,
                 skill = "High",
             }
-
-            local partner, partnerDistance
-            for j = i + 1, unitCount do
-                if not served[j] then
-                    local distance = Spatial:getDistance2D(unit, units[j])
-                    if not partnerDistance or distance < partnerDistance then
-                        partner, partnerDistance = units[j], distance
-                    end
-                end
-            end
-            if partner then
-                local shared = {
-                    x = (unit.x + partner.x) / 2 + behindX,
-                    y = (unit.y + partner.y) / 2 + behindY,
-                }
-                local reachesBoth = Spatial:getDistance2D(shared, unit) <= maxDistance
-                    and Spatial:getDistance2D(shared, partner) <= maxDistance
-                if reachesBoth then
-                    truck.x, truck.y = shared.x, shared.y
-                end
-            end
-
             units[#units + 1] = truck
             trucks = trucks + 1
             for j = i, unitCount do

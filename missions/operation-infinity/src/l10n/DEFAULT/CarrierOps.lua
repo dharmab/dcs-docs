@@ -798,12 +798,12 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
 
     local track = self:computeRecoveryTrack(legStart, legEnd)
     local current = self.state.recoveryTrack
-    if
-        current
-        and Spatial:getDistance2D(track.center, current.center) < cfg.retaskDistance
-        and angleDifference(track.course, current.course) < cfg.retaskAngle
-    then
-        return
+    if current then
+        local centerIsClose = Spatial:getDistance2D(track.center, current.center) < cfg.retaskDistance
+        local courseIsClose = angleDifference(track.course, current.course) < cfg.retaskAngle
+        if centerIsClose and courseIsClose then
+            return
+        end
     end
     self.state.recoveryTrack = track
 
