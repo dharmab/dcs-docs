@@ -2365,9 +2365,8 @@ function BattlefieldGeneration:generateAirbaseSHORADBatched(onComplete)
     BatchScheduler:processArray({
         name = "airbaseSHORAD",
         array = aerodromes,
-        context = { template = shoradTemplate },
-        callback = function(aerodrome, _, ctx)
-            BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, ctx.template)
+        callback = function(aerodrome)
+            BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, shoradTemplate)
         end,
         onComplete = function()
             onComplete()
