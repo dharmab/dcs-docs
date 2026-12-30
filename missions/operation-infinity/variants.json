@@ -15,8 +15,8 @@
       "magneticVariation": 5.9,
       "spawnText": "Players spawn at Krymsk airbase or on the carrier CVN-74 John C. Stennis",
       "carrierArea": {
-        "x": -70000,
-        "y": 225000
+        "x": -80000,
+        "y": 215000
       }
     },
     {
