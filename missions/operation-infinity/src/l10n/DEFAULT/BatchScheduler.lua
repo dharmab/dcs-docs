@@ -58,7 +58,10 @@ function BatchScheduler:processArray(params)
 
     if total == 0 then
         if onComplete then
-            onComplete(context)
+            local ok, err = pcall(onComplete, context)
+            if not ok then
+                log.error("batch onComplete failed", { batch = name, reason = tostring(err) })
+            end
         end
         return
     end
@@ -92,7 +95,10 @@ function BatchScheduler:processArray(params)
                 calls = calls,
             })
             if onComplete then
-                onComplete(context)
+                local ok, err = pcall(onComplete, context)
+                if not ok then
+                    log.error("batch onComplete failed", { batch = name, reason = tostring(err) })
+                end
             end
             return nil
         end
@@ -105,9 +111,9 @@ end
 ---steps.
 ---
 ---Each step calls `done` when it finishes, or `done(err)` to stop the sequence.
----A step that raises an error also stops the sequence. `params.onComplete` is
----called when all steps complete. `params.onError` is called when a step fails;
----without it, the error is logged.
+---A step that raises an error also stops the sequence. Step failures are always
+---logged, and `params.onError` is also called when provided. `params.onComplete`
+---is called when all steps complete.
 ---`params.context` is passed to all steps and callbacks.
 ---@param params { steps: { name: string, fn: fun(context: table, done: fun(err?: any)) }[], onComplete?: fun(context: table), onError?: fun(err: any, stepName: string, context: table), context?: table }
 function BatchScheduler:runSequence(params)
@@ -123,7 +129,10 @@ function BatchScheduler:runSequence(params)
     local function runNextStep()
         if stepIndex > #steps then
             if onComplete then
-                onComplete(context)
+                local ok, err = pcall(onComplete, context)
+                if not ok then
+                    log.error("sequence onComplete failed", { reason = tostring(err) })
+                end
             end
             return nil
         end
@@ -151,7 +160,10 @@ function BatchScheduler:runSequence(params)
                     reason = tostring(err),
                 })
                 if onError then
-                    onError(err, step.name, context)
+                    local ok, onErr = pcall(onError, err, step.name, context)
+                    if not ok then
+                        log.error("sequence onError failed", { step = step.name, reason = tostring(onErr) })
+                    end
                 end
                 return
             end

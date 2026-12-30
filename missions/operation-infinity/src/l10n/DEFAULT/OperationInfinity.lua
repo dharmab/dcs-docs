@@ -1034,10 +1034,15 @@ function OperationInfinity:generateBattlefield()
                             IADS:enable(OperationInfinity.state.battlefield.targetAerodromes)
                         end
                         -- Start fire target wandering for visual interest
-                        timer.scheduleFunction(function(_, time)
-                            BattlefieldGeneration:updateFireTargets()
-                            return time + OperationInfinity.config.frontline.fireTargetWanderInterval
-                        end, nil, timer.getTime() + FIRE_TARGET_FIRST_UPDATE_DELAY)
+                        BatchScheduler:repeatEvery({
+                            name = "fireTargetWander",
+                            log = log,
+                            interval = OperationInfinity.config.frontline.fireTargetWanderInterval,
+                            firstDelay = FIRE_TARGET_FIRST_UPDATE_DELAY,
+                            fn = function()
+                                BattlefieldGeneration:updateFireTargets()
+                            end,
+                        })
                         done()
                     end)
                 end,
@@ -1073,6 +1078,12 @@ function OperationInfinity:generateBattlefield()
                 virtualUnits = stats.totalUnits,
                 permanentGroups = #Virtualization.state.permanentGroups,
             })
+        end,
+        onError = function(err, stepName)
+            messageBlue(
+                "ERROR: Battlefield generation failed during " .. tostring(stepName) .. ": " .. tostring(err),
+                ERROR_MESSAGE_SECONDS
+            )
         end,
     })
 end
@@ -1292,79 +1303,96 @@ function OperationInfinity:activateSupportGroup(regionKey, index)
     local roleTaskID = aircraft.tankerType and "Tanker" or "AWACS"
 
     ---Replace the route with one that flies to the ARCP and orbits, once
-    ---the aircraft is airborne. Called by timer.scheduleFunction.
-    ---@return number? nextTime Time of the next check, or nil once the orbit is set
+    ---the aircraft is airborne.
+    ---@return boolean keepRunning false once the orbit is set
     local function checkAndSetOrbit()
         local grp = Group.getByName(groupName)
         if not grp or not grp:isExist() then
-            return timer.getTime() + ORBIT_CHECK_INTERVAL -- Group not ready yet, retry
+            return true -- Group not ready yet, retry
         end
 
         local unit = grp:getUnit(1)
         if not unit or not unit:isExist() then
-            return timer.getTime() + ORBIT_CHECK_INTERVAL -- Unit not ready yet, retry
+            return true -- Unit not ready yet, retry
         end
 
         -- Check if airborne (inAir returns true when not on ground)
-        if unit:inAir() then
-            local ctrl = grp:getController()
-            if ctrl then
-                local pos = unit:getPoint()
-                ctrl:setTask({
-                    id = "Mission",
-                    params = {
-                        route = {
-                            points = {
-                                {
-                                    x = pos.x,
-                                    y = pos.z,
-                                    alt = orbitAltitude,
-                                    alt_type = "BARO",
-                                    type = "Turning Point",
-                                    action = "Turning Point",
-                                    speed = orbitSpeed,
-                                    speed_locked = true,
-                                    task = {
-                                        id = "ComboTask",
-                                        params = { tasks = { { id = roleTaskID, params = {} } } },
-                                    },
-                                },
-                                -- The orbit starts at the ARCP
-                                {
-                                    x = orbit.arcp.x,
-                                    y = orbit.arcp.y,
-                                    alt = orbitAltitude,
-                                    alt_type = "BARO",
-                                    type = "Turning Point",
-                                    action = "Turning Point",
-                                    speed = orbitSpeed,
-                                    speed_locked = true,
-                                    task = {
-                                        id = "ComboTask",
-                                        params = { tasks = { { id = roleTaskID, params = {} }, orbitTask } },
-                                    },
-                                },
+        if not unit:inAir() then
+            return true
+        end
+
+        local ctrl = grp:getController()
+        if not ctrl then
+            aircraftLog.error("orbit controller missing")
+            return false
+        end
+
+        local pos = unit:getPoint()
+        local taskOk, taskErr = pcall(ctrl.setTask, ctrl, {
+            id = "Mission",
+            params = {
+                route = {
+                    points = {
+                        {
+                            x = pos.x,
+                            y = pos.z,
+                            alt = orbitAltitude,
+                            alt_type = "BARO",
+                            type = "Turning Point",
+                            action = "Turning Point",
+                            speed = orbitSpeed,
+                            speed_locked = true,
+                            task = {
+                                id = "ComboTask",
+                                params = { tasks = { { id = roleTaskID, params = {} } } },
+                            },
+                        },
+                        -- The orbit starts at the ARCP
+                        {
+                            x = orbit.arcp.x,
+                            y = orbit.arcp.y,
+                            alt = orbitAltitude,
+                            alt_type = "BARO",
+                            type = "Turning Point",
+                            action = "Turning Point",
+                            speed = orbitSpeed,
+                            speed_locked = true,
+                            task = {
+                                id = "ComboTask",
+                                params = { tasks = { { id = roleTaskID, params = {} }, orbitTask } },
                             },
                         },
                     },
-                })
-                -- A new route can drop the beacon, so re-issue the one on
-                -- the first waypoint in the mission file
-                local groupData = MissionFile:getGroup(groupName)
-                local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
-                if beacon then
-                    ctrl:setCommand({ id = "ActivateBeacon", params = beacon })
-                end
-                aircraftLog.info("orbit set", { roleTask = roleTaskID, beacon = beacon ~= nil })
-            end
-            return nil -- Done, stop polling
-        else
-            return timer.getTime() + ORBIT_CHECK_INTERVAL -- Not airborne yet
+                },
+            },
+        })
+        if not taskOk then
+            aircraftLog.error("orbit task failed", { reason = tostring(taskErr) })
+            return false
         end
+
+        -- A new route can drop the beacon, so re-issue the one on
+        -- the first waypoint in the mission file
+        local groupData = MissionFile:getGroup(groupName)
+        local beacon = groupData and MissionFile:getWaypointActions(groupData).ActivateBeacon
+        if beacon then
+            local beaconOk, beaconErr = pcall(ctrl.setCommand, ctrl, { id = "ActivateBeacon", params = beacon })
+            if not beaconOk then
+                aircraftLog.error("beacon command failed", { reason = tostring(beaconErr) })
+            end
+        end
+        aircraftLog.info("orbit set", { roleTask = roleTaskID, beacon = beacon ~= nil })
+        return false -- Done, stop polling
     end
 
     -- Start polling after an initial delay; the groups air-start over the home airbase
-    timer.scheduleFunction(checkAndSetOrbit, nil, timer.getTime() + ORBIT_FIRST_CHECK_DELAY)
+    BatchScheduler:repeatEvery({
+        name = "supportOrbit:" .. groupName,
+        log = aircraftLog,
+        interval = ORBIT_CHECK_INTERVAL,
+        firstDelay = ORBIT_FIRST_CHECK_DELAY,
+        fn = checkAndSetOrbit,
+    })
 
     aircraftLog.info("orbit planned", {
         altitudeFeet = aircraft.altitudeFt,
@@ -1416,28 +1444,33 @@ function OperationInfinity:checkForNewPlayers()
 
                 -- Schedule welcome/status message after a short delay
                 timer.scheduleFunction(function()
-                    if OperationInfinity.state.missionGenerated then
-                        trigger.action.outTextForGroup(
-                            groupID,
-                            "=== OPERATION INFINITY ===\n" .. OperationInfinity:getMissionSummaryText(),
-                            INFO_MESSAGE_SECONDS
-                        )
-                    else
-                        -- Mission not yet generated - show welcome message with instructions
-                        trigger.action.outTextForGroup(
-                            groupID,
-                            "=== OPERATION INFINITY ===\n\n"
-                            .. "Welcome to Operation Infinity!\n\n"
-                            .. "Use the F10 menu to select:\n"
-                            .. "  1. Difficulty\n"
-                            .. "  2. Era\n"
-                            .. "  3. Target, by duration or by aerodrome\n\n"
-                            .. "Settings lock for all players once all three are selected.\n\n"
-                            .. "To limit weapons to the era, use the Restrict Weapons menu first.\n\n"
-                            .. "Support assets will launch after settings are selected.\n\n"
-                            .. "See your kneeboard for comms plan",
-                            INFO_MESSAGE_SECONDS
-                        )
+                    local ok, err = pcall(function()
+                        if OperationInfinity.state.missionGenerated then
+                            trigger.action.outTextForGroup(
+                                groupID,
+                                "=== OPERATION INFINITY ===\n" .. OperationInfinity:getMissionSummaryText(),
+                                INFO_MESSAGE_SECONDS
+                            )
+                        else
+                            -- Mission not yet generated - show welcome message with instructions
+                            trigger.action.outTextForGroup(
+                                groupID,
+                                "=== OPERATION INFINITY ===\n\n"
+                                .. "Welcome to Operation Infinity!\n\n"
+                                .. "Use the F10 menu to select:\n"
+                                .. "  1. Difficulty\n"
+                                .. "  2. Era\n"
+                                .. "  3. Target, by duration or by aerodrome\n\n"
+                                .. "Settings lock for all players once all three are selected.\n\n"
+                                .. "To limit weapons to the era, use the Restrict Weapons menu first.\n\n"
+                                .. "Support assets will launch after settings are selected.\n\n"
+                                .. "See your kneeboard for comms plan",
+                                INFO_MESSAGE_SECONDS
+                            )
+                        end
+                    end)
+                    if not ok then
+                        log.error("welcome message failed", { player = name, reason = tostring(err) })
                     end
                 end, nil, timer.getTime() + WELCOME_DELAY)
             end
@@ -1450,11 +1483,9 @@ end
 function OperationInfinity:startMissionTimer()
     log.info("mission timer started", { missionDuration = self.config.missionDuration })
 
-    ---Issue due time warnings, and end the mission when time runs out. Called
-    ---by timer.scheduleFunction.
-    ---@param currentTime number
-    ---@return number? nextTime Time of the next check, or nil after the mission ends
-    local function checkMissionTime(_, currentTime)
+    ---Issue due time warnings, and end the mission when time runs out.
+    ---@return boolean keepRunning false after the mission ends
+    local function checkMissionTime()
         local missionTime = timer.getTime()
         local timeRemaining = OperationInfinity.config.missionDuration - missionTime
 
@@ -1489,13 +1520,18 @@ function OperationInfinity:startMissionTimer()
             )
             log.info("mission time expired", { missionEndFlag = OperationInfinity.config.missionEndFlag })
             trigger.action.setUserFlag(OperationInfinity.config.missionEndFlag, 1)
-            return nil
+            return false
         end
 
-        return currentTime + MISSION_TIMER_INTERVAL
+        return true
     end
 
-    timer.scheduleFunction(checkMissionTime, nil, timer.getTime() + MISSION_TIMER_INTERVAL)
+    BatchScheduler:repeatEvery({
+        name = "missionTimer",
+        log = log,
+        interval = MISSION_TIMER_INTERVAL,
+        fn = checkMissionTime,
+    })
 end
 
 ---Raises an error if the airbase is not found.
@@ -1541,10 +1577,15 @@ function OperationInfinity:init()
 
     -- Start player check loop - runs early to catch singleplayer and first multiplayer joiners
     -- The welcome message is displayed by checkForNewPlayers when players are detected
-    timer.scheduleFunction(function(_, time)
-        OperationInfinity:checkForNewPlayers()
-        return time + PLAYER_CHECK_INTERVAL
-    end, nil, timer.getTime() + PLAYER_CHECK_FIRST_DELAY)
+    BatchScheduler:repeatEvery({
+        name = "checkForNewPlayers",
+        log = log,
+        interval = PLAYER_CHECK_INTERVAL,
+        firstDelay = PLAYER_CHECK_FIRST_DELAY,
+        fn = function()
+            OperationInfinity:checkForNewPlayers()
+        end,
+    })
 
     self.state.initialized = true
     log.info("initialized")
