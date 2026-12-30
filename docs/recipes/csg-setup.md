@@ -2,8 +2,6 @@
 
 This recipe creates a U.S. Navy Carrier Strike Group (CSG) by editing the mission [Lua](https://www.lua.org/about.html) file. The CSG is built around the CVN-74 John C. Stennis, escorted by a Ticonderoga-class cruiser, Arleigh Burke-class destroyers, an Oliver Hazard Perry-class frigate, and an SH-60B plane guard helicopter.
 
-For a scripted CSG that steers into the wind, keeps escorts on parallel tracks, flies a plane guard helicopter, and re-tasks an S-3B recovery tanker, see [`CarrierOps.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/CarrierOps.lua) in Operation Infinity.
-
 ## Overview
 
 A typical CSG consists of:
@@ -551,7 +549,7 @@ The plane guard helicopter maintains:
 
 ### Following the Carrier
 
-DCS does not have a "follow ship" task for helicopters. For a static carrier route, create a helicopter group whose waypoints mirror the carrier's route, offset to the starboard side, at the same speed as the carrier. (When a script steers the carrier dynamically, as in `CarrierOps.lua`, the script updates the helicopter's route periodically toward a lead point ahead of its station.)
+DCS does not have a "follow ship" task for helicopters. For a static carrier route, create a helicopter group whose waypoints mirror the carrier's route, offset to the starboard side, at the same speed as the carrier. When a script steers the carrier dynamically, update the helicopter's route periodically toward a lead point ahead of its station.
 
 The helicopter stays airborne for the whole of flight operations, so it needs `SetUnlimitedFuel` and `ROE = WEAPON_HOLD` on its first waypoint.
 

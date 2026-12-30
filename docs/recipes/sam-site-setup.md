@@ -994,232 +994,594 @@ Early Warning:
 >
 > Cold War systems (SA-2, SA-3, SA-5, SA-6, SA-8) often make for better gameplay than modern systems, even in modern settings. Their longer radar scan times, slower missiles, and exploitable limitations leave players more opportunities to maneuver against them. Many real conflicts still involve these systems, so including them remains plausible.
 
-### Basic IADS Script
+### IADS Emission Control Script
 
-The following script runs emission control for a layered IADS. Early warning radars stay on continuously to detect threats. Search radars pulse at intervals when the EWRs detect hostiles in the general area. Track radars turn on only when targets are within engagement range.
+The following standalone script runs emission control for a layered IADS. Each SAM battery must remain a single group containing its search radar, tracking radar, command post, and launchers (splitting radars and launchers across separate groups prevents DCS from sharing tracks inside the battery).
 
-[`IADS.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/IADS.lua) in Operation Infinity is a larger script for the same purpose. It controls whole SAM groups (rather than splitting search and track radars), shuts sites down for a random dark period when an anti-radiation missile is aimed at them, keeps sites radiating while their own missiles are in flight, adds delayed low-altitude ground observer ("spy") cues, and falls back to autonomous pulsing when no live EWR is nearby. It depends on other scripts in that mission, so you cannot copy it into another mission on its own.
+The script discovers groups at startup by name prefix:
 
-The script finds groups by these name prefixes:
+- `EWR-` for early warning radar groups (for example, `EWR-North`, `EWR-South`), which radiate continuously.
+- `SAM-` for long- and medium-range SAM batteries under emission control (for example, `SAM-SA10-North`, `SAM-SA6-1`).
+- SHORAD groups use any other name so DCS's default AI controls them without emission control.
 
-- `EWR-` for early warning radars (e.g., `EWR-North`, `EWR-South`)
-- `SAM-Search-` for search radar groups (e.g., `SAM-Search-SA10`, `SAM-Search-Hawk`)
-- `SAM-Track-` for tracking/engagement groups (e.g., `SAM-Track-SA10`, `SAM-Track-SA11`)
+Each `SAM-` site is evaluated against four rules, in priority order:
+
+1. ARM defense: tracks hostile anti-radiation missiles (`Weapon.GuidanceType.RADAR_PASSIVE`) from `S_EVENT_SHOT`. When an ARM's horizontal flight path points within a 15-degree cone of a site and its time to impact drops below a random 30-60 second threshold, the site shuts down for a random 60-180 second dark period.
+2. Missile guidance: keeps the site radiating while any of its own missiles remain in flight.
+3. EWR cueing: turns the site on when a live friendly EWR detects a hostile aircraft within 75% of the site's maximum launcher range (`LAUNCHER_RANGES`), and holds emission for 20 seconds after the last cue so brief radar dropouts do not flicker the site.
+4. Autonomous fallback: if no friendly EWR is alive within 250 km, the site pulses its radar on for 10-20 seconds every 90-240 seconds, holding the pulse open while its own radar tracks a hostile aircraft within 50% of maximum range.
 
 ```lua
----Emission control for a layered IADS. Groups are found by name prefix.
-local IADS = {
-    -- Group name prefixes
-    ewrPrefix = "EWR-",
-    searchPrefix = "SAM-Search-",
-    trackPrefix = "SAM-Track-",
-    
-    -- Detection ranges (meters)
-    searchActivationRange = 80000,  -- 80 km - activate search radars
-    trackActivationRange = 40000,   -- 40 km - activate track radars
-    
-    -- Timing (seconds)
-    updateInterval = 10,            -- How often to check threats
-    searchPulseOn = 15,             -- Search radar on duration
-    searchPulseOff = 45,            -- Search radar off duration
-    
-    -- State tracking
-    ewrGroups = {},
-    searchGroups = {},
-    trackGroups = {},
-    searchRadarsOn = false,
-    trackRadarsOn = false,
-    lastSearchPulse = 0,
+---Emission control for an integrated air defense system (IADS). Early warning
+---radars (prefixed "EWR-") stay on continuously, while SAM batteries (prefixed
+---"SAM-") stay dark until cued, keep radiating while guiding their own
+---missiles, shut down against incoming anti-radiation missiles (ARMs), and
+---fall back to autonomous radar pulses if nearby EWRs are destroyed.
+IADS = {}
+
+---@class IADSEWR
+---@field name string
+---@field coalitionID integer
+---@field center Vec2
+---@field alive boolean
+
+---@class IADSSite
+---@field name string
+---@field coalitionID integer
+---@field center Vec2
+---@field maxRange number Meters
+---@field cueRange number Meters
+---@field autonomousRange number Meters
+---@field alive boolean
+---@field emitting boolean
+---@field missiles Weapon[]
+---@field lastCueTime number
+---@field darkUntil number
+---@field autonomous boolean
+---@field pulseOnUntil? number
+---@field nextPulseTime number
+
+---@class TrackedARM
+---@field weapon Weapon
+---@field coalitionID integer Coalition that fired the ARM
+---@field rolls table<IADSSite, number> Shutdown ETA rolled per site
+---@field triggered table<IADSSite, boolean>
+
+---Launcher engagement ranges in meters, by unit type name. A SAM group's
+---maxRange is the longest launcher range found among its units, or
+---`IADS.config.defaultMaxRange` if none match.
+---@type table<string, number>
+local LAUNCHER_RANGES = {
+    ["S_75M_Volhov"] = 43000,         -- SA-2
+    ["5p73 s-125 ln"] = 18000,        -- SA-3
+    ["S-200_Launcher"] = 255000,      -- SA-5
+    ["Kub 2P25 ln"] = 25000,          -- SA-6
+    ["S-300PS 5P85C ln"] = 120000,    -- SA-10
+    ["S-300PS 5P85D ln"] = 120000,    -- SA-10
+    ["SA-11 Buk LN 9A310M1"] = 50000, -- SA-11
+    ["Hawk ln"] = 45000,              -- MIM-23 Hawk
+    ["Patriot ln"] = 100000,          -- MIM-104 Patriot
+    ["NASAMS_LN_B"] = 15000,          -- NASAMS
+    ["NASAMS_LN_C"] = 15000,          -- NASAMS
 }
 
----Finds the IADS groups, turns on the EWRs, and turns off the SAM radars.
-function IADS:init()
-    -- Find all groups matching our prefixes
-    for _, coalitionID in pairs({coalition.side.RED, coalition.side.BLUE}) do
-        local groups = coalition.getGroups(coalitionID, Group.Category.GROUND)
-        for _, group in ipairs(groups or {}) do
-            if group:isExist() then
-                local name = group:getName()
-                if string.find(name, self.ewrPrefix) == 1 then
-                    table.insert(self.ewrGroups, group)
-                elseif string.find(name, self.searchPrefix) == 1 then
-                    table.insert(self.searchGroups, group)
-                elseif string.find(name, self.trackPrefix) == 1 then
-                    table.insert(self.trackGroups, group)
+IADS.config = {
+    ewrPrefix = "EWR-",
+    samPrefix = "SAM-",
+    defaultMaxRange = 40000,
+    updateInterval = 10,
+    armUpdateInterval = 2,
+    ewrDetectionRange = 250000,    -- Site runs autonomously with no friendly EWR this close
+    cueRangeFraction = 0.75,       -- Turn on when a cued target enters this fraction of maxRange
+    autonomousRangeFraction = 0.5, -- Hold an autonomous pulse while tracking inside this fraction
+    cueHoldTime = 20,              -- Seconds to stay on after the last EWR cue
+    autonomousTrackHoldTime = 20,
+    armCone = math.rad(15),        -- Half-angle around an ARM's horizontal velocity vector
+    armMinSpeed = 50,              -- m/s
+    armShutdownETAMin = 30,
+    armShutdownETAMax = 60,
+    darkPeriodMin = 60,
+    darkPeriodMax = 180,
+    pulseOnMin = 10,
+    pulseOnMax = 20,
+    pulseOffMin = 90,
+    pulseOffMax = 240,
+}
+
+IADS.state = {
+    ---@type IADSEWR[]
+    ewrs = {},
+    ---@type IADSSite[]
+    samSites = {},
+    ---@type table<string, IADSSite>
+    sitesByName = {},
+    ---@type TrackedARM[]
+    trackedARMs = {},
+    armLoopRunning = false,
+}
+
+---@param a number
+---@param b number
+---@return number
+local function randomBetween(a, b)
+    return a + math.random() * (b - a)
+end
+
+---@param a Vec2
+---@param b Vec2
+---@return number
+local function distance2D(a, b)
+    local dx = a.x - b.x
+    local dy = a.y - b.y
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+---@param name string
+---@return Group?
+local function getLiveGroup(name)
+    local group = Group.getByName(name)
+    if not group or not group:isExist() or group:getSize() == 0 then
+        return nil
+    end
+    return group
+end
+
+---@param group Group
+---@return Vec2?
+local function getGroupCenter(group)
+    local units = group:getUnits()
+    if #units == 0 then
+        return nil
+    end
+    local sumX, sumY, count = 0, 0, 0
+    for _, unit in ipairs(units) do
+        if unit:isExist() then
+            local p = unit:getPoint()
+            sumX = sumX + p.x
+            sumY = sumY + p.z
+            count = count + 1
+        end
+    end
+    if count == 0 then
+        return nil
+    end
+    return { x = sumX / count, y = sumY / count }
+end
+
+---@param group Group
+---@return number maxRange Meters
+local function getSiteMaxRange(group)
+    local maxRange = 0
+    for _, unit in ipairs(group:getUnits()) do
+        if unit:isExist() then
+            local range = LAUNCHER_RANGES[unit:getTypeName()]
+            if range and range > maxRange then
+                maxRange = range
+            end
+        end
+    end
+    if maxRange > 0 then
+        return maxRange
+    end
+    return IADS.config.defaultMaxRange
+end
+
+---Check whether a detected object is an aircraft hostile to `friendlyCoalition`.
+---`getDetectedTargets` also returns weapons, whose `getDesc().category` can
+---match a `Unit.Category` integer, so check `Object.Category.UNIT` first.
+---@param object Unit|Weapon|nil
+---@param friendlyCoalition integer
+---@return boolean
+local function isHostileAircraft(object, friendlyCoalition)
+    if not object or not object:isExist() then
+        return false
+    end
+    if object:getCategory() ~= Object.Category.UNIT then
+        return false
+    end
+    local objectCoalition = object:getCoalition()
+    local isHostile = objectCoalition ~= friendlyCoalition and objectCoalition ~= coalition.side.NEUTRAL
+    if not isHostile then
+        return false
+    end
+    local unitCategory = object:getDesc().category
+    return unitCategory == Unit.Category.AIRPLANE or unitCategory == Unit.Category.HELICOPTER
+end
+
+---Turn a SAM site's radars on or off when its emission state changes.
+---@param site IADSSite
+---@param active boolean
+---@param reason string
+function IADS:setEmission(site, active, reason)
+    if site.emitting == active then
+        return
+    end
+    local group = getLiveGroup(site.name)
+    if not group then
+        return
+    end
+    group:enableEmission(active)
+    site.emitting = active
+    env.info(string.format("[IADS] %s emission %s (%s)", site.name, active and "ON" or "OFF", reason))
+end
+
+---Start a dark period during which a SAM site keeps its radars off.
+---@param site IADSSite
+---@param now number
+function IADS:startDarkPeriod(site, now)
+    local darkUntil = now + randomBetween(self.config.darkPeriodMin, self.config.darkPeriodMax)
+    if darkUntil > site.darkUntil then
+        site.darkUntil = darkUntil
+    end
+    self:setEmission(site, false, "ARM defense")
+end
+
+---Check one ARM in flight against every opposing live SAM site. Uses horizontal
+---velocity because lofting ARMs pitch up early in flight.
+---@param arm TrackedARM
+---@param now number
+function IADS:checkARM(arm, now)
+    local pos = arm.weapon:getPoint()
+    local vel = arm.weapon:getVelocity()
+    local speed = math.sqrt(vel.x * vel.x + vel.z * vel.z)
+    if speed < self.config.armMinSpeed then
+        return
+    end
+    local cosCone = math.cos(self.config.armCone)
+
+    for _, site in ipairs(self.state.samSites) do
+        local isOpposing = site.coalitionID ~= arm.coalitionID
+        if site.alive and isOpposing then
+            local dx = site.center.x - pos.x
+            local dy = site.center.y - pos.z
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist > 0 then
+                local cosAngle = (dx * vel.x + dy * vel.z) / (dist * speed)
+                if cosAngle >= cosCone then
+                    local eta = dist / speed
+                    local roll = arm.rolls[site]
+                    if not roll then
+                        local r = math.random()
+                        local spread = self.config.armShutdownETAMax - self.config.armShutdownETAMin
+                        roll = self.config.armShutdownETAMin + spread * (1 - r * r)
+                        arm.rolls[site] = roll
+                    end
+                    if not arm.triggered[site] and eta <= roll then
+                        arm.triggered[site] = true
+                        self:startDarkPeriod(site, now)
+                    end
                 end
             end
         end
     end
-    
-    env.info(string.format("IADS initialized: %d EWR, %d Search, %d Track groups",
-        #self.ewrGroups, #self.searchGroups, #self.trackGroups))
-    
-    -- EWRs always on
-    self:setGroupsEmission(self.ewrGroups, true)
-    
-    -- SAMs start cold
-    self:setGroupsEmission(self.searchGroups, false)
-    self:setGroupsEmission(self.trackGroups, false)
-    
-    -- Set all SAMs to RED alert state (ready to fire when radar on)
-    self:setGroupsAlarmState(self.searchGroups, AI.Option.Ground.val.ALARM_STATE.RED)
-    self:setGroupsAlarmState(self.trackGroups, AI.Option.Ground.val.ALARM_STATE.RED)
 end
 
----@param groups Group[]
----@param enable boolean
-function IADS:setGroupsEmission(groups, enable)
-    for _, group in ipairs(groups) do
-        if group:isExist() then
-            group:enableEmission(enable)
+---Update tracked ARMs while any remain in flight.
+---@param time number
+---@return number? nextTime
+function IADS:updateARMs(_, time)
+    local remaining = {}
+    for _, arm in ipairs(self.state.trackedARMs) do
+        if arm.weapon:isExist() then
+            remaining[#remaining + 1] = arm
+            self:checkARM(arm, time)
         end
+    end
+    self.state.trackedARMs = remaining
+    if #remaining == 0 then
+        self.state.armLoopRunning = false
+        return nil
+    end
+    return time + self.config.armUpdateInterval
+end
+
+---Track an incoming ARM and start the fast ARM check loop if needed.
+---@param weapon Weapon
+---@param coalitionID integer
+function IADS:trackARM(weapon, coalitionID)
+    self.state.trackedARMs[#self.state.trackedARMs + 1] = {
+        weapon = weapon,
+        coalitionID = coalitionID,
+        rolls = {},
+        triggered = {},
+    }
+    if not self.state.armLoopRunning then
+        self.state.armLoopRunning = true
+        timer.scheduleFunction(function(_, t)
+            return IADS:updateARMs(_, t)
+        end, nil, timer.getTime() + self.config.armUpdateInterval)
     end
 end
 
----@param groups Group[]
----@param state integer A value of AI.Option.Ground.val.ALARM_STATE
-function IADS:setGroupsAlarmState(groups, state)
-    for _, group in ipairs(groups) do
-        if group:isExist() then
-            local controller = group:getController()
-            controller:setOption(AI.Option.Ground.id.ALARM_STATE, state)
+---Drop missiles from `site.missiles` that are no longer in flight.
+---@param site IADSSite
+local function pruneMissiles(site)
+    local remaining = {}
+    for _, weapon in ipairs(site.missiles) do
+        if weapon:isExist() then
+            remaining[#remaining + 1] = weapon
         end
     end
+    site.missiles = remaining
 end
 
----Returns the horizontal distance from an EWR to the closest hostile target
----that the EWRs detect.
----@return number range Meters. math.huge if no target is detected
-function IADS:getClosestHostileRange()
-    local closestRange = math.huge
-    
-    for _, ewrGroup in ipairs(self.ewrGroups) do
-        if ewrGroup:isExist() then
-            local controller = ewrGroup:getController()
-            local targets = controller:getDetectedTargets(Controller.Detection.RADAR)
-            
-            for _, target in ipairs(targets or {}) do
-                local obj = target.object
-                if obj and obj:isExist() and obj:getCategory() == Object.Category.UNIT then
-                    local unitCategory = obj:getDesc().category
-                    local isAircraft = unitCategory == Unit.Category.AIRPLANE
-                        or unitCategory == Unit.Category.HELICOPTER
-                    -- Check if target is a hostile aircraft (getDetectedTargets also returns weapons)
-                    local targetCoalition = obj:getCoalition()
-                    local ewrCoalition = ewrGroup:getCoalition()
-                    
-                    if isAircraft and targetCoalition ~= ewrCoalition and targetCoalition ~= coalition.side.NEUTRAL then
-                        -- Calculate distance from EWR to target
-                        local ewrPos = ewrGroup:getUnit(1):getPoint()
-                        local targetPos = obj:getPoint()
-                        local dx = targetPos.x - ewrPos.x
-                        local dz = targetPos.z - ewrPos.z
-                        local range = math.sqrt(dx * dx + dz * dz)
-                        
-                        if range < closestRange then
-                            closestRange = range
+---Collect hostile aircraft positions detected by live EWRs, grouped by the
+---EWR's coalition.
+---@return table<integer, Vec2[]> targetsByCoalition
+function IADS:getEWRTargets()
+    ---@type table<integer, Vec2[]>
+    local byCoalition = {}
+    ---@type table<integer, table<integer, boolean>>
+    local seen = {}
+
+    for _, ewr in ipairs(self.state.ewrs) do
+        if ewr.alive then
+            local group = getLiveGroup(ewr.name)
+            if not group then
+                ewr.alive = false
+                env.info("[IADS] EWR destroyed: " .. ewr.name)
+            else
+                local list = byCoalition[ewr.coalitionID] or {}
+                byCoalition[ewr.coalitionID] = list
+                local seenIDs = seen[ewr.coalitionID] or {}
+                seen[ewr.coalitionID] = seenIDs
+
+                local detections = group:getController():getDetectedTargets(Controller.Detection.RADAR)
+                for _, detection in ipairs(detections or {}) do
+                    local obj = detection.object
+                    if isHostileAircraft(obj, ewr.coalitionID) then
+                        local id = obj:getID()
+                        if not seenIDs[id] then
+                            seenIDs[id] = true
+                            local p = obj:getPoint()
+                            list[#list + 1] = { x = p.x, y = p.z }
                         end
                     end
                 end
             end
         end
     end
-    
-    return closestRange
+    return byCoalition
 end
 
----Turns the track radars on or off and pulses the search radars, based on
----the closest hostile range. Called by timer.scheduleFunction.
----@param time number Model time
----@return number nextTime Model time of the next update
+---@param site IADSSite
+---@param targets Vec2[]?
+---@return boolean
+local function hasTargetInCueRange(site, targets)
+    for _, target in ipairs(targets or {}) do
+        if distance2D(target, site.center) <= site.cueRange then
+            return true
+        end
+    end
+    return false
+end
+
+---@param site IADSSite
+---@return boolean
+function IADS:hasLiveEWRNear(site)
+    for _, ewr in ipairs(self.state.ewrs) do
+        local sameCoalition = ewr.coalitionID == site.coalitionID
+        if ewr.alive and sameCoalition and distance2D(ewr.center, site.center) <= self.config.ewrDetectionRange then
+            return true
+        end
+    end
+    return false
+end
+
+---@param site IADSSite
+---@param group Group
+---@return boolean
+local function ownRadarHasTarget(site, group)
+    local detections = group:getController():getDetectedTargets(Controller.Detection.RADAR)
+    for _, detection in ipairs(detections or {}) do
+        local obj = detection.object
+        if isHostileAircraft(obj, site.coalitionID) then
+            local p = obj:getPoint()
+            if distance2D({ x = p.x, y = p.z }, site.center) <= site.autonomousRange then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+---Pulse a SAM site autonomously when it has no live EWR in range, holding the
+---radar on while its own radar tracks a hostile aircraft.
+---@param site IADSSite
+---@param group Group
+---@param now number
+function IADS:updateAutonomousPulse(site, group, now)
+    if site.pulseOnUntil then
+        if now < site.pulseOnUntil then
+            self:setEmission(site, true, "autonomous pulse")
+            return
+        end
+        if ownRadarHasTarget(site, group) then
+            site.pulseOnUntil = now + self.config.autonomousTrackHoldTime
+            self:setEmission(site, true, "autonomous track")
+            return
+        end
+        site.pulseOnUntil = nil
+        site.nextPulseTime = now + randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
+        self:setEmission(site, false, "pulse complete")
+        return
+    end
+
+    if now >= site.nextPulseTime then
+        local pulseEnd = now + randomBetween(self.config.pulseOnMin, self.config.pulseOnMax)
+        site.pulseOnUntil = pulseEnd
+        self:setEmission(site, true, "autonomous pulse")
+        timer.scheduleFunction(function(_, t)
+            if site.pulseOnUntil == pulseEnd then
+                IADS:evaluateSite(site, t, nil)
+            end
+            return nil
+        end, nil, pulseEnd)
+        return
+    end
+
+    self:setEmission(site, false, "between pulses")
+end
+
+---Apply the four emission rules to a single SAM site in priority order.
+---@param site IADSSite
+---@param now number
+---@param cuedTargets Vec2[]?
+function IADS:evaluateSite(site, now, cuedTargets)
+    if not site.alive then
+        return
+    end
+    local group = getLiveGroup(site.name)
+    if not group then
+        site.alive = false
+        site.emitting = false
+        env.info("[IADS] SAM site destroyed: " .. site.name)
+        return
+    end
+
+    -- 1. ARM dark period
+    if now < site.darkUntil then
+        self:setEmission(site, false, "ARM dark period")
+        return
+    end
+
+    -- 2. Keep guiding own missiles in flight
+    pruneMissiles(site)
+    if #site.missiles > 0 then
+        self:setEmission(site, true, "guiding missile")
+        return
+    end
+
+    -- 3. EWR cueing with hysteresis
+    if hasTargetInCueRange(site, cuedTargets) then
+        site.lastCueTime = now
+    end
+    if now - site.lastCueTime < self.config.cueHoldTime then
+        self:setEmission(site, true, "EWR cue")
+        return
+    end
+
+    -- 4. Autonomous pulsing when no friendly EWR is in range
+    local autonomous = not self:hasLiveEWRNear(site)
+    if autonomous ~= site.autonomous then
+        site.autonomous = autonomous
+        if autonomous then
+            site.pulseOnUntil = nil
+            site.nextPulseTime = now + randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
+        end
+    end
+    if autonomous then
+        self:updateAutonomousPulse(site, group, now)
+        return
+    end
+
+    self:setEmission(site, false, "no cue")
+end
+
+---Main update loop: read EWR detections and evaluate every SAM site.
+---@param time number
+---@return number nextTime
 function IADS:update(_, time)
-    local closestHostile = self:getClosestHostileRange()
-    
-    -- Track radar control - activate when hostiles in engagement range
-    if closestHostile <= self.trackActivationRange then
-        if not self.trackRadarsOn then
-            env.info("IADS: Track radars ACTIVE - hostile within " .. 
-                math.floor(closestHostile / 1000) .. " km")
-            self:setGroupsEmission(self.trackGroups, true)
-            self.trackRadarsOn = true
-        end
-    else
-        if self.trackRadarsOn then
-            env.info("IADS: Track radars OFF - no immediate threat")
-            self:setGroupsEmission(self.trackGroups, false)
-            self.trackRadarsOn = false
-        end
+    local targetsByCoalition = self:getEWRTargets()
+    for _, site in ipairs(self.state.samSites) do
+        self:evaluateSite(site, time, targetsByCoalition[site.coalitionID])
     end
-    
-    -- Search radar control - pulse when hostiles detected at medium range
-    if closestHostile <= self.searchActivationRange then
-        -- Hostiles in area - use pulsing pattern
-        local timeSinceLastPulse = time - self.lastSearchPulse
-        
-        if self.searchRadarsOn then
-            -- Currently on, check if time to turn off
-            if timeSinceLastPulse >= self.searchPulseOn then
-                env.info("IADS: Search radars pulsing OFF")
-                self:setGroupsEmission(self.searchGroups, false)
-                self.searchRadarsOn = false
-                self.lastSearchPulse = time
-            end
-        else
-            -- Currently off, check if time to turn on
-            if timeSinceLastPulse >= self.searchPulseOff then
-                env.info("IADS: Search radars pulsing ON - hostile at " .. 
-                    math.floor(closestHostile / 1000) .. " km")
-                self:setGroupsEmission(self.searchGroups, true)
-                self.searchRadarsOn = true
-                self.lastSearchPulse = time
-            end
-        end
-    else
-        -- No hostiles detected - ensure search radars are off
-        if self.searchRadarsOn then
-            env.info("IADS: Search radars OFF - area clear")
-            self:setGroupsEmission(self.searchGroups, false)
-            self.searchRadarsOn = false
-        end
-    end
-    
-    -- Reschedule next update
-    return time + self.updateInterval
+    return time + self.config.updateInterval
 end
 
--- Start the IADS
+IADS.eventHandler = {}
+
+---Record ARM launches and SAM missile launches from S_EVENT_SHOT.
+---@param event table
+function IADS.eventHandler:onEvent(event)
+    if event.id ~= world.event.S_EVENT_SHOT or not event.weapon or not event.initiator then
+        return
+    end
+    if event.weapon:getDesc().guidance == Weapon.GuidanceType.RADAR_PASSIVE then
+        IADS:trackARM(event.weapon, event.initiator:getCoalition())
+        return
+    end
+    local group = event.initiator:getGroup()
+    local site = group and IADS.state.sitesByName[group:getName()]
+    if site then
+        site.missiles[#site.missiles + 1] = event.weapon
+        IADS:setEmission(site, true, "guiding missile")
+    end
+end
+
+---Discover EWR and SAM groups by prefix, set SAM sites to RED alarm state with
+---emissions off, and start the event handler and update loop.
+function IADS:init()
+    for _, coalitionID in ipairs({ coalition.side.RED, coalition.side.BLUE }) do
+        for _, group in ipairs(coalition.getGroups(coalitionID, Group.Category.GROUND) or {}) do
+            if group:isExist() then
+                local name = group:getName()
+                local center = getGroupCenter(group)
+                if center and string.find(name, self.config.ewrPrefix, 1, true) == 1 then
+                    group:enableEmission(true)
+                    self.state.ewrs[#self.state.ewrs + 1] = {
+                        name = name,
+                        coalitionID = coalitionID,
+                        center = center,
+                        alive = true,
+                    }
+                elseif center and string.find(name, self.config.samPrefix, 1, true) == 1 then
+                    local maxRange = getSiteMaxRange(group)
+                    group:getController():setOption(
+                        AI.Option.Ground.id.ALARM_STATE,
+                        AI.Option.Ground.val.ALARM_STATE.RED
+                    )
+                    group:enableEmission(false)
+                    ---@type IADSSite
+                    local site = {
+                        name = name,
+                        coalitionID = coalitionID,
+                        center = center,
+                        maxRange = maxRange,
+                        cueRange = maxRange * self.config.cueRangeFraction,
+                        autonomousRange = maxRange * self.config.autonomousRangeFraction,
+                        alive = true,
+                        emitting = false,
+                        missiles = {},
+                        lastCueTime = -math.huge,
+                        darkUntil = 0,
+                        autonomous = false,
+                        pulseOnUntil = nil,
+                        nextPulseTime = 0,
+                    }
+                    self.state.samSites[#self.state.samSites + 1] = site
+                    self.state.sitesByName[name] = site
+                end
+            end
+        end
+    end
+
+    env.info(string.format("[IADS] Initialized %d EWR and %d SAM groups", #self.state.ewrs, #self.state.samSites))
+    world.addEventHandler(self.eventHandler)
+    timer.scheduleFunction(function(_, t)
+        return IADS:update(_, t)
+    end, nil, timer.getTime() + 5)
+end
+
 IADS:init()
-timer.scheduleFunction(function(_, time) return IADS:update(_, time) end, nil, timer.getTime() + 5)
 ```
-
-The script controls each kind of group differently:
-
-1. EWR groups (prefixed `EWR-`) stay on for the whole mission.
-
-2. Search radar groups (prefixed `SAM-Search-`) pulse on/off when EWRs detect hostiles within 80 km. The default pattern is 15 seconds on, 45 seconds off. The pulses reduce exposure to SEAD aircraft, and the site still tracks the threat.
-
-3. Track radar groups (prefixed `SAM-Track-`) turn on when hostiles come within 40 km, so the site can engage.
 
 Example group setup:
 
-| Group Name        | Units                      | Role                    |
-| ----------------- | -------------------------- | ----------------------- |
-| `EWR-North`       | 1L13 EWR                   | Always-on early warning |
-| `EWR-South`       | 55G6 EWR                   | Always-on early warning |
-| `SAM-Search-SA10` | Big Bird (64N6E)           | Pulsing search radar    |
-| `SAM-Track-SA10`  | Clam Shell, Flap Lid, TELs | Engagement group        |
-| `SAM-Search-Hawk` | AN/MPQ-50                  | Pulsing search radar    |
-| `SAM-Track-Hawk`  | AN/MPQ-46, Launchers       | Engagement group        |
+| Group Name      | Units                                    | Role                              |
+| --------------- | ---------------------------------------- | --------------------------------- |
+| `EWR-North`     | 1L13 EWR                                 | Always-on early warning           |
+| `EWR-South`     | 55G6 EWR                                 | Always-on early warning           |
+| `SAM-SA10-1`    | Big Bird, Clam Shell, Flap Lid, CP, TELs | Complete SA-10 battery under IADS |
+| `SAM-SA6-North` | Straight Flush, 2P25 TELs                | Complete SA-6 battery under IADS  |
+| `SHORAD-SA15-1` | Tor 9A331                                | Point defense (default DCS AI)    |
 
 To customize the script:
 
-- Adjust `searchActivationRange` and `trackActivationRange` for different threat levels
-- Modify `searchPulseOn` and `searchPulseOff` to change radar exposure time
-- Add ARM evasion by enabling `EVASION_OF_ARM` option on track groups:
-
-```lua
-controller:setOption(AI.Option.Ground.id.EVASION_OF_ARM, true)
-```
+- Add modded or custom launcher unit types to `LAUNCHER_RANGES`, or adjust `defaultMaxRange`
+- Adjust `cueRangeFraction` (default `0.75`) to make SAMs ambush closer or engage earlier
+- Adjust `armShutdownETAMin` / `armShutdownETAMax` and `darkPeriodMin` / `darkPeriodMax` to tune how aggressively sites shut down against HARMs
+- Adjust `pulseOnMin` / `pulseOnMax` and `pulseOffMin` / `pulseOffMax` to change autonomous search exposure after EWRs are destroyed
 
 ---
 

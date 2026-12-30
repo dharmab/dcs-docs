@@ -133,7 +133,7 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 600000,
-            ["speed"] = 180,          -- m/s (~350 knots)
+            ["speed"] = 235,          -- TAS in m/s (~280 KIAS at 30,000 ft)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -141,7 +141,7 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- AWACS, EPLRS, Frequency, and Orbit tasks here
+                        -- AWACS, EPLRS, fuel/protection, and Orbit tasks here
                     },
                 },
             },
@@ -153,7 +153,7 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
             ["action"] = "Turning Point",
             ["x"] = -120000,          -- 80 km leg length (~43 nm)
             ["y"] = 600000,
-            ["speed"] = 180,
+            ["speed"] = 235,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -220,9 +220,9 @@ The EPLRS (Enhanced Position Location Reporting System) task turns on Link-16, w
 },
 ```
 
-### Unlimited Fuel, Immortal, and Invisible
+### Unlimited Fuel Task
 
-For long missions where the AWACS is a persistent support asset, add `SetUnlimitedFuel`, `SetImmortal`, and `SetInvisible` so it does not go bingo or get shot down by enemy AI:
+Enable unlimited fuel so the AWACS does not reach bingo fuel and return to base during long missions.
 
 ```lua
 {
@@ -239,6 +239,13 @@ For long missions where the AWACS is a persistent support asset, add `SetUnlimit
         },
     },
 },
+```
+
+### Immortal Task
+
+For a persistent support asset, `SetImmortal` keeps the AWACS from being destroyed.
+
+```lua
 {
     ["enabled"] = true,
     ["auto"] = false,
@@ -253,6 +260,13 @@ For long missions where the AWACS is a persistent support asset, add `SetUnlimit
         },
     },
 },
+```
+
+### Invisible Task
+
+`SetInvisible` stops enemy AI fighters and SAMs from targeting the AWACS.
+
+```lua
 {
     ["enabled"] = true,
     ["auto"] = false,
@@ -278,7 +292,7 @@ If `communication` is `true` and players use the built-in voice AWACS, use `SetF
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "WrappedAction",
-    ["number"] = 3,
+    ["number"] = 6,
     ["params"] = {
         ["action"] = {
             ["id"] = "SetFrequency",
@@ -301,7 +315,7 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "Orbit",
-    ["number"] = 4,
+    ["number"] = 6,
     ["params"] = {
         ["pattern"] = "Race-Track",
         ["point"] = {
@@ -312,7 +326,7 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
             ["x"] = -120000,
             ["y"] = 600000,
         },
-        ["speed"] = 180,              -- m/s (~350 knots)
+        ["speed"] = 235,              -- TAS in m/s (~280 KIAS at 30,000 ft)
         ["altitude"] = 9144,          -- 30,000 feet in meters
     },
 },
@@ -354,11 +368,9 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
                 ["number"] = 3,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetFrequency",
+                        ["id"] = "SetUnlimitedFuel",
                         ["params"] = {
-                            ["frequency"] = 251000000,
-                            ["modulation"] = 0,
-                            ["power"] = 10,
+                            ["value"] = true,
                         },
                     },
                 },
@@ -366,8 +378,36 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
             [4] = {
                 ["enabled"] = true,
                 ["auto"] = false,
-                ["id"] = "Orbit",
+                ["id"] = "WrappedAction",
                 ["number"] = 4,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "SetImmortal",
+                        ["params"] = {
+                            ["value"] = true,
+                        },
+                    },
+                },
+            },
+            [5] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "WrappedAction",
+                ["number"] = 5,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "SetInvisible",
+                        ["params"] = {
+                            ["value"] = true,
+                        },
+                    },
+                },
+            },
+            [6] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "Orbit",
+                ["number"] = 6,
                 ["params"] = {
                     ["pattern"] = "Race-Track",
                     ["point"] = {
@@ -378,7 +418,7 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
                         ["x"] = -120000,
                         ["y"] = 600000,
                     },
-                    ["speed"] = 180,
+                    ["speed"] = 235,
                     ["altitude"] = 9144,
                 },
             },

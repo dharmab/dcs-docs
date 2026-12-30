@@ -50,10 +50,9 @@ AirfieldIntercept = {}
 
 ---An airfield that launches interceptors, with its spawn limits and state.
 ---@class InterceptAirfield
----@field name string
+---@field name string DCS airbase name, passed to `Airbase.getByName`
 ---@field zoneCenter Vec2 Defense zone center
 ---@field zoneRadius number Defense zone radius in meters
----@field spawnPoint Vec2 Interceptor spawn point, near the runway
 ---@field countryID integer Country of the spawned aircraft
 ---@field interceptor table Aircraft type, skill, payload, and properties
 ---@field maxAirborne integer Maximum interceptors in the air at once
@@ -83,8 +82,6 @@ AirfieldIntercept.config = {
             zoneCenter = {x = -220000, y = 565000},
             -- Defense zone radius (meters) - typically 40-60 km
             zoneRadius = 50000,
-            -- Spawn point for interceptors (should be near runway)
-            spawnPoint = {x = -220500, y = 563000},
             -- Country ID for spawned aircraft
             countryID = country.id.CJTF_RED,
             -- Interceptor configuration
@@ -124,7 +121,6 @@ AirfieldIntercept.config = {
             name = "Kutaisi",
             zoneCenter = {x = -285000, y = 683000},
             zoneRadius = 45000,
-            spawnPoint = {x = -284600, y = 685000},
             countryID = country.id.CJTF_RED,
             interceptor = {
                 type = "Su-27",
@@ -667,16 +663,15 @@ AirfieldIntercept:init()
 
 ### Airfield Configuration
 
-| Field         | Type          | Description                                                   |
-| ------------- | ------------- | ------------------------------------------------------------- |
-| `name`        | string        | Airfield identifier (used for logging and API calls)          |
-| `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                      |
-| `zoneRadius`  | number        | Defense zone radius in meters                                 |
-| `spawnPoint`  | Vec2          | Aircraft spawn location near runway                           |
-| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.CJTF_RED`) |
-| `interceptor` | table         | Aircraft configuration (see below)                            |
-| `maxAirborne` | number        | Maximum interceptors in the air simultaneously                |
-| `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                    |
+| Field         | Type          | Description                                                     |
+| ------------- | ------------- | --------------------------------------------------------------- |
+| `name`        | string        | DCS airbase name (used by `Airbase.getByName()`, logs, and API) |
+| `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                        |
+| `zoneRadius`  | number        | Defense zone radius in meters                                   |
+| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.CJTF_RED`)   |
+| `interceptor` | table         | Aircraft configuration (see below)                              |
+| `maxAirborne` | number        | Maximum interceptors in the air simultaneously                  |
+| `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                      |
 
 ### Interceptor Configuration
 
@@ -767,7 +762,6 @@ AirfieldIntercept.config.airfields = {
         name = "Mozdok",
         zoneCenter = {x = -83000, y = 835000},
         zoneRadius = 50000,
-        spawnPoint = {x = -83500, y = 834000},
         countryID = country.id.CJTF_RED,
         interceptor = {
             type = "MiG-29A",
@@ -785,7 +779,6 @@ AirfieldIntercept.config.airfields = {
         name = "Nalchik",
         zoneCenter = {x = -125000, y = 759000},
         zoneRadius = 40000,
-        spawnPoint = {x = -125500, y = 760000},
         countryID = country.id.CJTF_RED,
         interceptor = {
             type = "Su-27",
@@ -877,10 +870,10 @@ end
 
 ## Checklist
 
+- [ ] `name` matches the exact DCS airbase name (`Airbase.getByName()`)
 - [ ] Coordinates are in map coordinate system (Vec2: `{x, y}`)
 - [ ] `zoneRadius` is appropriate for airfield defense (40-60 km typical)
-- [ ] `spawnPoint` is near a runway for realistic takeoffs
-- [ ] `countryID` matches the coalition (e.g., Russia for RED)
+- [ ] `countryID` matches the coalition (e.g., `country.id.CJTF_RED` for RED)
 - [ ] Payload CLSIDs match the aircraft type
 - [ ] `maxAirborne` prevents overwhelming players
 - [ ] `maxTotal` set appropriately (or `nil` for infinite)

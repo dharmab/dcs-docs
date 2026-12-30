@@ -144,12 +144,12 @@ The route has two waypoints. Waypoint 1 is where the tanker spawns. The tanker, 
     ["points"] = {
         -- Waypoint 1: start of the hot leg
         [1] = {
-            ["alt"] = 6706,           -- 22,000 feet in meters
+            ["alt"] = 6096,           -- 20,000 feet in meters
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 550000,
-            ["speed"] = 154,          -- m/s (~300 knots)
+            ["speed"] = 198,          -- TAS in m/s (~280 KIAS at 20,000 ft)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -157,19 +157,19 @@ The route has two waypoints. Waypoint 1 is where the tanker spawns. The tanker, 
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- Tanker, TACAN, Frequency, Unlimited Fuel tasks here
+                        -- Tanker, TACAN, Unlimited Fuel, Immortal, Invisible tasks here
                     },
                 },
             },
         },
         -- Waypoint 2: the ARCP, at the end of the hot leg
         [2] = {
-            ["alt"] = 6706,
+            ["alt"] = 6096,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
             ["x"] = -120000,
             ["y"] = 550000,
-            ["speed"] = 154,
+            ["speed"] = 198,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -299,14 +299,7 @@ The `speed` parameter is **true airspeed (TAS) in m/s**, not indicated airspeed 
 TAS = IAS / (1 - 2.25577e-5 × h)^2.12794
 ```
 
-Without this conversion, the tanker flies slower than intended at high altitude:
-
-| Receiver Type    | Altitude  | Target IAS | Orbit `speed` (TAS) |
-| ---------------- | --------- | ---------- | ------------------- |
-| Fast boom        | 20,000 ft | 280 KIAS   | ~198 m/s (384 KTAS) |
-| Probe-and-drogue | 18,000 ft | 250 KIAS   | ~170 m/s (331 KTAS) |
-| Slow boom (A-10) | 15,000 ft | 200 KIAS   | ~129 m/s (252 KTAS) |
-| Carrier S-3B     | 8,000 ft  | 250 KIAS   | ~145 m/s (282 KTAS) |
+Without this conversion, the tanker flies slower than intended at altitude. For example, 280 KIAS (144 m/s) at 20,000 ft (6,096 m) is 198 m/s TAS.
 
 This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown north from waypoint 1 into the ARCP at waypoint 2. In the mission file `x` is north and `y` is east.
 
@@ -340,9 +333,9 @@ diameter = 2 × TAS² / (g × tan(bank))      TAS in m/s, g = 9.81 m/s²
 
 For example, an S-3B at 250 KIAS and 8,000 ft flies at 145 m/s TAS, so its turns are about 6.5 nm (11.8 km) wide. The bank angle that DCS uses on a Race-Track has not been measured, so leave a margin.
 
-### Unlimited Fuel, Immortal, and Invisible
+### Unlimited Fuel Task
 
-Enable unlimited fuel so the tanker does not run out of fuel before the mission ends. For persistent support tankers, also add `SetImmortal` and `SetInvisible` so enemy AI does not attack them:
+Enable unlimited fuel so the tanker does not run out of fuel before the mission ends.
 
 ```lua
 {
@@ -359,6 +352,13 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
         },
     },
 },
+```
+
+### Immortal Task
+
+For a persistent support tanker, `SetImmortal` keeps the aircraft from being destroyed.
+
+```lua
 {
     ["enabled"] = true,
     ["auto"] = false,
@@ -373,6 +373,13 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
         },
     },
 },
+```
+
+### Invisible Task
+
+`SetInvisible` stops enemy AI fighters and SAMs from targeting the tanker.
+
+```lua
 {
     ["enabled"] = true,
     ["auto"] = false,
@@ -432,11 +439,9 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
                 ["number"] = 3,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetFrequency",
+                        ["id"] = "SetUnlimitedFuel",
                         ["params"] = {
-                            ["frequency"] = 251000000,
-                            ["modulation"] = 0,
-                            ["power"] = 10,
+                            ["value"] = true,
                         },
                     },
                 },
@@ -448,7 +453,21 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
                 ["number"] = 4,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetUnlimitedFuel",
+                        ["id"] = "SetImmortal",
+                        ["params"] = {
+                            ["value"] = true,
+                        },
+                    },
+                },
+            },
+            [5] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "WrappedAction",
+                ["number"] = 5,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "SetInvisible",
                         ["params"] = {
                             ["value"] = true,
                         },

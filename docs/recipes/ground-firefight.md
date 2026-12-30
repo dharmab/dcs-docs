@@ -42,8 +42,8 @@ Any vehicle with the `warehouse` attribute reloads nearby units (within about 10
 | Unit                   | Type ID       | Coalition | Era            |
 | ---------------------- | ------------- | --------- | -------------- |
 | M939 5-Ton Truck       | `M 818`       | Blue      | 1960s-1980s    |
-| M1083 MTV              | `CHAP_M1083`  | Blue      | Post Cold War  |
-| Ural-375               | `Ural-375`    | Red       | All            |
+| M1083 MTV              | `CHAP_M1083`  | Blue      | 1990s+         |
+| Ural-375               | `Ural-375`    | Red       | 1960s+         |
 | KAMAZ-43101            | `KAMAZ Truck` | Red       | 1980s+         |
 | Ammo M30 Cargo Carrier | `M30_CC`      | Blue      | WWII (tracked) |
 
