@@ -234,6 +234,23 @@ h.test("distance behind the frontline is measured from its curve toward the enem
     h.near(BattlefieldGeneration:distanceBehindFrontline({ x = 0, y = 5000 }), 2500, 1e-6, "behind the bulge")
 end)
 
+h.test("frontline position is not recorded when platoon layout fails", function()
+    local env = h.load()
+    local findValidLayout = Terrain.findValidLayout
+    Terrain.findValidLayout = function()
+        return nil
+    end
+
+    h.generate(env, "Normal", "180", "northeast")
+    Terrain.findValidLayout = findValidLayout
+
+    h.eq(#OperationInfinity.state.battlefield.frontline.isafPositions, 0, "failed platoon left an ISAF position")
+    h.ok(
+        not env.logHasEvent("target placed", '"kind":"frontlinePosition"'),
+        "failed platoon logged frontlinePosition as placed"
+    )
+end)
+
 local function checkCompoundsBehindFrontline(battlefieldName)
     local config = OperationInfinity.config.behindLines
     -- Minimum meters behind the front for each compound name prefix
