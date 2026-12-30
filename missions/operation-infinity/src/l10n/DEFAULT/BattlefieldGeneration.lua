@@ -35,11 +35,11 @@ local PATROL_SPACING_METERS = 25
 
 -- ED recommends placing land-based EWRs on ground with a slope of no more
 -- than 1 degree (DCS newsletter, 4 December 2026)
-local EWR_MAX_SLOPE_DEGREES = 1
+local EWR_MAX_SLOPE = math.rad(1)
 
 -- Slope limit for the ground under every SAM and SHORAD unit. Radars tilt with
 -- the ground, so a site that fits nowhere within the limit is not placed.
-local AIR_DEFENSE_MAX_SLOPE_DEGREES = 10
+local AIR_DEFENSE_MAX_SLOPE = math.rad(10)
 -- EWRs are 10-40 km from a target aerodrome
 local EWR_MIN_DISTANCE_METERS = 10000
 local EWR_MAX_DISTANCE_METERS = 40000
@@ -673,7 +673,7 @@ function BattlefieldGeneration:generateFrontlineSHORAD(onComplete)
                         formation = formation,
                         facing = math.atan2(-engageDir.y, -engageDir.x),
                     })
-                end, { maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES })
+                end, { maxUnitSlope = AIR_DEFENSE_MAX_SLOPE })
             local name = Names:group(Names.Side.FRE, Names.System.Frontline, "SHORAD")
             if validPos and units then
                 -- Invisible so ISAF platoons in gun range cannot target it, like
@@ -803,7 +803,7 @@ local function generateTargetSHORAD(targetName, center)
         local facing = math.random() * Measure.tau
         local pos, units = Terrain:findValidLayout(anchor, TARGET_SHORAD_SEARCH_RADIUS_METERS, function(candidate)
             return Formations:buildPlatoonUnits(template, candidate, { facing = facing })
-        end, { maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES })
+        end, { maxUnitSlope = AIR_DEFENSE_MAX_SLOPE })
         local tooCloseToFront = pos ~= nil
             and hasFrontline
             and BattlefieldGeneration:distanceBehindFrontline(pos) < minBehindFrontline
@@ -992,7 +992,7 @@ function BattlefieldGeneration:generateArtilleryBattery()
     local ARTILLERY_FIRE_RADIUS_METERS = 100
     local ARTILLERY_EXPEND_QUANTITY = 500
     local ARTILLERY_SEARCH_RADIUS_METERS = 300
-    local ARTILLERY_MAX_SLOPE_DEGREES = 8
+    local ARTILLERY_MAX_SLOPE = math.rad(8)
     local ARTILLERY_SPACING_METERS = 40
     -- One land cover mask cell (200 m), so no gun is in a cell next to forest
     local ARTILLERY_LAND_COVER_CLEARANCE_METERS = 200
@@ -1081,9 +1081,9 @@ function BattlefieldGeneration:generateArtilleryBattery()
     -- Artillery needs flatter terrain and open ground around the guns, so
     -- trees at a forest edge do not block their fire
     local layoutOptions = {
-        maxSlope = ARTILLERY_MAX_SLOPE_DEGREES,
+        maxSlope = ARTILLERY_MAX_SLOPE,
         -- Guns can be far enough from the center to be on a steeper slope
-        maxUnitSlope = ARTILLERY_MAX_SLOPE_DEGREES,
+        maxUnitSlope = ARTILLERY_MAX_SLOPE,
         landCoverClearance = ARTILLERY_LAND_COVER_CLEARANCE_METERS,
     }
     local pos, units = placeWithRetries(pickAnchor, function(anchor)
@@ -1278,10 +1278,10 @@ local function generateCompound(options)
     -- back from it.
     local COMPOUND_MAX_ROAD_DISTANCE_METERS = { 100, 250 }
     local COMPOUND_ROAD_CLEARANCE_METERS = { 15, 30 }
-    local COMPOUND_MAX_SLOPE_DEGREES = 8
+    local COMPOUND_MAX_SLOPE = math.rad(8)
     -- Steepest ground under any one compound vehicle or static. Tents and other
     -- statics stay upright, so on steeper ground they clip into the hillside.
-    local COMPOUND_MAX_UNIT_SLOPE_DEGREES = 4
+    local COMPOUND_MAX_UNIT_SLOPE = math.rad(4)
 
     local state = OperationInfinity.state
     local template = options.template
@@ -1303,8 +1303,8 @@ local function generateCompound(options)
     -- Compounds are on flat ground beside a road, not on it
     local maxRoadDistance = math.random(COMPOUND_MAX_ROAD_DISTANCE_METERS[1], COMPOUND_MAX_ROAD_DISTANCE_METERS[2])
     local layoutOptions = {
-        maxSlope = COMPOUND_MAX_SLOPE_DEGREES,
-        maxUnitSlope = COMPOUND_MAX_UNIT_SLOPE_DEGREES,
+        maxSlope = COMPOUND_MAX_SLOPE,
+        maxUnitSlope = COMPOUND_MAX_UNIT_SLOPE,
         maxRoadDistance = maxRoadDistance,
         minRoadDistance = math.random(COMPOUND_ROAD_CLEARANCE_METERS[1], COMPOUND_ROAD_CLEARANCE_METERS[2]),
     }
@@ -1428,7 +1428,7 @@ function BattlefieldGeneration:generateFuelStorage()
     local FUEL_STORAGE_AERODROME_DISTANCE_METERS = { 3000, 15000 }
     local FUEL_TRUCK_SPACING_METERS = 20
     local FUEL_STORAGE_SEARCH_RADIUS_METERS = 300
-    local FUEL_STORAGE_MAX_SLOPE_DEGREES = 5
+    local FUEL_STORAGE_MAX_SLOPE = math.rad(5)
     local FUEL_STORAGE_MAX_ROAD_DISTANCE_METERS = 300
 
     local state = OperationInfinity.state
@@ -1457,7 +1457,7 @@ function BattlefieldGeneration:generateFuelStorage()
         FUEL_STORAGE_SEARCH_RADIUS_METERS,
         FUEL_TRUCK_SPACING_METERS,
         {
-            maxSlope = FUEL_STORAGE_MAX_SLOPE_DEGREES,
+            maxSlope = FUEL_STORAGE_MAX_SLOPE,
             maxRoadDistance = FUEL_STORAGE_MAX_ROAD_DISTANCE_METERS,
         }
     )
@@ -1711,7 +1711,7 @@ end
 
 ---Get the slope under the steepest radar of a layout.
 ---@param units PlacedUnit[]
----@return number slope Degrees; 0 if the layout has no radar
+---@return number slope Radians; 0 if the layout has no radar
 local function steepestRadarSlope(units)
     local steepest = 0
     for _, unit in ipairs(units) do
@@ -1727,7 +1727,7 @@ end
 ---positionAttempts override the defaults for SAM sites.
 ---
 ---Radars tilt with the ground, so the search stops at the first layout whose
----radars are all on ground of RADAR_TARGET_SLOPE_DEGREES or less. If no layout
+---radars are all on ground of RADAR_TARGET_SLOPE or less. If no layout
 ---is that flat, it returns the one with the lowest slope under its steepest radar.
 ---@param center Vec2
 ---@param minDist number Meters
@@ -1752,12 +1752,12 @@ local function findAirDefenseLayout(
     local AIR_DEFENSE_MAX_ROUGHNESS_METERS = 5
     local AIR_DEFENSE_POSITION_ATTEMPTS = 5
     -- The slope limit that ED recommends for EWRs
-    local RADAR_TARGET_SLOPE_DEGREES = EWR_MAX_SLOPE_DEGREES
+    local RADAR_TARGET_SLOPE = EWR_MAX_SLOPE
 
     terrainOptions = terrainOptions or {
-        maxSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
+        maxSlope = AIR_DEFENSE_MAX_SLOPE,
         -- Launchers and remote radars can be kilometers from the center
-        maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES,
+        maxUnitSlope = AIR_DEFENSE_MAX_SLOPE,
         maxRoughness = AIR_DEFENSE_MAX_ROUGHNESS_METERS,
     }
     positionAttempts = positionAttempts or AIR_DEFENSE_POSITION_ATTEMPTS
@@ -1772,7 +1772,7 @@ local function findAirDefenseLayout(
             if not bestSlope or slope < bestSlope then
                 bestPos, bestUnits, bestSlope = validPos, units, slope
             end
-            if slope <= RADAR_TARGET_SLOPE_DEGREES then
+            if slope <= RADAR_TARGET_SLOPE then
                 break
             end
         end
@@ -2033,7 +2033,7 @@ end
 ---@param pos Vec2
 ---@return boolean
 local function isValidAirDefensePosition(pos)
-    return Terrain:isValidUnitPosition(pos) and Terrain:areOnFlatGround({ pos }, AIR_DEFENSE_MAX_SLOPE_DEGREES)
+    return Terrain:isValidUnitPosition(pos) and Terrain:areOnFlatGround({ pos }, AIR_DEFENSE_MAX_SLOPE)
 end
 
 ---Spread count positions evenly on a circle around center, from a random
@@ -2227,7 +2227,7 @@ local function buildEWRLayout(template, candidate)
     return layout
 end
 
----Find dry ground no steeper than EWR_MAX_SLOPE_DEGREES for an EWR near
+---Find dry ground no steeper than EWR_MAX_SLOPE for an EWR near
 ---aerodrome. The group center check samples 50 m out and maxUnitSlope samples around each
 ---radar.
 ---@param aerodrome Vec2
@@ -2243,8 +2243,8 @@ local function findEWRLayout(aerodrome, template)
     local EWR_MAX_ROUGHNESS_METERS = 5
 
     local terrainOptions = {
-        maxSlope = EWR_MAX_SLOPE_DEGREES,
-        maxUnitSlope = EWR_MAX_SLOPE_DEGREES,
+        maxSlope = EWR_MAX_SLOPE,
+        maxUnitSlope = EWR_MAX_SLOPE,
         maxRoughness = EWR_MAX_ROUGHNESS_METERS,
     }
     return findAirDefenseLayout(
@@ -2310,7 +2310,7 @@ local function placeRequiredEWR(aerodromes, template, onComplete)
                 else
                     log.warning("required EWR not placed", {
                         tries = try,
-                        maxSlope = EWR_MAX_SLOPE_DEGREES,
+                        maxSlope = EWR_MAX_SLOPE,
                         reason = "noTerrain",
                     })
                     recordPlacement("ewr", "noTerrain", { required = true })
@@ -2385,7 +2385,7 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
     -- Close to the airbase (min/max meters) against low-level attacks
     local AIRBASE_SHORAD_DISTANCE_METERS = { 1000, 3000 }
     local AIRBASE_SHORAD_SEARCH_RADIUS_METERS = 500
-    local AIRBASE_SHORAD_MAX_SLOPE_DEGREES = 12
+    local AIRBASE_SHORAD_MAX_SLOPE = math.rad(12)
     local AIRBASE_SHORAD_SPACING_METERS = 40
 
     -- Apply template randomization and position in a defensive formation
@@ -2407,7 +2407,7 @@ function BattlefieldGeneration:generateAirbaseSHORADSite(aerodrome, template)
         AIRBASE_SHORAD_DISTANCE_METERS[2],
         AIRBASE_SHORAD_SEARCH_RADIUS_METERS,
         buildUnits,
-        { maxSlope = AIRBASE_SHORAD_MAX_SLOPE_DEGREES, maxUnitSlope = AIR_DEFENSE_MAX_SLOPE_DEGREES }
+        { maxSlope = AIRBASE_SHORAD_MAX_SLOPE, maxUnitSlope = AIR_DEFENSE_MAX_SLOPE }
     )
 
     local groupName = Names:group(Names.Side.FRE, Names.System.AirbaseDefense, "SHORAD")
@@ -2561,11 +2561,11 @@ function BattlefieldGeneration:logGroundSlopes()
                 group = vGroup.name,
                 position = Logging.position(vGroup.center),
                 heightMeters = roundToTenth(land.getHeight(vGroup.center)),
-                centerSlopeDegrees = roundToTenth(Terrain:calculateMaxSlope(vGroup.center)),
+                centerSlopeDegrees = roundToTenth(math.deg(Terrain:calculateMaxSlope(vGroup.center))),
                 steepestUnit = steepest.name,
                 steepestUnitType = steepest.type,
                 steepestUnitPosition = Logging.position(steepest),
-                steepestUnitSlopeDegrees = roundToTenth(steepestSlope),
+                steepestUnitSlopeDegrees = roundToTenth(math.deg(steepestSlope)),
                 steepUnits = steepInGroup,
             })
         end,
@@ -2573,7 +2573,7 @@ function BattlefieldGeneration:logGroundSlopes()
             log.info("ground slopes measured", {
                 groups = #groups,
                 units = unitCount,
-                steepSlopeDegrees = steepSlope,
+                steepSlopeDegrees = roundToTenth(math.deg(steepSlope)),
                 steepUnits = steepUnits,
                 steepGroups = steepGroups,
             })

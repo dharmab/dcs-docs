@@ -286,7 +286,7 @@ h.test("frontline SHORAD records placed and skipped outcomes", function()
     local findValidLayout = Terrain.findValidLayout
     ---@diagnostic disable-next-line: duplicate-set-field
     Terrain.findValidLayout = function(self, center, radius, buildUnits, options, maxAttempts)
-        if options and options.maxUnitSlope == 10 then
+        if options and options.maxUnitSlope == math.rad(10) then
             return nil
         end
         return findValidLayout(self, center, radius, buildUnits, options, maxAttempts)

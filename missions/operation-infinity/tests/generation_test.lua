@@ -84,10 +84,10 @@ end
 -- within the slope limit for its group
 local function checkUnitSlopes()
     local limits = {
-        { pattern = "^FRE%-AD%-EWR", maxSlope = 1 },
-        { pattern = "^FRE%-AD%-SA", maxSlope = 10 },
-        { pattern = "SHORAD", maxSlope = 10 },
-        { pattern = "^FRE%-BL%-Artillery%-", maxSlope = 8 },
+        { pattern = "^FRE%-AD%-EWR", maxSlope = math.rad(1) },
+        { pattern = "^FRE%-AD%-SA", maxSlope = math.rad(10) },
+        { pattern = "SHORAD", maxSlope = math.rad(10) },
+        { pattern = "^FRE%-BL%-Artillery%-", maxSlope = math.rad(8) },
     }
     for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
         for _, vGroup in ipairs(groups) do
@@ -95,7 +95,7 @@ local function checkUnitSlopes()
                 if vGroup.name:find(limit.pattern) then
                     for _, unit in ipairs(vGroup.units) do
                         local slope = Terrain:calculateMaxSlope(unit, Terrain.config.unitSampleRadius)
-                        local message = string.format("%s is on a %.1f degree slope", unit.name, slope)
+                        local message = string.format("%s is on a %.1f degree slope", unit.name, math.deg(slope))
                         h.ok(slope <= limit.maxSlope, message)
                     end
                 end
@@ -766,7 +766,7 @@ local function generateWithSlope(slopeDegrees)
     local env = h.load({ start = combo.start })
     ---@diagnostic disable-next-line: duplicate-set-field
     Terrain.calculateMaxSlope = function()
-        return slopeDegrees
+        return math.rad(slopeDegrees)
     end
     h.generate(env, "Normal", combo.playtime, combo.region)
     return env
@@ -788,7 +788,7 @@ h.test("the first EWR is retried until flat ground is found", function()
     local findValidLayout = Terrain.findValidLayout
     ---@diagnostic disable-next-line: duplicate-set-field
     Terrain.findValidLayout = function(self, center, radius, buildUnits, options, maxAttempts)
-        local isEWR = options and options.maxUnitSlope == 1
+        local isEWR = options and options.maxUnitSlope == math.rad(1)
         if isEWR then
             areas = areas + 1
             if areas <= FAILED_AREAS then
@@ -810,7 +810,7 @@ h.test("no SAM site or SHORAD is placed when every unit would be on steep ground
     local calculateMaxSlope = Terrain.calculateMaxSlope
     ---@diagnostic disable-next-line: duplicate-set-field
     Terrain.calculateMaxSlope = function(self, center, sampleRadius)
-        return sampleRadius and 12 or calculateMaxSlope(self, center)
+        return sampleRadius and math.rad(12) or calculateMaxSlope(self, center)
     end
     h.generate(env, "Normal", combo.playtime, combo.region)
     for _, groups in ipairs({ Virtualization.state.virtualGroups, Virtualization.state.permanentGroups }) do
@@ -832,7 +832,7 @@ local function placeSiteOnSlopes(unitSlope)
     local calculateMaxSlope = Terrain.calculateMaxSlope
     ---@diagnostic disable-next-line: duplicate-set-field
     Terrain.calculateMaxSlope = function(self, center, sampleRadius)
-        return sampleRadius and unitSlope(center) or calculateMaxSlope(self, center)
+        return sampleRadius and math.rad(unitSlope(center)) or calculateMaxSlope(self, center)
     end
     local function radarSlope(units)
         local steepest = 0

@@ -16,19 +16,19 @@ Terrain = {}
 
 ---Terrain checks for a group center. Unset limits use `Terrain.config` defaults.
 ---@class TerrainOptions
----@field maxSlope? number Degrees
+---@field maxSlope? number Radians
 ---@field maxRoughness? number Meters standard deviation
 ---@field maxRoadDistance? number Meters; nil means no road requirement
 ---@field ignoreScenery? boolean True for units placed on a road
 ---@field minRoadDistance? number Meters every unit must be from a road (`Terrain:findValidLayout` only)
----@field maxUnitSlope? number Degrees under every unit (`Terrain:findValidLayout` only)
+---@field maxUnitSlope? number Radians under every unit (`Terrain:findValidLayout` only)
 ---@field landCoverClearance? number Meters around every unit that must be clear of forest and water (`Terrain:findValidLayout` only)
 
 ---@class RoadColumnPosition: Vec2
 ---@field heading number Radians
 
 Terrain.config = {
-    defaultMaxSlope = 15, -- Degrees
+    defaultMaxSlope = math.rad(15), -- Radians
     defaultMaxRoughness = 5, -- Meters standard deviation
     maxSearchAttempts = 20, -- Attempts to find valid position; land cover rejects most bad points cheaply
     sampleRadius = 50, -- Meters for slope sampling
@@ -70,10 +70,15 @@ end
 ---@param options TerrainOptions
 ---@return table<string, number>
 local function searchLimits(options)
+    local maxSlope = options.maxSlope or Terrain.config.defaultMaxSlope
     return {
-        maxSlope = options.maxSlope or Terrain.config.defaultMaxSlope,
+        maxSlopeDegrees = math.floor(math.deg(maxSlope) * 10 + 0.5) / 10,
         maxRoughness = options.maxRoughness or Terrain.config.defaultMaxRoughness,
         maxRoadDistance = options.maxRoadDistance,
+        minRoadDistance = options.minRoadDistance,
+        maxUnitSlopeDegrees = options.maxUnitSlope and (math.floor(math.deg(options.maxUnitSlope) * 10 + 0.5) / 10)
+            or nil,
+        landCoverClearance = options.landCoverClearance,
     }
 end
 
@@ -177,7 +182,7 @@ end
 ---on a circle.
 ---@param center Vec2
 ---@param sampleRadius? number Meters (default `config.sampleRadius`)
----@return number slope Degrees; math.huge if height sampling failed
+---@return number slope Radians; math.huge if height sampling failed
 function Terrain:calculateMaxSlope(center, sampleRadius)
     local SLOPE_SAMPLES = 8
 
@@ -209,7 +214,7 @@ function Terrain:calculateMaxSlope(center, sampleRadius)
         else
             samples = samples + 1
             local heightDiff = math.abs(sampleHeight - centerHeight)
-            local slope = math.deg(math.atan(heightDiff / sampleRadius))
+            local slope = math.atan(heightDiff / sampleRadius)
             if slope > maxSlope then
                 maxSlope = slope
             end
@@ -330,7 +335,7 @@ function Terrain:isValidTerrainForUnits(center, options)
 
     local slope = self:calculateMaxSlope(center)
     if slope > maxSlope then
-        return false, "slope", slope
+        return false, "slope", math.deg(slope)
     end
 
     local roughness = self:calculateTerrainRoughness(center)
@@ -395,7 +400,7 @@ end
 ---`config.unitSampleRadius`. The group center check samples 50 m out, so it
 ---misses a local slope under one object.
 ---@param units Vec2[]
----@param maxSlope number Degrees
+---@param maxSlope number Radians
 ---@return boolean
 function Terrain:areOnFlatGround(units, maxSlope)
     for _, unit in ipairs(units) do
@@ -626,7 +631,7 @@ end
 ---from a road, so a group near a road is not parked on it.
 ---
 ---With `options.maxUnitSlope`, the ground under every unit must be no steeper
----than that many degrees (`Terrain:areOnFlatGround`). Statics do not tilt with
+---than that angle in radians (`Terrain:areOnFlatGround`). Statics do not tilt with
 ---the ground, so on a slope they float on one side and sink on the other.
 ---
 ---With `options.landCoverClearance`, the land cover mask must also be clear
