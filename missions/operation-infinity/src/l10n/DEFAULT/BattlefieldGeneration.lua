@@ -2460,50 +2460,59 @@ local function ceaseFireIfTargetsDestroyed(vGroup)
     end
 end
 
+---Move a spawned frontline group's FireAtPoint target to a random point near
+---its original target.
+---@param vGroup VirtualGroup
+---@param wanderRadius number Meters
+---@return boolean updated True if the group's task was updated
+local function wanderFireTarget(vGroup, wanderRadius)
+    local groupName = vGroup.spawnedGroupName
+    local fireTarget = vGroup.options.fireAtPoint
+    if not groupName or not vGroup.isSpawned or not fireTarget then
+        return false
+    end
+    if not Names:isFrontline(groupName) then
+        return false
+    end
+    local group = Group.getByName(groupName)
+    if not group or not group:isExist() then
+        return false
+    end
+    local controller = group:getController()
+    if not controller then
+        return false
+    end
+
+    -- Random offset from the group's original fire target, not its own
+    -- position (which would make it shell itself)
+    local angle = math.random() * Measure.tau
+    local newPos = Spatial:pointAt(fireTarget, angle, math.random() * wanderRadius)
+
+    -- Frontline groups always set radius and expendQty
+    controller:setTask({
+        id = "FireAtPoint",
+        params = {
+            x = newPos.x,
+            y = newPos.y,
+            radius = fireTarget.radius,
+            expendQty = fireTarget.expendQty,
+            expendQtyEnabled = true,
+        },
+    })
+    return true
+end
+
 ---Frontline fire control, run during the mission: move each spawned
 ---frontline group's FireAtPoint target to a random point near its original
 ---target, and cease fire for ISAF platoons whose targets are destroyed.
 function BattlefieldGeneration:updateFireTargets()
-    local config = OperationInfinity.config
-    local wanderRadius = config.frontline.fireTargetWanderRadius
+    local wanderRadius = OperationInfinity.config.frontline.fireTargetWanderRadius
     local updated = 0
 
     for _, vGroup in ipairs(Virtualization.state.virtualGroups) do
         ceaseFireIfTargetsDestroyed(vGroup)
-        -- Only update spawned frontline groups with fireAtPoint
-        local groupName = vGroup.spawnedGroupName
-        local isFiringGroup = vGroup.isSpawned and vGroup.options.fireAtPoint ~= nil
-        if groupName and isFiringGroup then
-            local isFrontlineGroup = Names:isFrontline(groupName)
-            if isFrontlineGroup then
-                local group = Group.getByName(groupName)
-                if group and group:isExist() then
-                    -- Random offset from the group's original fire target, not
-                    -- its own position (which would make it shell itself)
-                    local fireTarget = vGroup.options.fireAtPoint
-                    ---@cast fireTarget -nil
-                    local angle = math.random() * Measure.tau
-                    local newPos = Spatial:pointAt(fireTarget, angle, math.random() * wanderRadius)
-
-                    -- Frontline groups always set radius and expendQty
-                    local task = {
-                        id = "FireAtPoint",
-                        params = {
-                            x = newPos.x,
-                            y = newPos.y,
-                            radius = fireTarget.radius,
-                            expendQty = fireTarget.expendQty,
-                            expendQtyEnabled = true,
-                        },
-                    }
-
-                    local controller = group:getController()
-                    if controller then
-                        controller:setTask(task)
-                        updated = updated + 1
-                    end
-                end
-            end
+        if wanderFireTarget(vGroup, wanderRadius) then
+            updated = updated + 1
         end
     end
 
