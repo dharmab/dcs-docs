@@ -40,6 +40,8 @@ Formations.config = {
 
 local DEFAULT_SPACING_METERS = 30
 
+local log = Logging:create("Formations")
+
 ---Get relative positions for a formation, in the platoon's frame:
 ---x is forward along the facing, y is to the right. `Formations:rotatePosition`
 ---maps this frame onto the map (x north, y east, heading clockwise from north).
@@ -98,7 +100,10 @@ function Formations:getFormationPositions(unitCount, formationType, spacing, wid
             }
         end
     else
-        -- Default to line if unknown
+        log.warning("unknown formation type", {
+            formationType = tostring(formationType),
+            fallback = self.FormationType.LINE,
+        })
         return self:getFormationPositions(unitCount, self.FormationType.LINE, spacing, widthMultiplier)
     end
 
@@ -314,4 +319,4 @@ function Formations:addAmmoTrucks(units, options)
     return trucks
 end
 
-Logging:create("Formations").info("script loaded")
+log.info("script loaded")

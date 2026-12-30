@@ -98,6 +98,7 @@ CarrierOps.config = {
     -- (break, downwind, and approach are all on the port side)
     planeGuard = {
         groupName = "Angel",
+        unitName = "Angel-1",
         type = "SH-60B",
         countryID = country.id.CJTF_BLUE,
         altitude = 300 * Measure.foot,
@@ -416,11 +417,12 @@ function CarrierOps:startIntoWindLeg(carrierUnit)
     local windFrom, windSpeed = self:getWindAt(pos)
     local course, speed = self:computeIntoWindLeg(windFrom, windSpeed)
 
+    local minLegLength = cfg.arrivalDistance * 2
     local legLength = distanceToCircleEdge(pos, course, area, area.radius - area.margin)
-    if legLength < cfg.arrivalDistance * 2 then
+    if legLength < minLegLength then
         log.info("into-wind leg too short", {
-            legLength = math.floor(legLength),
-            minLegLength = cfg.arrivalDistance * 2,
+            legLengthMeters = math.floor(legLength),
+            minLegLengthMeters = minLegLength,
         })
         self.state.windAxis = course
         self:startRepositionLeg(carrierUnit)
@@ -611,16 +613,19 @@ end
 ---@param carrierUnit Unit
 function CarrierOps:spawnPlaneGuard(carrierUnit)
     local cfg = self.config.planeGuard
+    local groupLog = log.with({ group = cfg.groupName })
     local carrierPos = getUnitPosition2D(carrierUnit)
     local heading = getUnitHeading(carrierUnit)
     local station = Spatial:offsetPoint(carrierPos, heading, cfg.ahead, cfg.starboard)
 
     local groupData = {
+        groupId = IDs:getNextGroupID(),
         name = cfg.groupName,
         task = "Transport",
         units = {
             [1] = {
-                name = cfg.groupName .. "-1",
+                unitId = IDs:getNextUnitID(),
+                name = cfg.unitName,
                 type = cfg.type,
                 skill = "Excellent",
                 x = station.x,
@@ -648,17 +653,17 @@ function CarrierOps:spawnPlaneGuard(carrierUnit)
         },
     }
 
-    log.info("plane guard spawning", { group = cfg.groupName, unitType = cfg.type })
+    groupLog.info("plane guard spawning", { unitType = cfg.type })
     local ok, result = pcall(coalition.addGroup, cfg.countryID, Group.Category.HELICOPTER, groupData)
     if not ok or not result then
-        log.error("plane guard spawn failed", { group = cfg.groupName, reason = tostring(result) })
+        groupLog.error("plane guard spawn failed", { reason = tostring(result) })
         return
     end
 
     local controller = result:getController()
     controller:setCommand({ id = "SetUnlimitedFuel", params = { value = true } })
     controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_HOLD)
-    log.info("plane guard spawned", { group = cfg.groupName, unitType = cfg.type })
+    groupLog.info("plane guard spawned", { unitType = cfg.type })
 end
 
 ---Keep the plane guard on station beside the carrier, and respawn it after a
@@ -677,7 +682,7 @@ function CarrierOps:updatePlaneGuard()
         local now = timer.getTime()
         if not self.state.planeGuardRespawnAt then
             self.state.planeGuardRespawnAt = now + cfg.respawnDelay
-            log.info("plane guard lost", { group = cfg.groupName, respawnDelay = cfg.respawnDelay })
+            log.info("plane guard lost", { group = cfg.groupName, respawnDelaySeconds = cfg.respawnDelay })
         elseif now >= self.state.planeGuardRespawnAt then
             self.state.planeGuardRespawnAt = nil
             if group and group:isExist() then
@@ -710,7 +715,8 @@ function CarrierOps:updatePlaneGuard()
         -- Fly toward a point ahead of station, matching the carrier's speed and
         -- adding a correction for any along-track gap
         aimPoint = Spatial:offsetPoint(station, heading, cfg.leadDistance, 0)
-        local alongError = dx * math.cos(heading) + dy * math.sin(heading)
+        local headingDir = Spatial:unitVector(heading)
+        local alongError = dx * headingDir.x + dy * headingDir.y
         speed = carrierSpeed + alongError * cfg.speedGain
         speed = math.max(cfg.minSpeed, math.min(cfg.cruiseSpeed, speed))
     end
@@ -811,6 +817,7 @@ function CarrierOps:updateRecoveryTanker(legStart, legEnd)
     local group = Group.getByName(cfg.groupName)
     local unit = group and group:getUnit(1)
     if not unit or not unit:isExist() then
+        log.debug("tanker retask skipped", { group = cfg.groupName, reason = "tankerNotFound" })
         return
     end
 

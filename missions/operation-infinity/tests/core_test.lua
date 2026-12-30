@@ -36,7 +36,8 @@ h.test("turn diameter at 45 degrees of bank", function()
 end)
 
 h.test("IDs count up from 1001", function()
-    h.load()
+    -- Vaziani has no carrier, so CarrierOps does not spawn a plane guard at load
+    h.load({ start = "Vaziani" })
     h.eq(IDs:getNextGroupID(), 1001)
     h.eq(IDs:getNextGroupID(), 1002)
     h.eq(IDs:getNextUnitID(), 1001)

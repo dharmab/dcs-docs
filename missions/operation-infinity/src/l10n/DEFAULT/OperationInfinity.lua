@@ -21,8 +21,8 @@ OperationInfinity = {}
 
 ---@class SupportAircraft
 ---@field name string Group name in the mission file
----@field altitudeFt number
----@field iasKnots number
+---@field altitude number Meters MSL
+---@field ias number Indicated airspeed, m/s
 ---@field tankerType? string
 
 ---Race-Track orbit geometry for a support aircraft.
@@ -258,18 +258,18 @@ OperationInfinity.config = {
     -- one; altitude blocks keep them apart where the ovals overlap
     supportTrackSpacing = 5000,
 
-    -- Support aircraft group names, orbit altitudes (feet MSL) and target
-    -- indicated airspeeds (knots). The Orbit task takes TAS in m/s, which is
+    -- Support aircraft group names, orbit altitudes (meters MSL) and target
+    -- indicated airspeeds (m/s). The Orbit task takes TAS in m/s, which is
     -- derived at runtime from IAS and altitude (see indicatedToTrueAirspeed).
     -- Each aircraft gets its own altitude block; no per-index offset is added.
     ---@type SupportAircraft[]
     supportAircraft = {
         -- In-game E-3A AWACS, datalink only, no voice
-        { name = "Magic", altitudeFt = 30000, iasKnots = 280 },
+        { name = "Magic", altitude = 30000 * Measure.foot, ias = 280 * Measure.knot },
         -- Tanker radio and TACAN are read from the group in the mission file
-        { name = "Texaco", altitudeFt = 20000, iasKnots = 280, tankerType = "boom" },
-        { name = "Arco", altitudeFt = 18000, iasKnots = 250, tankerType = "drogue" },
-        { name = "Shell", altitudeFt = 15000, iasKnots = 200, tankerType = "slow boom" },
+        { name = "Texaco", altitude = 20000 * Measure.foot, ias = 280 * Measure.knot, tankerType = "boom" },
+        { name = "Arco", altitude = 18000 * Measure.foot, ias = 250 * Measure.knot, tankerType = "drogue" },
+        { name = "Shell", altitude = 15000 * Measure.foot, ias = 200 * Measure.knot, tankerType = "slow boom" },
     },
 
     -- SAM site counts by era (min/max). Very hard SAMs are replaced by easier
@@ -553,7 +553,7 @@ function OperationInfinity:addFEBAShape()
             return projA < projB
         end)
     else
-        -- Fall back to sorting by x coordinate
+        log.warning("frontline axis missing", { fallback = "xCoordinate" })
         table.sort(positions, function(a, b)
             return a.x < b.x
         end)
@@ -1245,12 +1245,12 @@ local function indicatedToTrueAirspeed(iasMps, altitudeMeters)
     return iasMps * math.sqrt(ISA_SEA_LEVEL_DENSITY / density)
 end
 
+---Compute orbit altitude and true airspeed for a support aircraft.
 ---@param aircraft SupportAircraft
 ---@return number altitude Meters
 ---@return number tas True airspeed, m/s
 local function supportOrbitAltitudeAndSpeed(aircraft)
-    local altitude = aircraft.altitudeFt * Measure.foot
-    return altitude, indicatedToTrueAirspeed(aircraft.iasKnots * Measure.knot, altitude)
+    return aircraft.altitude, indicatedToTrueAirspeed(aircraft.ias, aircraft.altitude)
 end
 
 ---Get the Race-Track orbit geometry for a support aircraft. Each aircraft's
@@ -1306,7 +1306,7 @@ function OperationInfinity:activateSupportGroup(regionKey, index)
     aircraftLog.info("support aircraft activated")
 
     -- Each aircraft's track is shifted right of the previous one; altitude
-    -- separation comes from each aircraft's own altitudeFt block
+    -- separation comes from each aircraft's own altitude block
     local orbit = self:getSupportOrbit(regionKey, index)
 
     local orbitAltitude, orbitSpeed = supportOrbitAltitudeAndSpeed(aircraft)
@@ -1423,8 +1423,8 @@ function OperationInfinity:activateSupportGroup(regionKey, index)
     })
 
     aircraftLog.info("orbit planned", {
-        altitudeFeet = aircraft.altitudeFt,
-        iasKnots = aircraft.iasKnots,
+        altitudeFeet = Measure.toFeet(aircraft.altitude),
+        iasKnots = Measure.toKnots(aircraft.ias),
         tasKnots = Measure.toKnots(orbitSpeed),
         arcp = Logging.position(orbit.arcp),
         legNauticalMiles = Measure.toNauticalMiles(orbit.legLength),
@@ -1510,7 +1510,7 @@ end
 ---Schedule the mission time limit: warnings before the end, then the end
 ---message and `config.missionEndFlag`.
 function OperationInfinity:startMissionTimer()
-    log.info("mission timer started", { missionDuration = self.config.missionDuration })
+    log.info("mission timer started", { missionDurationSeconds = self.config.missionDuration })
 
     ---Issue due time warnings, and end the mission when time runs out.
     ---@return boolean keepRunning false after the mission ends
@@ -1531,7 +1531,7 @@ function OperationInfinity:startMissionTimer()
                     .. "RTB and land before time expires!",
                     INFO_MESSAGE_SECONDS
                 )
-                log.info("mission time warning", { remaining = warning.remaining })
+                log.info("mission time warning", { remainingSeconds = warning.remaining })
             end
         end
 
