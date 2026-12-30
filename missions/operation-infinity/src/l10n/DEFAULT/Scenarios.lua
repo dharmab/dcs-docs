@@ -60,8 +60,8 @@ Scenarios.definitions = {
     Krymsk = {
         homeAirbase = "Krymsk",
         carrier = {
-            -- SW of Anapa, about 50 nm from Krymsk
-            opArea = { x = -70000, y = 225000, radius = 30000, margin = 2000 },
+            -- SW of Anapa, about 58 nm from Krymsk
+            opArea = { x = -80000, y = 215000, radius = 30000, margin = 2000 },
             shoreReference = { x = -13670, y = 239630 }, -- Anapa
         },
         playtimeMenu = {

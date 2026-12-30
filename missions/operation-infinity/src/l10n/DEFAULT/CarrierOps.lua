@@ -71,40 +71,47 @@ CarrierOps.config = {
 
     -- Escort stations, fixed relative to the into-wind axis so ships run
     -- parallel tracks and never cross during the downwind repositioning leg.
+    -- 6-8 nm forms a realistic inner defense screen around the carrier.
     -- along: meters toward the upwind end of the track (negative = downwind)
     -- across: meters to the right of the into-wind course (negative = left)
     escorts = {
         {
             groupName = "CSG Cruiser",
-            along = 3 * Measure.nauticalMile,
-            across = 1 * Measure.nauticalMile,
+            along = 7 * Measure.nauticalMile,
+            across = 2 * Measure.nauticalMile,
             maxSpeed = 30 * Measure.knot,
         },
         {
             groupName = "CSG Destroyer 1",
-            along = 1 * Measure.nauticalMile,
-            across = -3 * Measure.nauticalMile,
+            along = 2 * Measure.nauticalMile,
+            across = -6 * Measure.nauticalMile,
             maxSpeed = 30 * Measure.knot,
         },
-        { groupName = "CSG Destroyer 2", along = 0, across = 3 * Measure.nauticalMile, maxSpeed = 30 * Measure.knot },
-        { groupName = "CSG Frigate", along = -4 * Measure.nauticalMile, across = 0, maxSpeed = 28 * Measure.knot },
+        {
+            groupName = "CSG Destroyer 2",
+            along = 0,
+            across = 6 * Measure.nauticalMile,
+            maxSpeed = 30 * Measure.knot,
+        },
+        { groupName = "CSG Frigate", along = -8 * Measure.nauticalMile, across = 0, maxSpeed = 28 * Measure.knot },
     },
     escortCheckInterval = 60,
     -- Extra speed (m/s) per meter of along-track position error
     escortSpeedGain = 0.002,
     escortMinSpeedFactor = 0.5,
 
-    -- Plane guard helicopter: starboard side, clear of the Case I pattern
-    -- (break, downwind, and approach are all on the port side)
+    -- Plane guard helicopter: Starboard Delta (099 deg relative, 1 nm, 300 ft),
+    -- clear of the Case I port-side pattern and the 360-090 deg forward-firing
+    -- ordnance recovery arc (NAVAIR 00-80T-105)
     planeGuard = {
         groupName = "Angel",
         unitName = "Angel-1",
         type = "SH-60B",
         countryID = country.id.CJTF_BLUE,
         altitude = 300 * Measure.foot,
-        -- Station relative to the carrier's bow (meters)
-        ahead = 300,
-        starboard = 900,
+        -- Station relative to the carrier's center (meters)
+        ahead = -300,
+        starboard = 1 * Measure.nauticalMile,
         -- Aim this far ahead of the station so the helo never slows to a stop
         leadDistance = 2000,
         -- Beyond this distance, fly straight to station at cruise speed
