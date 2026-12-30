@@ -33,7 +33,7 @@ The dynamic spawn system, added in DCS 2.9, lets players spawn any aircraft in t
 
 ### Enabling Dynamic Spawn on an Airfield
 
-Dynamic spawn is enabled via the airfield's warehouse configuration in `warehouses` (a separate file in the .miz archive):
+Dynamic spawn is enabled via the airfield's warehouse configuration in `warehouses` (a separate file in the .miz archive). Dynamic spawn applies a template group's radio presets and loadout only when the base's stock entry links it with `linkDynTempl = <template groupId>`, so set `unlimitedAircrafts = false` and stock each player aircraft type explicitly with `unlimited = true`, `wsType`, and `linkDynTempl`:
 
 ```lua
 -- In the warehouses file
@@ -41,10 +41,11 @@ warehouses = {
     ["airports"] = {
         [15] = {  -- Airfield ID (e.g. 15 = Krymsk)
             ["coalition"] = "BLUE",
-            ["dynamicSpawn"] = true,           -- Enables dynamic spawn at this airfield
-            ["unlimitedAircrafts"] = true,      -- Unlimited aircraft inventory
+            ["dynamicSpawn"] = true,            -- Enables dynamic spawn at this airfield
+            ["allowHotStart"] = true,           -- Enables hot starts in addition to cold starts
+            ["unlimitedAircrafts"] = false,     -- Stock each type below so linkDynTempl applies
             ["unlimitedFuel"] = true,
-            ["unlimitedMunitions"] = true,
+            ["unlimitedMunitions"] = true,      -- Set false if a script stocks/restricts weapons
             ["supplier"] = true,
             ["speed"] = 16.666666,              -- Logistics speed
             ["periodicity"] = 30,               -- Restock interval
@@ -54,7 +55,13 @@ warehouses = {
             ["OperatingLevel_Air"] = 10,
             ["OperatingLevel_Eqp"] = 10,
             ["OperatingLevel_Fuel"] = 10,
-            ["aircrafts"] = {},                 -- Aircraft inventory (empty when unlimited)
+            ["aircrafts"] = {
+                ["planes"] = {
+                    ["F-4E-45MC"] = { ["wsType"] = { 1, 1, 1, 328 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 1 },
+                    ["F-16C_50"] = { ["wsType"] = { 1, 1, 1, 275 }, ["unlimited"] = true, ["initialAmount"] = 100, ["linkDynTempl"] = 2 },
+                },
+                ["helicopters"] = {},
+            },
             ["weapons"] = {},
             ["gasoline"] = { ["InitFuel"] = 100000000 },
             ["methanol_mixture"] = { ["InitFuel"] = 100000000 },
@@ -66,7 +73,7 @@ warehouses = {
 }
 ```
 
-The key is `aircrafts` (plural), not `aircraft`. When `unlimitedAircrafts = true`, the `aircrafts` table can be empty. To restrict types, add entries like `["F-16C_50"] = { ["wsType"] = { 1, 1, 1, 275 }, ["initialAmount"] = 10, ["unlimited"] = false }` (see the wsType note below).
+The key is `aircrafts` (plural), not `aircraft`. When `unlimitedAircrafts = true`, the `aircrafts` table can be empty, but templates will not be linked with `linkDynTempl`. If a mission script restricts weapons at runtime (such as [`Warehouses.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/Warehouses.lua) in Operation Infinity), set `unlimitedMunitions = false` and stock weapons by script, because scripts cannot remove weapons from a warehouse with unlimited munitions.
 
 ### Enabling Dynamic Spawn on a Ship
 
@@ -229,7 +236,7 @@ A template group has `dynSpawnTemplate = true` at the group level. `lateActivati
 - Dynamic spawn works only in multiplayer.
 - Supercarrier module behavior is unverified (older notes claim dynamic spawn does not work on it). Carriers in general are supported. See [Enabling Dynamic Spawn on a Ship](#enabling-dynamic-spawn-on-a-ship).
 - Template groups appear in the slot list as traditional slots. `lateActivation` does not remove them from the list. A player who selects one gets no aircraft, because `lateActivation` keeps it from spawning. This is the intended result, because it encourages players to use dynamic slots. Give the group and unit names that direct players to the dynamic slots, such as `SELECT DYNAMIC ABOVE - F-4E`.
-- To give an aircraft type custom waypoints or radio presets, give it its own template. A forum thread reports that dynamic spawn can replace the template's radio presets with the aircraft's default frequencies.[^dynspawn-radio]
+- To give an aircraft type custom waypoints or radio presets, give it its own template and link it with `linkDynTempl` in the base's warehouse stock entry. Without `linkDynTempl`, dynamic spawn does not apply the template's radio presets. A forum thread also reports cases where dynamic spawn can replace template radio presets with default frequencies.[^dynspawn-radio]
 - Hot start requires `allowHotStart = true` in the warehouse configuration. Without it, only cold start is available.
 
 ---

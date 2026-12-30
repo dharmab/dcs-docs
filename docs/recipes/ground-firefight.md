@@ -37,9 +37,14 @@ A firefight needs:
 
 ### Ammunition Carriers
 
-| Unit                   | Type ID  | Notes                              |
-| ---------------------- | -------- | ---------------------------------- |
-| Ammo M30 Cargo Carrier | `M30_CC` | Automatically reloads nearby units |
+Any vehicle with the `warehouse` attribute reloads nearby units (within about 100 m; place trucks within 80 m to leave room for drift):
+
+| Unit                   | Type ID      | Coalition / Era |
+| ---------------------- | ------------ | --------------- |
+| M939 5-Ton Truck       | `M 818`      | Blue (Cold War) |
+| M1083 MTV              | `CHAP_M1083` | Blue (Modern)   |
+| Ural-375               | `Ural-375`   | Red             |
+| Ammo M30 Cargo Carrier | `M30_CC`     | Blue (tracked)  |
 
 ### Short-Range Air Defense
 
@@ -162,11 +167,15 @@ Key parameters:
 | `expendQty`        | number  | Number of rounds to fire                |
 | `expendQtyEnabled` | boolean | Whether to limit ammunition expenditure |
 
-> 💡 Set the target point 20-100 meters offset from the actual enemy position. This produces near-misses and incoming fire without quickly destroying targets.
+> 💡 Set the target point 50-300 meters past the enemy position. This produces near-misses and incoming fire without destroying targets.
 
-## SetImmortal and SetInvisible Actions
+## SetImmortal, SetInvisible, and Weapons Hold
 
-Set the player-side forces to be both immortal and invisible. Immortal units cannot be destroyed, so the Blue line survives the whole mission. Invisible units are never targeted by enemy AI, so Red units only fire at their assigned points instead of engaging Blue units directly.
+Set the player-side forces to `SetImmortal`, `SetInvisible`, and `ROE = WEAPON_HOLD`, and also set the opposing Red firing groups (and frontline Red SHORAD within gun range) to `SetInvisible`:
+
+- `SetImmortal` on Blue keeps the friendly line alive for the whole mission.
+- `SetInvisible` on Blue stops Red ground units from targeting Blue directly instead of firing at their assigned `FireAtPoint` coordinates.
+- `SetInvisible` on Red stops Blue ground units from targeting Red directly and stealing player kills. `WEAPON_HOLD` alone does not stop ground units from engaging targets while a `FireAtPoint` task runs. Players still see and attack invisible Red units, and Red SHORAD still engages aircraft.
 
 ```lua
 {
@@ -193,6 +202,21 @@ Set the player-side forces to be both immortal and invisible. Immortal units can
             ["id"] = "SetInvisible",
             ["params"] = {
                 ["value"] = true,
+            },
+        },
+    },
+},
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 4,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "Option",
+            ["params"] = {
+                ["name"] = 0,   -- ROE
+                ["value"] = 4,  -- WEAPON_HOLD
             },
         },
     },
@@ -239,7 +263,7 @@ Blue is the player's side. It uses three separate groups, each firing at a diffe
         [3] = {
             ["unitId"] = 302,
             ["name"] = "Blue-Ammo-1",
-            ["type"] = "M30_CC",
+            ["type"] = "M 818",
             ["skill"] = "Average",
             ["x"] = -100015,
             ["y"] = 499950,
@@ -352,7 +376,7 @@ Blue is the player's side. It uses three separate groups, each firing at a diffe
         [3] = {
             ["unitId"] = 312,
             ["name"] = "Blue-Ammo-2",
-            ["type"] = "M30_CC",
+            ["type"] = "M 818",
             ["skill"] = "Average",
             ["x"] = -100095,
             ["y"] = 499950,
@@ -455,7 +479,7 @@ Blue is the player's side. It uses three separate groups, each firing at a diffe
         [2] = {
             ["unitId"] = 321,
             ["name"] = "Blue-Ammo-3",
-            ["type"] = "M30_CC",
+            ["type"] = "M 818",
             ["skill"] = "Average",
             ["x"] = -100160,
             ["y"] = 499950,
@@ -534,7 +558,7 @@ Blue is the player's side. It uses three separate groups, each firing at a diffe
 
 ## Complete Example: Red Forces
 
-Red is the enemy side. Its groups are not immortal, so players can destroy them. Red has firing groups plus a separate SHORAD group. The SHORAD group has no FireAtPoint task, so it engages aircraft.
+Red is the enemy side. Its groups are not immortal, so players can destroy them. They use `SetInvisible` so Blue AI cannot target them while running `FireAtPoint` (players still see and attack them). Red has firing groups plus a separate SHORAD group. The SHORAD group has no FireAtPoint task, so it engages aircraft.
 
 ### Red Firing Group 1 (Tanks)
 
@@ -572,7 +596,7 @@ Red is the enemy side. Its groups are not immortal, so players can destroy them.
         [3] = {
             ["unitId"] = 402,
             ["name"] = "Red-Ammo-1",
-            ["type"] = "M30_CC",
+            ["type"] = "Ural-375",
             ["skill"] = "Average",
             ["x"] = -100015,
             ["y"] = 500950,
@@ -604,12 +628,26 @@ Red is the enemy side. Its groups are not immortal, so players can destroy them.
                                 ["number"] = 1,
                                 ["params"] = {
                                     ["x"] = -100000,
-                                    ["y"] = 500070,     -- 70m past Blue position
+                                    ["y"] = 500070,     -- Offset from Blue position
                                     ["radius"] = 50,
                                     ["expendQty"] = 200,
                                     ["expendQtyEnabled"] = true,
                                     ["templateId"] = "",
                                     ["zoneRadius"] = 50,
+                                },
+                            },
+                            [2] = {
+                                ["enabled"] = true,
+                                ["auto"] = false,
+                                ["id"] = "WrappedAction",
+                                ["number"] = 2,
+                                ["params"] = {
+                                    ["action"] = {
+                                        ["id"] = "SetInvisible",
+                                        ["params"] = {
+                                            ["value"] = true,
+                                        },
+                                    },
                                 },
                             },
                         },
@@ -667,7 +705,7 @@ Red is the enemy side. Its groups are not immortal, so players can destroy them.
         [4] = {
             ["unitId"] = 413,
             ["name"] = "Red-Ammo-2",
-            ["type"] = "M30_CC",
+            ["type"] = "Ural-375",
             ["skill"] = "Average",
             ["x"] = -100110,
             ["y"] = 500950,
@@ -873,6 +911,13 @@ The fire then falls across the whole enemy line instead of on one point.
     [All Blue units: Immortal + Invisible]
 ```
 
+### Target Point Wandering and Cease Fire
+
+In a scripted mission (such as [`BattlefieldGeneration.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/BattlefieldGeneration.lua) in Operation Infinity), you can keep the firefight dynamic and clean up when players clear a sector:
+
+- Periodically move each group's `FireAtPoint` target to a random point within ~150 m of its original target (every 15 seconds) so tracers and impacts shift across the line instead of hitting one spot.
+- Once every Red group facing a Blue group is destroyed, call `controller:resetTask()` on the Blue group so it stops shelling empty ground.
+
 ## Checklist
 
 Before finalizing your firefight setup:
@@ -880,9 +925,10 @@ Before finalizing your firefight setup:
 - [ ] Each firing element is in its own group (one FireAtPoint per group)
 - [ ] All groups have unique `groupId` values
 - [ ] All units have unique `unitId` values
-- [ ] Ammunition carriers in each firing group (within 100m)
-- [ ] Target points offset from actual enemy positions (20-100m)
-- [ ] Blue forces have both `SetImmortal` and `SetInvisible` actions
+- [ ] Ammunition carriers (cargo trucks or `M30_CC`) in each firing group (within 80-100 m)
+- [ ] Target points offset past actual enemy positions (50-300 m)
+- [ ] Blue forces have `SetImmortal`, `SetInvisible`, and `ROE = WEAPON_HOLD`
+- [ ] Red firing groups and frontline SHORAD have `SetInvisible` so Blue AI does not shoot them directly
 - [ ] Red SHORAD is in a separate group with no FireAtPoint task
 - [ ] `expendQty` set high enough for sustained engagement
 - [ ] Engagement distance appropriate for direct-fire weapons (500-2500m)

@@ -58,6 +58,7 @@ Ground units are placed in `coalition.[side].country[n].vehicle.group`. Each gro
 ### Terrain Considerations
 
 - Place radars on high ground to extend the radar horizon.
+- Place every SAM and SHORAD unit on flat ground (under 10° slope, and as close to level as possible under radars) because radars tilt with the terrain. Place land-based EWRs on ground with a slope of 1° or less.
 - Do not place systems in valleys, where terrain blocks their radar coverage.
 - Identify the low-level routes that aircraft can use to approach under terrain cover.
 
@@ -997,6 +998,8 @@ Early Warning:
 
 The following script runs emission control for a layered IADS. Early warning radars stay on continuously to detect threats. Search radars pulse at intervals when the EWRs detect hostiles in the general area. Track radars turn on only when targets are within engagement range.
 
+[`IADS.lua`](../../missions/operation-infinity/src/l10n/DEFAULT/IADS.lua) in Operation Infinity is a larger script for the same purpose. It controls whole SAM groups (rather than splitting search and track radars), shuts sites down for a random dark period when an anti-radiation missile is aimed at them, keeps sites radiating while their own missiles are in flight, adds delayed low-altitude ground observer ("spy") cues, and falls back to autonomous pulsing when no live EWR is nearby. It depends on other scripts in that mission, so you cannot copy it into another mission on its own.
+
 The script finds groups by these name prefixes:
 
 - `EWR-` for early warning radars (e.g., `EWR-North`, `EWR-South`)
@@ -1096,15 +1099,19 @@ function IADS:getClosestHostileRange()
             local targets = controller:getDetectedTargets(Controller.Detection.RADAR)
             
             for _, target in ipairs(targets or {}) do
-                if target.object and target.object:isExist() then
-                    -- Check if target is hostile (different coalition)
-                    local targetCoalition = target.object:getCoalition()
+                local obj = target.object
+                if obj and obj:isExist() and obj:getCategory() == Object.Category.UNIT then
+                    local unitCategory = obj:getDesc().category
+                    local isAircraft = unitCategory == Unit.Category.AIRPLANE
+                        or unitCategory == Unit.Category.HELICOPTER
+                    -- Check if target is a hostile aircraft (getDetectedTargets also returns weapons)
+                    local targetCoalition = obj:getCoalition()
                     local ewrCoalition = ewrGroup:getCoalition()
                     
-                    if targetCoalition ~= ewrCoalition and targetCoalition ~= coalition.side.NEUTRAL then
+                    if isAircraft and targetCoalition ~= ewrCoalition and targetCoalition ~= coalition.side.NEUTRAL then
                         -- Calculate distance from EWR to target
                         local ewrPos = ewrGroup:getUnit(1):getPoint()
-                        local targetPos = target.object:getPoint()
+                        local targetPos = obj:getPoint()
                         local dx = targetPos.x - ewrPos.x
                         local dz = targetPos.z - ewrPos.z
                         local range = math.sqrt(dx * dx + dz * dz)
