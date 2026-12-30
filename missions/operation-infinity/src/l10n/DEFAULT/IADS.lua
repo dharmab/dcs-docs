@@ -80,6 +80,7 @@ IADS = {}
 ---@field source string "EWR cue" or "spy report"
 
 IADS.config = {
+    initialUpdateDelay = 5, -- Seconds before the first main update
     updateInterval = 10, -- Seconds between main updates
     harmUpdateInterval = 2, -- Seconds between ARM checks while an ARM is in flight
     ewrDetectionRange = 250000, -- 250 km: a site with no live EWR this close runs autonomously
@@ -87,7 +88,10 @@ IADS.config = {
     autonomousRangeFraction = 0.5, -- Fraction of max range at which a pulsing site holds on its own track
     cueHoldTime = 20, -- Seconds a site stays on after its last cue (hysteresis)
     autonomousTrackHoldTime = 20, -- Seconds a pulsing site stays on after its own radar's last track
-    harmConeDegrees = 15, -- Half-angle of the cone around an ARM's velocity vector
+    harmCone = math.rad(15), -- Half-angle of the cone around an ARM's velocity vector (radians)
+    harmMinSpeed = 50, -- Below this horizontal speed (m/s) an ARM's heading is meaningless
+    harmShutdownETAMin = 30, -- Seconds before impact: shutdown ETA range
+    harmShutdownETAMax = 60,
     darkPeriodMin = 60, -- Seconds a site stays dark after a HARM shutdown
     darkPeriodMax = 180,
     pulseOnMin = 10, -- Autonomous pulse on duration (seconds)
@@ -99,7 +103,7 @@ IADS.config = {
     spyDelayMin = 20, -- Seconds before a spy report reaches the IADS
     spyDelayMax = 40,
     spyReportDuration = 60, -- Seconds a spy report stays a cued target
-    spyMaxAltitudeAGL = 1524, -- 5000 ft AGL
+    spyMaxAltitudeAGL = 5000 * Measure.foot,
     spyTerritoryRadius = 60000, -- 60 km around each target aerodrome
 }
 
@@ -193,8 +197,8 @@ function IADS:registerSAMSite(pGroup, siteType)
     log.debug("SAM site registered", {
         site = pGroup.name,
         siteType = siteType,
-        cueRange = math.floor(samSite.cueRange),
-        autonomousRange = math.floor(samSite.autonomousRange),
+        cueRangeMeters = math.floor(samSite.cueRange),
+        autonomousRangeMeters = math.floor(samSite.autonomousRange),
     })
 
     return samSite
@@ -260,11 +264,10 @@ end
 ---down.
 ---@return number eta Seconds
 function IADS:rollShutdownETA()
-    local SHUTDOWN_ETA_MIN = 30
-    local SHUTDOWN_ETA_SPREAD = 30
-
+    local min = self.config.harmShutdownETAMin
+    local spread = self.config.harmShutdownETAMax - min
     local r = math.random()
-    return SHUTDOWN_ETA_MIN + SHUTDOWN_ETA_SPREAD * (1 - r * r)
+    return min + spread * (1 - r * r)
 end
 
 ---Rule 1 (HARM defense): track an ARM in flight, and start the HARM loop if
@@ -317,18 +320,15 @@ end
 ---@param arm TrackedARM
 ---@param now number
 function IADS:checkARM(arm, now)
-    -- Below this horizontal speed (m/s) an ARM's heading is meaningless
-    local MINIMUM_ARM_SPEED = 50
-
     local pos = arm.weapon:getPoint()
     local vel = arm.weapon:getVelocity()
     -- Horizontal geometry only: HARMs loft, so the 3D velocity points high early on
     local speed = math.sqrt(vel.x * vel.x + vel.z * vel.z)
-    if speed < MINIMUM_ARM_SPEED then
+    if speed < self.config.harmMinSpeed then
         return
     end
 
-    local cosCone = math.cos(math.rad(self.config.harmConeDegrees))
+    local cosCone = math.cos(self.config.harmCone)
 
     for _, samSite in ipairs(self.state.samSites) do
         if samSite.alive then
@@ -640,7 +640,7 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
             samSite.nextPulseTime = now + Spatial:randomBetween(self.config.pulseOffMin, self.config.pulseOffMax)
             log.info("site autonomous", {
                 site = samSite.name,
-                ewrDetectionRange = self.config.ewrDetectionRange,
+                ewrDetectionRangeMeters = self.config.ewrDetectionRange,
             })
         end
     end
@@ -720,9 +720,6 @@ function IADS:enable(spyAerodromes)
         return
     end
 
-    -- Delay before the first update (seconds)
-    local INITIAL_UPDATE_DELAY = 5
-
     self.state.enabled = true
     self.state.spyAerodromes = spyAerodromes or {}
     log.info("emission control enabled", {
@@ -756,7 +753,7 @@ function IADS:enable(spyAerodromes)
         name = "update",
         log = log,
         interval = self.config.updateInterval,
-        firstDelay = INITIAL_UPDATE_DELAY,
+        firstDelay = self.config.initialUpdateDelay,
         fn = function()
             IADS:update()
         end,
