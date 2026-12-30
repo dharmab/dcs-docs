@@ -30,7 +30,7 @@ local function setup(options)
     end
     Virtualization:spawnPermanentGroupsBatched(function() end)
     env.advance(1)
-    IADS:enable()
+    IADS:enable(options.spyAerodromes)
     env.advance(10)
 
     local ctx = { env = env, samSite = samSite }
@@ -210,6 +210,76 @@ h.test("destroyed site is dropped", function()
     ctx.env.advance(IADS.config.updateInterval)
     h.ok(not ctx.samSite.alive)
     h.ok(not ctx.samSite.emitting, "destroyed site still emitting")
+end)
+
+h.test("low aircraft near a target aerodrome cues the site after a delay, then expires", function()
+    local ctx = setup({ spyAerodromes = { SITE } })
+    local pos = { x = SITE.x + 20 * KM, y = SITE.y }
+    local intruder = ctx.env.addPlayer("LowRider", pos.x, pos.y, { alt = land.getHeight(pos) + 500 })
+
+    local reported = false
+    for _ = 1, IADS.config.spyCycleMax + IADS.config.updateInterval do
+        ctx.env.advance(1)
+        if #IADS.state.spyReports > 0 then
+            reported = true
+            break
+        end
+    end
+    h.ok(reported, "spy cycle should report low aircraft")
+    h.ok(not ctx.emitting(), "report should be delayed before cueing the site")
+
+    ctx.env.removePlayer(intruder)
+    ctx.env.advance(IADS.config.spyDelayMax + IADS.config.updateInterval)
+    h.ok(ctx.emitting(), "active spy report should turn the site on")
+    h.eq(ctx.samSite.lastCueSource, "spyReport")
+
+    ctx.env.advance(IADS.config.spyReportDuration + IADS.config.cueHoldTime + IADS.config.updateInterval)
+    h.ok(not ctx.emitting(), "site should go dark after spy report expires")
+end)
+
+h.test("high aircraft near a target aerodrome does not trigger a spy report", function()
+    local ctx = setup({ spyAerodromes = { SITE } })
+    local pos = { x = SITE.x + 20 * KM, y = SITE.y }
+    ctx.env.addPlayer("HighFlyer", pos.x, pos.y, { alt = land.getHeight(pos) + IADS.config.spyMaxAltitudeAGL + 500 })
+
+    ctx.env.advance(IADS.config.spyCycleMax + IADS.config.spyDelayMax + IADS.config.updateInterval)
+    h.ok(not ctx.emitting())
+    h.eq(#IADS.state.spyReports, 0)
+end)
+
+h.test("low aircraft outside spy territory does not trigger a spy report", function()
+    local ctx = setup({ spyAerodromes = { SITE } })
+    -- 70 km is inside SA-10 cueRange (90 km) but outside spyTerritoryRadius (60 km)
+    local pos = { x = SITE.x + 70 * KM, y = SITE.y }
+    ctx.env.addPlayer("DistantLow", pos.x, pos.y, { alt = land.getHeight(pos) + 500 })
+
+    ctx.env.advance(IADS.config.spyCycleMax + IADS.config.spyDelayMax + IADS.config.updateInterval)
+    h.ok(not ctx.emitting())
+    h.eq(#IADS.state.spyReports, 0)
+end)
+
+h.test("autonomous pulse holds while the site's own radar tracks an aircraft in range", function()
+    local ctx = setup({ ewr = false })
+    local pulsed = false
+    for _ = 1, IADS.config.pulseOffMax + IADS.config.updateInterval * 2 do
+        ctx.env.advance(1)
+        if ctx.emitting() then
+            pulsed = true
+            break
+        end
+    end
+    h.ok(pulsed, "autonomous site should start a pulse")
+
+    -- 30 km is inside SA-10 autonomousRange (60 km)
+    local intruder = ctx.env.addPlayer("Tracked", SITE.x + 30 * KM, SITE.y)
+    ctx.env.detections[ctx.site.name] = { intruder.object }
+
+    ctx.env.advance(IADS.config.pulseOnMax + 5)
+    h.ok(ctx.emitting(), "pulse should hold while own radar tracks a target in range")
+
+    ctx.env.detections[ctx.site.name] = nil
+    ctx.env.advance(IADS.config.autonomousTrackHoldTime + IADS.config.updateInterval)
+    h.ok(not ctx.emitting(), "pulse should end after losing the track")
 end)
 
 h.test("only the training difficulties leave emission to DCS default AI", function()
