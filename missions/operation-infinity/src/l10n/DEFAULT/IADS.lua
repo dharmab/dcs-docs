@@ -284,9 +284,14 @@ function IADS:trackARM(weapon)
     if not self.state.harmLoopRunning then
         self.state.harmLoopRunning = true
         log.info("HARM loop started")
-        timer.scheduleFunction(function()
-            return IADS:updateARMs()
-        end, nil, timer.getTime() + self.config.harmUpdateInterval)
+        BatchScheduler:repeatEvery({
+            name = "harmLoop",
+            log = log,
+            interval = self.config.harmUpdateInterval,
+            fn = function()
+                return IADS:updateARMs()
+            end,
+        })
     end
 end
 
@@ -354,8 +359,8 @@ function IADS:checkARM(arm, now)
     end
 end
 
----Rule 1 (HARM defense): scheduled function that checks every ARM in flight.
----@return number? nextTime nil stops the loop when no ARMs are in flight
+---Rule 1 (HARM defense): check every ARM in flight.
+---@return boolean keepRunning False when no ARMs remain in flight
 function IADS:updateARMs()
     local now = timer.getTime()
     local remaining = {}
@@ -371,10 +376,10 @@ function IADS:updateARMs()
     if #remaining == 0 then
         self.state.harmLoopRunning = false
         log.info("HARM loop stopped")
-        return nil
+        return false
     end
 
-    return now + self.config.harmUpdateInterval
+    return true
 end
 
 ---Rule 2 (keep guiding): remove the site's missiles that are no longer in flight.
@@ -543,7 +548,12 @@ function IADS:startPulse(samSite, now)
     -- Pulses are shorter than the main loop, so end them on their own timer
     timer.scheduleFunction(function()
         if samSite.pulseOnUntil == pulseOnUntil then
-            IADS:evaluateSite(samSite, timer.getTime(), IADS.state.cuedTargets)
+            local ok, err = pcall(function()
+                IADS:evaluateSite(samSite, timer.getTime(), IADS.state.cuedTargets)
+            end)
+            if not ok then
+                log.error("pulse end failed", { site = samSite.name, reason = tostring(err) })
+            end
         end
         return nil
     end, nil, pulseOnUntil)
@@ -642,8 +652,7 @@ function IADS:evaluateSite(samSite, now, cuedTargets)
     self:setEmission(samSite, false, "noCue")
 end
 
----Scheduled function: collect cued targets and evaluate every site.
----@return number nextTime
+---Collect cued targets and evaluate every site.
 function IADS:update()
     local now = timer.getTime()
 
@@ -655,8 +664,6 @@ function IADS:update()
     for _, samSite in ipairs(self.state.samSites) do
         self:evaluateSite(samSite, now, cuedTargets)
     end
-
-    return now + self.config.updateInterval
 end
 
 IADS.eventHandler = {}
@@ -737,9 +744,15 @@ function IADS:enable()
 
     world.addEventHandler(self.eventHandler)
 
-    timer.scheduleFunction(function()
-        return IADS:update()
-    end, nil, timer.getTime() + INITIAL_UPDATE_DELAY)
+    BatchScheduler:repeatEvery({
+        name = "update",
+        log = log,
+        interval = self.config.updateInterval,
+        firstDelay = INITIAL_UPDATE_DELAY,
+        fn = function()
+            IADS:update()
+        end,
+    })
 end
 
 ---Mark IADS initialized. Runs once.
