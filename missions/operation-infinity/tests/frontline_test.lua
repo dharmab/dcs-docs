@@ -251,6 +251,29 @@ h.test("frontline position is not recorded when platoon layout fails", function(
     )
 end)
 
+h.test("frontline platoons rejected by the unit budget are recorded as overBudget", function()
+    local env = h.load()
+    OperationInfinity.config.maxSpawnedUnits = OperationInfinity.config.airDefenseUnitReserve
+    h.generate(env, "Normal", "180", "northeast")
+
+    h.ok(
+        not env.logHasEvent("target placed", '"kind":"eruseaPlatoon"'),
+        "over-budget Erusea platoon logged as placed"
+    )
+    h.ok(
+        not env.logHasEvent("target placed", '"kind":"frontlinePlatoon"'),
+        "over-budget ISAF platoon logged as placed"
+    )
+    h.ok(
+        env.logHasEvent("target skipped", '"kind":"eruseaPlatoon"'),
+        "over-budget Erusea platoon not logged as skipped"
+    )
+    h.ok(
+        env.logHasEvent("target skipped", '"kind":"frontlinePlatoon"'),
+        "over-budget ISAF platoon not logged as skipped"
+    )
+end)
+
 local function checkCompoundsBehindFrontline(battlefieldName)
     local config = OperationInfinity.config.behindLines
     -- Minimum meters behind the front for each compound name prefix

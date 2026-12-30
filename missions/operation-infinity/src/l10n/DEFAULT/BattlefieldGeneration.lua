@@ -557,18 +557,12 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
 
         local eruseaName = Names:group(Names.Side.FRE, Names.System.Frontline, "Armor")
         if eruseaSpreadPos and eruseaUnits then
-            recordPlacement("eruseaPlatoon", "placed", {
-                name = eruseaName,
-                frontlineIndex = index,
-                position = Logging.position(eruseaSpreadPos),
-                units = #eruseaUnits,
-            })
             -- Invisible so the ISAF platoon cannot target it: WEAPON_HOLD does
             -- not stop ground units from engaging targets while a FireAtPoint
             -- task runs. Players still see and attack it, and its air defense
             -- still engages aircraft.
             local groupData = redGroundGroup(eruseaName, eruseaSpreadPos, eruseaUnits)
-            eruseaGroups[#eruseaGroups + 1] = Virtualization:registerGroup(groupData, {
+            local vGroup = Virtualization:registerGroup(groupData, {
                 invisible = true,
                 fireAtPoint = {
                     x = isafValidPos.x - dirX * fireOffset,
@@ -576,6 +570,15 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
                     radius = FIRE_OFFSET_RADIUS_METERS,
                     expendQty = FIRE_EXPENDITURE_QUANTITY,
                 },
+            })
+            if vGroup then
+                eruseaGroups[#eruseaGroups + 1] = vGroup
+            end
+            recordPlacement("eruseaPlatoon", vGroup and "placed" or "overBudget", {
+                name = eruseaName,
+                frontlineIndex = index,
+                position = Logging.position(eruseaSpreadPos),
+                units = #eruseaUnits,
             })
         else
             recordPlacement("eruseaPlatoon", "noTerrain", { name = eruseaName, frontlineIndex = index })
@@ -605,12 +608,6 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     end
 
     local isafName = Names:group(Names.Side.ISAF, Names.System.Frontline, "Armor")
-    recordPlacement("frontlinePlatoon", "placed", {
-        name = isafName,
-        index = index,
-        position = Logging.position(isafValidPos),
-        eruseaPlatoons = #eruseaGroups,
-    })
     local isafGroup = Virtualization:registerGroup({
         name = isafName,
         center = isafValidPos,
@@ -622,6 +619,12 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
         invisible = true,
         holdFire = true,
         fireAtPoint = fireAtPoint,
+    })
+    recordPlacement("frontlinePlatoon", isafGroup and "placed" or "overBudget", {
+        name = isafName,
+        index = index,
+        position = Logging.position(isafValidPos),
+        eruseaPlatoons = #eruseaGroups,
     })
     -- updateFireTargets ceases fire once all of these are destroyed
     if isafGroup then
