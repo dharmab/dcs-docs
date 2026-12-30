@@ -419,22 +419,36 @@ function Terrain:findRoadLayout(center, radius, buildUnits, maxAttempts)
     local options = { ignoreScenery = true }
     local rejections = {}
 
+    ---Try snapping `testPos` to a road and laying out units there.
+    ---@param testPos Vec2
+    ---@return Vec2? roadPos
+    ---@return Vec2[]? units
+    ---@return string? reason
+    ---@return number? measured
+    local function tryRoadAttempt(testPos)
+        local roadPos = self:snapToRoad(testPos)
+        if not roadPos then
+            return nil, nil, "noRoad"
+        end
+        local valid, reason, measured = self:isValidTerrainForUnits(roadPos, options)
+        if not valid then
+            return nil, nil, reason, measured
+        end
+        local units = buildUnits(roadPos)
+        if not units or #units == 0 then
+            return nil, nil, "noLayout"
+        end
+        if not self:areValidUnitPositions(units) then
+            return nil, nil, "unitPositions"
+        end
+        return roadPos, units
+    end
+
     for attempt = 0, maxAttempts do
         local testPos = attempt == 0 and center or Spatial:randomPointInRadius(center, radius)
-        local roadPos = self:snapToRoad(testPos)
-        local reason, measured
-        if roadPos then
-            local valid
-            valid, reason, measured = self:isValidTerrainForUnits(roadPos, options)
-            if valid then
-                local units = buildUnits(roadPos)
-                if #units > 0 and self:areValidUnitPositions(units) then
-                    return roadPos, units
-                end
-                reason = "unitPositions"
-            end
-        else
-            reason = "noRoad"
+        local roadPos, units, reason, measured = tryRoadAttempt(testPos)
+        if roadPos and units then
+            return roadPos, units
         end
         countRejection(rejections, reason, measured)
     end

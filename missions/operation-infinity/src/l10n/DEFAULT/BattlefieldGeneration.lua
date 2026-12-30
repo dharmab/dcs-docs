@@ -449,13 +449,12 @@ local function placePlatoonWithAmmo(options)
             facing = facing,
             widthMultiplier = PLATOON_WIDTH_MULTIPLIER,
         })
-        Formations:addAmmoTrucks(
-            units,
-            options.ammoTruckType,
-            facing,
-            PLATOON_AMMO_TRUCK_REACH_METERS,
-            PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
-        )
+        Formations:addAmmoTrucks(units, {
+            truckType = options.ammoTruckType,
+            facing = facing,
+            maxDistance = PLATOON_AMMO_TRUCK_REACH_METERS,
+            rearOffset = PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS,
+        })
         return units
     end)
 end
