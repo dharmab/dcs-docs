@@ -121,7 +121,6 @@ IADS.siteTypes = {
 }
 
 IADS.state = {
-    initialized = false,
     enabled = false,
     ---@type IADSEWR[]
     ewrs = {},
@@ -133,6 +132,8 @@ IADS.state = {
     ---@type TrackedARM[]
     trackedARMs = {},
     harmLoopRunning = false,
+    ---@type Vec2[]
+    spyAerodromes = {},
     ---@type { x: number, y: number, activeAt: number, expiresAt: number }[]
     spyReports = {},
     nextSpyReportTime = 0,
@@ -158,9 +159,8 @@ end
 ---Register a SAM site for emission control.
 ---@param pGroup VirtualGroup Returned by `Virtualization:registerPermanentGroup`
 ---@param siteType string Key in `IADS.siteTypes`
----@param center Vec2
 ---@return IADSSite? samSite nil if the site type is not under emission control
-function IADS:registerSAMSite(pGroup, siteType, center)
+function IADS:registerSAMSite(pGroup, siteType)
     local typeData = self.siteTypes[siteType]
     if not typeData or typeData.role ~= "SAM" then
         log.debug("site not under emission control", {
@@ -174,7 +174,7 @@ function IADS:registerSAMSite(pGroup, siteType, center)
         pGroup = pGroup,
         name = pGroup.name,
         siteType = siteType,
-        center = center,
+        center = pGroup.center,
         maxRange = typeData.maxRange,
         cueRange = typeData.maxRange * self.config.cueRangeFraction,
         autonomousRange = typeData.maxRange * self.config.autonomousRangeFraction,
@@ -440,7 +440,7 @@ end
 ---the target aerodromes. Each report becomes active after a random delay.
 ---@param now number
 function IADS:runSpyCycle(now)
-    local aerodromes = OperationInfinity.state.battlefield.targetAerodromes
+    local aerodromes = self.state.spyAerodromes
     local reported = 0
 
     for _, category in ipairs({ Group.Category.AIRPLANE, Group.Category.HELICOPTER }) do
@@ -712,15 +712,23 @@ end
 
 ---Start emission control. Without this call, sites use DCS default AI. Call after
 ---Virtualization has spawned the permanent groups, so spawnedGroupName is set
----for every registered site and EWR.
-function IADS:enable()
+---for every registered site and EWR. Runs once.
+---@param spyAerodromes? Vec2[] Target aerodrome positions for spy reports
+function IADS:enable(spyAerodromes)
+    if self.state.enabled then
+        log.warning("already enabled")
+        return
+    end
+
     -- Delay before the first update (seconds)
     local INITIAL_UPDATE_DELAY = 5
 
     self.state.enabled = true
+    self.state.spyAerodromes = spyAerodromes or {}
     log.info("emission control enabled", {
         samSites = #self.state.samSites,
         ewrs = #self.state.ewrs,
+        spyAerodromes = #self.state.spyAerodromes,
     })
 
     -- Alarm state RED keeps tracks, so a site fires as soon as it emits
@@ -753,17 +761,6 @@ function IADS:enable()
             IADS:update()
         end,
     })
-end
-
----Mark IADS initialized. Runs once.
-function IADS:init()
-    if self.state.initialized then
-        log.warning("already initialized")
-        return
-    end
-
-    self.state.initialized = true
-    log.info("initialized")
 end
 
 log.info("script loaded")

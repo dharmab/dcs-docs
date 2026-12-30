@@ -22,7 +22,7 @@ local function setup(options)
     options = options or {}
     local env = h.load({ seed = options.seed })
     local pSite = permanentGroup("Test-SA10", SITE, "S-300PS 40B6M tr")
-    local samSite = IADS:registerSAMSite(pSite, "SA10", SITE)
+    local samSite = IADS:registerSAMSite(pSite, "SA10")
     local pEwr
     if options.ewr ~= false then
         pEwr = permanentGroup("Test-EWR", { x = SITE.x + EWR_OFFSET, y = SITE.y }, "1L13 EWR")
@@ -30,7 +30,6 @@ local function setup(options)
     end
     Virtualization:spawnPermanentGroupsBatched(function() end)
     env.advance(1)
-    IADS:init()
     IADS:enable()
     env.advance(10)
 
