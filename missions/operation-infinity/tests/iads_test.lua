@@ -237,6 +237,16 @@ h.test("low aircraft near a target aerodrome cues the site after a delay, then e
     h.ok(not ctx.emitting(), "site should go dark after spy report expires")
 end)
 
+h.test("aircraft below 100 ft AGL does not trigger a spy report", function()
+    local ctx = setup({ spyAerodromes = { SITE } })
+    local pos = { x = SITE.x + 20 * KM, y = SITE.y }
+    ctx.env.addPlayer("TreeTop", pos.x, pos.y, { alt = land.getHeight(pos) + 50 * Measure.foot })
+
+    ctx.env.advance(IADS.config.spyCycleMax + IADS.config.spyDelayMax + IADS.config.updateInterval)
+    h.ok(not ctx.emitting())
+    h.eq(#IADS.state.spyReports, 0)
+end)
+
 h.test("high aircraft near a target aerodrome does not trigger a spy report", function()
     local ctx = setup({ spyAerodromes = { SITE } })
     local pos = { x = SITE.x + 20 * KM, y = SITE.y }

@@ -107,6 +107,7 @@ IADS.config = {
     spyDelayMin = 20, -- Seconds before a spy report reaches the IADS
     spyDelayMax = 40,
     spyReportDuration = 60, -- Seconds a spy report stays a cued target
+    spyMinAltitudeAGL = 100 * Measure.foot,
     spyMaxAltitudeAGL = 5000 * Measure.foot,
     spyTerritoryRadius = 60000, -- 60 km around each target aerodrome
 }
@@ -474,10 +475,8 @@ function IADS:runSpyCycle(now)
                     local pos = unit:getPoint()
                     local pos2D = Spatial:toVec2(pos)
                     local agl = pos.y - land.getHeight(pos2D)
-                    if
-                        agl < self.config.spyMaxAltitudeAGL
-                        and isInSpyTerritory(pos2D, aerodromes, self.config.spyTerritoryRadius)
-                    then
+                    local inSpyAltitude = agl >= self.config.spyMinAltitudeAGL and agl < self.config.spyMaxAltitudeAGL
+                    if inSpyAltitude and isInSpyTerritory(pos2D, aerodromes, self.config.spyTerritoryRadius) then
                         local activeAt = now + Spatial:randomBetween(self.config.spyDelayMin, self.config.spyDelayMax)
                         self.state.spyReports[#self.state.spyReports + 1] = {
                             x = pos2D.x,
