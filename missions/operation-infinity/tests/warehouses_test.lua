@@ -104,17 +104,10 @@ h.test("weapon removal continues after a single item raises an error", function(
     h.ok(env.logHasEvent("weapon count unreadable"), "lookup failure was not logged")
 end)
 
-h.test("missing warehouse error is logged once across repeated checks", function()
+h.test("unknown era returns no restricted weapons and logs an error", function()
     local env = h.load()
-    local originalGetByName = Airbase.getByName
-    ---@diagnostic disable-next-line: duplicate-set-field
-    Airbase.getByName = function(name)
-        if name == CARRIER then
-            return nil
-        end
-        return originalGetByName(name)
-    end
-    Warehouses:getPlayerWarehouses()
-    Warehouses:getPlayerWarehouses()
-    h.eq(#env.logEvents("warehouse not found"), 1, "missing warehouse should only log once")
+    ---@diagnostic disable-next-line: param-type-mismatch
+    local names = Warehouses:getRestrictedWeapons("UnknownEra")
+    h.eq(#names, 0)
+    h.ok(env.logHasEvent("unknown era for weapon restriction"))
 end)

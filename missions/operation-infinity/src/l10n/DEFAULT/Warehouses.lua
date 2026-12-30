@@ -25,9 +25,6 @@ Warehouses.config = {
 }
 
 Warehouses.state = {
-    ---Bases already logged as missing so timer loops do not repeat the error
-    ---@type table<string, boolean>
-    missingBases = {},
     ---Active list of restricted weapon resource names, or nil if unrestricted
     ---@type string[]?
     restrictedNames = nil,
@@ -191,10 +188,8 @@ function Warehouses:getPlayerWarehouses()
         local airbase = Airbase.getByName(name)
         local warehouse = airbase and airbase:getWarehouse()
         if warehouse then
-            self.state.missingBases[name] = nil
             warehouses[name] = warehouse
-        elseif not self.state.missingBases[name] then
-            self.state.missingBases[name] = true
+        else
             local reason = airbase and "noWarehouse" or "noAirbase"
             log.error("warehouse not found", { base = name, reason = reason })
         end
