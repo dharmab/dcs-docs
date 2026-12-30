@@ -410,19 +410,39 @@ Scenarios.definitions = {
 }
 
 ---Get the scenario whose home airbase is in the blue coalition. Raises an
----error if there is none.
+---error if there is none or more than one.
 ---@return Scenario
 function Scenarios:select()
     local log = Logging:create("Scenarios")
-    for name, scenario in pairs(self.definitions) do
+    local names = {}
+    for name in pairs(self.definitions) do
+        names[#names + 1] = name
+    end
+    table.sort(names)
+
+    local matches = {}
+    for _, name in ipairs(names) do
+        local scenario = self.definitions[name]
         local airbase = Airbase.getByName(scenario.homeAirbase)
         if airbase and airbase:getCoalition() == coalition.side.BLUE then
-            log.info("scenario selected", { scenario = name, homeAirbase = scenario.homeAirbase })
-            return scenario
+            matches[#matches + 1] = { name = name, scenario = scenario }
         end
     end
-    log.error("no scenario", { reason = "noBlueHomeAirbase" })
-    error("No scenario has its home airbase in the blue coalition")
+    if #matches == 0 then
+        log.error("no scenario", { reason = "noBlueHomeAirbase" })
+        error("No scenario has its home airbase in the blue coalition")
+    end
+    if #matches > 1 then
+        local matchedNames = {}
+        for _, match in ipairs(matches) do
+            matchedNames[#matchedNames + 1] = match.name
+        end
+        log.error("multiple scenarios", { scenarios = matchedNames })
+        error("Multiple scenarios have a blue home airbase: " .. table.concat(matchedNames, ", "))
+    end
+    local chosen = matches[1]
+    log.info("scenario selected", { scenario = chosen.name, homeAirbase = chosen.scenario.homeAirbase })
+    return chosen.scenario
 end
 
 ---The scenario of the running mission.

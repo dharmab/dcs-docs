@@ -1301,6 +1301,9 @@ function UnitTemplates:getRandomScatteredPatrol(era)
             patrolTypes[#patrolTypes + 1] = { name = typeName, config = config, weight = config.weight }
         end
     end
+    table.sort(patrolTypes, function(a, b)
+        return a.name < b.name
+    end)
 
     -- Select type based on weight
     local roll = math.random() * totalWeight
