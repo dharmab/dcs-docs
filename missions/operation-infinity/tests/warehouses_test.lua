@@ -87,3 +87,19 @@ h.test("no weapon is listed twice", function()
         end
     end
 end)
+
+h.test("weapon removal continues after a single item raises an error", function()
+    local env = h.load()
+    local warehouse = Airbase.getByName("Krymsk"):getWarehouse()
+    local originalGetItemCount = warehouse.getItemCount
+    warehouse.getItemCount = function(self, name)
+        if name == "weapons.missiles.AIM_120" then
+            error("simulated lookup failure")
+        end
+        return originalGetItemCount(self, name)
+    end
+
+    Warehouses:removeWeapons({ "weapons.missiles.AIM_120", "weapons.missiles.AIM_120C" })
+    h.ok(not isInStock("Krymsk", "missiles.AIM_120C"), "remaining restricted weapon was not removed")
+    h.ok(env.logHasEvent("weapon count unreadable"), "lookup failure was not logged")
+end)

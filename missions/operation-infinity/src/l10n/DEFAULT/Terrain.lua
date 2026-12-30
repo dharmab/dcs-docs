@@ -140,18 +140,36 @@ end
 function Terrain:hasSceneryNearby(pos, radius)
     radius = radius or self.config.sceneryClearance
 
+    local heightOk, height = pcall(land.getHeight, { x = pos.x, y = pos.y })
+    if not heightOk then
+        log.warning("terrain API failed", {
+            api = "land.getHeight",
+            pos = Logging.position(pos),
+            reason = tostring(height),
+        })
+        return true
+    end
+
     local found = false
     local volume = {
         id = world.VolumeType.SPHERE,
         params = {
-            point = { x = pos.x, y = land.getHeight({ x = pos.x, y = pos.y }), z = pos.y },
+            point = { x = pos.x, y = height, z = pos.y },
             radius = radius,
         },
     }
-    world.searchObjects(Object.Category.SCENERY, volume, function()
+    local searchOk, searchErr = pcall(world.searchObjects, Object.Category.SCENERY, volume, function()
         found = true
         return false
     end)
+    if not searchOk then
+        log.warning("terrain API failed", {
+            api = "world.searchObjects",
+            pos = Logging.position(pos),
+            reason = tostring(searchErr),
+        })
+        return true
+    end
     return found
 end
 
@@ -159,14 +177,24 @@ end
 ---on a circle.
 ---@param center Vec2
 ---@param sampleRadius? number Meters (default `config.sampleRadius`)
----@return number slope Degrees
+---@return number slope Degrees; math.huge if height sampling failed
 function Terrain:calculateMaxSlope(center, sampleRadius)
     local SLOPE_SAMPLES = 8
 
     sampleRadius = sampleRadius or self.config.sampleRadius
 
-    local centerHeight = land.getHeight({ x = center.x, y = center.y })
+    local centerOk, centerHeight = pcall(land.getHeight, { x = center.x, y = center.y })
+    if not centerOk then
+        log.warning("terrain API failed", {
+            api = "land.getHeight",
+            pos = Logging.position(center),
+            reason = tostring(centerHeight),
+        })
+        return math.huge
+    end
+
     local maxSlope = 0
+    local samples = 0
 
     for i = 1, SLOPE_SAMPLES do
         local samplePos = Spatial:pointAt(center, i * Measure.tau / SLOPE_SAMPLES, sampleRadius)
@@ -179,12 +207,17 @@ function Terrain:calculateMaxSlope(center, sampleRadius)
                 reason = tostring(sampleHeight),
             })
         else
+            samples = samples + 1
             local heightDiff = math.abs(sampleHeight - centerHeight)
             local slope = math.deg(math.atan(heightDiff / sampleRadius))
             if slope > maxSlope then
                 maxSlope = slope
             end
         end
+    end
+
+    if samples == 0 then
+        return math.huge
     end
 
     return maxSlope

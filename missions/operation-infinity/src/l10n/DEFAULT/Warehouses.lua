@@ -240,10 +240,17 @@ function Warehouses:removeWeapons(names)
     for base, warehouse in pairs(self:getPlayerWarehouses()) do
         local removed = 0
         for _, name in ipairs(names) do
-            if warehouse:getItemCount(name) > 0 then
-                warehouse:setItem(name, 0)
-                removed = removed + 1
-                log.debug("weapon removed", { base = base, weapon = name })
+            local countOk, count = pcall(warehouse.getItemCount, warehouse, name)
+            if not countOk then
+                log.error("weapon count unreadable", { base = base, weapon = name, reason = tostring(count) })
+            elseif type(count) == "number" and count > 0 then
+                local setOk, err = pcall(warehouse.setItem, warehouse, name, 0)
+                if not setOk then
+                    log.error("weapon not removed", { base = base, weapon = name, reason = tostring(err) })
+                else
+                    removed = removed + 1
+                    log.debug("weapon removed", { base = base, weapon = name })
+                end
             end
         end
         if removed > 0 then

@@ -582,7 +582,11 @@ function CarrierOps:updateEscorts()
             local speed = self.state.legSpeed + alongError * self.config.escortSpeedGain
             speed = math.max(self.state.legSpeed * self.config.escortMinSpeedFactor, math.min(escort.maxSpeed, speed))
 
-            group:getController():setTask(shipRoute(escortPos, stationEnd, speed))
+            local controller = group:getController()
+            local ok, err = pcall(controller.setTask, controller, shipRoute(escortPos, stationEnd, speed))
+            if not ok then
+                log.error("escort task failed", { group = escort.groupName, reason = tostring(err) })
+            end
         end
     end
 end
@@ -660,8 +664,11 @@ function CarrierOps:updatePlaneGuard()
             log.info("plane guard lost", { group = cfg.groupName, respawnDelay = cfg.respawnDelay })
         elseif now >= self.state.planeGuardRespawnAt then
             self.state.planeGuardRespawnAt = nil
-            if group then
-                group:destroy()
+            if group and group:isExist() then
+                local ok, err = pcall(group.destroy, group)
+                if not ok then
+                    log.warning("plane guard destroy failed", { group = cfg.groupName, reason = tostring(err) })
+                end
             end
             self:spawnPlaneGuard(carrierUnit)
         end
@@ -909,9 +916,18 @@ function CarrierOps:init()
         return
     end
 
-    self:validateOpArea()
-    self:checkCarrier()
-    self:spawnPlaneGuard(carrierUnit)
+    local ok, err = pcall(self.validateOpArea, self)
+    if not ok then
+        log.error("operating area validation failed", { reason = tostring(err) })
+    end
+    ok, err = pcall(self.checkCarrier, self)
+    if not ok then
+        log.error("initial carrier check failed", { reason = tostring(err) })
+    end
+    ok, err = pcall(self.spawnPlaneGuard, self, carrierUnit)
+    if not ok then
+        log.error("initial plane guard spawn failed", { reason = tostring(err) })
+    end
 
     BatchScheduler:repeatEvery({
         name = "checkCarrier",
