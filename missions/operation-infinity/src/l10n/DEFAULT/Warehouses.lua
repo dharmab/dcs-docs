@@ -24,6 +24,14 @@ Warehouses.config = {
     restrictionInterval = 30,
 }
 
+Warehouses.state = {
+    ---Active list of restricted weapon resource names, or nil if unrestricted
+    ---@type string[]?
+    restrictedNames = nil,
+    ---Whether the repeating removal loop is running
+    restrictionLoopStarted = false,
+}
+
 ---Weapons that player aircraft can carry and that entered service after the
 ---1960s-1970s era, by the first era that has them. A weapon that is not listed
 ---is available in every era. Post Cold War has every weapon, including those
@@ -178,10 +186,12 @@ function Warehouses:getPlayerWarehouses()
     local warehouses = {}
     for _, name in ipairs(baseNames) do
         local airbase = Airbase.getByName(name)
-        if airbase then
-            warehouses[name] = airbase:getWarehouse()
+        local warehouse = airbase and airbase:getWarehouse()
+        if warehouse then
+            warehouses[name] = warehouse
         else
-            log.error("warehouse not found", { base = name, reason = "noAirbase" })
+            local reason = airbase and "noWarehouse" or "noAirbase"
+            log.error("warehouse not found", { base = name, reason = reason })
         end
     end
     return warehouses
@@ -225,8 +235,14 @@ function Warehouses:getRestrictedWeapons(era)
         PostColdWar = {},
     }
 
+    local laterEras = LATER_ERAS[era]
+    if not laterEras then
+        log.error("unknown era for weapon restriction", { era = tostring(era) })
+        return {}
+    end
+
     local names = {}
-    for _, firstEra in ipairs(LATER_ERAS[era]) do
+    for _, firstEra in ipairs(laterEras) do
         for _, name in ipairs(self.WeaponsByFirstEra[firstEra]) do
             names[#names + 1] = name
         end
@@ -264,10 +280,12 @@ end
 function Warehouses:restrictToEra(era)
     local names = self:getRestrictedWeapons(era)
     log.info("weapons restricted to era", { era = era, restricted = #names })
-    if #names == 0 then
+    self.state.restrictedNames = names
+    if #names == 0 or self.state.restrictionLoopStarted then
         return
     end
 
+    self.state.restrictionLoopStarted = true
     -- An aircraft that spawned before the restriction may return its weapons to
     -- the warehouse when it lands, so the removal repeats
     BatchScheduler:repeatEvery({
@@ -276,7 +294,9 @@ function Warehouses:restrictToEra(era)
         interval = self.config.restrictionInterval,
         firstDelay = 1,
         fn = function()
-            Warehouses:removeWeapons(names)
+            if Warehouses.state.restrictedNames and #Warehouses.state.restrictedNames > 0 then
+                Warehouses:removeWeapons(Warehouses.state.restrictedNames)
+            end
         end,
     })
 end

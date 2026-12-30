@@ -103,3 +103,11 @@ h.test("weapon removal continues after a single item raises an error", function(
     h.ok(not isInStock("Krymsk", "missiles.AIM_120C"), "remaining restricted weapon was not removed")
     h.ok(env.logHasEvent("weapon count unreadable"), "lookup failure was not logged")
 end)
+
+h.test("unknown era returns no restricted weapons and logs an error", function()
+    local env = h.load()
+    ---@diagnostic disable-next-line: param-type-mismatch
+    local names = Warehouses:getRestrictedWeapons("UnknownEra")
+    h.eq(#names, 0)
+    h.ok(env.logHasEvent("unknown era for weapon restriction"))
+end)
