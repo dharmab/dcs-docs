@@ -1031,8 +1031,7 @@ function OperationInfinity:generateBattlefield()
                         if difficultySettings.groundHoldsFire then
                             log.info("emission control skipped", { reason = "groundHoldsFire" })
                         else
-                            IADS:init()
-                            IADS:enable()
+                            IADS:enable(OperationInfinity.state.battlefield.targetAerodromes)
                         end
                         -- Start fire target wandering for visual interest
                         timer.scheduleFunction(function(_, time)
