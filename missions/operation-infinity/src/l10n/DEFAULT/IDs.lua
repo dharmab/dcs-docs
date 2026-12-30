@@ -9,11 +9,14 @@ if _G.IDs then
     return
 end
 
+-- Start above Mission Editor IDs so scripted groups and units do not collide.
+local INITIAL_ID_COUNTER = 1000
+
 ---Centralized ID generation to prevent collisions across scripts.
 IDs = {}
 IDs.state = {
-    groupCounter = 1000,
-    unitCounter = 1000,
+    groupCounter = INITIAL_ID_COUNTER,
+    unitCounter = INITIAL_ID_COUNTER,
 }
 
 ---@return number groupID

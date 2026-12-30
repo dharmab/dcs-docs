@@ -6,7 +6,7 @@
 
 -- Guard against multiple script loads
 if _G.Logging then
-    env.info('{"event":"script already loaded","module":"Logging"}')
+    Logging:create("Logging").info("script already loaded")
     return
 end
 
@@ -169,8 +169,8 @@ end
 ---@param pos Vec2|Vec3
 ---@return { x: integer, y: integer }
 function Logging.position(pos)
-    local north = pos.z or pos.y
-    return { x = math.floor(pos.x + 0.5), y = math.floor(north + 0.5) }
+    local east = pos.z or pos.y
+    return { x = math.floor(pos.x + 0.5), y = math.floor(east + 0.5) }
 end
 
 Logging:create("Logging").info("script loaded")

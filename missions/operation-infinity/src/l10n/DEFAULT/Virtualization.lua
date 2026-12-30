@@ -370,6 +370,7 @@ function Virtualization:despawnGroup(vGroup)
         return
     end
 
+    local groupLog = log.with({ group = vGroup.name })
     local group = Group.getByName(vGroup.spawnedGroupName)
 
     if group and group:isExist() then
@@ -404,22 +405,19 @@ function Virtualization:despawnGroup(vGroup)
 
         local ok, err = pcall(group.destroy, group)
         if not ok then
-            log.error("group destroy failed", {
-                group = vGroup.name,
+            groupLog.error("group destroy failed", {
                 spawnedGroup = vGroup.spawnedGroupName,
                 reason = tostring(err),
             })
         else
-            log.info("group despawned", {
-                group = vGroup.name,
+            groupLog.info("group despawned", {
                 spawnedGroup = vGroup.spawnedGroupName,
             })
         end
     else
         -- A group stops existing when its last unit dies. If the death events
         -- were missed, it would otherwise respawn at full health.
-        log.info("group gone at despawn", {
-            group = vGroup.name,
+        groupLog.info("group gone at despawn", {
             spawnedGroup = vGroup.spawnedGroupName,
             alreadyDestroyed = vGroup.destroyed,
         })
@@ -686,8 +684,8 @@ function Virtualization:init()
     log.info("initialized", {
         virtualGroups = #self.state.virtualGroups,
         permanentGroups = #self.state.permanentGroups,
-        spawnDistance = self.config.spawnDistance,
-        despawnDistance = self.config.despawnDistance,
+        spawnDistanceNauticalMiles = Measure.toNauticalMiles(self.config.spawnDistance),
+        despawnDistanceNauticalMiles = Measure.toNauticalMiles(self.config.despawnDistance),
     })
 end
 

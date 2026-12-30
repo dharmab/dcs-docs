@@ -947,8 +947,8 @@ h.test("support aircraft activate with unlimited fuel and orbit once airborne", 
         h.eq(task.params.pattern, "Race-Track", aircraft.name .. " orbit pattern")
         h.near(Spatial:getDistance2D(task.params.point, arcp), 0, 1, aircraft.name .. " orbit point")
         h.near(Spatial:getDistance2D(task.params.point2, orbit.legStart), 0, 1, aircraft.name .. " orbit point2")
-        h.near(task.params.altitude, aircraft.altitudeFt * 0.3048, 1, aircraft.name .. " orbit altitude")
-        h.ok(task.params.speed > aircraft.iasKnots * 0.514444, aircraft.name .. " TAS should exceed IAS at altitude")
+        h.near(task.params.altitude, aircraft.altitude, 1, aircraft.name .. " orbit altitude")
+        h.ok(task.params.speed > aircraft.ias, aircraft.name .. " TAS should exceed IAS at altitude")
     end
 end)
 
