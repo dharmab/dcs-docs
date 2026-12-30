@@ -103,6 +103,7 @@ end
 ---@param units PlacedUnit[]
 ---@param fields? LogFields Added to the name, position, and unit count in the log
 ---@param options? VirtualGroupOptions
+---@return VirtualGroup? vGroup nil if the group exceeded the unit budget
 local function registerTarget(kind, name, pos, units, fields, options)
     local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units), options)
     local record = { name = name, position = Logging.position(pos), units = #units }
@@ -110,6 +111,7 @@ local function registerTarget(kind, name, pos, units, fields, options)
         record[key] = value
     end
     recordPlacement(kind, vGroup and "placed" or "overBudget", record)
+    return vGroup
 end
 
 ---@return Vec2 centroid Mean position of the target aerodromes
@@ -1088,20 +1090,17 @@ function BattlefieldGeneration:generateArtilleryBattery()
         return false
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup(name, pos, units), {
-        fireAtPoint = fireTarget,
-        hint = "ARTILLERY",
-    })
+    local vGroup = registerTarget(
+        "artillery",
+        name,
+        pos,
+        units,
+        { battery = battery.name },
+        { fireAtPoint = fireTarget, hint = "ARTILLERY" }
+    )
     if not vGroup then
-        recordPlacement("artillery", "overBudget", { name = name, battery = battery.name })
         return false
     end
-    recordPlacement("artillery", "placed", {
-        name = name,
-        battery = battery.name,
-        position = Logging.position(pos),
-        units = #units,
-    })
     if hasSHORAD then
         generateTargetSHORAD(name, pos)
     end
@@ -1319,19 +1318,18 @@ local function generateCompound(options)
         end
     end
 
-    local vGroup = Virtualization:registerGroup(redGroundGroup(options.name, pos, units), { hint = options.hint })
+    local vGroup = registerTarget(
+        options.kind,
+        options.name,
+        pos,
+        units,
+        { statics = #statics },
+        { hint = options.hint }
+    )
     if not vGroup then
-        recordPlacement(options.kind, "overBudget", { name = options.name })
         return false
     end
     spawnCompoundStatics(options.name, statics)
-
-    recordPlacement(options.kind, "placed", {
-        name = options.name,
-        position = Logging.position(pos),
-        units = #units,
-        statics = #statics,
-    })
     if hasSHORAD then
         generateTargetSHORAD(options.name, pos)
     end
