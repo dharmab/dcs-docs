@@ -360,7 +360,10 @@ function Virtualization:abandonGroup(vGroup, reason)
     vGroup.spawnFailed = true
     vGroup.destroyed = true
     if vGroup.onDestroyed then
-        vGroup.onDestroyed(vGroup)
+        local ok, err = pcall(vGroup.onDestroyed, vGroup)
+        if not ok then
+            log.error("onDestroyed callback failed", { group = vGroup.name, reason = tostring(err) })
+        end
     end
 end
 
@@ -403,11 +406,19 @@ function Virtualization:despawnGroup(vGroup)
         -- Catches deaths whose events were missed
         self:checkGroupDestroyed(vGroup)
 
-        group:destroy()
-        log.info("group despawned", {
-            group = vGroup.name,
-            spawnedGroup = vGroup.spawnedGroupName,
-        })
+        local ok, err = pcall(group.destroy, group)
+        if not ok then
+            log.error("group destroy failed", {
+                group = vGroup.name,
+                spawnedGroup = vGroup.spawnedGroupName,
+                reason = tostring(err),
+            })
+        else
+            log.info("group despawned", {
+                group = vGroup.name,
+                spawnedGroup = vGroup.spawnedGroupName,
+            })
+        end
     else
         -- A group stops existing when its last unit dies. If the death events
         -- were missed, it would otherwise respawn at full health.
@@ -624,7 +635,10 @@ function Virtualization:checkGroupDestroyed(vGroup)
     vGroup.destroyed = true
     log.info("group destroyed", { group = vGroup.name })
     if vGroup.onDestroyed then
-        vGroup.onDestroyed(vGroup)
+        local ok, err = pcall(vGroup.onDestroyed, vGroup)
+        if not ok then
+            log.error("onDestroyed callback failed", { group = vGroup.name, reason = tostring(err) })
+        end
     end
 end
 
