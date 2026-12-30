@@ -408,14 +408,15 @@ function BattlefieldGeneration:generateFrontline(onComplete)
             local validPos = Terrain:findValidPosition(initialPos, config.frontline.terrainSearchRadius)
 
             if validPos then
-                BattlefieldGeneration:generateFrontlinePlatoon(validPos, i, engageDir)
-                -- Store ISAF position for FEBA visualization
-                frontline.isafPositions[#frontline.isafPositions + 1] = {
-                    x = validPos.x,
-                    y = validPos.y,
-                    engageDir = engageDir,
-                }
-                recordPlacement("frontlinePosition", "placed", { index = i, position = Logging.position(validPos) })
+                if BattlefieldGeneration:generateFrontlinePlatoon(validPos, i, engageDir) then
+                    -- Store ISAF position for FEBA visualization
+                    frontline.isafPositions[#frontline.isafPositions + 1] = {
+                        x = validPos.x,
+                        y = validPos.y,
+                        engageDir = engageDir,
+                    }
+                    recordPlacement("frontlinePosition", "placed", { index = i, position = Logging.position(validPos) })
+                end
             else
                 recordPlacement("frontlinePosition", "noTerrain", { index = i, position = Logging.position(initialPos) })
             end
@@ -432,6 +433,7 @@ end
 ---@param position Vec2 Frontline position between the two sides
 ---@param index integer
 ---@param engageDir Vec2 Unit vector from the ISAF platoon toward the Erusea platoons
+---@return boolean placed True if the ISAF platoon was placed and registered
 function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageDir)
     -- Search radius around each platoon position, and around each extra
     -- Erusea platoon spread out from the first
@@ -472,7 +474,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     local eruseaValidPos = Terrain:findValidPosition(eruseaPos, PLATOON_SEARCH_RADIUS_METERS)
     if not eruseaValidPos then
         recordPlacement("frontlinePlatoon", "noTerrainForErusea", { index = index })
-        return
+        return false
     end
 
     -- Select formation
@@ -498,7 +500,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     end)
     if not isafValidPos or not isafUnits then
         recordPlacement("frontlinePlatoon", "noTerrainForISAF", { index = index })
-        return
+        return false
     end
 
     -- Direction from the ISAF platoon to the Erusea platoon, for fire offsets
@@ -619,6 +621,7 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     if isafGroup then
         isafGroup.fireTargets = eruseaGroups
     end
+    return isafGroup ~= nil
 end
 
 ---Place invisible SHORAD groups behind the Erusea lines, near every second
