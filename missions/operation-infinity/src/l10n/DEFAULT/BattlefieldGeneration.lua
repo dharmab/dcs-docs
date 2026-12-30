@@ -427,6 +427,37 @@ function BattlefieldGeneration:generateFrontline(onComplete)
     })
 end
 
+---Place a frontline platoon facing `options.facePos` with ammo trucks behind it.
+---Without resupply, platoons run dry partway through their FireAtPoint task.
+---@param options { searchPos: Vec2, searchRadius: number, template: TemplateEntry[], formation: FormationType, facePos: Vec2, ammoTruckType: string }
+---@return Vec2? pos
+---@return PlacedUnit[]? units
+local function placePlatoonWithAmmo(options)
+    local PLATOON_WIDTH_MULTIPLIER = 2.5
+    -- Ammo trucks: meters behind the units they serve, and the farthest a
+    -- served unit may be. Trucks rearm units within about 100 m
+    -- (docs/recipes/ground-firefight.md); the gap leaves room for drift.
+    local PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS = 25
+    local PLATOON_AMMO_TRUCK_REACH_METERS = 80
+
+    return Terrain:findValidLayout(options.searchPos, options.searchRadius, function(candidate)
+        local facing = math.atan2(options.facePos.y - candidate.y, options.facePos.x - candidate.x)
+        local units = Formations:buildPlatoonUnits(options.template, candidate, {
+            formation = options.formation,
+            facing = facing,
+            widthMultiplier = PLATOON_WIDTH_MULTIPLIER,
+        })
+        Formations:addAmmoTrucks(
+            units,
+            options.ammoTruckType,
+            facing,
+            PLATOON_AMMO_TRUCK_REACH_METERS,
+            PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
+        )
+        return units
+    end)
+end
+
 ---Generate an immortal, invisible ISAF platoon that fires at a group of
 ---Erusea platoons across the frontline.
 ---@param position Vec2 Frontline position between the two sides
@@ -441,14 +472,8 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
     -- frontline.enemySpreadRadius
     local ENEMY_SPREAD_MIN_FACTOR = 0.5
     local ENEMY_SPREAD_FACTOR_RANGE = 1.5
-    local PLATOON_WIDTH_MULTIPLIER = 2.5
     local FIRE_OFFSET_RADIUS_METERS = 50
     local FIRE_EXPENDITURE_QUANTITY = 200
-    -- Ammo trucks: meters behind the units they serve, and the farthest a
-    -- served unit may be. Trucks rearm units within about 100 m
-    -- (docs/recipes/ground-firefight.md); the gap leaves room for drift.
-    local PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS = 25
-    local PLATOON_AMMO_TRUCK_REACH_METERS = 80
 
     local config = OperationInfinity.config
     local state = OperationInfinity.state
@@ -480,22 +505,14 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
 
     -- Find valid terrain for the ISAF platoon, facing the Erusea platoon
     local isafTemplate = Formations:randomizeTemplate(UnitTemplates.ISAFPlatoon[state.era])
-    local isafValidPos, isafUnits = Terrain:findValidLayout(isafPos, PLATOON_SEARCH_RADIUS_METERS, function(candidate)
-        local facing = math.atan2(eruseaValidPos.y - candidate.y, eruseaValidPos.x - candidate.x)
-        local units = Formations:buildPlatoonUnits(isafTemplate, candidate, {
-            formation = formation,
-            facing = facing,
-            widthMultiplier = PLATOON_WIDTH_MULTIPLIER,
-        })
-        Formations:addAmmoTrucks(
-            units,
-            UnitTemplates.ISAFAmmoTruck[state.era],
-            facing,
-            PLATOON_AMMO_TRUCK_REACH_METERS,
-            PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
-        )
-        return units
-    end)
+    local isafValidPos, isafUnits = placePlatoonWithAmmo({
+        searchPos = isafPos,
+        searchRadius = PLATOON_SEARCH_RADIUS_METERS,
+        template = isafTemplate,
+        formation = formation,
+        facePos = eruseaValidPos,
+        ammoTruckType = UnitTemplates.ISAFAmmoTruck[state.era],
+    })
     if not isafValidPos or not isafUnits then
         recordPlacement("frontlinePlatoon", "noTerrainForISAF", { index = index })
         return
@@ -524,28 +541,14 @@ function BattlefieldGeneration:generateFrontlinePlatoon(position, index, engageD
 
         local eraPlatoons = UnitTemplates.EruseaPlatoons[state.era]
         local eruseaTemplate = Formations:randomizeTemplate(eraPlatoons[math.random(#eraPlatoons)])
-        local eruseaSpreadPos, eruseaUnits = Terrain:findValidLayout(
-            eruseaSearchPos,
-            eruseaSearchRadius,
-            function(candidate)
-                local facing = math.atan2(isafValidPos.y - candidate.y, isafValidPos.x - candidate.x)
-                local units = Formations:buildPlatoonUnits(eruseaTemplate, candidate, {
-                    formation = formation,
-                    facing = facing,
-                    widthMultiplier = PLATOON_WIDTH_MULTIPLIER,
-                })
-                -- Without resupply the platoon runs dry partway through its
-                -- FireAtPoint task and stops shooting
-                Formations:addAmmoTrucks(
-                    units,
-                    UnitTemplates.AmmoTruck,
-                    facing,
-                    PLATOON_AMMO_TRUCK_REACH_METERS,
-                    PLATOON_AMMO_TRUCK_REAR_OFFSET_METERS
-                )
-                return units
-            end
-        )
+        local eruseaSpreadPos, eruseaUnits = placePlatoonWithAmmo({
+            searchPos = eruseaSearchPos,
+            searchRadius = eruseaSearchRadius,
+            template = eruseaTemplate,
+            formation = formation,
+            facePos = isafValidPos,
+            ammoTruckType = UnitTemplates.AmmoTruck,
+        })
 
         local eruseaName = Names:group(Names.Side.FRE, Names.System.Frontline, "Armor")
         if eruseaSpreadPos and eruseaUnits then
@@ -937,6 +940,38 @@ function BattlefieldGeneration:generateConvoy()
     registerTarget("convoy", name, pos, units)
 end
 
+---Append one ammo truck behind the midpoint of each group of
+---`UnitTemplates.GunsPerAmmoTruck` guns. Guns are the first `gunCount` entries
+---in `units`.
+---@param units PlacedUnit[] Modified in place
+---@param gunCount integer
+---@param facing number Radians
+local function appendArtilleryAmmoTrucks(units, gunCount, facing)
+    -- Meters behind the gun line for the ammo truck row, close enough for the
+    -- trucks to rearm the guns
+    local AMMO_TRUCK_ROW_OFFSET_METERS = 60
+
+    local behindX = -math.cos(facing) * AMMO_TRUCK_ROW_OFFSET_METERS
+    local behindY = -math.sin(facing) * AMMO_TRUCK_ROW_OFFSET_METERS
+    local perTruck = UnitTemplates.GunsPerAmmoTruck
+    for first = 1, gunCount, perTruck do
+        local last = math.min(first + perTruck - 1, gunCount)
+        local sumX, sumY = 0, 0
+        for i = first, last do
+            sumX = sumX + units[i].x
+            sumY = sumY + units[i].y
+        end
+        local servedGuns = last - first + 1
+        units[#units + 1] = {
+            type = UnitTemplates.AmmoTruck,
+            x = sumX / servedGuns + behindX,
+            y = sumY / servedGuns + behindY,
+            heading = facing,
+            skill = "High",
+        }
+    end
+end
+
 ---Place an artillery battery behind a frontline platoon, firing at it, or near
 ---a target aerodrome in regions without a frontline.
 ---@return boolean placed True if the battery was placed and registered
@@ -954,9 +989,6 @@ function BattlefieldGeneration:generateArtilleryBattery()
     -- A battery's distance to its fire target stays this far inside its
     -- range, leaving room for the spread of the gun line and the target circle
     local ARTILLERY_RANGE_MARGIN_METERS = 500
-    -- Meters behind the gun line for the ammo truck row, close enough for the
-    -- trucks to rearm the guns
-    local AMMO_TRUCK_ROW_OFFSET_METERS = 60
     -- A battery that gives up a gun for its SHORAD escort keeps at least this many
     local MIN_GUNS_AFTER_SHORAD = 2
 
@@ -1032,27 +1064,7 @@ function BattlefieldGeneration:generateArtilleryBattery()
             facing = facing,
             spacing = ARTILLERY_SPACING_METERS,
         })
-        -- One ammo truck behind the midpoint of each group of
-        -- GunsPerAmmoTruck guns. Guns are first in the line template.
-        local behindX = -math.cos(facing) * AMMO_TRUCK_ROW_OFFSET_METERS
-        local behindY = -math.sin(facing) * AMMO_TRUCK_ROW_OFFSET_METERS
-        local perTruck = UnitTemplates.GunsPerAmmoTruck
-        for first = 1, gunCount, perTruck do
-            local last = math.min(first + perTruck - 1, gunCount)
-            local sumX, sumY = 0, 0
-            for i = first, last do
-                sumX = sumX + units[i].x
-                sumY = sumY + units[i].y
-            end
-            local servedGuns = last - first + 1
-            units[#units + 1] = {
-                type = UnitTemplates.AmmoTruck,
-                x = sumX / servedGuns + behindX,
-                y = sumY / servedGuns + behindY,
-                heading = facing,
-                skill = "High",
-            }
-        end
+        appendArtilleryAmmoTrucks(units, gunCount, facing)
         return units
     end
 
