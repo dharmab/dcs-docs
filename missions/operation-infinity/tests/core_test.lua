@@ -585,3 +585,31 @@ h.test("road-bound layouts are skipped when the nearest road is too far", functi
     local pos = Terrain:findValidLayout(OPEN_GROUND, 300, buildOneUnit, { maxRoadDistance = 200 })
     h.eq(pos, nil)
 end)
+
+h.test("BatchScheduler catches errors in onComplete and onError callbacks", function()
+    local env = h.load()
+    BatchScheduler:processArray({
+        name = "testBatch",
+        array = { 1 },
+        callback = function() end,
+        onComplete = function()
+            error("boom batch")
+        end,
+    })
+    BatchScheduler:runSequence({
+        steps = {
+            {
+                name = "failStep",
+                fn = function()
+                    error("step boom")
+                end,
+            },
+        },
+        onError = function()
+            error("boom onError")
+        end,
+    })
+    env.advance(1)
+    h.ok(env.logHasEvent("batch onComplete failed"))
+    h.ok(env.logHasEvent("sequence onError failed"))
+end)

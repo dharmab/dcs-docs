@@ -81,13 +81,17 @@ local function encode(fields)
     if encoded then
         return json
     end
-    return net.lua2json({
-        event = fields.event,
-        level = fields.level,
-        module = fields.module,
-        run = fields.run,
+    local fallbackOk, fallbackJson = pcall(net.lua2json, {
+        event = tostring(fields.event),
+        level = tostring(fields.level),
+        module = tostring(fields.module),
+        run = tostring(fields.run),
         encodeFailure = tostring(json),
     })
+    if fallbackOk and type(fallbackJson) == "string" then
+        return fallbackJson
+    end
+    return '{"event":"log encode failed","level":"error","module":"Logging"}'
 end
 
 ---Copy the fields of each table into a new table. Later tables replace

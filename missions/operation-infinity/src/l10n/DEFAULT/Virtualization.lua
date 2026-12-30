@@ -468,19 +468,18 @@ function Virtualization:spawnPermanentGroupsBatched(onComplete)
     })
 end
 
----Scheduled function: start a batched spawn and despawn pass.
----@return number nextTime Time of the next update
+---Start a batched spawn and despawn pass.
 function Virtualization:update()
     -- A second pass would queue the groups that the first has not reached yet
     if self.state.passRunning then
         log.info("virtualization pass skipped", { reason = "previousPassRunning" })
-        return timer.getTime() + self.config.updateInterval
+        return
     end
 
     local players = coalition.getPlayers(coalition.side.BLUE)
 
     if #players == 0 then
-        return timer.getTime() + self.config.updateInterval
+        return
     end
 
     -- Cache player positions once per update cycle
@@ -492,13 +491,11 @@ function Virtualization:update()
     end
 
     if #playerPositions == 0 then
-        return timer.getTime() + self.config.updateInterval
+        return
     end
 
     -- Start batched processing of virtual groups
     self:updateBatched(playerPositions)
-
-    return timer.getTime() + self.config.updateInterval
 end
 
 ---Queue virtual groups for spawn or despawn by distance to players, in
@@ -660,9 +657,15 @@ function Virtualization:init()
 
     world.addEventHandler(self.eventHandler)
 
-    timer.scheduleFunction(function()
-        return Virtualization:update()
-    end, nil, timer.getTime() + FIRST_UPDATE_DELAY)
+    BatchScheduler:repeatEvery({
+        name = "virtualizationUpdate",
+        log = log,
+        interval = self.config.updateInterval,
+        firstDelay = FIRST_UPDATE_DELAY,
+        fn = function()
+            Virtualization:update()
+        end,
+    })
 
     self.state.initialized = true
     log.info("initialized", {
