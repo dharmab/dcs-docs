@@ -1960,7 +1960,7 @@ function BattlefieldGeneration:generateSAMSite(samType, template, anchor)
     local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
 
     -- Register with IADS (ignores SHORAD types)
-    IADS:registerSAMSite(pGroup, samType, pos)
+    IADS:registerSAMSite(pGroup, samType)
 
     recordPlacement("samSite", "placed", {
         name = name,
