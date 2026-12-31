@@ -14,7 +14,7 @@ A typical CSG consists of:
 | Oliver Hazard Perry Frigate   | 1        | FFG Oliver Hazard Perry | `PERRY`                 |
 | Plane Guard Helicopter        | 1        | SH-60B Seahawk          | `SH-60B`                |
 
-Place escorts 5-12 nautical miles (9-22 km) around the carrier to form a realistic inner defense screen. For a static mission-file route, all ships can share one group so they hold formation automatically. If a script steers the carrier dynamically, put each escort in its own ship group so the script can keep them on parallel tracks without crossing during downwind turns.
+Place escorts 5-12 nautical miles (9-22 km) around the carrier to form a realistic inner defense screen. Put the carrier and each escort in its **own** ship group, with each escort's waypoints shifted from the carrier's by a fixed `(dx, dy)` offset along the into-wind axis. In a single multi-ship group, DCS rotates formation offsets with the lead ship's heading, forcing escorts to wheel 12-16 nm across the formation and fall out of position on every downwind turn. With separate groups on fixed wind-axis offsets, every ship sails equal-length parallel legs and turns together without crossing.
 
 You can also pair the CSG with an S-3B recovery tanker flying a racetrack parallel to the carrier's into-wind leg (see [Aerial Refueling Tanker Setup](tanker-setup.md)).
 
@@ -56,15 +56,15 @@ Set a nonzero wind at ground level. The `dir` field is the direction the wind bl
     ["atmosphere_type"] = 0,
     ["wind"] = {
         ["atGround"] = {
-            ["speed"] = 10,  -- m/s (approximately 19.4 knots)
-            ["dir"] = 225,   -- Wind FROM 045 degrees (northeast)
+            ["speed"] = 8,   -- m/s (approximately 15.6 knots)
+            ["dir"] = 225,   -- Wind blowing toward SW, so FROM 045 degrees (northeast)
         },
         ["at2000"] = {
-            ["speed"] = 12,
+            ["speed"] = 10,
             ["dir"] = 230,
         },
         ["at8000"] = {
-            ["speed"] = 15,
+            ["speed"] = 14,
             ["dir"] = 235,
         },
     },
@@ -74,7 +74,7 @@ Set a nonzero wind at ground level. The `dir` field is the direction the wind bl
 
 ### Ship Group Structure
 
-Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group contains units and a route.
+Ships are placed in `coalition.[side].country[n].ship.group`. The carrier and each escort have their own single-ship group.
 
 ```lua
 ["coalition"] = {
@@ -85,9 +85,11 @@ Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group co
                 ["name"] = "CJTF Blue",
                 ["ship"] = {
                     ["group"] = {
-                        [1] = {
-                            -- Carrier Strike Group definition here
-                        },
+                        [1] = { --[[ CVN-74 Stennis ]] },
+                        [2] = { --[[ CSG Cruiser ]] },
+                        [3] = { --[[ CSG Destroyer 1 ]] },
+                        [4] = { --[[ CSG Destroyer 2 ]] },
+                        [5] = { --[[ CSG Frigate ]] },
                     },
                 },
             },
@@ -96,30 +98,59 @@ Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group co
 },
 ```
 
-## Complete CSG Group Definition
+## Complete CSG Group Definitions
 
-This example places the carrier at (x, y) with escorts around it. All ships share the same route to hold formation.
+For an into-wind course `θ` (radians clockwise from north; `x` is north, `y` is east), an escort stationed `along` meters upwind and `across` meters to the right of the into-wind axis has a constant map offset:
+
+```
+dx = (along × cos(θ)) - (across × sin(θ))
+dy = (along × sin(θ)) + (across × cos(θ))
+```
+
+At `θ = 0.942` rad (054°), with the carrier starting at `(-200000, 500000)`:
+
+| Group             | Station (along, across) | `(dx, dy)` (meters) | Initial `(x, y)`    |
+| ----------------- | ----------------------- | ------------------- | ------------------- |
+| `CVN-74 Stennis`  | 0 nm, 0 nm              | `(0, 0)`            | `(-200000, 500000)` |
+| `CSG Cruiser`     | +7 nm, +2 nm            | `(+4623, +12665)`   | `(-195377, 512665)` |
+| `CSG Destroyer 1` | +2 nm, -6 nm            | `(+11167, -3535)`   | `(-188833, 496465)` |
+| `CSG Destroyer 2` | 0 nm, +6 nm             | `(-8990, +6532)`    | `(-208990, 506532)` |
+| `CSG Frigate`     | -8 nm, 0 nm             | `(-8709, -11986)`   | `(-208709, 488014)` |
 
 ```lua
+-- [1] Carrier
 [1] = {
     ["groupId"] = 100,
-    ["name"] = "CVN-74 Stennis CSG",
+    ["name"] = "CVN-74 Stennis",
     ["hidden"] = false,
+    ["x"] = -200000,
+    ["y"] = 500000,
     ["units"] = {
-        -- Carrier (center of formation)
         [1] = {
             ["unitId"] = 101,
             ["name"] = "CVN-74 John C. Stennis",
             ["type"] = "Stennis",
             ["skill"] = "Excellent",
-            ["x"] = -200000,     -- Center position X
-            ["y"] = 500000,      -- Center position Y
-            ["heading"] = 0.942, -- Heading in radians (54°: 45° wind + 9° angled deck offset)
+            ["x"] = -200000,
+            ["y"] = 500000,
+            ["heading"] = 0.942,        -- 54° (45° wind + 9° angled deck offset)
             ["frequency"] = 254700000,  -- 254.7 MHz AM
             ["modulation"] = 0,
         },
-        -- Ticonderoga cruiser (7 nm ahead, 2 nm starboard)
-        [2] = {
+    },
+    ["route"] = {
+        -- Carrier route (see Route Configuration below)
+    },
+},
+-- [2] Ticonderoga cruiser (7 nm upwind, 2 nm right of wind axis)
+[2] = {
+    ["groupId"] = 102,
+    ["name"] = "CSG Cruiser",
+    ["hidden"] = false,
+    ["x"] = -195377,
+    ["y"] = 512665,
+    ["units"] = {
+        [1] = {
             ["unitId"] = 102,
             ["name"] = "CG-47 Ticonderoga",
             ["type"] = "TICONDEROG",
@@ -128,8 +159,20 @@ This example places the carrier at (x, y) with escorts around it. All ships shar
             ["y"] = 512665,
             ["heading"] = 0.942,
         },
-        -- Arleigh Burke #1 (2 nm ahead, 6 nm port)
-        [3] = {
+    },
+    ["route"] = {
+        -- Carrier waypoints shifted by (+4623, +12665), with empty tasks
+    },
+},
+-- [3] Arleigh Burke #1 (2 nm upwind, 6 nm left of wind axis)
+[3] = {
+    ["groupId"] = 103,
+    ["name"] = "CSG Destroyer 1",
+    ["hidden"] = false,
+    ["x"] = -188833,
+    ["y"] = 496465,
+    ["units"] = {
+        [1] = {
             ["unitId"] = 103,
             ["name"] = "DDG-51 Arleigh Burke",
             ["type"] = "USS_Arleigh_Burke_IIa",
@@ -138,8 +181,20 @@ This example places the carrier at (x, y) with escorts around it. All ships shar
             ["y"] = 496465,
             ["heading"] = 0.942,
         },
-        -- Arleigh Burke #2 (6 nm starboard)
-        [4] = {
+    },
+    ["route"] = {
+        -- Carrier waypoints shifted by (+11167, -3535), with empty tasks
+    },
+},
+-- [4] Arleigh Burke #2 (6 nm right of wind axis)
+[4] = {
+    ["groupId"] = 104,
+    ["name"] = "CSG Destroyer 2",
+    ["hidden"] = false,
+    ["x"] = -208990,
+    ["y"] = 506532,
+    ["units"] = {
+        [1] = {
             ["unitId"] = 104,
             ["name"] = "DDG-52 Barry",
             ["type"] = "USS_Arleigh_Burke_IIa",
@@ -148,8 +203,20 @@ This example places the carrier at (x, y) with escorts around it. All ships shar
             ["y"] = 506532,
             ["heading"] = 0.942,
         },
-        -- Oliver Hazard Perry frigate (8 nm astern)
-        [5] = {
+    },
+    ["route"] = {
+        -- Carrier waypoints shifted by (-8990, +6532), with empty tasks
+    },
+},
+-- [5] Oliver Hazard Perry frigate (8 nm downwind)
+[5] = {
+    ["groupId"] = 105,
+    ["name"] = "CSG Frigate",
+    ["hidden"] = false,
+    ["x"] = -208709,
+    ["y"] = 488014,
+    ["units"] = {
+        [1] = {
             ["unitId"] = 105,
             ["name"] = "FFG-7 Oliver Hazard Perry",
             ["type"] = "PERRY",
@@ -159,22 +226,17 @@ This example places the carrier at (x, y) with escorts around it. All ships shar
             ["heading"] = 0.942,
         },
     },
-    ["x"] = -200000,
-    ["y"] = 500000,
     ["route"] = {
-        ["routeRelativeTOT"] = true,
-        ["points"] = {
-            -- See route section below
-        },
+        -- Carrier waypoints shifted by (-8709, -11986), with empty tasks
     },
 },
 ```
 
 ## Route Configuration
 
-The carrier group needs a looped route, such as a racetrack or box, with the longest leg oriented into the wind.
+Give the carrier a looped route (such as a box) with its longest leg oriented along the into-wind course (054° in this example). Give each escort the exact same waypoints and speeds shifted by that escort's constant `(dx, dy)` offset, with `tasks = {}` on every escort waypoint. Because every ship's legs have identical length, heading, and speed, all ships turn together at the same time without crossing paths.
 
-### Waypoint Structure
+### Carrier Waypoint Structure
 
 ```lua
 ["route"] = {
@@ -187,7 +249,7 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 500000,
-            ["speed"] = 5.4,              -- m/s (~10.5 knots to achieve 30kt WOD)
+            ["speed"] = 5.0,              -- m/s (~9.7 knots to achieve 25 kt WOD)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -195,19 +257,19 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- TACAN, ICLS, Frequency tasks here (see below)
+                        -- TACAN, ICLS, Link 4, ACLS tasks here (see below)
                     },
                 },
             },
         },
-        -- Waypoint 2: End of into-wind leg (~50 nm / 92 km)
+        -- Waypoint 2: End of into-wind leg (50 nm / 92.6 km on course 054°)
         [2] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000,      -- 50 nm into the wind (NE)
-            ["y"] = 500000 + 65000,
-            ["speed"] = 5.4,
+            ["x"] = -200000 + 54429,
+            ["y"] = 500000 + 74915,
+            ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -218,14 +280,14 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 },
             },
         },
-        -- Waypoint 3: Turn point (crosswind leg)
+        -- Waypoint 3: Turn point (10 nm crosswind to starboard, course 144°)
         [3] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000 + 18500,  -- 10 nm crosswind
-            ["y"] = 500000 + 65000 - 18500,
-            ["speed"] = 7.7,              -- Faster during non-ops (~15 knots)
+            ["x"] = -200000 + 54429 - 14983,
+            ["y"] = 500000 + 74915 + 10886,
+            ["speed"] = 10.3,             -- Faster while repositioning (~20 knots)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -236,14 +298,14 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 },
             },
         },
-        -- Waypoint 4: Return leg start
+        -- Waypoint 4: End of downwind return leg (parallel to into-wind leg)
         [4] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 18500,
-            ["y"] = 500000 - 18500,
-            ["speed"] = 7.7,
+            ["x"] = -200000 - 14983,
+            ["y"] = 500000 + 10886,
+            ["speed"] = 10.3,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -254,14 +316,14 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 },
             },
         },
-        -- Waypoint 5: Close the loop (back to start area)
+        -- Waypoint 5: Close the loop back to Waypoint 1
         [5] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 500000,
-            ["speed"] = 5.4,
+            ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -486,32 +548,26 @@ Set the carrier's ATC radio frequency on the carrier unit (`["frequency"] = 2547
 
 ## Formation Geometry
 
-The following diagram illustrates escort positioning relative to the carrier:
+The following diagram illustrates the inner-screen stations relative to the into-wind course:
 
 ```
-                    Wind Direction (FROM)
-                           ↓
-                         045°
-                           
-        CG Yorktown                    CG Ticonderoga
-            ●                               ●
-             \                             /
-              \         7 nm             /
-               \                        /
-                \                      /
-    DDG Barry    \                    /    DDG Arleigh Burke
-        ●─────────●──────────────────●─────────●
-        6 nm      │     STENNIS      │      6 nm
-                  │        ▲         │
-                  │    (center)      │
-                  │                  │
-                  │                  │
-                  │                  │
-                  │      10 nm       │
-                  │                  │
-                  ●                  
-           DDG John Paul Jones
-               (astern)
+                 Into-Wind Course (054°)
+                           ▲
+                           │     ● CG Ticonderoga
+                           │       (7 nm upwind, 2 nm stbd)
+                           │
+    DDG Arleigh Burke ●    │
+    (2 nm upwind,          │
+     6 nm port)            │
+                           ▲                  ● DDG Barry
+                        STENNIS                 (6 nm stbd)
+                       (center)
+                           │
+                           │
+                           │
+                           ●
+                 FFG Oliver Hazard Perry
+                     (8 nm downwind)
 ```
 
 ## Distance Conversions
@@ -679,14 +735,14 @@ helo_y = carrier_y + (-300)×0.809 + 1852×0.588 = carrier_y + 846
                 },
             },
         },
-        -- Waypoint 2: End of into-wind leg (starboard of carrier WP2)
+        -- Waypoint 2: End of into-wind leg (starboard quarter of carrier WP2)
         [2] = {
             ["alt"] = 91,
             ["alt_type"] = "RADIO",
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000 - 1674,
-            ["y"] = 500000 + 65000 + 846,
+            ["x"] = -200000 + 54429 - 1674,
+            ["y"] = 500000 + 74915 + 846,
             ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
@@ -717,7 +773,7 @@ Before finalizing the CSG setup, verify:
 - [ ] Radio frequency set to 254.7 MHz AM (`254700000` Hz)
 - [ ] Scripted route changes re-issue TACAN, ICLS, Link 4, ACLS, and `SetFrequency`
 - [ ] Route forms a closed loop with longest leg into the wind
-- [ ] Escorts placed 5-12 nm from the carrier (in one group for a static route, or separate groups if scripted)
+- [ ] Each escort is in its own ship group, 5-12 nm from the carrier, with parallel waypoints offset along the wind axis
 - [ ] SH-60B plane guard holds station on the starboard quarter (clear of the Case I pattern and forward-firing ordnance arc) at 300 ft
 - [ ] Plane guard has `SetUnlimitedFuel` and `ROE = WEAPON_HOLD`
 - [ ] All `groupId` and `unitId` values are unique within the mission
