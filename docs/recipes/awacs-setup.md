@@ -8,13 +8,17 @@ This recipe creates an Airborne Warning and Control System (AWACS) or Airborne E
 
 An AWACS aircraft requires:
 
-| Component       | Purpose                                                  |
-| --------------- | -------------------------------------------------------- |
-| Aircraft Group  | An AWACS-capable aircraft (E-3A, E-2D, A-50, or KJ-2000) |
-| AWACS Task      | Activates early warning radar broadcast                  |
-| EPLRS Command   | Enables Link-16 datalink sharing                         |
-| Orbit Task      | Defines the patrol pattern                               |
-| Radio Frequency | Sets the communication frequency for player requests     |
+| Component            | Purpose                                                      |
+| -------------------- | ------------------------------------------------------------ |
+| Aircraft Group       | An AWACS-capable aircraft (E-3A, E-2D, A-50, or KJ-2000)     |
+| AWACS Task           | Activates early warning radar broadcast                      |
+| EPLRS Command        | Enables Link-16 datalink sharing                             |
+| Unlimited Fuel       | Keeps the AWACS on station for long missions                 |
+| Immortal / Invisible | Prevents enemy AI from targeting or destroying the support   |
+| Orbit Task           | Defines the patrol pattern                                   |
+| Radio Frequency      | Sets the frequency (or disables voice for datalink-only use) |
+
+> ℹ️ In multiplayer, air-start support aircraft (either at mission start or with `lateActivation = true` activated by script) instead of starting them from parking stands, where large AI aircraft can fail to spawn.
 
 ## Unit Type Strings
 
@@ -63,16 +67,16 @@ AWACS aircraft are placed in `coalition.[side].country[n].plane.group`. Each gro
 
 ## Complete AWACS Group Definition
 
-The following example creates an E-3A AWACS orbiting at 30,000 feet on a racetrack pattern.
+The following example creates a datalink-only E-3A AWACS ("Magic") orbiting at 30,000 feet on a racetrack pattern, following the [standardized comm plan](comm-plan.md) (`communication = false`, reserved frequency 255.5 MHz, for use alongside SkyEye GCI). To use built-in voice AWACS instead, set `communication = true` and add a `SetFrequency` action.
 
 ```lua
 [1] = {
     ["groupId"] = 100,
-    ["name"] = "Overlord",
+    ["name"] = "Magic",
     ["task"] = "AWACS",
     ["modulation"] = 0,           -- 0 = AM
-    ["communication"] = true,
-    ["frequency"] = 251,          -- MHz (default AWACS frequency)
+    ["communication"] = false,    -- Datalink only; set true for built-in voice AWACS
+    ["frequency"] = 255.5,        -- MHz (reserved In-Game AWACS frequency)
     ["start_time"] = 0,
     ["uncontrolled"] = false,
     ["hidden"] = false,
@@ -81,14 +85,14 @@ The following example creates an E-3A AWACS orbiting at 30,000 feet on a racetra
     ["units"] = {
         [1] = {
             ["unitId"] = 100,
-            ["name"] = "Overlord-1",
+            ["name"] = "Magic-1",
             ["type"] = "E-3A",
-            ["skill"] = "High",
+            ["skill"] = "Excellent",
             ["x"] = -200000,
             ["y"] = 600000,
             ["alt"] = 9144,       -- 30,000 feet in meters
             ["alt_type"] = "BARO",
-            ["speed"] = 180,      -- m/s (~350 knots)
+            ["speed"] = 235,      -- TAS in m/s (~280 KIAS at 30,000 ft)
             ["heading"] = 0,
             ["psi"] = 0,
             ["payload"] = {
@@ -99,10 +103,10 @@ The following example creates an E-3A AWACS orbiting at 30,000 feet on a racetra
                 ["pylons"] = {},
             },
             ["callsign"] = {
-                [1] = 1,          -- Overlord
+                [1] = 2,          -- Magic
                 [2] = 1,          -- 1
-                [3] = 1,          -- 1 (full: "Overlord 11")
-                ["name"] = "Overlord11",
+                [3] = 1,          -- 1 (full: "Magic 11")
+                ["name"] = "Magic11",
             },
         },
     },
@@ -129,7 +133,7 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 600000,
-            ["speed"] = 180,          -- m/s (~350 knots)
+            ["speed"] = 235,          -- TAS in m/s (~280 KIAS at 30,000 ft)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -137,7 +141,7 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- AWACS, EPLRS, Frequency, and Orbit tasks here
+                        -- AWACS, EPLRS, fuel/protection, and Orbit tasks here
                     },
                 },
             },
@@ -149,7 +153,7 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
             ["action"] = "Turning Point",
             ["x"] = -120000,          -- 80 km leg length (~43 nm)
             ["y"] = 600000,
-            ["speed"] = 180,
+            ["speed"] = 235,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -166,14 +170,19 @@ Start the route at the orbit position, with all tasks on the first waypoint, and
 
 ## Waypoint Tasks
 
-All tasks are assigned on the first waypoint using a `ComboTask` container. The order should be:
+All setup tasks are assigned on the first waypoint using a `ComboTask` container:
 
-| #   | Task           | Purpose                       |
-| --- | -------------- | ----------------------------- |
-| 1   | `AWACS`        | Activates AWACS functionality |
-| 2   | `EPLRS`        | Enables datalink broadcast    |
-| 3   | `SetFrequency` | Sets radio frequency          |
-| 4   | `Orbit`        | Defines the patrol pattern    |
+| #   | Task               | Purpose                                            |
+| --- | ------------------ | -------------------------------------------------- |
+| 1   | `AWACS`            | Activates AWACS functionality                      |
+| 2   | `EPLRS`            | Enables datalink broadcast                         |
+| 3   | `SetUnlimitedFuel` | Keeps the AWACS on station for long missions       |
+| 4   | `SetImmortal`      | Prevents the AWACS from being destroyed (optional) |
+| 5   | `SetInvisible`     | Prevents enemy AI from targeting AWACS (optional)  |
+| 6   | `SetFrequency`     | Sets radio frequency (only needed for voice AWACS) |
+| 7   | `Orbit`            | Defines the patrol pattern                         |
+
+> ℹ️ The `Orbit` task's `speed` field is true airspeed (TAS) in m/s, not indicated airspeed (IAS). Below 11 km (~36,000 ft), convert target IAS (`knots × 0.514444`) to TAS at altitude `h` (meters) using the ISA troposphere density ratio: `TAS = IAS / (1 - 2.25577e-5 × h)^2.12794` (for example, 280 KIAS at 30,000 ft is about 235 m/s TAS). If a script pushes a new `Mission` route to move the orbit at runtime, include `{ id = "AWACS", params = {} }` in the same `ComboTask` as `Orbit` so the aircraft keeps broadcasting.
 
 ### AWACS Task
 
@@ -211,9 +220,9 @@ The EPLRS (Enhanced Position Location Reporting System) task turns on Link-16, w
 },
 ```
 
-### Set Frequency Task
+### Unlimited Fuel Task
 
-The `SetFrequency` command sets the radio frequency that players use to request bogey dope and vectors from the AWACS.
+Enable unlimited fuel so the AWACS does not reach bingo fuel and return to base during long missions.
 
 ```lua
 {
@@ -221,6 +230,69 @@ The `SetFrequency` command sets the radio frequency that players use to request 
     ["auto"] = false,
     ["id"] = "WrappedAction",
     ["number"] = 3,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "SetUnlimitedFuel",
+            ["params"] = {
+                ["value"] = true,
+            },
+        },
+    },
+},
+```
+
+### Immortal Task
+
+For a persistent support asset, `SetImmortal` keeps the AWACS from being destroyed.
+
+```lua
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 4,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "SetImmortal",
+            ["params"] = {
+                ["value"] = true,
+            },
+        },
+    },
+},
+```
+
+### Invisible Task
+
+`SetInvisible` stops enemy AI fighters and SAMs from targeting the AWACS.
+
+```lua
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 5,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "SetInvisible",
+            ["params"] = {
+                ["value"] = true,
+            },
+        },
+    },
+},
+```
+
+### Set Frequency Task (Voice AWACS Only)
+
+If `communication` is `true` and players use the built-in voice AWACS, use `SetFrequency` to set the radio frequency. Omit this task for a datalink-only AWACS.
+
+```lua
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 6,
     ["params"] = {
         ["action"] = {
             ["id"] = "SetFrequency",
@@ -243,7 +315,7 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "Orbit",
-    ["number"] = 4,
+    ["number"] = 6,
     ["params"] = {
         ["pattern"] = "Race-Track",
         ["point"] = {
@@ -254,7 +326,7 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
             ["x"] = -120000,
             ["y"] = 600000,
         },
-        ["speed"] = 180,              -- m/s (~350 knots)
+        ["speed"] = 235,              -- TAS in m/s (~280 KIAS at 30,000 ft)
         ["altitude"] = 9144,          -- 30,000 feet in meters
     },
 },
@@ -296,11 +368,9 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
                 ["number"] = 3,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetFrequency",
+                        ["id"] = "SetUnlimitedFuel",
                         ["params"] = {
-                            ["frequency"] = 251000000,
-                            ["modulation"] = 0,
-                            ["power"] = 10,
+                            ["value"] = true,
                         },
                     },
                 },
@@ -308,8 +378,36 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
             [4] = {
                 ["enabled"] = true,
                 ["auto"] = false,
-                ["id"] = "Orbit",
+                ["id"] = "WrappedAction",
                 ["number"] = 4,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "SetImmortal",
+                        ["params"] = {
+                            ["value"] = true,
+                        },
+                    },
+                },
+            },
+            [5] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "WrappedAction",
+                ["number"] = 5,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "SetInvisible",
+                        ["params"] = {
+                            ["value"] = true,
+                        },
+                    },
+                },
+            },
+            [6] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "Orbit",
+                ["number"] = 6,
                 ["params"] = {
                     ["pattern"] = "Race-Track",
                     ["point"] = {
@@ -320,7 +418,7 @@ The orbit task defines the patrol pattern. Use `Race-Track`, with `point` and `p
                         ["x"] = -120000,
                         ["y"] = 600000,
                     },
-                    ["speed"] = 180,
+                    ["speed"] = 235,
                     ["altitude"] = 9144,
                 },
             },
@@ -565,12 +663,12 @@ Russian aircraft use a simple numeric callsign:
 
 ## Common Radio Frequencies
 
-| Frequency   | Use                      |
-| ----------- | ------------------------ |
-| 251.000 MHz | Default AWACS (Blue)     |
-| 264.000 MHz | Alternate AWACS (Blue)   |
-| 124.000 MHz | Common Russian frequency |
-| 225.000 MHz | Military common          |
+| Frequency   | Use                                                          |
+| ----------- | ------------------------------------------------------------ |
+| 255.500 MHz | In-Game AWACS (datalink-only, per [comm plan](comm-plan.md)) |
+| 255.300 MHz | SkyEye GCI UHF (per [comm plan](comm-plan.md))               |
+| 251.000 MHz | Default built-in voice AWACS (Blue)                          |
+| 124.000 MHz | Common Russian frequency                                     |
 
 ## Unit Conversions
 
@@ -592,7 +690,9 @@ Before finalizing the AWACS setup, verify:
 - [ ] Aircraft type matches coalition (E-3A/E-2D for Blue, A-50/KJ-2000 for Red)
 - [ ] AWACS task is enabled on first waypoint (`["id"] = "AWACS"`)
 - [ ] EPLRS is enabled with correct `groupId` reference
-- [ ] Radio frequency is set via `SetFrequency` action
+- [ ] `SetUnlimitedFuel` is enabled (plus `SetImmortal` and `SetInvisible` for persistent support assets)
+- [ ] For datalink-only AWACS with SkyEye, `communication` is `false` and `frequency` is `255.5`
+- [ ] For built-in voice AWACS, `communication` is `true` and radio frequency is set via `SetFrequency`
 - [ ] Orbit pattern is `Race-Track` (not `Circle`)
 - [ ] Racetrack leg length is at least 40-50 nm (74-93 km)
 - [ ] Racetrack oriented perpendicular to threat direction
@@ -617,9 +717,9 @@ Before finalizing the AWACS setup, verify:
 
 ### AWACS Returning to Base
 
+- Add `SetUnlimitedFuel` (`["value"] = true`) on the first waypoint
 - Check that the orbit altitude in the task matches waypoint altitudes
 - Verify speed settings are consistent between waypoints and orbit task
-- Check that fuel is sufficient (AWACS aircraft consume significant fuel)
 
 ### Intermittent Contact Tracking
 

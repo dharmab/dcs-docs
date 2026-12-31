@@ -50,10 +50,9 @@ AirfieldIntercept = {}
 
 ---An airfield that launches interceptors, with its spawn limits and state.
 ---@class InterceptAirfield
----@field name string
+---@field name string DCS airbase name, passed to `Airbase.getByName`
 ---@field zoneCenter Vec2 Defense zone center
 ---@field zoneRadius number Defense zone radius in meters
----@field spawnPoint Vec2 Interceptor spawn point, near the runway
 ---@field countryID integer Country of the spawned aircraft
 ---@field interceptor table Aircraft type, skill, payload, and properties
 ---@field maxAirborne integer Maximum interceptors in the air at once
@@ -83,8 +82,6 @@ AirfieldIntercept.config = {
             zoneCenter = {x = -220000, y = 565000},
             -- Defense zone radius (meters) - typically 40-60 km
             zoneRadius = 50000,
-            -- Spawn point for interceptors (should be near runway)
-            spawnPoint = {x = -220500, y = 563000},
             -- Country ID for spawned aircraft
             countryID = country.id.CJTF_RED,
             -- Interceptor configuration
@@ -124,7 +121,6 @@ AirfieldIntercept.config = {
             name = "Kutaisi",
             zoneCenter = {x = -285000, y = 683000},
             zoneRadius = 45000,
-            spawnPoint = {x = -284600, y = 685000},
             countryID = country.id.CJTF_RED,
             interceptor = {
                 type = "Su-27",
@@ -196,7 +192,7 @@ function AirfieldIntercept:getNextUnitID()
     return self.state.unitCounter
 end
 
----Returns the blue players inside an airfield's defense zone.
+---Returns the airborne blue players inside an airfield's defense zone.
 ---@param airfield InterceptAirfield
 ---@return Unit[] intruders
 function AirfieldIntercept:countIntrudersInZone(airfield)
@@ -204,17 +200,17 @@ function AirfieldIntercept:countIntrudersInZone(airfield)
     local zoneCenter = airfield.zoneCenter
     local zoneRadius = airfield.zoneRadius
     
-    -- Get all blue players (human-controlled aircraft)
+    -- Get all airborne blue players (human-controlled aircraft)
     local bluePlayers = coalition.getPlayers(coalition.side.BLUE)
     
     for _, player in ipairs(bluePlayers) do
-        if player and player:isExist() then
+        if player and player:isExist() and player:inAir() then
             local pos = player:getPoint()
             local pos2d = {x = pos.x, y = pos.z}
             local distance = self:getDistance2D(pos2d, zoneCenter)
             
             if distance <= zoneRadius then
-                table.insert(intruders, player)
+                intruders[#intruders + 1] = player
             end
         end
     end
@@ -241,21 +237,28 @@ function AirfieldIntercept:calculateResponseSize(intruderCount)
 end
 
 ---Returns a random three-digit numeric callsign in the Russian style.
----@return string callsign
+---@return integer callsign
 function AirfieldIntercept:generateCallsign()
-    local hundreds = math.random(1, 9)
-    local tens = math.random(0, 9)
-    local ones = math.random(0, 9)
-    return tostring(hundreds) .. tostring(tens) .. tostring(ones)
+    return math.random(100, 999)
 end
 
----Builds the group table for coalition.addGroup. The route takes off from the
----airfield and flies to the target's current position.
+---Builds the group table for coalition.addGroup. The route starts hot at
+---parking on the airfield's reference point (placing waypoint 1 off the
+---airdrome reference point or omitting airdromeId causes DCS to air-start the
+---group) and flies to the target's current position.
 ---@param airfield InterceptAirfield
 ---@param flightSize integer
 ---@param targetUnit Unit
----@return table groupData
+---@return table? groupData nil if the airbase is not found
 function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUnit)
+    local airbase = Airbase.getByName(airfield.name)
+    if not airbase then
+        self:log(airfield.name .. ": Airbase not found!")
+        return nil
+    end
+    local abPos = airbase:getPoint()
+    local airdromeID = airbase:getID()
+
     local groupID = self:getNextGroupID()
     local groupName = airfield.name .. " Interceptor " .. groupID
     local config = airfield.interceptor
@@ -266,42 +269,39 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
         local unitID = self:getNextUnitID()
         local callsign = self:generateCallsign()
         
-        -- Offset wingmen positions slightly
-        local offsetX = (i - 1) * 50
-        local offsetY = (i - 1) * 30
-        
         units[i] = {
             unitId = unitID,
             name = groupName .. "-" .. i,
             type = config.type,
             skill = config.skill,
-            x = airfield.spawnPoint.x + offsetX,
-            y = airfield.spawnPoint.y + offsetY,
-            alt = 300,  -- Spawn altitude (meters)
+            x = abPos.x,
+            y = abPos.z,
+            alt = abPos.y,
             alt_type = "BARO",
             speed = 200,  -- Initial speed (m/s)
             heading = 0,
             psi = 0,
             payload = config.payload,
             callsign = callsign,
-            onboard_num = callsign,
+            onboard_num = string.format("%03d", callsign),
             AddPropAircraft = config.AddPropAircraft or {},
         }
     end
     
-    -- Build route with intercept tasking
+    -- Build route with intercept tasking and AI options on waypoint 1
     local targetPos = targetUnit:getPoint()
     
     local route = {
         points = {
-            -- Takeoff from runway
+            -- Hot parking start (in MP, DCS converts runway starts to hot parking)
             [1] = {
-                alt = 300,
+                alt = abPos.y,
                 alt_type = "BARO",
-                type = "TakeOff",
-                action = "From Runway",
-                x = airfield.spawnPoint.x,
-                y = airfield.spawnPoint.y,
+                type = "TakeOffParkingHot",
+                action = "From Parking Area Hot",
+                airdromeId = airdromeID,
+                x = abPos.x,
+                y = abPos.z,
                 speed = 200,
                 speed_locked = true,
                 ETA = 0,
@@ -316,9 +316,72 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
                                 id = "EngageTargets",
                                 enabled = true,
                                 auto = false,
+                                number = 1,
                                 params = {
                                     targetTypes = {"Air"},
                                     priority = 0,
+                                },
+                            },
+                            [2] = {
+                                id = "WrappedAction",
+                                enabled = true,
+                                auto = false,
+                                number = 2,
+                                params = {
+                                    action = {
+                                        id = "Option",
+                                        params = {
+                                            name = AI.Option.Air.id.ROE,
+                                            value = AI.Option.Air.val.ROE.WEAPON_FREE,
+                                        },
+                                    },
+                                },
+                            },
+                            [3] = {
+                                id = "WrappedAction",
+                                enabled = true,
+                                auto = false,
+                                number = 3,
+                                params = {
+                                    action = {
+                                        id = "Option",
+                                        params = {
+                                            name = AI.Option.Air.id.RADAR_USING,
+                                            value = AI.Option.Air.val.RADAR_USING.FOR_ATTACK_ONLY,
+                                        },
+                                    },
+                                },
+                            },
+                            -- Not ALWAYS_USE, because some missiles home on a jammer
+                            [4] = {
+                                id = "WrappedAction",
+                                enabled = true,
+                                auto = false,
+                                number = 4,
+                                params = {
+                                    action = {
+                                        id = "Option",
+                                        params = {
+                                            name = AI.Option.Air.id.ECM_USING,
+                                            value = AI.Option.Air.val.ECM_USING.USE_IF_ONLY_LOCK_BY_RADAR,
+                                        },
+                                    },
+                                },
+                            },
+                            -- RTB when out of air-to-air missiles instead of staying to attack with guns
+                            [5] = {
+                                id = "WrappedAction",
+                                enabled = true,
+                                auto = false,
+                                number = 5,
+                                params = {
+                                    action = {
+                                        id = "Option",
+                                        params = {
+                                            name = AI.Option.Air.id.RTB_ON_OUT_OF_AMMO,
+                                            value = Weapon.flag.AnyAAM,
+                                        },
+                                    },
                                 },
                             },
                         },
@@ -327,14 +390,15 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
             },
             -- Intercept point (toward the intruder)
             [2] = {
-                alt = 7000,
+                alt = 6000,
                 alt_type = "BARO",
                 type = "Turning Point",
                 action = "Turning Point",
                 x = targetPos.x,
                 y = targetPos.z,
                 speed = 250,
-                speed_locked = false,
+                speed_locked = true,
+                ETA = 0,
                 ETA_locked = false,
                 formation_template = "",
                 task = {
@@ -354,12 +418,12 @@ function AirfieldIntercept:createInterceptorGroup(airfield, flightSize, targetUn
         task = "CAP",
         modulation = 0,
         communication = true,
-        frequency = 124,
+        frequency = 251,
         start_time = 0,
         uncontrolled = false,
         hidden = false,
-        x = airfield.spawnPoint.x,
-        y = airfield.spawnPoint.y,
+        x = abPos.x,
+        y = abPos.z,
         units = units,
         route = route,
     }
@@ -409,6 +473,9 @@ function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
     
     -- Create and spawn the group
     local groupData = self:createInterceptorGroup(airfield, flightSize, targetUnit)
+    if not groupData then
+        return nil
+    end
     local group = coalition.addGroup(airfield.countryID, Group.Category.AIRPLANE, groupData)
     
     if group then
@@ -428,24 +495,6 @@ function AirfieldIntercept:spawnInterceptors(airfield, flightSize, targetUnit)
         if airfield.maxTotal then
             self:log("  Total spawned: " .. airfield.totalSpawned .. "/" .. airfield.maxTotal)
         end
-        
-        -- Set AI options after a short delay (required for stability)
-        timer.scheduleFunction(function()
-            if group and group:isExist() then
-                local controller = group:getController()
-                if controller then
-                    -- Weapon free against air targets
-                    controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
-                    -- Aggressive pursuit
-                    controller:setOption(AI.Option.Air.id.REACTION_ON_THREAT, AI.Option.Air.val.REACTION_ON_THREAT.EVADE_FIRE)
-                    -- Use radar
-                    controller:setOption(AI.Option.Air.id.RADAR_USING, AI.Option.Air.val.RADAR_USING.FOR_CONTINUOUS_SEARCH)
-                    -- Don't RTB on bingo (fight to the death)
-                    controller:setOption(AI.Option.Air.id.RTB_ON_BINGO, false)
-                    controller:setOption(AI.Option.Air.id.RTB_ON_OUT_OF_AMMO, 0) -- 0 = "No weapon" (off)
-                end
-            end
-        end, nil, timer.getTime() + 2)
         
         return group
     else
@@ -477,6 +526,15 @@ function AirfieldIntercept.eventHandler:onEvent(event)
                     airfield.airborneUnits[unitName] = nil
                     airfield.airborne = airfield.airborne - 1
                     AirfieldIntercept:log(airfield.name .. ": Interceptor lost or landed (" .. unitName .. ") - Airborne: " .. airfield.airborne)
+                    -- Despawn landed interceptors after 60 s so they do not clog parking spots
+                    if event.id == world.event.S_EVENT_LAND then
+                        timer.scheduleFunction(function()
+                            local landed = Unit.getByName(unitName)
+                            if landed and landed:isExist() then
+                                landed:destroy()
+                            end
+                        end, nil, timer.getTime() + 60)
+                    end
                     return
                 end
             end
@@ -605,16 +663,15 @@ AirfieldIntercept:init()
 
 ### Airfield Configuration
 
-| Field         | Type          | Description                                                   |
-| ------------- | ------------- | ------------------------------------------------------------- |
-| `name`        | string        | Airfield identifier (used for logging and API calls)          |
-| `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                      |
-| `zoneRadius`  | number        | Defense zone radius in meters                                 |
-| `spawnPoint`  | Vec2          | Aircraft spawn location near runway                           |
-| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.CJTF_RED`) |
-| `interceptor` | table         | Aircraft configuration (see below)                            |
-| `maxAirborne` | number        | Maximum interceptors in the air simultaneously                |
-| `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                    |
+| Field         | Type          | Description                                                     |
+| ------------- | ------------- | --------------------------------------------------------------- |
+| `name`        | string        | DCS airbase name (used by `Airbase.getByName()`, logs, and API) |
+| `zoneCenter`  | Vec2          | Defense zone center coordinates `{x, y}`                        |
+| `zoneRadius`  | number        | Defense zone radius in meters                                   |
+| `countryID`   | number        | Country ID for spawned aircraft (e.g., `country.id.CJTF_RED`)   |
+| `interceptor` | table         | Aircraft configuration (see below)                              |
+| `maxAirborne` | number        | Maximum interceptors in the air simultaneously                  |
+| `maxTotal`    | number or nil | Maximum total spawns (`nil` for unlimited)                      |
 
 ### Interceptor Configuration
 
@@ -705,7 +762,6 @@ AirfieldIntercept.config.airfields = {
         name = "Mozdok",
         zoneCenter = {x = -83000, y = 835000},
         zoneRadius = 50000,
-        spawnPoint = {x = -83500, y = 834000},
         countryID = country.id.CJTF_RED,
         interceptor = {
             type = "MiG-29A",
@@ -723,7 +779,6 @@ AirfieldIntercept.config.airfields = {
         name = "Nalchik",
         zoneCenter = {x = -125000, y = 759000},
         zoneRadius = 40000,
-        spawnPoint = {x = -125500, y = 760000},
         countryID = country.id.CJTF_RED,
         interceptor = {
             type = "Su-27",
@@ -815,10 +870,10 @@ end
 
 ## Checklist
 
+- [ ] `name` matches the exact DCS airbase name (`Airbase.getByName()`)
 - [ ] Coordinates are in map coordinate system (Vec2: `{x, y}`)
 - [ ] `zoneRadius` is appropriate for airfield defense (40-60 km typical)
-- [ ] `spawnPoint` is near a runway for realistic takeoffs
-- [ ] `countryID` matches the coalition (e.g., Russia for RED)
+- [ ] `countryID` matches the coalition (e.g., `country.id.CJTF_RED` for RED)
 - [ ] Payload CLSIDs match the aircraft type
 - [ ] `maxAirborne` prevents overwhelming players
 - [ ] `maxTotal` set appropriately (or `nil` for infinite)
@@ -838,9 +893,8 @@ end
 ### Interceptors Not Engaging
 
 - Verify EngageTargets task includes `"Air"` in targetTypes
-- Check that AI options are set (ROE = WEAPON_FREE)
+- Check that AI options are set on waypoint 1 (`ROE = WEAPON_FREE`)
 - Check that interceptors spawn with weapons (check payload)
-- The 2-second delay before setting AI options is required
 
 ### Interceptors Start at Parking Instead of the Runway
 

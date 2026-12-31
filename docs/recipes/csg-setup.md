@@ -1,59 +1,49 @@
 # Carrier Strike Group Setup
 
-This recipe creates a U.S. Navy Carrier Strike Group (CSG) by editing the mission [Lua](https://www.lua.org/about.html) file. The CSG is built around the CVN-74 John C. Stennis, escorted by Ticonderoga-class cruisers, Arleigh Burke-class destroyers, and a plane guard rescue helicopter.
+This recipe creates a U.S. Navy Carrier Strike Group (CSG) by editing the mission [Lua](https://www.lua.org/about.html) file. The CSG is built around the CVN-74 John C. Stennis, escorted by a Ticonderoga-class cruiser, Arleigh Burke-class destroyers, an Oliver Hazard Perry-class frigate, and an SH-60B plane guard helicopter.
 
 ## Overview
 
 A typical CSG consists of:
 
-| Role                          | Quantity | Unit                                          | Type String             |
-| ----------------------------- | -------- | --------------------------------------------- | ----------------------- |
-| Aircraft Carrier              | 1        | CVN-74 John C. Stennis                        | `Stennis`               |
-| Ticonderoga-class Cruiser     | 1-2      | CG Ticonderoga                                | `TICONDEROG`            |
-| Arleigh Burke-class Destroyer | 2-3      | DDG Arleigh Burke IIa                         | `USS_Arleigh_Burke_IIa` |
-| Rescue Helicopter             | 1        | UH-60A Black Hawk with "Golden Angels" livery | `UH-60A`                |
+| Role                          | Quantity | Unit                    | Type String             |
+| ----------------------------- | -------- | ----------------------- | ----------------------- |
+| Aircraft Carrier              | 1        | CVN-74 John C. Stennis  | `Stennis`               |
+| Ticonderoga-class Cruiser     | 1        | CG Ticonderoga          | `TICONDEROG`            |
+| Arleigh Burke-class Destroyer | 2        | DDG Arleigh Burke IIa   | `USS_Arleigh_Burke_IIa` |
+| Oliver Hazard Perry Frigate   | 1        | FFG Oliver Hazard Perry | `PERRY`                 |
+| Plane Guard Helicopter        | 1        | SH-60B Seahawk          | `SH-60B`                |
 
-The carrier should be at the center of the formation, with escorts positioned 5-12 nautical miles (9-22 km) around it.
+Place escorts 5-12 nautical miles (9-22 km) around the carrier to form a realistic inner defense screen. Put the carrier and each escort in its **own** ship group, with each escort's waypoints shifted from the carrier's by a fixed `(dx, dy)` offset along the into-wind axis. In a single multi-ship group, DCS rotates formation offsets with the lead ship's heading, forcing escorts to wheel 12-16 nm across the formation and fall out of position on every downwind turn. With separate groups on fixed wind-axis offsets, every ship sails equal-length parallel legs and turns together without crossing.
 
-## Unit Type Strings
-
-| Unit                   | Type String             | Livery          |
-| ---------------------- | ----------------------- | --------------- |
-| CVN-74 John C. Stennis | `Stennis`               | -               |
-| CG Ticonderoga         | `TICONDEROG`            | -               |
-| DDG Arleigh Burke IIa  | `USS_Arleigh_Burke_IIa` | -               |
-| UH-60A Black Hawk      | `UH-60A`                | `Golden Angels` |
+You can also pair the CSG with an S-3B recovery tanker flying a racetrack parallel to the carrier's into-wind leg (see [Aerial Refueling Tanker Setup](tanker-setup.md)).
 
 > ℹ️ The Stennis is recommended because it is free to all DCS users and does not require the Supercarrier DLC.
 
 ## Wind and Course Calculation
 
-Carriers steam into the wind during flight operations to maximize wind over deck (WOD) for safe launch and recovery. The WOD should be about 30 knots (15.4 m/s).
+Carriers steam into the wind during flight operations to maintain 25-30 knots (12.9-15.4 m/s) of wind over deck (WOD) for launch and recovery.
 
-### Formula
+Because the carrier's angled landing deck points about 9° to port of the bow, steer 9° to the right of the wind direction so the wind blows straight down the angled deck:
 
 ```
+Ship Heading = Wind Direction (where wind comes FROM) + 9°
 WOD = Ship Speed + (Wind Speed × cos(Wind Direction - Ship Heading))
-```
-
-For optimal operations, the carrier should sail directly into the wind, meaning:
-
-```
-Ship Heading = Wind Direction (where wind comes FROM)
 ```
 
 ### Example Calculation
 
 If mission wind is set to:
 
-- Wind speed: 10 m/s (19.4 knots)
+- Wind speed: 8 m/s (15.6 knots)
 - Wind direction: 045° (wind coming FROM northeast)
 
-Required ship speed:
+Required ship course and speed:
 
-- Target WOD: 30 knots = 15.4 m/s
-- Ship speed needed: 15.4 - 10 = 5.4 m/s (10.5 knots)
-- Ship heading: 045° (into the wind)
+- Ship heading: 045° + 9° = 054°
+- Headwind along deck: 8 × cos(9°) = 7.9 m/s
+- Target WOD: 25 knots = 12.9 m/s
+- Ship speed needed: 12.9 - 7.9 = 5.0 m/s (9.7 knots)
 
 ## Mission File Structure
 
@@ -66,15 +56,15 @@ Set a nonzero wind at ground level. The `dir` field is the direction the wind bl
     ["atmosphere_type"] = 0,
     ["wind"] = {
         ["atGround"] = {
-            ["speed"] = 10,  -- m/s (approximately 19.4 knots)
-            ["dir"] = 225,   -- Wind FROM 045 degrees (northeast)
+            ["speed"] = 8,   -- m/s (approximately 15.6 knots)
+            ["dir"] = 225,   -- Wind blowing toward SW, so FROM 045 degrees (northeast)
         },
         ["at2000"] = {
-            ["speed"] = 12,
+            ["speed"] = 10,
             ["dir"] = 230,
         },
         ["at8000"] = {
-            ["speed"] = 15,
+            ["speed"] = 14,
             ["dir"] = 235,
         },
     },
@@ -84,7 +74,7 @@ Set a nonzero wind at ground level. The `dir` field is the direction the wind bl
 
 ### Ship Group Structure
 
-Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group contains units and a route.
+Ships are placed in `coalition.[side].country[n].ship.group`. The carrier and each escort have their own single-ship group.
 
 ```lua
 ["coalition"] = {
@@ -95,9 +85,11 @@ Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group co
                 ["name"] = "CJTF Blue",
                 ["ship"] = {
                     ["group"] = {
-                        [1] = {
-                            -- Carrier Strike Group definition here
-                        },
+                        [1] = { --[[ CVN-74 Stennis ]] },
+                        [2] = { --[[ CSG Cruiser ]] },
+                        [3] = { --[[ CSG Destroyer 1 ]] },
+                        [4] = { --[[ CSG Destroyer 2 ]] },
+                        [5] = { --[[ CSG Frigate ]] },
                     },
                 },
             },
@@ -106,93 +98,145 @@ Ships are placed in `coalition.[side].country[n].ship.group`. Each ship group co
 },
 ```
 
-## Complete CSG Group Definition
+## Complete CSG Group Definitions
 
-This example places the carrier at (x, y) with escorts around it. All ships share the same route to hold formation.
+For an into-wind course `θ` (radians clockwise from north; `x` is north, `y` is east), an escort stationed `along` meters upwind and `across` meters to the right of the into-wind axis has a constant map offset:
+
+```
+dx = (along × cos(θ)) - (across × sin(θ))
+dy = (along × sin(θ)) + (across × cos(θ))
+```
+
+At `θ = 0.942` rad (054°), with the carrier starting at `(-200000, 500000)`:
+
+| Group             | Station (along, across) | `(dx, dy)` (meters) | Initial `(x, y)`    |
+| ----------------- | ----------------------- | ------------------- | ------------------- |
+| `CVN-74 Stennis`  | 0 nm, 0 nm              | `(0, 0)`            | `(-200000, 500000)` |
+| `CSG Cruiser`     | +7 nm, +2 nm            | `(+4623, +12665)`   | `(-195377, 512665)` |
+| `CSG Destroyer 1` | +2 nm, -6 nm            | `(+11167, -3535)`   | `(-188833, 496465)` |
+| `CSG Destroyer 2` | 0 nm, +6 nm             | `(-8990, +6532)`    | `(-208990, 506532)` |
+| `CSG Frigate`     | -8 nm, 0 nm             | `(-8709, -11986)`   | `(-208709, 488014)` |
 
 ```lua
+-- [1] Carrier
 [1] = {
     ["groupId"] = 100,
-    ["name"] = "CVN-74 Stennis CSG",
+    ["name"] = "CVN-74 Stennis",
     ["hidden"] = false,
+    ["x"] = -200000,
+    ["y"] = 500000,
     ["units"] = {
-        -- Carrier (center of formation)
         [1] = {
             ["unitId"] = 101,
-            ["name"] = "CVN-74 Stennis",
+            ["name"] = "CVN-74 John C. Stennis",
             ["type"] = "Stennis",
             ["skill"] = "Excellent",
-            ["x"] = -200000,     -- Center position X
-            ["y"] = 500000,      -- Center position Y
-            ["heading"] = 0.785, -- Heading in radians (45 degrees into wind)
+            ["x"] = -200000,
+            ["y"] = 500000,
+            ["heading"] = 0.942,        -- 54° (45° wind + 9° angled deck offset)
+            ["frequency"] = 254700000,  -- 254.7 MHz AM
+            ["modulation"] = 0,
         },
-        -- Ticonderoga #1 (port forward, ~8 nm / 15 km)
-        [2] = {
+    },
+    ["route"] = {
+        -- Carrier route (see Route Configuration below)
+    },
+},
+-- [2] Ticonderoga cruiser (7 nm upwind, 2 nm right of wind axis)
+[2] = {
+    ["groupId"] = 102,
+    ["name"] = "CSG Cruiser",
+    ["hidden"] = false,
+    ["x"] = -195377,
+    ["y"] = 512665,
+    ["units"] = {
+        [1] = {
             ["unitId"] = 102,
             ["name"] = "CG-47 Ticonderoga",
             ["type"] = "TICONDEROG",
-            ["skill"] = "High",
-            ["x"] = -200000 + 10600,   -- ~7 nm forward
-            ["y"] = 500000 - 10600,    -- ~7 nm port
-            ["heading"] = 0.785,
-        },
-        -- Ticonderoga #2 (starboard forward, ~8 nm / 15 km)
-        [3] = {
-            ["unitId"] = 103,
-            ["name"] = "CG-48 Yorktown",
-            ["type"] = "TICONDEROG",
-            ["skill"] = "High",
-            ["x"] = -200000 + 10600,   -- ~7 nm forward
-            ["y"] = 500000 + 10600,    -- ~7 nm starboard
-            ["heading"] = 0.785,
-        },
-        -- Arleigh Burke #1 (port beam, ~6 nm / 11 km)
-        [4] = {
-            ["unitId"] = 104,
-            ["name"] = "DDG-51 Arleigh Burke",
-            ["type"] = "USS_Arleigh_Burke_IIa",
-            ["skill"] = "High",
-            ["x"] = -200000,
-            ["y"] = 500000 - 11000,    -- ~6 nm port
-            ["heading"] = 0.785,
-        },
-        -- Arleigh Burke #2 (starboard beam, ~6 nm / 11 km)
-        [5] = {
-            ["unitId"] = 105,
-            ["name"] = "DDG-52 Barry",
-            ["type"] = "USS_Arleigh_Burke_IIa",
-            ["skill"] = "High",
-            ["x"] = -200000,
-            ["y"] = 500000 + 11000,    -- ~6 nm starboard
-            ["heading"] = 0.785,
-        },
-        -- Arleigh Burke #3 (astern, ~10 nm / 18.5 km)
-        [6] = {
-            ["unitId"] = 106,
-            ["name"] = "DDG-53 John Paul Jones",
-            ["type"] = "USS_Arleigh_Burke_IIa",
-            ["skill"] = "High",
-            ["x"] = -200000 - 18500,   -- ~10 nm astern
-            ["y"] = 500000,
-            ["heading"] = 0.785,
+            ["skill"] = "Excellent",
+            ["x"] = -195377,
+            ["y"] = 512665,
+            ["heading"] = 0.942,
         },
     },
-    ["x"] = -200000,
-    ["y"] = 500000,
     ["route"] = {
-        ["routeRelativeTOT"] = true,
-        ["points"] = {
-            -- See route section below
+        -- Carrier waypoints shifted by (+4623, +12665), with empty tasks
+    },
+},
+-- [3] Arleigh Burke #1 (2 nm upwind, 6 nm left of wind axis)
+[3] = {
+    ["groupId"] = 103,
+    ["name"] = "CSG Destroyer 1",
+    ["hidden"] = false,
+    ["x"] = -188833,
+    ["y"] = 496465,
+    ["units"] = {
+        [1] = {
+            ["unitId"] = 103,
+            ["name"] = "DDG-51 Arleigh Burke",
+            ["type"] = "USS_Arleigh_Burke_IIa",
+            ["skill"] = "Excellent",
+            ["x"] = -188833,
+            ["y"] = 496465,
+            ["heading"] = 0.942,
         },
+    },
+    ["route"] = {
+        -- Carrier waypoints shifted by (+11167, -3535), with empty tasks
+    },
+},
+-- [4] Arleigh Burke #2 (6 nm right of wind axis)
+[4] = {
+    ["groupId"] = 104,
+    ["name"] = "CSG Destroyer 2",
+    ["hidden"] = false,
+    ["x"] = -208990,
+    ["y"] = 506532,
+    ["units"] = {
+        [1] = {
+            ["unitId"] = 104,
+            ["name"] = "DDG-52 Barry",
+            ["type"] = "USS_Arleigh_Burke_IIa",
+            ["skill"] = "Excellent",
+            ["x"] = -208990,
+            ["y"] = 506532,
+            ["heading"] = 0.942,
+        },
+    },
+    ["route"] = {
+        -- Carrier waypoints shifted by (-8990, +6532), with empty tasks
+    },
+},
+-- [5] Oliver Hazard Perry frigate (8 nm downwind)
+[5] = {
+    ["groupId"] = 105,
+    ["name"] = "CSG Frigate",
+    ["hidden"] = false,
+    ["x"] = -208709,
+    ["y"] = 488014,
+    ["units"] = {
+        [1] = {
+            ["unitId"] = 105,
+            ["name"] = "FFG-7 Oliver Hazard Perry",
+            ["type"] = "PERRY",
+            ["skill"] = "Excellent",
+            ["x"] = -208709,
+            ["y"] = 488014,
+            ["heading"] = 0.942,
+        },
+    },
+    ["route"] = {
+        -- Carrier waypoints shifted by (-8709, -11986), with empty tasks
     },
 },
 ```
 
 ## Route Configuration
 
-The carrier group needs a looped route, such as a racetrack or box, with the longest leg oriented into the wind.
+Give the carrier a looped route (such as a box) with its longest leg oriented along the into-wind course (054° in this example). Give each escort the exact same waypoints and speeds shifted by that escort's constant `(dx, dy)` offset, with `tasks = {}` on every escort waypoint. Because every ship's legs have identical length, heading, and speed, all ships turn together at the same time without crossing paths.
 
-### Waypoint Structure
+### Carrier Waypoint Structure
 
 ```lua
 ["route"] = {
@@ -205,7 +249,7 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 500000,
-            ["speed"] = 5.4,              -- m/s (~10.5 knots to achieve 30kt WOD)
+            ["speed"] = 5.0,              -- m/s (~9.7 knots to achieve 25 kt WOD)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -213,19 +257,19 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- TACAN, ICLS, Frequency tasks here (see below)
+                        -- TACAN, ICLS, Link 4, ACLS tasks here (see below)
                     },
                 },
             },
         },
-        -- Waypoint 2: End of into-wind leg (~50 nm / 92 km)
+        -- Waypoint 2: End of into-wind leg (50 nm / 92.6 km on course 054°)
         [2] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000,      -- 50 nm into the wind (NE)
-            ["y"] = 500000 + 65000,
-            ["speed"] = 5.4,
+            ["x"] = -200000 + 54429,
+            ["y"] = 500000 + 74915,
+            ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -236,14 +280,14 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 },
             },
         },
-        -- Waypoint 3: Turn point (crosswind leg)
+        -- Waypoint 3: Turn point (10 nm crosswind to starboard, course 144°)
         [3] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000 + 18500,  -- 10 nm crosswind
-            ["y"] = 500000 + 65000 - 18500,
-            ["speed"] = 7.7,              -- Faster during non-ops (~15 knots)
+            ["x"] = -200000 + 54429 - 14983,
+            ["y"] = 500000 + 74915 + 10886,
+            ["speed"] = 10.3,             -- Faster while repositioning (~20 knots)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -254,14 +298,14 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 },
             },
         },
-        -- Waypoint 4: Return leg start
+        -- Waypoint 4: End of downwind return leg (parallel to into-wind leg)
         [4] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 18500,
-            ["y"] = 500000 - 18500,
-            ["speed"] = 7.7,
+            ["x"] = -200000 - 14983,
+            ["y"] = 500000 + 10886,
+            ["speed"] = 10.3,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -272,14 +316,14 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
                 },
             },
         },
-        -- Waypoint 5: Close the loop (back to start area)
+        -- Waypoint 5: Close the loop back to Waypoint 1
         [5] = {
             ["alt"] = 0,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 500000,
-            ["speed"] = 5.4,
+            ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -296,15 +340,17 @@ The carrier group needs a looped route, such as a racetrack or box, with the lon
 
 ## Carrier Systems Configuration
 
-Configure TACAN, ICLS, and radio frequency as waypoint tasks on the first waypoint.
+Configure TACAN, ICLS, Link 4, and ACLS as waypoint tasks on the first waypoint, each referencing the carrier's `unitId`. Set the carrier's ATC radio frequency (`frequency` in Hz and `modulation = 0` for AM) on the carrier unit itself, or with a `SetFrequency` task.
+
+> ⚠️ Changing a carrier's route at runtime with `controller:setTask()` turns off TACAN, ICLS, Link 4, and ACLS. A script that updates the carrier's route must re-issue `ActivateBeacon`, `ActivateICLS`, `ActivateLink4`, `ActivateACLS`, and `SetFrequency` after every route change.
 
 ### TACAN Configuration
 
-Aircraft use the carrier's TACAN beacon to find the ship. TACAN shows the bearing and distance to the carrier. Use channel 71X, following the CVN-71 convention.
+Aircraft use the carrier's TACAN beacon to find the ship. TACAN shows the bearing and distance to the carrier. Use channel 74X for CVN-74 Stennis (matching its hull number).
 
-TACAN frequency calculation for channel 71X:
+TACAN frequency calculation for channel 74X:
 
-- X-mode channels 64-126: frequency = 1151 + channel - 64 = 1151 + 71 - 64 = 1158 MHz = 1158000000 Hz
+- X-mode channels 64-126: frequency = 1151 + channel - 64 = 1151 + 74 - 64 = 1161 MHz = 1161000000 Hz
 
 ```lua
 {
@@ -320,11 +366,12 @@ TACAN frequency calculation for channel 71X:
                 ["system"] = 3,         -- TACAN system
                 ["name"] = "Stennis",
                 ["callsign"] = "STN",
-                ["frequency"] = 1158000000,  -- 1158 MHz (Channel 71X)
-                ["channel"] = 71,
+                ["frequency"] = 1161000000,  -- 1161 MHz (Channel 74X)
+                ["channel"] = 74,
                 ["modeChannel"] = "X",
                 ["AA"] = false,
                 ["bearing"] = true,
+                ["unitId"] = 101,
             },
         },
     },
@@ -333,7 +380,7 @@ TACAN frequency calculation for channel 71X:
 
 ### ICLS Configuration
 
-The Instrument Carrier Landing System (ICLS) provides glideslope and localizer guidance. ICLS channels range from 1 to 20. This recipe uses channel 11.
+The Instrument Carrier Landing System (ICLS) provides glideslope and localizer guidance. ICLS channels range from 1 to 20. This recipe uses channel 4.
 
 ```lua
 {
@@ -346,16 +393,18 @@ The Instrument Carrier Landing System (ICLS) provides glideslope and localizer g
             ["id"] = "ActivateICLS",
             ["params"] = {
                 ["type"] = 131584,    -- ICLS type constant
-                ["channel"] = 11,
+                ["channel"] = 4,
+                ["unitId"] = 101,
+                ["name"] = "Stennis",
             },
         },
     },
 },
 ```
 
-### Radio Frequency Configuration
+### Link 4 and ACLS Configuration
 
-Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to remember.
+Link 4 carries carrier datalink and Automatic Carrier Landing System (ACLS) guidance for aircraft such as the F/A-18C and F-14.
 
 ```lua
 {
@@ -365,10 +414,48 @@ Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to rememb
     ["number"] = 3,
     ["params"] = {
         ["action"] = {
+            ["id"] = "ActivateLink4",
+            ["params"] = {
+                ["unitId"] = 101,
+                ["frequency"] = 336000000,  -- 336.0 MHz
+                ["name"] = "Stennis",
+            },
+        },
+    },
+},
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 4,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "ActivateACLS",
+            ["params"] = {
+                ["unitId"] = 101,
+                ["name"] = "Stennis",
+            },
+        },
+    },
+},
+```
+
+### Radio Frequency Configuration
+
+Set the carrier's ATC radio frequency on the carrier unit (`["frequency"] = 254700000`, `["modulation"] = 0` for 254.7 MHz AM, matching the [standardized comm plan](comm-plan.md)). If you re-task the carrier by script, also re-issue `SetFrequency`:
+
+```lua
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 5,
+    ["params"] = {
+        ["action"] = {
             ["id"] = "SetFrequency",
             ["params"] = {
-                ["frequency"] = 127500000,  -- 127.5 MHz
-                ["modulation"] = 0,          -- 0 = AM
+                ["frequency"] = 254700000,  -- 254.7 MHz
+                ["modulation"] = 0,         -- 0 = AM
                 ["power"] = 10,
             },
         },
@@ -396,11 +483,12 @@ Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to rememb
                             ["system"] = 3,
                             ["name"] = "Stennis",
                             ["callsign"] = "STN",
-                            ["frequency"] = 1158000000,
-                            ["channel"] = 71,
+                            ["frequency"] = 1161000000,
+                            ["channel"] = 74,
                             ["modeChannel"] = "X",
                             ["AA"] = false,
                             ["bearing"] = true,
+                            ["unitId"] = 101,
                         },
                     },
                 },
@@ -415,7 +503,9 @@ Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to rememb
                         ["id"] = "ActivateICLS",
                         ["params"] = {
                             ["type"] = 131584,
-                            ["channel"] = 11,
+                            ["channel"] = 4,
+                            ["unitId"] = 101,
+                            ["name"] = "Stennis",
                         },
                     },
                 },
@@ -427,11 +517,26 @@ Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to rememb
                 ["number"] = 3,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetFrequency",
+                        ["id"] = "ActivateLink4",
                         ["params"] = {
-                            ["frequency"] = 127500000,
-                            ["modulation"] = 0,
-                            ["power"] = 10,
+                            ["unitId"] = 101,
+                            ["frequency"] = 336000000,
+                            ["name"] = "Stennis",
+                        },
+                    },
+                },
+            },
+            [4] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "WrappedAction",
+                ["number"] = 4,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "ActivateACLS",
+                        ["params"] = {
+                            ["unitId"] = 101,
+                            ["name"] = "Stennis",
                         },
                     },
                 },
@@ -443,32 +548,26 @@ Set an easily tuned AM frequency for ATC. 127.5 MHz is common and easy to rememb
 
 ## Formation Geometry
 
-The following diagram illustrates escort positioning relative to the carrier:
+The following diagram illustrates the inner-screen stations relative to the into-wind course:
 
 ```
-                    Wind Direction (FROM)
-                           ↓
-                         045°
-                           
-        CG Yorktown                    CG Ticonderoga
-            ●                               ●
-             \                             /
-              \         7 nm             /
-               \                        /
-                \                      /
-    DDG Barry    \                    /    DDG Arleigh Burke
-        ●─────────●──────────────────●─────────●
-        6 nm      │     STENNIS      │      6 nm
-                  │        ▲         │
-                  │    (center)      │
-                  │                  │
-                  │                  │
-                  │                  │
-                  │      10 nm       │
-                  │                  │
-                  ●                  
-           DDG John Paul Jones
-               (astern)
+                 Into-Wind Course (054°)
+                           ▲
+                           │     ● CG Ticonderoga
+                           │       (7 nm upwind, 2 nm stbd)
+                           │
+    DDG Arleigh Burke ●    │
+    (2 nm upwind,          │
+     6 nm port)            │
+                           ▲                  ● DDG Barry
+                        STENNIS                 (6 nm stbd)
+                       (center)
+                           │
+                           │
+                           │
+                           ●
+                 FFG Oliver Hazard Perry
+                     (8 nm downwind)
 ```
 
 ## Distance Conversions
@@ -492,23 +591,23 @@ The following diagram illustrates escort positioning relative to the carrier:
 
 ## Rescue Helicopter (Plane Guard)
 
-During flight operations, a rescue helicopter holds station on the carrier's port side to recover aircrew in case of a mishap. Per NAVAIR 00-80T-105, during recovery of aircraft with forward-firing ordnance, the plane guard helicopter shall not be positioned on the starboard side from 360° to 090° relative bearing within 5 nm of the carrier.
+During flight operations, an SH-60B plane guard helicopter holds station in Starboard Delta (045°-110° relative bearing, 1-3 nm off the starboard side, 300 ft AGL per CV NATOPS / NAVAIR 00-80T-105), clear of the Case I pattern on the port side. Positioning it abeam or slightly astern on the starboard quarter (~099° relative bearing) also keeps it outside the 360°-090° forward-firing ordnance arc during recovery.
 
 ### Helicopter Position
 
-The rescue helicopter should maintain:
+The plane guard helicopter maintains:
 
-| Parameter | Value                                                    |
-| --------- | -------------------------------------------------------- |
-| Altitude  | 70 meters (230 feet)                                     |
-| Offset X  | 200 meters ahead of the carrier (in direction of travel) |
-| Offset Z  | -200 meters (port side, negative value)                  |
+| Parameter | Value                                                  |
+| --------- | ------------------------------------------------------ |
+| Altitude  | 91 meters (300 feet)                                   |
+| Ahead     | -300 meters (300 m astern of the carrier's center)     |
+| Starboard | 1,852 meters (1 nm to starboard of the carrier course) |
 
 ### Following the Carrier
 
-DCS does not have a "follow ship" task for helicopters. To make the rescue helicopter follow the carrier, create a helicopter group whose waypoints mirror the carrier's route, offset to the port side. The helicopter must fly at the same speed as the carrier group.
+DCS does not have a "follow ship" task for helicopters. For a static carrier route, create a helicopter group whose waypoints mirror the carrier's route, offset to the starboard side, at the same speed as the carrier. When a script steers the carrier dynamically, update the helicopter's route periodically toward a lead point ahead of its station.
 
-The helicopter stays airborne for the whole of flight operations, which can last hours, so it needs a `SetUnlimitedFuel` command on its first waypoint.
+The helicopter stays airborne for the whole of flight operations, so it needs `SetUnlimitedFuel` and `ROE = WEAPON_HOLD` on its first waypoint.
 
 ### Helicopter Group Definition
 
@@ -517,23 +616,22 @@ Place the helicopter group in `coalition.[side].country[n].helicopter.group`:
 ```lua
 [1] = {
     ["groupId"] = 200,
-    ["name"] = "Plane Guard",
+    ["name"] = "Angel",
     ["task"] = "Transport",
     ["hidden"] = false,
     ["units"] = {
         [1] = {
             ["unitId"] = 201,
-            ["name"] = "Angel 1",
-            ["type"] = "UH-60A",
+            ["name"] = "Angel-1",
+            ["type"] = "SH-60B",
             ["skill"] = "Excellent",
-            ["x"] = -200000 + 283,         -- 200m ahead + 200m port (at 45° heading)
-            ["y"] = 500000,
-            ["alt"] = 70,
+            ["x"] = -201674,               -- 300 m astern + 1,852 m starboard (at 54° heading)
+            ["y"] = 500846,
+            ["alt"] = 91,
             ["alt_type"] = "RADIO",
-            ["speed"] = 5.4,               -- Match carrier speed
-            ["heading"] = 0.785,           -- Match carrier heading (45°)
-            ["livery_id"] = "Golden Angels",
-            ["psi"] = -0.785,
+            ["speed"] = 5.0,               -- Match carrier speed
+            ["heading"] = 0.942,           -- Match carrier heading (54°)
+            ["psi"] = -0.942,
             ["onboard_num"] = "001",
             ["callsign"] = {
                 [1] = 9,                   -- Callsign group (9 = custom)
@@ -543,22 +641,22 @@ Place the helicopter group in `coalition.[side].country[n].helicopter.group`:
             },
             ["payload"] = {
                 ["pylons"] = {},
-                ["fuel"] = "1100",
+                ["fuel"] = 1000,
                 ["flare"] = 30,
                 ["chaff"] = 30,
                 ["gun"] = 100,
             },
         },
     },
-    ["x"] = -200000 + 283,
-    ["y"] = 500000,
+    ["x"] = -201674,
+    ["y"] = 500846,
     ["communication"] = true,
-    ["frequency"] = 127.5,
+    ["frequency"] = 254.7,
     ["modulation"] = 0,
     ["route"] = {
         ["routeRelativeTOT"] = true,
         ["points"] = {
-            -- Waypoints mirror carrier route with port offset
+            -- Waypoints mirror carrier route with starboard offset
         },
     },
 },
@@ -566,20 +664,20 @@ Place the helicopter group in `coalition.[side].country[n].helicopter.group`:
 
 ### Helicopter Route Waypoints
 
-Each helicopter waypoint is the matching carrier waypoint plus a port-side offset. The offset depends on the carrier's heading at that waypoint.
+Each helicopter waypoint is the matching carrier waypoint plus a starboard-side offset. The offset depends on the carrier's heading at that waypoint.
 
-`x` is north and `y` is east. For a carrier waypoint at (x, y) with heading θ (radians, clockwise from north), an offset of `ahead` meters forward and `port` meters to port is:
-
-```
-helo_x = carrier_x + (ahead × cos(θ)) + (port × sin(θ))
-helo_y = carrier_y + (ahead × sin(θ)) - (port × cos(θ))
-```
-
-At heading 045°, the forward vector is (0.707, 0.707) (northeast) and the port vector is (0.707, -0.707) (northwest). For 200 m ahead and 200 m port:
+`x` is north and `y` is east. For a carrier waypoint at (x, y) with heading θ (radians, clockwise from north), an offset of `ahead` meters forward and `starboard` meters to starboard is:
 
 ```
-helo_x = carrier_x + 200×0.707 + 200×0.707 = carrier_x + 283
-helo_y = carrier_y + 200×0.707 - 200×0.707 = carrier_y
+helo_x = carrier_x + (ahead × cos(θ)) - (starboard × sin(θ))
+helo_y = carrier_y + (ahead × sin(θ)) + (starboard × cos(θ))
+```
+
+At heading 054° (0.942 rad), `cos(θ) = 0.588` and `sin(θ) = 0.809`. For -300 m ahead (300 m astern) and 1,852 m starboard:
+
+```
+helo_x = carrier_x + (-300)×0.588 - 1852×0.809 = carrier_x - 1674
+helo_y = carrier_y + (-300)×0.809 + 1852×0.588 = carrier_y + 846
 ```
 
 ### Complete Helicopter Waypoint Example
@@ -588,15 +686,15 @@ helo_y = carrier_y + 200×0.707 - 200×0.707 = carrier_y
 ["route"] = {
     ["routeRelativeTOT"] = true,
     ["points"] = {
-        -- Waypoint 1: Starting position (port of carrier WP1)
+        -- Waypoint 1: Starting position (starboard quarter of carrier WP1)
         [1] = {
-            ["alt"] = 70,
+            ["alt"] = 91,
             ["alt_type"] = "RADIO",
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 283,        -- 200m ahead + 200m port
-            ["y"] = 500000,               -- Same Y (offset cancels out at 45°)
-            ["speed"] = 5.4,
+            ["x"] = -201674,              -- 300 m astern + 1,852 m starboard
+            ["y"] = 500846,
+            ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -618,19 +716,34 @@ helo_y = carrier_y + 200×0.707 - 200×0.707 = carrier_y
                                 },
                             },
                         },
+                        [2] = {
+                            ["enabled"] = true,
+                            ["auto"] = false,
+                            ["id"] = "WrappedAction",
+                            ["number"] = 2,
+                            ["params"] = {
+                                ["action"] = {
+                                    ["id"] = "Option",
+                                    ["params"] = {
+                                        ["name"] = 0,   -- ROE
+                                        ["value"] = 4,  -- WEAPON_HOLD
+                                    },
+                                },
+                            },
+                        },
                     },
                 },
             },
         },
-        -- Waypoint 2: End of into-wind leg (port of carrier WP2)
+        -- Waypoint 2: End of into-wind leg (starboard quarter of carrier WP2)
         [2] = {
-            ["alt"] = 70,
+            ["alt"] = 91,
             ["alt_type"] = "RADIO",
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
-            ["x"] = -200000 + 65000 + 283,
-            ["y"] = 500000 + 65000,
-            ["speed"] = 5.4,
+            ["x"] = -200000 + 54429 - 1674,
+            ["y"] = 500000 + 74915 + 846,
+            ["speed"] = 5.0,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -651,19 +764,18 @@ helo_y = carrier_y + 200×0.707 - 200×0.707 = carrier_y
 
 Before finalizing the CSG setup, verify:
 
-- [ ] Wind `atGround` speed is nonzero (recommended: 8-15 m/s)
-- [ ] Carrier heading matches wind direction (sailing INTO the wind)
-- [ ] Ship speed + wind speed ≈ 30 knots (15.4 m/s) for WOD
-- [ ] TACAN activated with channel 71X, frequency 1158000000 Hz
-- [ ] ICLS activated with channel 11
-- [ ] Radio frequency set to easily tuned AM frequency (e.g., 127.5 MHz = 127500000 Hz)
+- [ ] Wind `atGround` speed is nonzero (or the carrier steams fast enough to make 25 knots WOD on its own)
+- [ ] Carrier heading is into the wind plus 9° for the angled deck
+- [ ] Ship speed + headwind along deck ≈ 25-30 knots (12.9-15.4 m/s) for WOD
+- [ ] TACAN activated with channel 74X, frequency 1161000000 Hz, and `unitId`
+- [ ] ICLS activated with channel 4 and `unitId`
+- [ ] Link 4 (336.0 MHz) and ACLS activated with `unitId`
+- [ ] Radio frequency set to 254.7 MHz AM (`254700000` Hz)
+- [ ] Scripted route changes re-issue TACAN, ICLS, Link 4, ACLS, and `SetFrequency`
 - [ ] Route forms a closed loop with longest leg into the wind
-- [ ] All escort ships share the same route waypoints
-- [ ] Unit positions place escorts 5-12 nm from carrier
-- [ ] Rescue helicopter waypoints mirror carrier route with port-side offset
-- [ ] Rescue helicopter speed matches carrier speed exactly
-- [ ] Rescue helicopter has `SetUnlimitedFuel` command on first waypoint
-- [ ] Rescue helicopter uses `Golden Angels` livery
+- [ ] Each escort is in its own ship group, 5-12 nm from the carrier, with parallel waypoints offset along the wind axis
+- [ ] SH-60B plane guard holds station on the starboard quarter (clear of the Case I pattern and forward-firing ordnance arc) at 300 ft
+- [ ] Plane guard has `SetUnlimitedFuel` and `ROE = WEAPON_HOLD`
 - [ ] All `groupId` and `unitId` values are unique within the mission
 
 ## See Also

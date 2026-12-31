@@ -6,23 +6,26 @@ This recipe creates tankers by editing the mission [Lua](https://www.lua.org/abo
 
 A tanker aircraft requires:
 
-| Component       | Purpose                                                                        |
-| --------------- | ------------------------------------------------------------------------------ |
-| Aircraft Group  | A tanker-capable aircraft (KC-135, KC-135MPRS, KC-130, S-3B Tanker, or IL-78M) |
-| Tanker Task     | Activates aerial refueling capability                                          |
-| TACAN Beacon    | Allows aircraft without radar to navigate to the tanker                        |
-| Orbit Task      | Defines the refueling track                                                    |
-| Unlimited Fuel  | Keeps the tanker from running out of fuel during long missions                 |
-| Radio Frequency | Sets the communication frequency for tanker requests                           |
+| Component            | Purpose                                                                        |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Aircraft Group       | A tanker-capable aircraft (KC-135, KC-135MPRS, KC-130, S-3B Tanker, or IL-78M) |
+| Tanker Task          | Activates aerial refueling capability                                          |
+| TACAN Beacon         | Allows aircraft without radar to navigate to the tanker                        |
+| Orbit Task           | Defines the refueling track                                                    |
+| Unlimited Fuel       | Keeps the tanker from running out of fuel during long missions                 |
+| Immortal / Invisible | Prevents enemy AI from targeting or destroying the tanker (optional)           |
+| Radio Frequency      | Sets the communication frequency for tanker requests                           |
+
+> ℹ️ In multiplayer, air-start tankers (at mission start or with `lateActivation = true` activated by script) rather than starting them from parking stands, where large AI aircraft can fail to spawn.
 
 ## Refueling System Compatibility
 
 DCS models two aerial refueling systems. Each aircraft must use a tanker that matches its refueling system:
 
-| Refueling System          | Tanker Aircraft                         | Receiver Aircraft                                                              |
-| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------ |
-| Probe-and-Drogue (Basket) | KC-130, KC-135MPRS, S-3B Tanker, IL-78M | F/A-18, AV-8B, A-6, Mirage, Rafale, Su-27/33, MiG-29, Tornado, all helicopters |
-| Flying Boom               | KC-135                                  | F-15, F-16, A-10, F-4, B-52                                                    |
+| Refueling System          | Tanker Aircraft                         | Receiver Aircraft                                                            |
+| ------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| Probe-and-Drogue (Basket) | KC-130, KC-135MPRS, S-3B Tanker, IL-78M | F/A-18, F-14, AV-8B, Mirage, JF-17, Su-33, all refueling-capable helicopters |
+| Flying Boom               | KC-135                                  | F-15, F-16, A-10, F-4                                                        |
 
 > ⚠️ The KC-135MPRS (Multi-Point Refueling System) is a KC-135 variant with wing-mounted drogue pods. The real aircraft also has a functioning boom, but in DCS the KC-135MPRS refuels only probe-equipped aircraft. Use a standard KC-135 for boom receivers.
 
@@ -30,10 +33,10 @@ DCS models two aerial refueling systems. Each aircraft must use a tanker that ma
 
 | Aircraft            | Type String   | Coalition    | Refueling System | Recommended Altitude             |
 | ------------------- | ------------- | ------------ | ---------------- | -------------------------------- |
-| KC-135 Stratotanker | `KC-135`      | Blue (NATO)  | Flying Boom      | 20,000-25,000 ft (6,096-7,620 m) |
-| KC-135MPRS          | `KC135MPRS`   | Blue (NATO)  | Probe-and-Drogue | 20,000-25,000 ft (6,096-7,620 m) |
+| KC-135 Stratotanker | `KC-135`      | Blue (NATO)  | Flying Boom      | 15,000-25,000 ft (4,572-7,620 m) |
+| KC-135MPRS          | `KC135MPRS`   | Blue (NATO)  | Probe-and-Drogue | 18,000-25,000 ft (5,486-7,620 m) |
 | KC-130 Hercules     | `KC130`       | Blue (NATO)  | Probe-and-Drogue | 15,000-20,000 ft (4,572-6,096 m) |
-| S-3B Viking Tanker  | `S-3B Tanker` | Blue (NATO)  | Probe-and-Drogue | 15,000-20,000 ft (4,572-6,096 m) |
+| S-3B Viking Tanker  | `S-3B Tanker` | Blue (NATO)  | Probe-and-Drogue | 8,000-15,000 ft (2,438-4,572 m)  |
 | Il-78M Midas        | `IL-78M`      | Red (Russia) | Probe-and-Drogue | 20,000-25,000 ft (6,096-7,620 m) |
 
 > ℹ️ The S-3B Tanker is typically used for carrier operations, giving the carrier air wing its own tanker.
@@ -80,7 +83,7 @@ Tanker aircraft are placed in `coalition.[side].country[n].plane.group`. Each gr
 
 ## Complete KC-135 Tanker Group Definition
 
-The following example creates a KC-135 tanker on a track at 22,000 feet with a TACAN beacon.
+The following example creates a KC-135 fast-boom tanker ("Texaco") on a track at 20,000 feet, 280 KIAS (~198 m/s TAS), 270.5 MHz AM, and TACAN 100X (matching the [standardized comm plan](comm-plan.md)).
 
 ```lua
 [1] = {
@@ -89,7 +92,7 @@ The following example creates a KC-135 tanker on a track at 22,000 feet with a T
     ["task"] = "Refueling",
     ["modulation"] = 0,           -- 0 = AM
     ["communication"] = true,
-    ["frequency"] = 251,          -- MHz
+    ["frequency"] = 270.5,        -- MHz (fighter boom per comm plan)
     ["start_time"] = 0,
     ["uncontrolled"] = false,
     ["hidden"] = false,
@@ -103,9 +106,9 @@ The following example creates a KC-135 tanker on a track at 22,000 feet with a T
             ["skill"] = "Excellent",
             ["x"] = -200000,
             ["y"] = 550000,
-            ["alt"] = 6706,       -- 22,000 feet in meters
+            ["alt"] = 6096,       -- 20,000 feet in meters
             ["alt_type"] = "BARO",
-            ["speed"] = 154,      -- m/s (~300 knots)
+            ["speed"] = 198,      -- TAS in m/s (~280 KIAS at 20,000 ft)
             ["heading"] = 0,
             ["psi"] = 0,
             ["payload"] = {
@@ -141,12 +144,12 @@ The route has two waypoints. Waypoint 1 is where the tanker spawns. The tanker, 
     ["points"] = {
         -- Waypoint 1: start of the hot leg
         [1] = {
-            ["alt"] = 6706,           -- 22,000 feet in meters
+            ["alt"] = 6096,           -- 20,000 feet in meters
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
             ["x"] = -200000,
             ["y"] = 550000,
-            ["speed"] = 154,          -- m/s (~300 knots)
+            ["speed"] = 198,          -- TAS in m/s (~280 KIAS at 20,000 ft)
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = true,
@@ -154,19 +157,19 @@ The route has two waypoints. Waypoint 1 is where the tanker spawns. The tanker, 
                 ["id"] = "ComboTask",
                 ["params"] = {
                     ["tasks"] = {
-                        -- Tanker, TACAN, Frequency, Unlimited Fuel tasks here
+                        -- Tanker, TACAN, Unlimited Fuel, Immortal, Invisible tasks here
                     },
                 },
             },
         },
         -- Waypoint 2: the ARCP, at the end of the hot leg
         [2] = {
-            ["alt"] = 6706,
+            ["alt"] = 6096,
             ["type"] = "Turning Point",
             ["action"] = "Turning Point",
             ["x"] = -120000,
             ["y"] = 550000,
-            ["speed"] = 154,
+            ["speed"] = 198,
             ["speed_locked"] = true,
             ["ETA"] = 0,
             ["ETA_locked"] = false,
@@ -185,16 +188,20 @@ The route has two waypoints. Waypoint 1 is where the tanker spawns. The tanker, 
 
 ## Waypoint Tasks
 
-Each waypoint's tasks are in a `ComboTask` container. Assign these tasks at the first waypoint, in this order:
+Each waypoint's tasks are in a `ComboTask` container. Assign these tasks at the first waypoint:
 
-| #   | Task               | Purpose                        |
-| --- | ------------------ | ------------------------------ |
-| 1   | `Tanker`           | Activates tanker functionality |
-| 2   | `ActivateBeacon`   | Enables TACAN beacon           |
-| 3   | `SetFrequency`     | Sets radio frequency           |
-| 4   | `SetUnlimitedFuel` | Prevents fuel depletion        |
+| #   | Task               | Purpose                                                    |
+| --- | ------------------ | ---------------------------------------------------------- |
+| 1   | `Tanker`           | Activates tanker functionality                             |
+| 2   | `ActivateBeacon`   | Enables TACAN beacon                                       |
+| 3   | `SetUnlimitedFuel` | Prevents fuel depletion                                    |
+| 4   | `SetImmortal`      | Prevents the tanker from being destroyed (optional)        |
+| 5   | `SetInvisible`     | Prevents enemy AI from targeting the tanker (optional)     |
+| 6   | `SetFrequency`     | Overrides the group-level `frequency` if needed (optional) |
 
-Assign only the `Orbit` task at the second waypoint, which is the ARCP.
+Assign the `Orbit` task at the second waypoint, which is the ARCP.
+
+> ⚠️ When a script moves a tanker to a new track with `controller:setTask()`, include `{ id = "Tanker", params = {} }` in the same `ComboTask` as `Orbit` (otherwise the tanker may not answer "Intent to refuel"), and re-issue `ActivateBeacon` after `setTask()` because a new route can drop the TACAN beacon.
 
 ### Tanker Task
 
@@ -286,6 +293,14 @@ The `SetFrequency` command sets the radio frequency that players use to request 
 
 The Orbit task defines the tanker's track. `Race-Track` flies back and forth between `point` and `point2`. Set `point` to the ARCP and `point2` to the start of the hot leg.
 
+The `speed` parameter is **true airspeed (TAS) in m/s**, not indicated airspeed (IAS). Below 11 km (~36,000 ft), convert target IAS (`knots × 0.514444`) to TAS at altitude `h` (meters) using the ISA troposphere density ratio:
+
+```text
+TAS = IAS / (1 - 2.25577e-5 × h)^2.12794
+```
+
+Without this conversion, the tanker flies slower than intended at altitude. For example, 280 KIAS (144 m/s) at 20,000 ft (6,096 m) is 198 m/s TAS.
+
 This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown north from waypoint 1 into the ARCP at waypoint 2. In the mission file `x` is north and `y` is east.
 
 ```lua
@@ -304,8 +319,8 @@ This example continues the KC-135 route above: an 80 km (~43 nm) hot leg flown n
             ["x"] = -200000,
             ["y"] = 550000,
         },
-        ["speed"] = 154,              -- m/s (~300 knots)
-        ["altitude"] = 6706,          -- 22,000 feet in meters
+        ["speed"] = 198,              -- TAS in m/s (~280 KIAS at 20,000 ft)
+        ["altitude"] = 6096,          -- 20,000 feet in meters
     },
 },
 ```
@@ -327,10 +342,52 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
     ["enabled"] = true,
     ["auto"] = false,
     ["id"] = "WrappedAction",
-    ["number"] = 4,
+    ["number"] = 3,
     ["params"] = {
         ["action"] = {
             ["id"] = "SetUnlimitedFuel",
+            ["params"] = {
+                ["value"] = true,
+            },
+        },
+    },
+},
+```
+
+### Immortal Task
+
+For a persistent support tanker, `SetImmortal` keeps the aircraft from being destroyed.
+
+```lua
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 4,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "SetImmortal",
+            ["params"] = {
+                ["value"] = true,
+            },
+        },
+    },
+},
+```
+
+### Invisible Task
+
+`SetInvisible` stops enemy AI fighters and SAMs from targeting the tanker.
+
+```lua
+{
+    ["enabled"] = true,
+    ["auto"] = false,
+    ["id"] = "WrappedAction",
+    ["number"] = 5,
+    ["params"] = {
+        ["action"] = {
+            ["id"] = "SetInvisible",
             ["params"] = {
                 ["value"] = true,
             },
@@ -382,11 +439,9 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
                 ["number"] = 3,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetFrequency",
+                        ["id"] = "SetUnlimitedFuel",
                         ["params"] = {
-                            ["frequency"] = 251000000,
-                            ["modulation"] = 0,
-                            ["power"] = 10,
+                            ["value"] = true,
                         },
                     },
                 },
@@ -398,7 +453,21 @@ Enable unlimited fuel so the tanker does not run out of fuel before the mission 
                 ["number"] = 4,
                 ["params"] = {
                     ["action"] = {
-                        ["id"] = "SetUnlimitedFuel",
+                        ["id"] = "SetImmortal",
+                        ["params"] = {
+                            ["value"] = true,
+                        },
+                    },
+                },
+            },
+            [5] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "WrappedAction",
+                ["number"] = 5,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "SetInvisible",
                         ["params"] = {
                             ["value"] = true,
                         },
@@ -630,16 +699,16 @@ The KC-130 flies at lower altitudes and speeds, which suits refueling helicopter
 
 ## S-3B Tanker Example (Carrier-Based)
 
-The S-3B Tanker serves carrier air wings and usually flies at lower altitudes, close to the carrier.
+The S-3B Tanker serves carrier air wings as a recovery tanker, flying at 8,000 feet and 250 KIAS (145 m/s TAS) beside the carrier's into-wind leg.
 
 ```lua
 [1] = {
     ["groupId"] = 203,
-    ["name"] = "Texaco Viking",
+    ["name"] = "Arco 2",
     ["task"] = "Refueling",
     ["modulation"] = 0,
     ["communication"] = true,
-    ["frequency"] = 290,
+    ["frequency"] = 270.3,
     ["start_time"] = 0,
     ["uncontrolled"] = false,
     ["hidden"] = false,
@@ -648,14 +717,14 @@ The S-3B Tanker serves carrier air wings and usually flies at lower altitudes, c
     ["units"] = {
         [1] = {
             ["unitId"] = 203,
-            ["name"] = "Texaco Viking-1",
+            ["name"] = "Arco 2-1",
             ["type"] = "S-3B Tanker",
             ["skill"] = "Excellent",
             ["x"] = -150000,
             ["y"] = 480000,
-            ["alt"] = 4572,       -- 15,000 feet in meters
+            ["alt"] = 2438,       -- 8,000 feet in meters
             ["alt_type"] = "BARO",
-            ["speed"] = 128,      -- m/s (~250 knots)
+            ["speed"] = 145,      -- TAS in m/s (~250 KIAS at 8,000 ft)
             ["heading"] = 0,
             ["psi"] = 0,
             ["payload"] = {
@@ -666,15 +735,15 @@ The S-3B Tanker serves carrier air wings and usually flies at lower altitudes, c
                 ["pylons"] = {},
             },
             ["callsign"] = {
-                [1] = 1,
+                [1] = 2,          -- Arco
                 [2] = 2,
                 [3] = 1,
-                ["name"] = "Texaco21",
+                ["name"] = "Arco21",
             },
         },
     },
     ["route"] = {
-        -- Orbit task with lower altitude (4572m/15000ft) and slower speed (128 m/s)
+        -- Orbit task at 2438 m (8,000 ft) and 145 m/s TAS, TACAN 103X (AR2, 1190000000 Hz)
     },
 },
 ```
@@ -913,7 +982,8 @@ Before finalizing the tanker setup, verify:
 - [ ] TACAN beacon uses `["system"] = 4` (`TACAN_TANKER_MODE_X`), `["AA"] = false`, and a frequency that matches the channel
 - [ ] TACAN channel is unique and doesn't conflict with other beacons
 - [ ] Radio frequency is set via `SetFrequency` action
-- [ ] `SetUnlimitedFuel` is enabled to prevent fuel depletion
+- [ ] `SetUnlimitedFuel` is enabled to prevent fuel depletion (plus `SetImmortal` and `SetInvisible` for persistent support tankers)
+- [ ] Orbit `speed` is TAS in m/s (converted from target IAS at the orbit altitude)
 - [ ] Orbit pattern is `Race-Track`
 - [ ] Leg length is at least 30-50 nm (55-93 km)
 - [ ] Waypoint 2 is at the ARCP, where the hot leg ends

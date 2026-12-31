@@ -269,11 +269,13 @@ The `iprecptns` field controls precipitation type. Available options depend on t
 
 ```lua
 ["clouds"] = {
-    ["preset"] = "RainyPreset1",
-    ["base"] = 1500,
-    ["iprecptns"] = 1,  -- Rain
+    ["preset"] = "RainyPreset4",
+    ["base"] = 3500,
+    ["iprecptns"] = 1,  -- Rain (use 3 for snow when temperature <= 0°C)
 },
 ```
+
+> 💡 For rain or snow missions where aircraft need to see ground targets, keep the cloud base high (for example, 3,000-3,500 m with `RainyPreset4`). Low cloud bases obscure targets for players while having no effect on AI sensors.
 
 ### Thunderstorms Without Preset
 

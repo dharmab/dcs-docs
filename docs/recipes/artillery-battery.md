@@ -56,9 +56,15 @@ Towed guns and mortars are less visually impressive than self-propelled artiller
 
 ### Ammunition Carriers
 
-| Unit                   | Type ID  | Notes                                            |
-| ---------------------- | -------- | ------------------------------------------------ |
-| Ammo M30 Cargo Carrier | `M30_CC` | Automatically reloads nearby units (within 100m) |
+Any vehicle with the `warehouse` attribute reloads nearby units (within about 100 m; place trucks ~60 m behind the gun line, one per two guns):
+
+| Unit                   | Type ID       | Coalition | Era            |
+| ---------------------- | ------------- | --------- | -------------- |
+| Ural-375               | `Ural-375`    | Red       | 1960s+         |
+| KAMAZ-43101            | `KAMAZ Truck` | Red       | 1980s+         |
+| M939 5-Ton Truck       | `M 818`       | Blue      | 1960s-1980s    |
+| M1083 MTV              | `CHAP_M1083`  | Blue      | 1990s+         |
+| Ammo M30 Cargo Carrier | `M30_CC`      | Blue      | WWII (tracked) |
 
 ## Mission File Structure
 
@@ -202,9 +208,9 @@ A 4-gun battery of 2S19 Msta howitzers with ammunition support, firing at a dist
         [5] = {
             ["unitId"] = 504,
             ["name"] = "Ammo-1",
-            ["type"] = "M30_CC",
+            ["type"] = "Ural-375",
             ["skill"] = "Average",
-            ["x"] = -100050,
+            ["x"] = -100060,
             ["y"] = 499985,
             ["heading"] = 0,
             ["playerCanDrive"] = false,
@@ -212,9 +218,9 @@ A 4-gun battery of 2S19 Msta howitzers with ammunition support, firing at a dist
         [6] = {
             ["unitId"] = 505,
             ["name"] = "Ammo-2",
-            ["type"] = "M30_CC",
+            ["type"] = "Ural-375",
             ["skill"] = "Average",
-            ["x"] = -100050,
+            ["x"] = -100060,
             ["y"] = 499925,
             ["heading"] = 0,
             ["playerCanDrive"] = false,
@@ -389,7 +395,7 @@ Multiple batteries can fire at different points within the same general area:
 
 To create a "find and destroy the artillery" mission:
 
-1. Position the battery in a concealed location, such as a tree line, reverse slope, or urban area.
+1. Place the battery on flat ground (under 8° slope) and clear of forest edges (at least ~200 m from trees), because trees or steep slopes can block the guns from firing.
 2. Give players observation clues. Muzzle flashes are visible from the air, especially at night.
 3. Protect the battery with SHORAD in a separate group. A SHORAD unit in the firing group gets the FireAtPoint task and does not engage aircraft.
 4. Set a high `expendQty` so the battery keeps firing long enough for players to find it.
@@ -513,9 +519,10 @@ Before finalizing your artillery battery:
 
 ### Artillery Not Firing
 
-- Verify the target point is within the weapon's range:
-  - Howitzers: 15-30 km typical
-  - MLRS: 20-70+ km depending on system
+- Verify the target point is between the weapon's minimum and maximum range:
+  - Howitzers: ~30 m minimum, 15-24 km maximum depending on system
+  - MLRS: significant minimum range (e.g. 5 km for BM-21 Grad, 11.5 km for BM-27 Uragan), 19-70+ km maximum
+- Check that the guns are on flat ground and clear of trees
 - Check that the FireAtPoint task is on waypoint 1
 - Check that units have ammunition (check ammo carrier proximity)
 - Confirm the task is `enabled = true`
