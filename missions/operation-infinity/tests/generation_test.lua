@@ -133,6 +133,27 @@ local function countEWRs()
     return ewrs
 end
 
+-- Every spawned EWR has the EWR task and RED alarm state
+local function checkEWRsActive(env)
+    for _, pGroup in ipairs(Virtualization.state.permanentGroups) do
+        if pGroup.name:find("^FRE%-AD%-EWR%-") then
+            local group = env.groupsByName[pGroup.spawnedGroupName]
+            local hasTask = false
+            local alarmState = nil
+            for i, task in ipairs(group.data.route.points[1].task.params.tasks) do
+                h.eq(task.number, i, pGroup.name .. " task number")
+                hasTask = hasTask or task.id == "EWR"
+                local action = task.params.action
+                if action and action.id == "Option" and action.params.name == AI.Option.Ground.id.ALARM_STATE then
+                    alarmState = action.params.value
+                end
+            end
+            h.ok(hasTask, pGroup.name .. " has no EWR task")
+            h.eq(alarmState, AI.Option.Ground.val.ALARM_STATE.RED, pGroup.name .. " alarm state")
+        end
+    end
+end
+
 -- Compound vehicles and statics are on open ground and off the road
 local COMPOUND_ROAD_CLEARANCE_METERS = 15
 local function checkCompoundPlacement(env, era)
@@ -368,6 +389,7 @@ for _, combo in ipairs(combos) do
                 h.ok(env.logHasEvent(GENERATION_COMPLETE), "generation did not complete (seed " .. seed .. ")")
                 checkRequiredTargets(name .. " seed " .. seed)
                 h.ok(countEWRs() > 0, "no EWR in " .. name .. " seed " .. seed)
+                checkEWRsActive(env)
                 checkCompoundPlacement(env, era)
                 checkTargetSeparation(env)
                 checkTargetSHORAD(era)

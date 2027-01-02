@@ -960,6 +960,40 @@ Early warning radars extend detection range and cue SAM batteries. Place them se
 
 Place land-based early warning radars on flat ground with a slope of no more than 1 degree ([DCS newsletter, 4 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/b5b8154ebfdbf2d180f8a039e4761aab/)). To check the slope in the Mission Editor, compare terrain heights about 50 m apart around the position: a 1 degree slope rises about 0.9 m over 50 m.
 
+Assign the `EWR` en-route task to each early warning radar group and set its `ALARM_STATE` option to `RED`. Add both to the group's first waypoint:
+
+```lua
+["task"] = {
+    ["id"] = "ComboTask",
+    ["params"] = {
+        ["tasks"] = {
+            [1] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "WrappedAction",
+                ["number"] = 1,
+                ["params"] = {
+                    ["action"] = {
+                        ["id"] = "Option",
+                        ["params"] = {
+                            ["name"] = 9,  -- ALARM_STATE
+                            ["value"] = 2, -- RED
+                        },
+                    },
+                },
+            },
+            [2] = {
+                ["enabled"] = true,
+                ["auto"] = false,
+                ["id"] = "EWR",
+                ["number"] = 2,
+                ["params"] = {},
+            },
+        },
+    },
+},
+```
+
 ---
 
 ## Integrated Air Defense System (IADS) Example
@@ -1509,8 +1543,8 @@ function IADS.eventHandler:onEvent(event)
     end
 end
 
----Discover EWR and SAM groups by prefix, set SAM sites to RED alarm state with
----emissions off, and start the event handler and update loop.
+---Discover EWR and SAM groups by prefix, set both to RED alarm state, turn SAM
+---site emissions off, and start the event handler and update loop.
 function IADS:init()
     for _, coalitionID in ipairs({ coalition.side.RED, coalition.side.BLUE }) do
         for _, group in ipairs(coalition.getGroups(coalitionID, Group.Category.GROUND) or {}) do
@@ -1518,6 +1552,10 @@ function IADS:init()
                 local name = group:getName()
                 local center = getGroupCenter(group)
                 if center and string.find(name, self.config.ewrPrefix, 1, true) == 1 then
+                    group:getController():setOption(
+                        AI.Option.Ground.id.ALARM_STATE,
+                        AI.Option.Ground.val.ALARM_STATE.RED
+                    )
                     group:enableEmission(true)
                     self.state.ewrs[#self.state.ewrs + 1] = {
                         name = name,
@@ -1611,6 +1649,7 @@ Before finalizing your SAM deployment:
 - [ ] Command post present (if required by system)
 - [ ] EWR offset from main battery
 - [ ] EWR on ground with a slope of 1 degree or less
+- [ ] `EWR` en-route task assigned and `ALARM_STATE` set to `RED` on each EWR group
 - [ ] SHORAD protecting long-range systems
 - [ ] Radar oriented toward expected threat axis
 - [ ] Terrain provides good radar horizon
