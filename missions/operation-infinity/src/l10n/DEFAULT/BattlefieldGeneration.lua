@@ -2270,7 +2270,7 @@ local function placeEWR(aerodrome, template)
         return false
     end
     local name = Names:group(Names.Side.FRE, Names.System.AirDefense, "EWR")
-    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units))
+    local pGroup = Virtualization:registerPermanentGroup(redGroundGroup(name, pos, units), { earlyWarning = true })
     IADS:registerEWR(pGroup)
     recordPlacement("ewr", "placed", {
         name = name,

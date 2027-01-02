@@ -42,6 +42,7 @@ Virtualization = {}
 ---@field immortal? boolean
 ---@field invisible? boolean
 ---@field holdFire? boolean
+---@field earlyWarning? boolean Assign the EWR en-route task and set ALARM_STATE to RED
 ---@field fireAtPoint? FireAtPointOptions
 ---@field hint? string Map hint label; the group gets a fuzzed hint marker when set
 
@@ -146,6 +147,7 @@ local function newGroup(groupData, options)
             immortal = options.immortal or false,
             invisible = options.invisible or false,
             holdFire = options.holdFire or mustHoldFire,
+            earlyWarning = options.earlyWarning or false,
             fireAtPoint = fireAtPoint,
         },
     }
@@ -251,6 +253,21 @@ function Virtualization:buildGroupData(vGroup)
     if vGroup.options.holdFire then
         tasks[#tasks + 1] =
             Tasks:optionTask(#tasks + 1, AI.Option.Ground.id.ROE, AI.Option.Ground.val.ROE.WEAPON_HOLD)
+    end
+
+    if vGroup.options.earlyWarning then
+        tasks[#tasks + 1] = Tasks:optionTask(
+            #tasks + 1,
+            AI.Option.Ground.id.ALARM_STATE,
+            AI.Option.Ground.val.ALARM_STATE.RED
+        )
+        tasks[#tasks + 1] = {
+            enabled = true,
+            auto = false,
+            id = "EWR",
+            number = #tasks + 1,
+            params = {},
+        }
     end
 
     local fireAtPoint = vGroup.options.fireAtPoint
